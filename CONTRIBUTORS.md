@@ -174,3 +174,9 @@
 **贡献类型**：📝
 **贡献渠道**：GitHub
 **贡献说明**：提出为站点添加书签系统的功能提案（#280）
+
+### [ForsakenDelusion](https://github.com/ForsakenDelusion)
+
+**贡献类型**：🐛 💡
+**贡献渠道**：GitHub
+**贡献说明**：反馈 C 语言教程 08B 中 opaque pointer 段落的表述问题，指出重新编译的条件应写为 buffer.h 不变并点明哪些文件不用重编（#348），促成修正
