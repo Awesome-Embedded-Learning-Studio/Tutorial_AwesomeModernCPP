@@ -51,10 +51,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: site/.vitepress/.build-cache
-          key: vitepress-build-${{ runner.os }}-${{ hashFiles('documents/**', 'site/.vitepress/config/**', 'site/.vitepress/plugins/**', 'site/.vitepress/public/**', 'site/.vitepress/theme/**', 'site/tools/asm-playground/**', 'code/volumn_codes/vol10/asm-payloads/**', 'scripts/build.ts', 'scripts/build_asm_playground.ts', 'scripts/tags.json', 'package.json', 'pnpm-lock.yaml', '!site/.vitepress/**/*.test.ts', '!site/.vitepress/**/README.md') }}
+          # 按提交归档,逐卷指纹决定复用;与 build-check.yml 使用相同规则。
+          key: vitepress-build-v2-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
-            vitepress-build-${{ runner.os }}-
-            vitepress-build-
+            vitepress-build-v2-${{ runner.os }}-
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

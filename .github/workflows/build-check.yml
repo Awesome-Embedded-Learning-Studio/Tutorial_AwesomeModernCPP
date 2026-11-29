@@ -6,8 +6,6 @@ on:
 
 jobs:
   build:
-    # 只留 Linux 腿:站点构建缓存按 documents 内容 hash 打 key,文档一改即整体失效,
-    # Windows 腿全量重建要拖 ~19 分钟;缓存策略重定前先下掉,恢复时把 matrix 加回来
     runs-on: ubuntu-latest
 
     steps:
@@ -16,10 +14,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: pnpm
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -29,20 +31,21 @@ jobs:
       - name: Create Python virtual environment
         run: python -m venv .venv
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Test build cache
+        run: pnpm test:build-cache
 
       - name: Restore build cache
         uses: actions/cache@v4
         with:
           path: site/.vitepress/.build-cache
-          key: vitepress-build-${{ runner.os }}-${{ hashFiles('documents/**', 'site/.vitepress/config/**', 'site/.vitepress/plugins/**', 'site/.vitepress/public/**', 'site/.vitepress/theme/**', 'scripts/build.ts', 'scripts/tags.json', 'package.json', 'pnpm-lock.yaml', '!site/.vitepress/**/*.test.ts', '!site/.vitepress/**/README.md') }}
-          # 只恢复同 OS 的构建产物,别跨系统混用。
+          # 按提交归档,历史变化但文件内容相同时也能保存新的 manifest。
+          # build.ts 再按逐卷指纹判定复用;与 deploy.yml 使用相同规则。
+          key: vitepress-build-v2-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
-            vitepress-build-${{ runner.os }}-
+            vitepress-build-v2-${{ runner.os }}-
 
       - name: Build
         run: pnpm build
