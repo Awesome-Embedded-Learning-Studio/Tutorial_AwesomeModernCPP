@@ -255,6 +255,15 @@ description: "感谢所有为本项目做出贡献的人"
     <p class="card-desc">提出为站点添加书签系统的功能提案（#280）</p>
   </div>
 </a>
+<a href="https://github.com/ForsakenDelusion" target="_blank" rel="noopener noreferrer" class="contributor-card">
+  <img src="https://github.com/ForsakenDelusion.png?size=96" alt="ForsakenDelusion" class="card-avatar" />
+  <div class="card-body">
+    <span class="card-name">ForsakenDelusion <span class="card-badge issue">Issue</span></span>
+    <p class="card-role">内容勘误</p>
+    <p class="card-types">🐛 💡</p>
+    <p class="card-desc">反馈 C 语言教程 08B 中 opaque pointer 段落的表述问题，指出重新编译的条件应写为 buffer.h 不变并点明哪些文件不用重编（#348），促成修正</p>
+  </div>
+</a>
 </div>
 
 ## 如何成为贡献者

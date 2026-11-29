@@ -197,7 +197,7 @@ int buffer_length(const Buffer* buf)
 }
 ```
 
-The benefit: you can change `Buffer`'s internal implementation (add a growth strategy, say), and as long as the function signatures don't change, callers don't need to recompile. The standard library's `FILE` is the classic example of this pattern—you have never known what a `FILE` looks like inside; you just manipulate it through `fopen`/`fclose`/`fread`/`fwrite`.
+The benefit: `struct Buffer` is defined only in `buffer.c`. Whether you change a function body or the struct's layout (add a growth strategy, say, or one more field), as long as `buffer.h` doesn't change, no caller that includes it needs to recompile. All you do is recompile `buffer.c` and link again. If `struct Buffer` sat directly in `buffer.h` instead, adding a single `int` member would force every `.c` file that includes it to recompile. The standard library's `FILE` is the classic example of this pattern—you have never known what a `FILE` looks like inside; you just manipulate it through `fopen`/`fclose`/`fread`/`fwrite`.
 
 ## Step 4 — Using -> to Work with Structure Pointers
 

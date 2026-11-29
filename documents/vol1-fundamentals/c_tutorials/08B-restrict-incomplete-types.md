@@ -28,6 +28,12 @@ contributors:
     note:
       zh: "补充练习参考答案与修订正文 (PR #134)"
       en: "Contributed exercise solutions and article revisions (PR #134)"
+  - github: ForsakenDelusion
+    roles: [idea]
+    issue: 348
+    note:
+      zh: "指出 opaque pointer 段落重新编译条件的表述问题，建议以 buffer.h 不变为准并点明哪些文件不用重编"
+      en: "Pointed out the misleading recompilation condition in the opaque pointer section and suggested keying it on buffer.h staying unchanged, naming which files skip recompilation"
 ---
 
 # restrict、不完整类型与结构体指针
@@ -201,7 +207,7 @@ int buffer_length(const Buffer* buf)
 }
 ```
 
-这样的好处是：你可以修改 `Buffer` 的内部实现（比如加个增长策略），只要函数签名不变，调用者不需要重新编译。标准库的 `FILE` 就是这个模式的经典例子——你从来不知道 `FILE` 里面长什么样，只用 `fopen`/`fclose`/`fread`/`fwrite` 来操作它。
+这样的好处是：`struct Buffer` 的完整定义只出现在 `buffer.c` 里。不管是改函数体还是改结构体布局（比如加个增长策略、多加一个字段），只要 `buffer.h` 不变，所有包含它的调用者都不需要重新编译，你只要重新编译 `buffer.c` 再重新链接一次。反过来，要是把 `struct Buffer` 直接写在 `buffer.h` 里，哪怕只多加一个 `int` 成员，每个包含它的 `.c` 文件都得重新编译一遍。标准库的 `FILE` 就是这个模式的经典例子——你从来不知道 `FILE` 里面长什么样，只用 `fopen`/`fclose`/`fread`/`fwrite` 来操作它。
 
 ## 第四步——用 -> 操作结构体指针
 

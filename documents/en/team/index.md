@@ -260,6 +260,15 @@ The valuable feedback from these folks deserves recording just as much — it's 
     <p class="card-desc">Proposed adding a bookmark system to the site (#280)</p>
   </div>
 </a>
+<a href="https://github.com/ForsakenDelusion" target="_blank" rel="noopener noreferrer" class="contributor-card">
+  <img src="https://github.com/ForsakenDelusion.png?size=96" alt="ForsakenDelusion" class="card-avatar" />
+  <div class="card-body">
+    <span class="card-name">ForsakenDelusion <span class="card-badge issue">Issue</span></span>
+    <p class="card-role">Bug Reports · Content Errata</p>
+    <p class="card-types">🐛 💡</p>
+    <p class="card-desc">Reported the misleading recompilation condition in the C tutorial 08B opaque pointer section, noting that it should key on buffer.h staying unchanged and name which files skip recompilation (#348), which led to fixes</p>
+  </div>
+</a>
 </div>
 
 ## How to Become a Contributor
