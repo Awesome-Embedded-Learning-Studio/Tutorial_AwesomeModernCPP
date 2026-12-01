@@ -1,0 +1,20 @@
+name: Hello CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Say hello
+        run: echo "hello from CI"
+      - name: Show context
+        run: |
+          echo "event: ${{ github.event_name }}"
+          echo "ref: ${{ github.ref }}"
+          echo "commit: ${{ github.sha }}"

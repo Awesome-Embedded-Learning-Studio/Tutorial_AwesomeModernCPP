@@ -19,4 +19,5 @@ tags:
   <ChapterLink href="02-target-and-usage-requirements">Target 心智模型——把 target 当对象，PUBLIC/PRIVATE/INTERFACE 是使用需求</ChapterLink>
   <ChapterLink href="03-find-package-and-cxx-standard">依赖与 C++ 标准——find_package 和 cxx_std_NN 的现代写法</ChapterLink>
   <ChapterLink href="04-cmake-presets">CMakePresets.json——从 cmake -D 老式到 --preset 可复现</ChapterLink>
+  <ChapterLink href="05-modern-project-structure">Modern CMake 项目结构：目录怎么摆，CMakeLists 怎么分</ChapterLink>
 </ChapterNav>
