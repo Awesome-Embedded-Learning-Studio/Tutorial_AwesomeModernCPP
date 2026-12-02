@@ -118,13 +118,13 @@ jobs:
           python3 scripts/build_examples.py --host
 ```
 
-四步的分工咱们顺着念。Checkout 检出代码，老朋友了。Install build tools 用 apt 装 cmake、g++-14、ninja-build、ccache，装完拿 update-alternatives 把 gcc、g++、cc、c++ 的默认指向都切到 14 号版本，构建用的编译器版本就在这里定下来。Cache ccache 把编译缓存存起来，key 里带着 github.run_id，每次运行生成新 key，restore-keys 用 ccache-host- 前缀兜底，命中的部分接着复用，这个写法您在 build-check.yml 里见过同款。收尾的 Build host examples 只有三行：设缓存目录，建目录，跑 scripts/build_examples.py --host。
+四步的分工咱们顺着念。Checkout 检出代码，老朋友了。Install build tools 用 apt 装 cmake、g++-14、ninja-build、ccache，装完拿 update-alternatives 把 gcc、g++、cc、c++ 的默认指向都切到 14 号版本，构建用的编译器版本就在这里定下来。Cache ccache 把编译缓存存起来，key 里带着 github.run_id，每次运行生成新 key，restore-keys 用 ccache-host- 前缀兜底，命中的部分接着复用，主 key 加前缀兜底的形状您在 build-check.yml 里见过，key 的内容按用途各自设计：那边按提交，这边按运行。收尾的 Build host examples 只有三行：设缓存目录，建目录，跑 scripts/build_examples.py --host。
 
-收尾那步咱们停一下。workflow 里看不见任何一个示例工程的编译命令，编排的活整个交给了仓库里的构建脚本，CI 文件只管把环境配好、把脚本调起来。这是长 workflow 常见的手法：配置层保持薄，逻辑沉到脚本里，改构建逻辑不用碰 workflow，改 workflow 也不用懂构建细节。代价是调试时得多跳一层，日志要到脚本的输出里找。
+收尾那步咱们停一下。多数示例 job 的 workflow 里看不见示例工程的编译命令，编排的活整个交给了仓库里的构建脚本，CI 文件只管把环境配好、把脚本调起来。这是长 workflow 常见的手法：配置层保持薄，逻辑沉到脚本里，改构建逻辑不用碰 workflow，改 workflow 也不用懂构建细节。代价是调试时得多跳一层，日志要到脚本的输出里找。
 
-剩下三条线咱们不逐段过，各交代一句。MSVC 线与 MinGW 线跑在 Windows 上，各自带编译缓存，MSVC 用 sccache，MinGW 用 ccache，两条线的 env 里都有 CPM_SOURCE_CACHE，把依赖库的源码缓存住。它们的注释里记着历史数字：MSVC 线原本没有缓存，每个 PR 全量重编 147 个工程，补上缓存才把重复劳动压下去。STM32 线的 Checkout 带着 submodules: recursive，paths 里的 third_party/libestdx 就是给它备的，两边正好对上。编译器本身的细节归第 5 章与各示例工程，本篇只看 CI 怎么铺线。
+剩下三条线咱们不逐段过，各交代一句。MSVC 线与 MinGW 线跑在 Windows 上，各自带编译缓存，MSVC 用 sccache，MinGW 用 ccache，两条线的 env 里都有 CPM_SOURCE_CACHE，把依赖库的源码缓存住。它们的注释里记着历史数字：MSVC 线原本没有缓存，每个 PR 全量重编 147 个工程，补上缓存才把重复劳动压下去。STM32 线的 Checkout 带着 submodules: recursive，paths 里的 third_party/libestdx 就是给它备的，两边正好对上。编译器本身的细节归卷首的构建与环境几篇，《编译器选项》《交叉编译与 CMake》都在那一组。第 1 章讲的是构建与 CMake 本身，站点目录里叫 CMake 基础。示例工程的安排归各示例目录，本篇只看 CI 怎么铺线。
 
-落点收在这里：一个 workflow 管一类任务的多环境验证。示例代码动了，四条线一起开跑，Linux、两条 Windows、STM32 交叉各验各的，任何一条挂了都拦在合并前。MinGW 线的注释写着它的动机：Linux 上编过的代码，Windows 的 GCC 未必编得过，这类分歧要提前在 CI 暴露。paths 过滤负责让成本跟着变更走，四个 job 负责把环境铺够，咱们把两头合起来看，才是完整的省资源设计。
+落点收在这里：一个 workflow 管一类任务的多环境验证。示例代码动了，四条线一起开跑，Linux、两条 Windows、STM32 交叉各验各的，哪一条挂了，PR 那一路就被拦在合并前，直接推 main 的提交也会标成失败。MinGW 线注释里写的动机是链接层的分歧：Linux 上默认能链的库，Windows 的 MinGW 要显式链接才行，所以要提前在 CI 暴露。paths 过滤把重活圈在该跑的改动上，四个 job 把四类环境各配一台机器，咱们把两头合起来看，才是省资源的完整设计。
 
 ## deploy.yml：发布线的形状
 
@@ -231,11 +231,11 @@ jobs:
 
 needs: build 是新的：它声明依赖，build 这个 job 跑成了，deploy 才开跑。build 挂了，deploy 直接跳过。第 1 篇说多 job 默认并行、互不等待，needs 就是把不等改成等它。environment 两行把部署环境和页面地址挂出来，url 引用的是部署步骤产出的地址（步骤带 id: deployment，deploy-pages 跑完把页面地址放在它的 outputs 里），咱们在 Actions 页签里能直接点进去看结果。
 
-落点：发布线的触发口收紧到主干，产物往仓库外送，注释原文说产物作为一次性 artifact 部署、不提交进任何分支，凭据从权限声明走。验证在 PR，发布在 push，两类 workflow 各守各的关口，咱们回头设计自己工程的发布线时，对照这个形状来摆就行。
+发布线的触发口收紧到主干，产物往仓库外送，注释原文说产物作为一次性 artifact 部署、不提交进任何分支，凭据从权限声明走。验证在 PR，发布在 push，两类 workflow 各守各的关口，咱们回头设计自己工程的发布线时，对照这个形状来摆就行。
 
 ## pdf.yml：plan、build、publish 三段链
 
-pdf.yml 是六份里最长的，700 行，把各卷教程排版成 PDF。它不逐行讲，咱们按结构扫描的口径过骨架。三个 job，名字分别是 plan、build、publish，行号从原文件数出：
+700 行的 pdf.yml 压轴。它把各卷教程排版成 PDF，本篇不逐行讲，咱们按结构扫描的口径过骨架。三个 job，名字分别是 plan、build、publish，行号从原文件数出：
 
 | job | 原文件行号 | 依赖 | 开跑条件 |
 |---|---|---|---|
@@ -353,9 +353,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 ```
 
-deploy 的队列是一条简单的 group: pages，pdf.yml 的队列名是运行时拼出来的表达式，咱们把它读成三种情况：发布运行都分到 publish 这个名字，共享一条队，注释里写了理由，旧的慢的运行挤不进新发布的队，滚动 Release 就不会被往回挪。PR 导出的预览按 PR 号各排各的队，互不干扰。cancel-in-progress 按事件取值，PR 导出允许被新的运行顶掉，发布运行不取消。跟 deploy 的队列对照着看，同一个字段，约束的松紧跟着动作的风险走：预览被顶掉无所谓，发布被顶掉就出事。
+deploy 的队列是一条简单的 group: pages，pdf.yml 的队列名是运行时拼出来的表达式，咱们把它读成三种情况。发布运行都归到 publish 名下，共用一条队，注释里写了这么排的理由。旧的慢的运行不会把滚动 Release 往回挪，靠的就是它们排在同一条队里，按到来的顺序一个个执行，谁也不能插队把新发布顶掉。PR 导出的预览按 PR 号各排各的队，互不干扰。手动预览不带发布参数，每次运行落到独立的 run-{run_id} 队名上，互不相干。cancel-in-progress 按事件取值，PR 导出允许被新的运行顶掉，发布运行不取消。跟 deploy 的队列对照着看，同一个字段，约束的松紧跟着动作的风险走：预览被顶掉无所谓，发布被顶掉就出事。
 
-落点：骨架您闭着眼都能认出来，on、jobs、steps 三段一样不缺，跟 hello.yml 是同一个三段式。复杂 workflow 多出来的是几样可调的配置：if 管条件，needs 管依赖，matrix 管铺开，outputs 管上游向下游交接。配置再多，读法不变：顺着缩进认从属，顺着 needs 认顺序，顺着 if 认什么情况下才跑。
+骨架您闭着眼都能认出来，name、on、jobs 三段一样不缺，跟 hello.yml 是同一个三段式。复杂 workflow 多出来的是几样可调的配置：条件交给 if，顺序交给 needs，铺开交给 matrix，上游把结果交给下游用 outputs。配置再多，读法不变：读的时候顺缩进认从属，照 needs 排顺序，哪个 job 在什么条件下才跑，if 里写着。
 
 ## 六份文件合起来看
 
@@ -370,13 +370,13 @@ deploy 的队列是一条简单的 group: pages，pdf.yml 的队列名是运行�
 | deploy.yml | 82 | push 到 main 加手动 | 站点发布到 GitHub Pages |
 | pdf.yml | 700 | PR 打 export-pdf 标签加手动带参数 | 教程排版成 PDF |
 
-表里有一条规律可看：触发方式跟着任务性质走。lint、content-quality、build-check 三样轻验证全挂 PR，改动还没合进去就检查，检查不过 PR 就挂着。build-examples 是重验证，挂 PR 但用 paths 收窄范围，重活只在该跑的改动上花机器时间。deploy 挂 push 到 main，发布动作只认主干。pdf 最重，普通 PR 连它都惊动不了，要打上 export-pdf 标签或者手动带参数才动。六份互不干扰，各按各的 on 触发，您开一个 PR 时挂上来的检查，是触发条件对得上的那几份。
+表里有一条规律可看：一份文件挂什么触发，看它干的活有多重。lint、content-quality、build-check 三样轻验证全挂 PR，改动还没合进去就检查，检查不过 PR 就挂着。build-examples 是重验证，挂 PR 但用 paths 收窄范围，重活只在该跑的改动上花机器时间。deploy 挂 push 到 main，发布动作只认主干。pdf 最重，普通 PR 连它都惊动不了，要打上 export-pdf 标签或者手动带参数才动。六份互不干扰，各按各的 on 触发，您开一个 PR 时挂上来的检查，是触发条件对得上的那几份。
 
-落点在组织方式上：workflow 的设计是按职责拆文件，一类任务一份，不是把所有事塞进同一份。您给自己的工程配 CI 时可以直接借用这套分工：轻检查随手挂 PR，重构建按 paths 过滤，发布收紧到主干，最重的活挂手动加参数。文件多了不用怕，评审时改哪类任务就看哪份文件，diff 干净。
+您给自己的工程配 CI 时可以直接借用这套分工：轻检查随手挂 PR，重构建按 paths 过滤，发布收紧到主干，最重的活挂手动加参数。文件多了不用怕，评审时改哪类任务就看哪份文件，diff 干净。
 
 ## 本章剩下的路
 
-第 6 章到这里过半，剩下的两篇按规划更新。咱们在 deploy.yml 与 publish 里见过的动作，到《版本管理与发布》那篇会有更完整的语境，它管提交怎么切版本、构建产物怎么发出去。《文档站点质量环》管文档站点自己的质量检查怎么转。规划里的篇目现在还读不到，[章首页][ch06-index]上挂着本章的篇目清单，写好了会就位。
+第 6 章四篇，咱们读完了前两篇。咱们在 deploy.yml 与 publish 里见过的动作，到《版本管理与发布》那篇会有更完整的语境，它管提交怎么切版本、构建产物怎么发出去。《文档站点质量环》管文档站点自己的质量检查怎么转。《版本管理与发布》与《文档站点质量环》两篇已经写好，可以从[章首页][ch06-index]进入。
 
 ## 关于输出可复现
 
