@@ -1,6 +1,6 @@
 ---
 title: "控制流"
-description: "掌握 C++ 的条件分支、循环和 range-for 语法"
+description: "掌握 C++ 的条件分支、循环和 range-for 语法，再用位掩码检查和修改标志位"
 ---
 
 # 控制流
@@ -13,4 +13,5 @@ description: "掌握 C++ 的条件分支、循环和 range-for 语法"
   <ChapterLink href="01-conditionals">条件语句</ChapterLink>
   <ChapterLink href="02-loops">循环语句</ChapterLink>
   <ChapterLink href="03-range-for">range-for 循环</ChapterLink>
+  <ChapterLink href="04-bitwise-operations">C++ 位运算：从二进制到位掩码</ChapterLink>
 </ChapterNav>
