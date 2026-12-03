@@ -11,7 +11,7 @@ tags:
 difficulty: intermediate
 platform: host
 cpp_standard: [20]
-reading_time_minutes: 22
+reading_time_minutes: 45
 prerequisites:
   - "vol7 ch05 01: 静态分析"
   - "vol7 ch04 05: 覆盖率与嵌入式测试"

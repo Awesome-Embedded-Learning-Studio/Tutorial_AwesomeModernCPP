@@ -11,7 +11,7 @@ tags:
 difficulty: intermediate
 platform: host
 cpp_standard: [20]
-reading_time_minutes: 22
+reading_time_minutes: 50
 prerequisites:
   - "vol7 ch05 01: Static analysis"
   - "vol7 ch04 05: Coverage and embedded testing"
@@ -22,7 +22,7 @@ related:
   - "Modern CMake project structure: how to lay out directories, how to split CMakeLists"
 translation:
   source: documents/vol7-engineering/chapter05-code-quality/02-sanitizer.md
-  source_hash: f76269427f56f05a519de522c54e2c8ac06390ffbcae863ba6eaab40219ce108
+  source_hash: e01c93f572979528b6297f9247b1cff47d27dce5c515715aa282f9adb079d080
   translated_at: 2026-12-03T16:17:34+00:00
   engine: deepseek-flash
   token_count: 12705
