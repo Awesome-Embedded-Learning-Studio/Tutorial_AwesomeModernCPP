@@ -41,7 +41,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S b3_locals.cpp -o b3_locals.s
 ```
 
@@ -96,7 +96,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 b4_nest.cpp -o b4_nest
 $ ./b4_nest
 $ ./b4_nest
@@ -130,7 +130,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O2 -fno-asynchronous-unwind-tables -S b5a_inline.cpp -o b5a_inline.s
 ```
 
@@ -187,7 +187,7 @@ int main() {
 
 有个容易写错的地方值得咱们停下来看：volatile 修饰的是指针本身，正确的写法是 `int (* volatile fp)(int, int)`。要是把它写成 `volatile int (*fp)(int, int)` 的样子，volatile 就跑到返回类型上去了，GCC 16 直接就报了编译错误。您要是打算自己跑一遍，声明就照上面的样子写。
 
-```text
+```terminal
 $ g++ -O2 -fno-asynchronous-unwind-tables -S b5c_fptr.cpp -o b5c_fptr.s
 ```
 

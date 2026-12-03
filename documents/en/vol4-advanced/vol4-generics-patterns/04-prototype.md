@@ -18,7 +18,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/04-prototype.md
-  source_hash: 9186e8fc890cf8d72ac9713171ea29295c37d8d1fb488be5a37f94b23904a807
+  source_hash: e0f348f1a11a7fe0d21bd8fe1c38d9ab95060ca4b574b27dfcf5c55eb4a5c5b2
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 14776
@@ -142,7 +142,7 @@ int main() {
 
 Compile and run:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra prototype_verify.cpp -o prototype_verify
 $ ./prototype_verify
 [sliced]   door_number = A501
@@ -246,7 +246,7 @@ int main() {
 
 Compile and run:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra prototype_verify.cpp -o prototype_verify
 $ ./prototype_verify
 [clone] dynamic type = 9ExAddress
@@ -319,7 +319,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra prototype_verify.cpp -o prototype_verify
 $ ./prototype_verify
 [unique_clone] dynamic type = 7Derived
@@ -359,7 +359,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra prototype_verify.cpp -o prototype_verify
 $ ./prototype_verify
 [shared shallow] b.get() = 999 (follows a's mutation)

@@ -275,7 +275,7 @@ int main() {
 
 编译跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread composite_verify.cpp -o composite_verify
 $ ./composite_verify
 Group[root] (
@@ -324,7 +324,7 @@ class Circle : public Graphic {
 
 我们把它跑起来验证,确实会抛:
 
-```sh
+```terminal
 $ ./composite_verify
 ===== leaf.add() throws (transparent) =====
 caught: add() not supported on a leaf
@@ -355,7 +355,7 @@ public:
 
 这一版里,如果你强行写 `Circle c("x"); c.add(...)`,编译器直接报错:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread composite_safe_fail.cpp -o composite_safe_fail
 composite_safe_fail.cpp:21:7: error: 'class Circle' has no member named 'add'
    21 |     c.add(std::make_unique<Circle>("y"));

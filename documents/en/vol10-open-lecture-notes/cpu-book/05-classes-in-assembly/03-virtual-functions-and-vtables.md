@@ -10,7 +10,7 @@ description: "The vptr makes the object 8 bytes fatter, gdb digs out the Base an
 reading_time_minutes: 24
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/05-classes-in-assembly/03-virtual-functions-and-vtables.md
-  source_hash: 5a31a493b2c327687f2b24263ae345394134b1df7475110144c1cb6bd54842ff
+  source_hash: c112d7c5959eb98fccaa5f5aa88939036394499f5b1f5b13ef1326ba69a50bfa
   translated_at: '2026-11-22T16:44:07Z'
   engine: glm-5.3-refresh
   token_count: 13384
@@ -60,7 +60,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -S e4.cc -o e4.s     # 虚函数实验保持默认标志（含 unwind 表）
 $ g++ -O0 e4.cc -o e4 && ./e4
 sizeof(void*) = 8
@@ -155,7 +155,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g e5.cc -o e5
 $ ./e5; echo "exit=$?"
 exit=1
@@ -331,7 +331,7 @@ Let's identify the three steps one by one. Step ①, `movq (%rax), %rax`: read 8
 
 We have the runtime results from both sides:
 
-```text
+```terminal
 $ g++ -O0 -S e6.cc -o e6.s
 $ g++ -O0 e6.cc -o e6 && ./e6
 call_who(&b) -> Base::who

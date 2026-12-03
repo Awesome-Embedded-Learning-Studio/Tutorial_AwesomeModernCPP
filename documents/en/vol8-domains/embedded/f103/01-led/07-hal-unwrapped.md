@@ -12,7 +12,7 @@ difficulty: beginner
 platform: stm32f1
 translation:
   source: documents/vol8-domains/embedded/f103/01-led/07-hal-unwrapped.md
-  source_hash: d4ffa2c49e83c1c71573bcc2aaff35b2e78d7a9839cfe2a8cbd1ca6ed46e0134
+  source_hash: 84248712847ad25ec5c4ef14aa7c2ef5236c18d6487c6ced9bf973e6ca7d314e
   translated_at: '2026-11-23T01:12:08+00:00'
   engine: glm-5.3-fence-fix
   token_count: 7608
@@ -26,7 +26,7 @@ In the last piece we laid out the price of the C-macro approach: it runs, but it
 
 What goes on the scale are two firmwares we already know: `01_blinky` (the HAL handles everything) and `01_register_led` (bare registers, written straight). Here are the sizes:
 
-```text
+```terminal
 $ arm-none-eabi-size blinky register_led
    text    data     bss
    3468      12       4    blinky        (纯 HAL)

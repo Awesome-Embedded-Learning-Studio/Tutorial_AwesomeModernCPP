@@ -107,7 +107,7 @@ inotify 自己的额度,内核摆在了 `/proc/sys/fs/inotify/` 下面,咱们实
 
 E1 的走法是这样:咱们把 watch 挂在测试目录 tree 上,mask 给的是 `IN_ALL_EVENTS`,子进程照着十步的脚本逐步制造事件,父进程的命令经管道发过去,子进程做完了就回一个 ack(应答字节),这时咱们才去读事件。同步咱们不走 sleep,走的是管道握手,原因是事件的入队发生在写方 syscall 返回之前,ack 到达的时候,事件必定已经在队列里了。咱们等十步跑完,收到的事件流长这样(完整的输出在存档里,做了删节):
 
-```text
+```terminal
 $ ./e1
 watched: /home/charliechen/l06_scratch/e1/tree  mask: IN_ALL_EVENTS
 /proc/sys/fs/inotify/: max_user_watches=524288 max_user_instances=1024 max_queued_events=16384
@@ -175,7 +175,7 @@ inotify_add_watch("/home/charliechen/l06_scratch/e1/tree", IN_ALL_EVENTS) = wd 1
 
 E2 的对象是两层目录 A/B 加若干文件,咱们分步挂 watch、分步做动作。头一个观察冲着的,就是咱们的路径直觉:咱们把 watch 只挂在 A 上,去 touch 一个孙辈的文件 A/B/y:
 
-```text
+```terminal
 $ ./e2  (节选)
 /proc/sys/fs/inotify/: max_user_watches=524288 max_user_instances=1024 max_queued_events=16384
 wd_a=1 → A/(目录)
@@ -244,7 +244,7 @@ void add_tree(const fs::path& dir, bool announce)
 
 容易想岔的地方在补挂的深度,咱们得留神。事件驱动的思路听起来只要“新目录来了就挂它”,可是 `mkdir -p a/b/c` 是一次性把三层全造好的,等咱们的程序收到 a 的 IN_CREATE,孙目录 a/b/c 早就躺在盘上了,只挂 a 的话,b 与 c 的后续动静就漏了。所以补挂走的不是 add_one 而是 add_tree,从新目录往下做整棵的兜底。实测的输出把这场竞态摆得很清楚:
 
-```text
+```terminal
 $ ./e3  (节选)
 起手:walk 整棵树,每个目录挂一只 watch
   [watch] add_watch(wd=1) /home/charliechen/l06_scratch/e3/tree
@@ -365,7 +365,7 @@ while (!bye) {
 }
 ```
 
-```text
+```terminal
 $ ./e5  (节选)
 epoll_ctl(ADD) fd=3 (inotify), events=EPOLLIN(水平触发)
 epoll_ctl(ADD) fd=4 (timerfd ), events=EPOLLIN(水平触发)
@@ -391,7 +391,7 @@ epoll_ctl(ADD) fd=5 (pipe     ), events=EPOLLIN(水平触发)
 
 搬移是事件流里最难认的动作,咱们把它放到两个场景里各打一遍。场景一是同设备的跨目录搬移:对象文件是 f_samefs,A 与 B 都在 ext4 的地盘,咱们在两边各挂了一只 watch,搬移的命令是 `mv A/f_samefs B/`:
 
-```text
+```terminal
 $ ./e6  (节选)
 statfs(/home/charliechen/l06_scratch/e6/A) = ext2/3/4 (f_type=0xef53)
 statfs(/dev/shm/l06_e6_C               ) = tmpfs (f_type=0x1021994)

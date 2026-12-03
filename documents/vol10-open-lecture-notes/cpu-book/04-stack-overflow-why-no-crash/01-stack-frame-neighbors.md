@@ -53,7 +53,7 @@ int main() {
 
 咱们的编译与运行只要两条命令，输出咱们原样贴在下面（各运行块末尾的 exit=数字，是咱们用 echo $? 接在命令后面打的退出码回显，后文就不再重复说明了）：
 
-```text
+```terminal
 $ g++ -O0 -g -o d1_o0 d1.cpp
 $ ./d1_o0
 before: scalar=111 arr={1,2,3,4}
@@ -72,7 +72,7 @@ exit=0
 
 照本站的惯例，咱们把环境摆在最前面，后面的每一块汇编、每一段会话都出自同一套配置：
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -103,7 +103,7 @@ $ cat /proc/sys/kernel/randomize_va_space
 
 要弄清 arr[-1] 打中了谁，咱们把 f 的栈帧搬出来对号。02 讲过 -O0 下 GCC 拿 rbp 当帧的基准：rbp+8 是返回地址，rbp 指着的是保存旧值的 saved rbp，局部变量住的是负偏移区。d1 的 f 比 02 的例子多了一样东西，就是环境一节说的金丝雀，它的住处在 rbp-0x8。座位的事咱们不猜，咱们拿 objdump 现场勘察：
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn -C d1_o0 | sed -n '/<f()>:/,/^$/p'
 ```
 
@@ -152,7 +152,7 @@ $ objdump -d --no-show-raw-insn -C d1_o0 | sed -n '/<f()>:/,/^$/p'
 
 程序没崩的机制，从座位表上已经能说出一半：这次写的落点还在本帧的普通变量区里，离金丝雀、saved rbp、返回地址这些控制数据足够远，写坏的只是 scalar 一个数据邻居。空口说打中了不算数，咱们拿 gdb 到内存里对号，断点下在第二个 printf 的那行源码上，也就是写入之后、返回之前的时刻：
 
-```text
+```terminal
 $ gdb -batch -q \
       -ex 'break d1.cpp:20' -ex run \
       -ex 'printf "== 写入后 f 帧内内存(从 rbp-0x28 往上) ==\n"' \

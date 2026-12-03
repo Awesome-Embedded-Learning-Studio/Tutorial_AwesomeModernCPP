@@ -10,7 +10,7 @@ description: "When -O2 can see through a local object's type it turns the virtua
 reading_time_minutes: 8
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/05-classes-in-assembly/04-devirtualization-under-o2.md
-  source_hash: f471f7a330fe0e3b12faf5baa82fb4f9215a08b35c0803f794de0f81e6b5a6b4
+  source_hash: b75ee86ff723843b3050fdd3b369bf53f35fadf432ed4b31d575d3bd95351540
   translated_at: '2026-11-22T16:44:07Z'
   engine: glm-5.3-refresh
   token_count: 7857
@@ -211,7 +211,7 @@ _Z14unknown_targetv:
 
 Read the instructions in order: the vptr still gets loaded, the real slot still gets fetched, but once the address is in hand the compiler does not call it right away. It compares the address against two candidates one by one. First D::f; a match jumps to `.L13` and its direct call. Then B::f; a match falls straight into the direct call sitting right there. Only when neither matches does it jump to `.L11`, where a `call *%rax` indirect call stands by as the fallback. The technique's name is speculative devirtualization, which in plain words is placing a bet: from the inheritance graph of this translation unit, the compiler sees that the only candidates in sight for B's f are B::f and D::f, so at runtime the target is most likely one of those two. It compares, and a winning bet earns a direct call with the target written in. The stake is small: if the comparison fails, control falls back to the fallback path, whose behavior is identical to the original's to the last bit. The program output below is the proof, and nobody gets hurt:
 
-```text
+```terminal
 $ g++ -O2 e7.cc -o e7 && ./e7 && ./e7 extra
 seen_through()   -> 222
 unknown_target() -> 222
@@ -225,7 +225,7 @@ What we most want you to look at is that the fallback `call *%rax` in `.L11` is 
 
 For a clean version with no speculation, add `-fno-devirtualize-speculatively`:
 
-```text
+```terminal
 $ g++ -O2 -fno-devirtualize-speculatively -S e7.cc -o e7-O2-nospec.s
 ```
 

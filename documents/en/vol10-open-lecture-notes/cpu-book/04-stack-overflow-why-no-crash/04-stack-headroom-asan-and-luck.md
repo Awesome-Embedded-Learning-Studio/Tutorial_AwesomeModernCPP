@@ -10,7 +10,7 @@ description: "How the 8 MiB stack window gets stretched and then punched through
 reading_time_minutes: 22
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/04-stack-overflow-why-no-crash/04-stack-headroom-asan-and-luck.md
-  source_hash: dbbf5db584acd21f8097552d8c1fd1848e43a59673cfffb754bc80166d480003
+  source_hash: 16e27d66f821683145cb0e8f2339c25118416b6002c42a242e81953e20222111
   translated_at: '2026-11-22T16:48:20Z'
   engine: glm-5.3-refresh
   token_count: 12360
@@ -64,7 +64,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -o d4a d4a.cpp && ./d4a
 begin: [maps]   7ffeca672000-7ffecad76000 rw-p 00000000 00:00 0                          [stack]
 begin: [limits] Max stack size            8388608              unlimited            bytes
@@ -76,7 +76,7 @@ exit=0
 
 The soft limit's 8388608 bytes is exactly 8 MiB, the hard limit says unlimited, both ends of the 7 MiB array got touched, and the program is alive and well. Now look at the two maps lines: the [stack] range printed at begin and at end is identical, a 0x704000-byte stretch, roughly 7 MiB. And here is something we did not expect: a fresh process's initial stack should not be 7 MiB. We wrote a minimal probe that prints nothing but its own [stack] line, and ran it five times in a row:
 
-```text
+```terminal
 $ for i in 1 2 3 4 5; do ./probe_maps; done
 7ffc7707a000-7ffc7709c000 rw-p 00000000 00:00 0                          [stack]
 7ffc8b4de000-7ffc8b500000 rw-p 00000000 00:00 0                          [stack]
@@ -121,7 +121,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -o d4b d4b.cpp && ./d4b
 exit=139
 ```
@@ -138,7 +138,7 @@ We never got a single line of output, not even the shadow of that first frame se
     11a7:	movb   $0x1,-0x800010(%rbp)  <- big[0]，永远没执行到
 ```
 
-```text
+```terminal
 $ gdb -batch -q -ex 'set debuginfod enabled off' -ex run \
       -ex 'info registers rip rsp rbp' -ex bt \
       --args ./d4b 2>&1 | grep -v 'libthread_db\|Thread debugging'
@@ -199,7 +199,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -fsanitize=address -o d6_asan d6.cpp && ./d6_asan
 =================================================================
 ==181327==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7921c1ef0030 at pc 0x579d0b86a3c7 bp 0x7ffc4f6d8050 sp 0x7ffc4f6d8040
@@ -258,7 +258,7 @@ One more engineering detail is hiding in the run: the before line on stdout is g
 
 The same round of testing works on one more source file. d1.cpp from the first piece (the original, with g_index at -1, the one that silently corrupted scalar under bare -O0) goes to ASan unchanged:
 
-```text
+```terminal
 $ g++ -O0 -g -fsanitize=address -o d1_asan d1.cpp && ./d1_asan
 ==181448==ERROR: AddressSanitizer: stack-buffer-underflow on address 0x77ee0d0f001c at pc 0x59e780e7f3c7 bp 0x7ffe6655a9a0 sp 0x7ffe6655a990
 WRITE of size 4 at 0x77ee0d0f001c thread T0

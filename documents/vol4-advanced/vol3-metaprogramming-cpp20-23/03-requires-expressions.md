@@ -181,7 +181,7 @@ static_assert(!HasNope<std::string>);   // string 没 nope -> false,这次优雅
 static_assert(!HasSize<int>);           // int 没 size -> false
 ```
 
-```bash
+```terminal
 $ g++ -std=c++20 -Wall -Wextra neg_via_concept.cpp -o nvc && echo "全部断言通过"
 全部断言通过
 ```

@@ -145,7 +145,7 @@ sysbus ReadDoubleWord 0x40021018   →  0x00000010
 
 `main` 的戏份是特写，咱们把镜头拉远。笔者说：**CPU 对外只有读和写**。现在您读得懂反汇编了，咱们当场验证一回，把整个固件的指令做个普查。命令是三段的接力：objdump 吐出反汇编，awk 按制表符切出助记符那一列（反汇编行天然是"地址、编码、助记符、操作数"四列，凑不满三列的节名和函数标签被滤掉），咱们让 `sort | uniq -c | sort -rn` 数个数、按多少排：
 
-```text
+```terminal
 $ arm-none-eabi-objdump -d build/examples/01_register_led/register_led \
     | awk -F'\t' 'NF>=3 {print $3}' | awk '{print $1}' \
     | sort | uniq -c | sort -rn | head -12
@@ -165,7 +165,7 @@ $ arm-none-eabi-objdump -d build/examples/01_register_led/register_led \
 
 咱们再拿关键字筛出碰内存的那一族：
 
-```text
+```terminal
 $ arm-none-eabi-objdump -d build/examples/01_register_led/register_led \
     | awk -F'\t' 'NF>=3 {print $3}' | awk '{print $1}' \
     | grep -cE '^(ldr|str|ldrb|strb|ldrh|strh|ldm|stm|push|pop)'

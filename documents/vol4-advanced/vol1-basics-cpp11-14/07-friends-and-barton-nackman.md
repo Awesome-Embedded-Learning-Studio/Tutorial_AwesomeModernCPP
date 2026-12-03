@@ -103,7 +103,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 barton.cpp -o barton && ./barton
 x == y: true
 x == z: false

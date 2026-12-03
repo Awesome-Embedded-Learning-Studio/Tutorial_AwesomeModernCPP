@@ -58,7 +58,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -o d4a d4a.cpp && ./d4a
 begin: [maps]   7ffeca672000-7ffecad76000 rw-p 00000000 00:00 0                          [stack]
 begin: [limits] Max stack size            8388608              unlimited            bytes
@@ -70,7 +70,7 @@ exit=0
 
 软限额的 8388608 字节正好是 8 MiB，硬限额给的是 unlimited，7 MiB 的数组两头都摸到了，程序活得好好的。您再看 maps 的两行：begin 与 end 打出的 [stack] 区间一模一样，都是 0x704000 字节的区间、约合 7 MiB。这里有一个咱们没料到的现象：新进程的初始栈不该有 7 MiB。咱们写了个只打印自己 [stack] 行的最小探针，咱们连跑五回：
 
-```text
+```terminal
 $ for i in 1 2 3 4 5; do ./probe_maps; done
 7ffc7707a000-7ffc7709c000 rw-p 00000000 00:00 0                          [stack]
 7ffc8b4de000-7ffc8b500000 rw-p 00000000 00:00 0                          [stack]
@@ -115,7 +115,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -o d4b d4b.cpp && ./d4b
 exit=139
 ```
@@ -132,7 +132,7 @@ exit=139
     11a7:	movb   $0x1,-0x800010(%rbp)  <- big[0]，永远没执行到
 ```
 
-```text
+```terminal
 $ gdb -batch -q -ex 'set debuginfod enabled off' -ex run \
       -ex 'info registers rip rsp rbp' -ex bt \
       --args ./d4b 2>&1 | grep -v 'libthread_db\|Thread debugging'
@@ -193,7 +193,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -fsanitize=address -o d6_asan d6.cpp && ./d6_asan
 =================================================================
 ==181327==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7921c1ef0030 at pc 0x579d0b86a3c7 bp 0x7ffc4f6d8050 sp 0x7ffc4f6d8040
@@ -252,7 +252,7 @@ exit=1
 
 同一份源码咱们还能再测一轮。第一篇用的 d1.cpp（g_index 放 -1、裸 -O0 下静默改坏 scalar 的原版），咱们把它原样交给 ASan：
 
-```text
+```terminal
 $ g++ -O0 -g -fsanitize=address -o d1_asan d1.cpp && ./d1_asan
 ==181448==ERROR: AddressSanitizer: stack-buffer-underflow on address 0x77ee0d0f001c at pc 0x59e780e7f3c7 bp 0x7ffe6655a9a0 sp 0x7ffe6655a990
 WRITE of size 4 at 0x77ee0d0f001c thread T0

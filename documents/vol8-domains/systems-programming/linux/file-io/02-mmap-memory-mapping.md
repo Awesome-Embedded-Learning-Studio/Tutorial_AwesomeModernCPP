@@ -147,7 +147,7 @@ unsigned long s2 = touch_pages(region.data(), region.size(), page); // 第二趟
 unsigned long s3 = touch_pages(region.data(), region.size(), page); // 缺页应声回来
 ```
 
-```text
+```terminal
 $ ./fault_cost
 page size     : 4096, mapped 16384 pages
 first touch   :   7.20 ms, minor faults  1028, sum 2084688
@@ -179,7 +179,7 @@ std::print("maps lines total: {} (after 3 mmaps, +{})\n", after.size(),
 print_matching(after, "e3data.bin", "  file-related: ");
 ```
 
-```text
+```terminal
 $ ./e3
 maps lines total: 41 (before any mmap of the file)
 mapped SHARED 2 pages at 0x77d7b60db000 (offset 0)
@@ -228,7 +228,7 @@ sys_call("ftruncate", ::ftruncate, fd.get(), page); // 文件砍半,映射毫不
 volatile unsigned char second = region.data()[page]; // 越界,SIGBUS 在此爆发
 ```
 
-```text
+```terminal
 $ ./sigbus; echo "exit code: $?"
 mapped 2 pages (8192 bytes) at 0x79b28a8f8000
 touch +0        ... ok
@@ -276,7 +276,7 @@ void on_sigsegv(int, siginfo_t* info, void*)
 
 `g_which` 是 `volatile sig_atomic_t`?有一处返工值得咱们原样记下来。初版咱们把场景标签放在普通 `const char*` 全局里,编译开的也是 `-O2`,跑起来 handler 打的居然是**空标签**:编译器把全局的 store 重排到了触发信号的访问之后,handler 读到的还是没初始化的值。man 7 signal 的告诫早就写在那儿了,handler 里能保证看见的只有 `volatile sig_atomic_t` 与 `volatile std::atomic`,咱们这是亲手替它验了一次货。场景标签改成编号、走 `sig_atomic_t` 传递的做法,handler 里再查只读的名字表,才算安分了。
 
-```text
+```terminal
 $ ./e1
 anonymous 3 pages at 0x78245aadf000 .. 0x78245aae2000 (page size 4096)
 mprotect([++4096, ++8192) -> PROT_NONE  (guard page)
@@ -345,7 +345,7 @@ if (p == MAP_FAILED) std::print(", errno={} ({})\n", errno, std::strerror(errno)
 else { std::print("\n"); ::munmap(p, 4096); }
 ```
 
-```text
+```terminal
 $ ./e2
 mapped 16 bytes (rounded to 4096 B) at 0x787a3c315000, MAP_SHARED RW
 1) write 'XXXX' as RW      : ok,  fd2 pread = XXXXBBBBCCCCDDDD
@@ -393,7 +393,7 @@ std::memcpy(&child_addr, buf + kAddrOff, sizeof child_addr);
 std::print("child  : its OWN mmap at 0x{:x}, wrote 'X' at [4], pinged pipe\n", child_addr);
 ```
 
-```text
+```terminal
 $ ./e4
 parent : mmap MAP_SHARED 16 B at 0x710c9d355000, view = AAAABBBBCCCCDDDD
 child  : its OWN mmap at 0x710c9d354000, wrote 'X' at [4], pinged pipe
@@ -438,7 +438,7 @@ report("after +1 MiB, no msync");
 sys_call("pread-3", ::pread, fd2.get(), &seen, 1, 4096);
 ```
 
-```text
+```terminal
 $ sync && sleep 2 && ./e5
 baseline                   Dirty =      316 kB, Writeback =      0 kB
 pread byte @page 12345 before write : 0 (sparse hole reads as zero)
@@ -485,7 +485,7 @@ sys_call("msync", ::msync, shared.data(), shared.size(), MS_SYNC); // 写回并�
 std::print("after msync file : {}\n", peek_file(fd));
 ```
 
-```text
+```terminal
 $ ./cow
 MAP_PRIVATE view : XXXX... (just wrote)
 file via pread   : AAAABBBBCCCCDDDD
@@ -520,7 +520,7 @@ if (mode == "read") {
 
 台机(Ryzen 7 9700X)的数字咱们原样保留,那是前版的实测,当时笔者没把代码存下来:
 
-```text
+```terminal
 $ for i in 1 2 3; do ./bench read big.bin; ./bench mmap big.bin; done
 read     :   98.1 ms, 5218.9 MiB/s, sum 68449008524, minor faults 413
 mmap     :   98.7 ms, 5188.1 MiB/s, sum 68449008524, minor faults 8349
@@ -535,7 +535,7 @@ populate :   92.5 ms, 5534.9 MiB/s, sum 68449008524, minor faults 8350
 
 笔记本(i7-13700H)这一轮的 bench 是咱们照节选复原的,代码与全部输出收进了仓库 `code/volumn_codes/vol8/systems-programming/linux/file-io/02-mmap-memory-mapping/09-bench/`:
 
-```text
+```terminal
 $ for i in 1 2 3; do ./bench read big.bin; ./bench mmap big.bin; done
 read     :   110.4 ms, 4636.9 MiB/s, sum 68450753178, minor faults 446
 mmap     :    79.1 ms, 6469.4 MiB/s, sum 68450753178, minor faults 8381

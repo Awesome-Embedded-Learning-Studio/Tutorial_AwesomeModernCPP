@@ -33,7 +33,7 @@ current_status:
 
 API 手册咱们暂时不急着背,转身就把 strace 请了出来,拍一份 syscall 层的现场给大家看。下面这个程序干的事,拿 `O_WRONLY|O_CREAT|O_TRUNC` 建了文件写 13 字节,随后把它关掉了,再以 `O_RDONLY` 的只读方式读 64 字节:
 
-```text
+```terminal
 $ strace -e trace=openat,read,write,close ./exp1
 openat(AT_FDCWD, "/tmp/sysprog-linux01/hello.txt", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
 write(3, "hello, posix\n", 13)          = 13
@@ -72,7 +72,7 @@ read(3, "hello, posix\n", 64)           = 13
 
 mode 还经常给人惊喜:明明传进去的是 0666,`ls -l` 里看到的却是 644,差在哪儿了?咱们实测了一把(环境用的 WSL,g++ 用的是 16.2.1,内核跑的是 6.18)。程序一上来就调了 `umask(022)`,接着就用 mode 0666 建了文件,再用 `fstat` 读回真实的权限,随后咱们对同一个文件,补一次 `O_CREAT|O_EXCL` 的二次打开:
 
-```text
+```terminal
 $ ./exp2
 umask=022, request=0666, real=0644
 second open with O_EXCL: fd=-1, errno=17 (File exists)
@@ -84,7 +84,7 @@ second open with O_EXCL: fd=-1, errno=17 (File exists)
 
 咱们刚才在 strace 里看到的那一次,要的是 64,拿到的只有 13,这不是偶然的。man 2 read 的原文写得很干脆:**读到的字节比请求的少,这其实不是错误**。这也许是因为接近了文件尾,也可能是因为对面的管道、终端,数据暂时也就这么多了。我们把一个 100 字节的文件,交给 16 字节的小缓冲循环 `read`,每轮的返回值打一行(round 0~4 五轮全是 `got 16`,咱们略过):
 
-```text
+```terminal
 $ ./exp3
 round 5: want 16, got 16
 round 6: want 16, got 4
@@ -121,7 +121,7 @@ if (fd == -1) {
 
 unique_fd 防的是什么事故,光说不过瘾,咱们故意漏一次给您看:程序开头遍历 `/proc/self/fd` 打印现有的 fd,再用 `setrlimit` 把 RLIMIT_NOFILE 压到了 8,然后咱们循环 `open` 同一个文件,偏偏故意不 close:
 
-```text
+```terminal
 $ ./exp5
 fds at start: 0 1 2 3 5 10
 leaked fd 3
@@ -150,7 +150,7 @@ std::fflush(stdout);
 dup2(saved_stdout, 1);         // 换回终端
 ```
 
-```text
+```terminal
 $ ./exp4
 back to terminal
 $ cat /tmp/sysprog-linux01/out.txt
@@ -163,7 +163,7 @@ this line goes into out.txt
 
 补救的路子有两条。一条是复制完了再补,咱们用 fcntl(2) 的 F_SETFD 命令,给新的 fd 把 FD_CLOEXEC 重新设上,它是咱们自己顺出来的补充。另一条是 man 2 dup 明明白白指给咱们的 dup3(2),它是 Linux 起家的,如今已经进了 POSIX.1-2024,咱们让 exp10 的 e 段把兄弟俩摆在一起:
 
-```text
+```terminal
 $ ./exp10(节选:e 段)
 dup2(fd,10)  F_GETFD=0  dup3(fd,11,O_CLOEXEC) F_GETFD=1
 dup2(fd,fd)  = 3(检查后发现是自己,直接返回,no-op)
@@ -174,7 +174,7 @@ dup3 与 dup2 的差异,咱们就记两处。头一处是 flags 参数里带上�
 
 接下来是 exp10 的正题:close-on-exec 的生死,咱们用 fork 加 exec 亲手验一遍。三个 fd 咱们一次备齐,3 号是裸 open 出来、什么标志都没带的 fd。4 号也是裸 open 出来的,咱们随后用 F_SETFD 给它补上了 FD_CLOEXEC。20 号是从 4 号复制出来的,用的 F_DUPFD,这是 fcntl 的复制命令,跟 dup 是等价的,还能指定复制的下限,20 号就是冲着下限来的。随后咱们 fork 出子进程,子进程把 `/proc/self/fd` 列了一遍,再用 execl 把自己重新 exec 了,三个 fd 号走 argv 传给了新程序:
 
-```text
+```terminal
 $ ./exp10(节选:f 段)
 [child exec 前] /proc/self/fd: 0 1 2 3 4 20(pid=320407)
 
@@ -205,7 +205,7 @@ read(20, ...)          = 10:"0123456789"  <- 它复制自带 CLOEXEC 的 4,但 f
 
 一类管的是 **fd 标志**,它的全部就一位:FD_CLOEXEC,住在进程私有的 fd 表项里,咱们读写它,用的命令是 F_GETFD/F_SETFD。另一类管的是**文件状态标志**,O_APPEND、O_NONBLOCK、O_ASYNC 这些都算它的,住在系统级的打开文件描述上,命令换成了 F_GETFL/F_SETFL。标志住的位置决定了复制的时候跟不跟着走,咱们让 exp9 的 h 段拿同一个 fd 和它的复制件对了一遍:
 
-```text
+```terminal
 $ ./exp9(节选:h 段)
             f(原件)   g(F_DUPFD 复制件)
 O_NONBLOCK  有      有      <- 状态标志在描述上,两个 fd 共享
@@ -216,7 +216,7 @@ dup 一节的冷知识,对照表一摆就有了机制上的说法:dup 与 F_DUPF
 
 咱们再看复制这一侧,fcntl 自己也备了复制的命令,exp9 的 b 段把三条路摆在了一起给咱们看:
 
-```text
+```terminal
 $ ./exp9(节选:b 段)
 dup(fd=3)               = 4   (最低空闲)
 fcntl(fd, F_DUPFD, 20)       = 20   (>=20 的最低空闲)
@@ -227,7 +227,7 @@ dup 拿的永远是最低的空闲位,F_DUPFD 让咱们指定下限,exp10 里的
 
 F_GETFL 的返回值里还埋着一个固定的偏差,咱们看 exp9 的 c 段:
 
-```text
+```terminal
 $ ./exp9(节选:c 段)
 F_GETFL(O_RDWR open)   raw=0100002  accmode=O_RDWR
 F_SETFL 加 O_APPEND 后 raw=0102002  accmode=O_RDWR |O_APPEND
@@ -237,7 +237,7 @@ raw 是 F_GETFL 原样返回的八进制。您要是拿它跟传给 open 的 fla
 
 F_SETFL 的脾气更要记牢:它做的是**整体覆盖**而非按位或。您想加 O_NONBLOCK,要是您直接 `F_SETFL(fd, O_NONBLOCK)` 裸设过去,原有的 O_APPEND 就被冲掉了,exp9 的 d 段专门造了一次事故给咱们看:
 
-```text
+```terminal
 $ ./exp9(节选:d 段)
 F_SETFL(O_NONBLOCK) 后 raw=0104002  accmode=O_RDWR |O_NONBLOCK
 O_APPEND 没了——正确姿势是 F_GETFL 读出来、按位或、再 F_SETFL:
@@ -246,7 +246,7 @@ O_APPEND 没了——正确姿势是 F_GETFL 读出来、按位或、再 F_SETFL
 
 正确姿势就写在输出的第二行里:咱们把 F_GETFL 读出来,按位或上新的标志,再用 F_SETFL 写了回去。还有一条边界要请您知道:访问模式,F_SETFL 是改不动的,man 2 fcntl 写明了,open 之后访问模式就定死了,F_SETFL 认的只有状态位。有意思的地方在这儿:您往只读 fd 上塞 O_RDWR,调用居然给咱们返回了 0,一声不吭地成功,可 write 照样吃了 EBADF:
 
-```text
+```terminal
 $ ./exp9(节选:e 段)
 fcntl(rd, F_SETFL, O_RDWR|O_NONBLOCK) = 0(居然成功)
 再看 F_GETFL         raw=0104000  accmode=O_RDONLY |O_NONBLOCK
@@ -255,7 +255,7 @@ write(rd,...) = -1, errno=9(EBADF)  <- 访问模式纹丝不动,白塞
 
 那 F_SETFL 平时什么时候用?它是 open 之后改 O_APPEND、O_NONBLOCK 的唯一途径,而不少场合下,咱们恰恰不能重新 open:重新 open 得到的是一个新的打开文件描述,偏移是从头算起的,跟原来的 fd 互不相认。exp9 的 f 段把两条路摆在一起给咱们看:
 
-```text
+```terminal
 $ ./exp9(节选:f 段)
 fd   当前偏移 lseek(fd,0,SEEK_CUR)   = 10
 fd2  重新 open 的偏移 = 0  <- 各是各的描述,和 fd 的 10 互不相认
@@ -271,7 +271,7 @@ fd   F_SETFL 摘掉 O_APPEND 后偏移      = 10  <- 还是那个描述,偏移�
 
 偏移量不在您的代码里,它住在内核的 open file description 里:read/write 的调用推进它,`lseek` 的调用改它。多线程共享一个 fd 的并发读,就等于共享一支会被彼此挪动的隐形游标。`pread`/`pwrite` 则把偏移变成了调用参数,一次调用等价于原子的 lseek+read,而且读完了也不动游标。咱们用内容为 “0123456789” 的文件实测:第一步咱们 `pread(fd, buf, 4, 2)`,从偏移 2 的位置读 4 个字节。第二步用 `lseek(fd, 0, SEEK_CUR)` 查一下 fd 当前的偏移,随后再用普通的 `read(fd, buf, 4)` 做对照:
 
-```text
+```terminal
 $ ./exp8
 pread(4, off=2) -> "2345", fd offset now 0
 read(4)         -> "0123", fd offset now 4
@@ -281,7 +281,7 @@ read(4)         -> "0123", fd offset now 4
 
 lseek 的 whence 参数里,还藏着专门伺候稀疏文件的一对角色,咱们要用的就是 `SEEK_DATA` 与 `SEEK_HOLE`。whence 说的就是新偏移从哪儿起算,它的取值,就是 SEEK_ 开头的整个家族。稀疏文件(sparse file)说的是这样一类文件,它们的个头很大,而中间大段大段是洞,洞里的字节一个都没写到盘上,咱们去读,读出来的全是零。咱们用最省事的法子造一个:用 ftruncate(把文件直接裁到指定长度的调用)把个头拉到 1 MiB,再挑三个位置 pwrite 少量的数据,中间的部分全不碰。stat 一出来就露馅了,您看 exp11 的 a 段:
 
-```text
+```terminal
 $ ./exp11(节选:a 段)
 st_size     = 1048576 字节(1 MiB)
 st_blocks   = 24 × 512 = 12288 字节  <- 磁盘实占,st_size 只是「账面」
@@ -289,7 +289,7 @@ st_blocks   = 24 × 512 = 12288 字节  <- 磁盘实占,st_size 只是「账面�
 
 st_blocks 是 stat 结构里记磁盘实占的字段,一块是按 512 字节算的。您看,st_size 报的是 1 MiB,磁盘的实占却只有 12 KiB:24 个 512 字节的块,摊到三段数据的头上各是 8 块,8 块乘 512 字节正好各占一个 4 KiB 的文件系统块。SEEK_DATA 找的是从给定位置往后数的下一段数据,SEEK_HOLE 找的是下一段洞。咱们从 0 出发,用 DATA 找到数据段的起点,HOLE 找到它的结尾,直到文件的末尾,整个文件的哪里是洞、哪里是数据,咱们就全画出来了:
 
-```text
+```terminal
 $ ./exp11(节选:b 段)
 hole  [      0,    4096)  长度    4096
 data  [   4096,    8192)  长度    4096
@@ -303,7 +303,7 @@ hole  [1044480, 1048576)  长度    4096(尾部全洞,SEEK_DATA 报 ENXIO)
 
 输出末尾咱们还往洞里 pread 了 8 个字节,拿回来的全零并不经过盘,它们是内核现造的零页,也不占磁盘的空间。知道了洞的位置,能干什么?cp、tar 这些工具想做洞感知的复制,靠的就是这一对 whence:数据段咱们照样复制过去,而洞就直接 seek 越了过去,复制品不至于把洞填成实打实的零,白白地占了盘。还有两个边界要请您记下。一个在精度上:探测的粒度是文件系统块,咱们这里是 ext4 的 4 KiB,开头那段 pwrite 只写了 8 个字节,报出来的数据段却是整整 4096,小于一个块的洞,在这套探测里是根本不存在的。您自己造演示用的稀疏文件,洞必须留足一个块的大小,不然测不出想测的东西。另一个在失败上:找不到的时候报的是 ENXIO,全洞的文件是一种,出发点落在文件尾上的是另一种,两种情况咱们拿到的都是它:
 
-```text
+```terminal
 $ ./exp11(节选:c 段)
 全洞文件 lseek(0, SEEK_DATA)      = -1, errno=6(ENXIO)
 从文件尾 lseek(1048576, SEEK_DATA)  = -1, errno=6(ENXIO)
@@ -317,7 +317,7 @@ $ ./exp11(节选:c 段)
 
 `write()` 顺利返回了,也只是保证数据进了**页缓存**(page cache),内核会按它自己的时机回写。man 2 write 的原文说得很硬:**write 成功不提供任何数据已到盘的保证,唯一的确认方式是您调用 fsync(2)**。真正把数据推上盘的三个函数,是各有分工的。`fsync` 干的是数据加元数据全推,一直阻塞到设备报告了传输完成。`fdatasync` 只推影响后续读取的那部分,mtime 之类的可以省,但文件 size 的变化必须推。`sync` 是全盘级的,POSIX 允许它把请求排好了队就返回,而 Linux 的实现则要等 I/O 完成。而把数据真正写到盘上的这件事,是有单价的,我们实测给您看。两段各做 200 次的 `write(4KiB)`,B 段的做法是每次多一个 `fsync`。数据文件必须放在真盘的 ext4 上,而 /tmp 是 tmpfs,放到那儿就白测了:
 
-```text
+```terminal
 $ ./exp6
 A: 200 x write(4KiB)         :     0.8 ms
 B: 200 x (write(4KiB)+fsync) :   229.7 ms
@@ -380,7 +380,7 @@ int main()
 }
 ```
 
-```text
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra exp7_final.cpp -o exp7 && ./exp7
 read back: fd born, write, auto-close.
 caught: open: No such file or directory (errno=2)

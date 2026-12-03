@@ -135,7 +135,7 @@ int main() {
 
 编译跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++20 -O2 -Wall property_verify.cpp -o property_verify
 $ ./property_verify
 read = 8080
@@ -258,7 +258,7 @@ int main() {
 
 编译跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall proxy_lazy_verify.cpp -o proxy_lazy_verify
 $ ./proxy_lazy_verify
 before display, load_count = 0
@@ -309,7 +309,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O1 -pthread -fsanitize=thread proxy_lazy_tsan.cpp -o proxy_lazy_tsan
 $ ./proxy_lazy_tsan 2>&1 | head -5
 ==================
@@ -595,7 +595,7 @@ int main() {
 
 编译跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread proxy_cow_race.cpp -o proxy_cow_race
 $ ./proxy_cow_race
 saw use_count > 1 about 31234 times

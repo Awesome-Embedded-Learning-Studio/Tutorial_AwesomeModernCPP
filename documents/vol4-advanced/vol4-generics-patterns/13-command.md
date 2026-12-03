@@ -136,7 +136,7 @@ private:
 
 跑一下,先插两段、再依次撤销,最后顺手测一下宏命令:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 command_verify.cpp -o command_verify
 $ ./command_verify
 after 2 appends : 'Hello, World'
@@ -208,7 +208,7 @@ struct TextEditor {
 
 更现实的问题是,`dynamic_cast` 依赖 RTTI(运行期类型信息),而 RTTI 在嵌入式和游戏引擎里是常常被 `-fno-rtti` 关掉的,为了省那点 `.rodata` 和 binary 体积。我们验证一下关掉 RTTI 会发生什么:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -fno-rtti command_cast.cpp
 command_cast.cpp:31:20: error: 'dynamic_cast' not permitted with '-fno-rtti'
    31 |         auto* ap = dynamic_cast<AppendCmd*>(c.get());
@@ -271,7 +271,7 @@ stack.execute(
 
 我们同样验证一下,确认闭包这条路完全跑得通:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 command_lambda.cpp -o command_lambda
 $ ./command_lambda
 after execute: 'World'
@@ -304,7 +304,7 @@ void simplify() {
 
 我们直接拿配套工程的输入跑一遍:`ADD("Hello, World")`、`ADD("Hello, World")`、`ERASE`、`ADD("Hello, World")` 四条命令。简化器的眼睛盯着队列:前两条 ADD 各自压入结果,第三条 ERASE 一来,发现栈顶正好是 ADD,抵消掉栈顶(第二条 ADD 没了),第四条 ADD 再压入。最终队列里剩下两条 ADD,执行后缓冲区是两行 `Hello, World`:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 TextEditorMain.cpp -o TextEditor
 $ ./TextEditor
 Hello, World

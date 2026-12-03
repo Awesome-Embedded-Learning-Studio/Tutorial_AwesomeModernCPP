@@ -10,7 +10,7 @@ description: "double arguments draw from a separate register pool starting at xm
 reading_time_minutes: 10
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/03-arguments-in-registers/03-floats-structs-and-abi-docs.md
-  source_hash: 0e109053fc190b6355f478f0a2c28e4a70ebe2fa1a991ff2b36078541f049014
+  source_hash: 9e61da059ca0d1d5f958ebb28c5af7c333621daaeb57c92e6c495be81035b8a8
   translated_at: '2026-11-22T16:44:07Z'
   engine: glm-5.3-refresh
   token_count: 10442
@@ -43,7 +43,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S c5_double.cpp -o c5_double.s
 ```
 
@@ -104,7 +104,7 @@ The callee's spill sequence can be read straight off the listing: x, y, z occupy
 
 How main loads the arguments is worth a closer look. GCC reads the three constants out of `.rodata` into xmm1, xmm0 and rax, then shuffles them into their final positions with two `movapd` and one `movq`. When the shuffling is done, xmm2 holds 3.5, xmm1 holds 2.5 and xmm0 holds 1.5. The constants themselves can be checked by hand. Take .LC3: its high 32 bits, 1073217536, are 0x3FF80000 in hex, and joined with the low 32 bits of 0 they form the 64-bit pattern 0x3FF8000000000000, which decodes to 1.5 under IEEE 754 double precision. .LC2 is the pattern for 2.5, and .LC1 the one for 3.5. Now the gdb measurements:
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break avg3' -ex 'run' -ex 'p $xmm0.v2_double[0]' -ex 'p $xmm1.v2_double[0]' -ex 'p $xmm2.v2_double[0]' -ex 'printf "=== general regs rdi/rsi untouched by FP args: ===\n"' -ex 'info registers rdi rsi' ./c5_double
 Breakpoint 1 at 0x112c: file c5_double.cpp, line 3.
 [Thread debugging using libthread_db enabled]
@@ -151,7 +151,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -S -fno-stack-protector -fno-asynchronous-unwind-tables -o c6_pair_nosp.s c6_struct_pair.cpp
 ```
 
@@ -186,7 +186,7 @@ main:
 
 This section's command likewise passes `-fno-stack-protector`, so main carries no canary. The real action is on the caller side, `movq -16(%rbp), %rax` followed by `movq %rax, %rdi`: main lays p's two ints out on the stack (a at -16, b at -12), then reads all 8 bytes out in one `movq` and hands the whole thing to rdi with one more `movq`. The callee is symmetric: `movq %rdi, -8(%rbp)` spills the 8 bytes into the stack in one motion, and only afterwards does `movl` pick them apart at int granularity. The whole transfer is packed as one 8-byte block, and the members never travel separately. gdb's readings put it out in the open:
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break pair_sum' -ex 'run' -ex 'info registers rdi' -ex 'printf "rdi low32 (a)  = %d\n", (int)($rdi & 0xffffffff)' -ex 'printf "rdi high32 (b) = %d\n", (int)($rdi >> 32)' -ex 'p p' ./c6_pair
 Breakpoint 1 at 0x1141: file c6_struct_pair.cpp, line 5.
 [Thread debugging using libthread_db enabled]
@@ -224,7 +224,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -S -fno-stack-protector -fno-asynchronous-unwind-tables -o c6_mixed_nosp.s c6_struct_mixed.cpp
 ```
 
@@ -278,7 +278,7 @@ Mixed's layout in memory has a occupying bytes 0 to 3, padding bytes 4 to 7, and
 
 One argument split into two halves, each heading for its own pool. The caller-side assembly does exactly that: `movl -32(%rbp), %edx` picks up a, `movq -24(%rbp), %rax` picks up b, and then `movl %edx, %edi` and `movq %rax, %xmm0` each load their own share. On entry the callee takes one half with `movl %edi, %eax` and the other with `movq %xmm0, %rdx`, reassembling its own 16-byte local. The gdb run matches:
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break mixed_sum' -ex 'run' -ex 'info registers edi' -ex 'printf "rdi low32 (a) = %d\n", (int)($rdi & 0xffffffff)' -ex 'p $xmm0.v2_double[0]' -ex 'p m' ./c6_mixed
 Breakpoint 1 at 0x114c: file c6_struct_mixed.cpp, line 5.
 [Thread debugging using libthread_db enabled]

@@ -19,7 +19,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/16-visitor.md
-  source_hash: 1dcdac089677d984726b4a1912841f73ca8c5d3dbda6965e6a820939c6484ce5
+  source_hash: 5457f9fff4c7ac3d480a9d36721aa37da228e01c4b2611771b8e5941348d44e5
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 20659
@@ -185,7 +185,7 @@ int main() {
 
 Run it (`{}` prints at default precision):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall area_cal.cpp -o area_cal
 $ ./area_cal
 Total area: 54.27433388230814
@@ -268,7 +268,7 @@ int main() {
 
 Compile and run:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall double_dispatch.cpp -o double_dispatch
 $ ./double_dispatch
 visit(DerivedA&)
@@ -338,7 +338,7 @@ int main() {
 
 Run it:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall variant_visit.cpp -o variant_visit
 $ ./variant_visit
 Total area: 54.2743
@@ -371,7 +371,7 @@ double f(const V& v) {
 
 Viewing `f`'s assembly with `g++ -O2 -S`, the core is just these few lines (GCC 16.1):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -S visit_dispatch.cpp -o - | sed -n '/^_Z1fRK/,/ret/p'
 _Z1fRKSt7variantIJ1A1B1CEE:
     movzbl  24(%rdi), %eax      # 读出 variant 的判别式(存在 offset 24)
@@ -419,7 +419,7 @@ int main() {
 
 Compile — error (g++ 16.1, key lines excerpted):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 visit_missing.cpp -o visit_missing
 variant:1145: error: no type named 'type' in
   'struct std::invoke_result<Overloaded<...>, C&>'
@@ -446,7 +446,7 @@ for (auto& s : shapes) {
 
 Verify that it compiles, and that every non-`Circle` shape took the fallback branch:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall visit_default.cpp -o visit_default && ./visit_default
 Circle area=28.2743
 (some other shape)
@@ -468,7 +468,7 @@ Talk is cheap, so let's write a comparison: pre-generate the same batch of 5 mil
 
 I ran it on my own machine (5,000,000 visits per entry; your numbers will vary — this is real output from GCC 16.1.1 + WSL2):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 visit_bench.cpp -o visit_bench && ./visit_bench
 $ ./visit_bench   # 跑两遍看抖动
 virtual:   total=3.26927e+07  33.1 ms
@@ -479,7 +479,7 @@ variant:   total=3.26927e+07  22.6 ms
 
 At `-O2` the variant version is already consistently about 30% faster (22 ms vs 33 ms). Bump the optimization level to `-O3` and run twice more:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O3 visit_bench.cpp -o visit_bench_o3 && ./visit_bench_o3
 $ ./visit_bench_o3
 virtual:   total=3.26927e+07  35.6 ms

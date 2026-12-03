@@ -20,7 +20,7 @@ tags:
 title: Multiple Inheritance and Virtual Inheritance
 translation:
   source: documents/vol1-fundamentals/ch08/05-multiple-inheritance.md
-  source_hash: d5e2c2c014cd1b6e447948f4ac6c2ae447c1cebad05965d448999bcd3144eb12
+  source_hash: 96eb9d7b2534838d521f16455c0996aa61d89d7253cfc915239b1bca7644ffc2
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 7999
@@ -265,7 +265,7 @@ int main()
 
 Compile and run:
 
-```text
+```terminal
 $ g++ -Wall -Wextra -std=c++17 -o multi_inherit multi_inherit.cpp
 $ ./multi_inherit
 === Interface Multi-Inheritance ===

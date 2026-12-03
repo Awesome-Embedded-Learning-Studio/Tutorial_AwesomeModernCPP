@@ -167,7 +167,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread flyweight_chess.cpp -o flyweight_chess
 $ ./flyweight_chess
 黑卒 放在 (2,3)
@@ -223,7 +223,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread flyweight_verify.cpp -o flyweight_verify
 $ ./flyweight_verify
 a1.get() == a2.get() : true
@@ -235,7 +235,7 @@ pool size : 2
 
 我们再顺手量一笔内存账。把一份一百万字的文档按「享元」和「暴力」两种方式存,看看指针数组比字符串数组省了多少(这里的「字形」用单个 char 模拟,真正的字形数据会重得多,享元的优势只会更明显):
 
-```sh
+```terminal
 $ ./flyweight_mem
 sizeof(std::string)            = 32 bytes
 sizeof(std::shared_ptr<Glyph>) = 16 bytes
@@ -306,7 +306,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ ./flyweight_source_example
 你好吧你好
 ```
@@ -349,7 +349,7 @@ private:
 
 让 64 个线程同时去要同一个字「你」,数一下它到底被构造了几次:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread flyweight_race2.cpp -o flyweight_race2
 $ for i in 1 2 3; do echo "--- run $i ---"; ./flyweight_race2; done
 --- run 1 ---
@@ -398,7 +398,7 @@ private:
 
 同样 64 个线程并发,这次构造次数稳稳地是 1:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread flyweight_threadsafe.cpp -o flyweight_threadsafe
 $ for i in 1 2 3; do echo "--- run $i ---"; ./flyweight_threadsafe; done
 --- run 1 ---
@@ -434,7 +434,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ ./flyweight_refcount
 construct 你 use_count=0
 池子活着时 use_count = 3
@@ -498,7 +498,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ ./flyweight_dbconfig
 DbConfig: 127.0.0.1:3306
 DbConfig: 127.0.0.1:3306

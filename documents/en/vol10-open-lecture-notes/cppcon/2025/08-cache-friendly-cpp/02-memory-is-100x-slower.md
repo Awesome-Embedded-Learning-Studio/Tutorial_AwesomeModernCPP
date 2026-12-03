@@ -21,7 +21,7 @@ related:
   - "Data Types Are Part of the Cache Equation Too: Smaller Isn't Always Faster"
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/08-cache-friendly-cpp/02-memory-is-100x-slower.md
-  source_hash: c883b92da3f978b8b9ae760ac284aa789bf128728e1870a4e809de237c1cae0c
+  source_hash: df8893b911f584add0a4b0667532a9376d1c17a4040d73c996fef34dc4516134
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 4781
@@ -51,7 +51,7 @@ Hardware engineers exploit these two patterns by placing a few layers of smaller
 
 The cache hierarchy on this machine's AMD Ryzen 7 9700X (Zen 5) looks like this:
 
-```text
+```terminal
 $ lscpu | grep -iE "L1d|L2|L3 cache"
 L1d cache:  384 KiB (8 instances)   ← 每核 48 KiB, 私有
 L1i cache:  256 KiB (8 instances)

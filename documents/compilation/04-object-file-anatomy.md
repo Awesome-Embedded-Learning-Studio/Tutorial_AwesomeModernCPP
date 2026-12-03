@@ -112,7 +112,7 @@ ELF 把文件划成了一块一块,每一块都有自己的名字和用途,这�
 
 这就轮到 nm 出场了,您拿它对照着 demo.c 读,咱们一条都别放过:
 
-```text
+```terminal
 $ nm demo.o
                  U extern_func
                  U extern_var
@@ -152,7 +152,7 @@ un_g_initialized_var 的字母是 B,un_init_local_var 的字母是 b,对的是 .
 
 咱们讲节表时按下没讲的 .rela.text,现在轮到它了。上一篇讲汇编器 as 的时候留了一句话:碰上本文件没有的定义,as 就把指令里的地址空着,再补一条重定位(relocation)的记录,记录的意思是:这里的地址还没定,咱们等链接器来填。记录集中的地方就是眼前这个节:
 
-```text
+```terminal
 $ readelf -r demo.o
 Relocation section '.rela.text' at offset 0x2b0 contains 2 entries:
   Offset          Info           Type           Sym. Value    Sym. Name + Addend
@@ -174,7 +174,7 @@ Type 的两个名字,咱们得分清楚,这里有个流传很广的误读。咱�
 
 节是 .o 内部的划分,咱们还有个更高层的视角:size,它把数字按段合计了报给咱们。开卷第一篇咱们认过 text、data、bss 三个名字:text 装的是代码,data 装的是已初始化数据,bss 装的是未初始化数据,dec 和 hex 是三列的合计:
 
-```text
+```terminal
 $ size demo.o
    text	   data	    bss	    dec	    hex	filename
     209	      8	      8	    225	     e1	demo.o
@@ -184,7 +184,7 @@ $ size demo.o
 
 咱们再编一份带调试信息的,看看 .o 胖在了哪里:
 
-```text
+```terminal
 $ gcc -g -c demo.c -o demo_g.o && readelf -S demo_g.o | grep debug
   [ 5] .debug_info       PROGBITS ...
   [ 6] .rela.debug_info  RELA ...
@@ -195,7 +195,7 @@ $ gcc -g -c demo.c -o demo_g.o && readelf -S demo_g.o | grep debug
 
 节表里多出一排 `.debug_` 打头的节,里面装的是 DWARF。DWARF 是 ELF 世界里调试信息的格式标准,gdb 的断点、单步、看变量,读的就是这些节。名字的意思也直白,.debug_line 记的是行号,.debug_info 记的是类型和变量。那 size 胖了没有?咱们把两份放一起:
 
-```text
+```terminal
 $ size demo.o demo_g.o
     text data bss dec hex filename
      209     8   8 225  e1 demo.o

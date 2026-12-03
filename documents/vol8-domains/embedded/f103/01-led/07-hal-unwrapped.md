@@ -20,7 +20,7 @@ platform: stm32f1
 
 上秤的是咱们认识的两份固件：`01_blinky`（HAL 一手包办）和 `01_register_led`（裸寄存器直书）。咱们把体积摆出来：
 
-```text
+```terminal
 $ arm-none-eabi-size blinky register_led
    text    data     bss
    3468      12       4    blinky        (纯 HAL)

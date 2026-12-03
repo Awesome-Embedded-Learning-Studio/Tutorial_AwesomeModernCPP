@@ -28,7 +28,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/linux/terminal/02-pty-recording.md
-  source_hash: 562181604de279edf709ca0b4f3e0b16c0164931ed047c0d7e3b5f536f118346
+  source_hash: 1c4522a576046afb155412274c97a9de1e63a5dd5ec45ea9febacf9bca297e47
   translated_at: '2026-11-22T15:43:58+00:00'
   engine: glm-5.3
   token_count: 17529
@@ -236,7 +236,7 @@ while (fgets(line, sizeof line, timing)) {
 
 We play it once at 1.00x and once at 2.00x:
 
-```text
+```terminal
 $ ./e5_player session.timing session.typescript > replay.out
 回放完成:12 笔 138 字节,计划睡眠合计 1255.8ms,实际睡眠合计 1256.9ms,全程墙钟 1257.1ms(含写 stdout 的开销),倍速=1.00
 $ cmp replay.out session.typescript && echo 一致

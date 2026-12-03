@@ -44,7 +44,7 @@ int main() { Point p{1, 2}; return p.x; }
 
 要是 `#include` 背后真藏着去重的心思,刚才写的代码就应当照样能编过。咱们这就试试:
 
-```text
+```terminal
 $ g++ -c use_twice.cpp
 In file included from use_twice.cpp:2:
 no_guard.h:1:8: error: redefinition of 'struct Point'
@@ -66,7 +66,7 @@ struct Point { int x; int y; };
 
 它的工作过程,咱们跟着预处理器走两遍。第一次粘贴开始的时候,`GUARDED_H` 还是个没被定义的宏,`#ifndef` 的条件成立,预处理器就走了进去,定义了 `GUARDED_H`,再把 `struct` 的原文原样交给编译器。第二次粘贴开始的时候,`GUARDED_H` 已经在了,条件就不成立了,整个文件都被整段跳过了,一个字也不往下面传了。同样包含两次的 `use_twice_ok.cpp`,咱们这回编译:
 
-```text
+```terminal
 $ g++ -c use_twice_ok.cpp
 (无输出 = 编译成功)
 ```
@@ -90,7 +90,7 @@ const char* msg = GREETING;
 
 老办法咱们是知道的:用 `-E` 停在预处理结束的那一步,再让 `tail` 只取最后面的几行:
 
-```text
+```terminal
 $ g++ -E macro_demo.cpp | tail -5
 
 
@@ -146,7 +146,7 @@ const char* msg = "hello, preprocessor";
 
 守卫用过的 `#ifndef`,是条件编译的一次应用。它更大的用武之地,是让同一份源码在不同平台、不同标准版本下粘贴出不同的内容。判断的依据从哪来?一部分就来自编译器自带的那些预定义宏。咱们用一条命令把它们捞出来:
 
-```text
+```terminal
 $ echo | g++ -dM -E -x c++ - | grep -E "__cplusplus|__GNUC__|__linux__|__x86_64__"
 #define __GNUC__ 16
 #define __cplusplus 202002L
@@ -192,7 +192,7 @@ std::cout << __FILE__ << ":" << __LINE__ << "\n";
 
 头文件的包含关系,咱们不用自己翻文件去找,预处理器倒是能主动汇报。您再加一个 `-H`,它就把整棵包含树打了出来:
 
-```text
+```terminal
 $ g++ -H -c use_twice_ok.cpp
 . guarded.h
 ```
@@ -201,7 +201,7 @@ $ g++ -H -c use_twice_ok.cpp
 
 咱们再请出 `-MM`,它输出的就不是代码了,而是另一种东西:依赖规则:
 
-```text
+```terminal
 $ g++ -MM use_twice_ok.cpp
 use_twice_ok.o: use_twice_ok.cpp guarded.h
 ```

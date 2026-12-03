@@ -26,7 +26,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/linux/process/03-ipc.md
-  source_hash: 6f50a2ddccc0974dd5dfdb02127698b39d1fe68b5d78d610a49775cf828dd6c2
+  source_hash: cedecc3e83cbcdbe4e64780d702547f4895623b50eb60e72bf267e97f5599069
   translated_at: '2026-11-22T16:30:00+00:00'
   engine: glm-5.3
   token_count: 24961
@@ -44,7 +44,7 @@ The experimental environment is stated once in full, and the later numbers are c
 
 `pipe()` hands back two fds at once: pfd[0] read-only, pfd[1] write-only, with the direction of flow fixed for good — in at the write end, out at the read end; for bidirectional use we simply open two. The real storage sits in the kernel, a ring buffer: write copies bytes in from user space, read copies them back, and one round trip costs two system calls plus two copies. When Lmem03 moved 1 MiB, pipe was only a third as fast as shm — the price difference is exactly those two copies. So how big is the buffer? man 7 pipe says 16 pages by default since Linux 2.6.11. No need to memorize it; one question to fcntl answers it, and along the way we tried resizing it too (E1a):
 
-```text
+```terminal
 $ ./e1_capacity
 新建管道:fd=3(读)、4(写),F_GETPIPE_SZ = 65536 字节(16 页 × 4096)
 F_SETPIPE_SZ(4096) 返回 4096 → 再探 F_GETPIPE_SZ = 4096 字节
@@ -73,7 +73,7 @@ for (int i = 1; i <= kChunks; ++i) {
 }
 ```
 
-```text
+```terminal
 $ ./e1_write_full
 [    0.2 ms] 写者:第 16 块写完,累计 65536 字节(== 容量,恰好填满)
 [    0.2 ms] 写者:已累计 65536 字节,即将写第 17 块
@@ -89,7 +89,7 @@ Match the timestamps line by line, and all the action sits on chunk 17. The firs
 
 Each end of the buffer also has a boundary event, likelier to bite you than the capacity; we continue (E1c). The read side's waiting has two endings. While the pipe is empty but the writer lives, read waited until 1000.3 ms to receive 4 bytes. When the write end's fds are all closed, read returns 0 — we call it end-of-file (EOF), semantically the same thing as ReadFile returning 0 at end-of-file in [Win32 file I/O](../../windows/file-io/01-win32-file-io.md) (the 1st article on the Windows side, which we call W01). The write side's event is fiercer: after the read end is fully closed, what write triggers is SIGPIPE. The experiment installed a signal handler, so write could come back alive to deliver its errno:
 
-```text
+```terminal
 $ ./e1_sigpipe_eof
 [1000.3 ms] read#1 返回 4:「ping」——管道空但写者活着时,read 干等了约 1000 ms
 [1300.5 ms] read#2 返回 0——写端全关,这是 EOF(与 Windows 篇 W01 的 ReadFile 到文件尾返 0 同一语义)
@@ -105,7 +105,7 @@ Please file this disposal as an engineering habit: SIGPIPE's default disposition
 
 Real pipe usage almost always crosses an exec: the shell's `a | b` connects a's stdout into the pipe and b's stdin out of it, with both ends exec'ing into new programs. In [POSIX file I/O](../file-io/01-posix-file-io.md) (which we call L01) we measured whether fds survive exec: an fd without FD_CLOEXEC crosses verbatim, while one carrying the flag is closed for you by the kernel at the exec. A pipe brings two fds, and the flag is per-fd. E2b lined up three postures on the same bench, letting the child exec into `ls -l /proc/self/fd` to testify for itself:
 
-```text
+```terminal
 $ ./e2_cloexec
 == 姿势一:裸 pipe(fd=3 读、4 写) ==  子进程 exec 后的 fd 表:
 lr-x------ 1 charliechen charliechen 64 Oct  4 11:06 3 -> pipe:[353914]
@@ -121,7 +121,7 @@ The three postures line up neatly. In the bare pipe, both 3 and 4 survive, still
 
 The next step after wiring the fds is swapping the standard streams across — that is dup2's job. E2c is a complete little project: after the fork, the child performs `dup2(pipefd[1], STDOUT_FILENO)` before the exec, then execs into `/bin/sh -c`, so everything this shell writes to stdout flows into the pipe, while stderr drops onto the terminal untouched:
 
-```text
+```terminal
 $ ./e2_dup2_exec
 stderr-line:我还是落终端
 父进程:等子进程(pid=23683)的 stdout……(stderr 那行你应该已经直接在下面看到了)
@@ -132,14 +132,14 @@ waitpid:exit=0——这就是 popen 内部那套 fork+dup2+exec 的手工完整�
 
 What `dup2(oldfd, newfd)` does is repoint the number newfd at the same place oldfd points — precise down to the individual fd — which is how we send stdout into the pipe while stderr stays on screen, each going its own way. With the handmade version seen, the standard library's popen is easy to recognize (E2a): popen does the pipe, fork, dup2, and exec as one full service, pclose does the harvesting for us, and even the child's exit code passes through verbatim:
 
-```text
+```terminal
 $ ./e2_popen
 popen("exit 7") → pclose = 1792,WEXITSTATUS = 7:子进程退出状态原样透传
 ```
 
 1792 is exactly 7 shifted left by 8 bits — waitpid's status encoding — and we verified that popen did not touch one byte of it. The real fun lies in the strace; we recorded the whole system-call sequence (in the E2a attachment):
 
-```text
+```terminal
 $ strace -f -e trace=pipe,pipe2,dup,dup2,dup3,close,execve,clone,clone3,wait4 -o e2_popen_strace.txt ./e2_popen
 23686 pipe2([3, 4], O_CLOEXEC)          = 0
 23686 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x77470d8e6000, stack_size=0x9000}, 88 <unfinished ...>
@@ -155,7 +155,7 @@ The textbook account says fork+dup2+exec. Look closely at the trace above: every
 
 A pipe's two ends are inherited through fork; two unrelated processes lack that relationship. The second route is to give the pipe a name: mkfifo plants a special file in the directory, its type bit is p, and anyone of us can open it by path. E3a had a harness script bring the two processes up separately (the two sides share no kinship; the harness is the one calling itself orchestrator in the archived output) and walked through the whole affair:
 
-```text
+```terminal
 $ ./e3_fifo_meet
 mkfifo("/home/charliechen/lp03_scratch/e3_meet.fifo", 0666) 完成,st_mode=010644 → S_ISFIFO=true(类型位是 p)
   prw-r--r-- 1 charliechen charliechen 0 Oct  4 11:06 /home/charliechen/lp03_scratch/e3_meet.fifo
@@ -170,7 +170,7 @@ Two points in the output deserve attention. The first concerns permissions: the 
 
 In the same E3b we also measured open's semantics under O_NONBLOCK, which hides a counterintuitive trap:
 
-```text
+```terminal
 $ ./e3_open_semantics
 == A. 读端先开:open(O_RDONLY) 阻塞直到写者出现 ==
 [ 500.3 ms] 父进程:睡满 500 ms 后才 open(O_WRONLY) fd=3——对面立刻放行
@@ -192,7 +192,7 @@ The two lines of section C must be read together. The write side behaves crisply
 
 When two writers pour records into one channel simultaneously, how does the reader know a message was not half-written by someone else? The line that measures this is a constant named PIPE_BUF: it lives in linux/limits.h, and Linux sets it at 4096 bytes. The guarantee of man 7 pipe comes in two halves: for a single write of fewer bytes than PIPE_BUF, the kernel guarantees it will not interleave with another writer. For writes larger than PIPE_BUF, the kernel's promise shrinks to "may interleave"; the exactly-equal-to-4096 case is left unwritten by the man page, and our measurements filled it in. E3c stages exactly this scene: two concurrent writers plus one reader, two record sizes, each tested in blocking and non-blocking versions; the two ==4096 groups we ran for multiple rounds, and the torn windows were all zero:
 
-```text
+```terminal
 $ ./e3_pipebuf_atomic
 PIPE_BUF = 4096(linux/limits.h):≤ 它的写入内核保证不与别的写者交错,> 它只是「可以」交错
 
@@ -215,7 +215,7 @@ In the two 4096 groups the torn windows are zero, blocking and non-blocking alik
 
 Byte-stream boundaries are your own to build — the shared temperament of pipe and FIFO: after the sender writes three times, one read on the receiving side may fetch one and a half messages, or a three-message blob. The POSIX message queue (mq for short below) takes this chore into the kernel: one send sends one message, one receive receives one message, and its length is the length at send time. mq_open's naming rules are the same design as shm_open's: the name begins with one slash, the middle admits no second slash, and the total length stays within NAME_MAX (255). Where does the entity land? We look with ls (E4a):
 
-```text
+```terminal
 $ ./e4_mq_basics
 mq_open("/lp03_e4") → mqd=3;命名对象落在哪?看目录:
   [ls -l /dev/mqueue/]
@@ -257,7 +257,7 @@ ssize_t n = mq_receive(mq, buf, sizeof buf, &prio);
 
 The sending order was 1, 3, 2; the receiving order came out 3, 2, 1: the larger prio leaves the queue first, and queue-jumping happens only between messages of different prio. Two messages of equal prio keep their order in and out. The length column is the other key evidence: whatever you send is exactly what you get back — a message boundary faithful to the byte, something a byte stream cannot give you. Then we sent the same batch through a pipe (E4b); the contrast looks like this:
 
-```text
+```terminal
 $ ./e4_mq_vs_pipe
 [mq] 连收三次,每次要 256 字节的空间,得到的却是发送时的长度:
   第1条:10 字节 → [1111111111]
@@ -277,7 +277,7 @@ The pipe's first read fused message 1, message 2, and the head of message 3 into
 
 mq has one more talent pipe lacks: at the moment the queue goes from empty to non-empty, the kernel can notify you on its own initiative, sparing you even the polling. Registration goes through mq_notify; E4c took the signal route:
 
-```text
+```terminal
 $ ./e4_mq_notify
 mq_notify 已注册(SIGEV_SIGNAL/SIGUSR1,sigev_value=0xC0DE),fork 子进程 500 ms 后发消息……
 信号到了:si_code=-3(SI_MESGQ,消息队列专属来源),sigev_value 带回 0xc0de——注册时塞的私货原样返回
@@ -293,7 +293,7 @@ Two things to see. When the signal arrives, siginfo's si_code reports -3, which 
 
 What is the free stuff worth? E4d reuses Lmem03's measurement setup: a 1 MiB payload, verified chunk by chunk, median of 3 rounds.
 
-```text
+```terminal
 $ bash run_e4.sh
 == E4d 同一 1 MiB 走 POSIX 消息队列(maxmsg=10,满仓阻塞),各 3 轮 ==
 == 参照 Lmem03 E5 同机数字:shm SPSC 环形中位 7304 MiB/s、pipe 1024B 块中位 2349 MiB/s ==
@@ -320,7 +320,7 @@ Lay the medians out. At the 1024-byte setting, shm is 7304 and pipe 2349 (both q
 
 A semaphore carries no data; it maintains nothing but a count, yet channel work is never without it: pipe depth, queue slots, how many processes may enter at once — all its jurisdiction. The named version, sem_open, crosses processes by name just like mq; the anonymous version, sem_init with pshared=1, rides along the shared-memory mapping. E5a is a slot experiment: we set the initial value to 2 — a two-slot configuration — and three exec-spawned workers enter on a 150 ms ladder:
 
-```text
+```terminal
 $ ./e5_sem_slots
 命名信号量 /lp03_sem 已建:初值=2(两个名额)。三个 exec 出来的 worker 进场:
 [worker0 pid=23751 @1854010.6] 尝试 sem_wait(此刻 sem_getvalue=2)
@@ -373,7 +373,7 @@ void send_fd(int sock, int fd)
 
 The chain of evidence gathered on the receiver's side runs through E6's output in one breath; the witness is the pos field of `/proc/self/fdinfo` (the file offset recorded by the kernel):
 
-```text
+```terminal
 $ ./e6_scm_rights
 == 路径三:SCM_RIGHTS 传递(socketpair + sendmsg 附属数据) ==
 [发送方] 读 16 字节:「LINE-0-012345678」→ fdinfo pos=16

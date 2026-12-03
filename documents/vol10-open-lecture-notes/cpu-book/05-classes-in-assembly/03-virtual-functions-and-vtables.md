@@ -54,7 +54,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -S e4.cc -o e4.s     # 虚函数实验保持默认标志（含 unwind 表）
 $ g++ -O0 e4.cc -o e4 && ./e4
 sizeof(void*) = 8
@@ -149,7 +149,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g e5.cc -o e5
 $ ./e5; echo "exit=$?"
 exit=1
@@ -325,7 +325,7 @@ _Z8call_whoP4Base:
 
 咱们把两边的运行结果都拿到了：
 
-```text
+```terminal
 $ g++ -O0 -S e6.cc -o e6.s
 $ g++ -O0 e6.cc -o e6 && ./e6
 call_who(&b) -> Base::who

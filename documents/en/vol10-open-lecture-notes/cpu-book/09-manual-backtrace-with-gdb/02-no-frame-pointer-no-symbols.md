@@ -10,7 +10,7 @@ description: "After -O2 drops the frame pointer, rbp still holds libc's leftover
 reading_time_minutes: 22
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/09-manual-backtrace-with-gdb/02-no-frame-pointer-no-symbols.md
-  source_hash: b8759db25a136e4360e369377da5b54d6abac6fb4d3302c6eefa2a831ca1ee9e
+  source_hash: fd9f79933a1b0dfa224460aed241a1c24b9af312b19264fd9ac49c604d09eb8f
   translated_at: '2026-11-22T16:44:08Z'
   engine: glm-5.3-refresh
   token_count: 12846
@@ -30,7 +30,7 @@ We read in the stack-frames piece that `-fomit-frame-pointer`, the switch govern
 
 Compile the very same chain.cpp straight at -O2, and the entire call chain disappears, without a shadow of even one level left:
 
-```text
+```terminal
 $ g++ -O2 -g -o chain_O2_plain chain.cpp
 $ objdump -d --no-show-raw-insn chain_O2_plain | sed -n '/<main>:/,/^$/p'
 0000000000001020 <main>:
@@ -52,7 +52,7 @@ The three `noinline`s block inlining, and swapping the argument for argc, which 
 
 Let's build both, one at -O2 and one at -O0, then confirm from the disassembly that the calls are still there and the frame pointer is gone:
 
-```text
+```terminal
 $ g++ -O2 -g -o chain_ni_O2 chain_ni.cpp
 $ g++ -O0 -g -o chain_ni_O0 chain_ni.cpp
 $ objdump -d --no-show-raw-insn chain_ni_O2 | grep -A6 '<_Z2f3i>:\|<_Z2f2i>:\|<main>:'
@@ -83,7 +83,7 @@ $ objdump -d --no-show-raw-insn chain_ni_O2 | sed -n '/^0000000000001150 <_Z2f1i
 
 None of the four functions has a prologue anymore, and f3 is down to a bare lea plus ret. Now the -O0 build for contrast. The opening of the same f3 at -O0 is the standard sight we got used to in the stack-frames piece:
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn chain_ni_O0 | grep -A8 '<_Z2f3i>:'
 0000000000001119 <_Z2f3i>:
     1119:	push   %rbp
@@ -150,7 +150,7 @@ Take a moment to appreciate how dangerous this failure mode is. If rbp held garb
 
 So what does bt live on? Unwind information. When the stack-frames piece covered frame pointer omission, it had one line on this: to recover the call chain from the current instruction position, you compute it level by level from unwind data that records each function's stack layout, and the `.cfi` directives are where that data comes from. Now let's dig up the finished product. It lives in the `.eh_frame` section of the ELF file:
 
-```text
+```terminal
 $ readelf -S chain_ni_O2 | grep -i 'eh_frame'
   [13] .eh_frame_hdr     PROGBITS         0000000000002004  00002004
   [14] .eh_frame         PROGBITS         0000000000002038  00002038
@@ -158,7 +158,7 @@ $ readelf -S chain_ni_O2 | grep -i 'eh_frame'
 
 `.eh_frame` is the runtime backtrace table the compiler emits, and `.eh_frame_hdr` is an index sitting in front of it that carries a lookup table. The table's contents are organized as CIE and FDE records, one of each per group. Here's the inventory:
 
-```text
+```terminal
 $ readelf -wf chain_ni_O2 | grep -n 'FDE\|CIE'
 18:00000000 0000000000000014 00000000 CIE
 30:00000018 0000000000000014 0000001c FDE cie=00000000 pc=0000000000001030..0000000000001056
@@ -170,7 +170,7 @@ $ readelf -wf chain_ni_O2 | grep -n 'FDE\|CIE'
 
 Each FDE covers a stretch of code with its pc range: the one starting at 0x1130 covers f3, the one at 0x1140 covers f2, the one at 0x1150 covers f1, and the one at 0x1020 covers main. Every function has its own record, and not one function is missing. The CIE holds the default rules they all share, and it happens to be short, so let's read the whole thing:
 
-```text
+```terminal
 $ readelf -wf chain_ni_O2 | sed -n '/^00000000 .* CIE/,/^$/p'
 00000000 0000000000000014 00000000 CIE
   Version:               1
@@ -187,7 +187,7 @@ $ readelf -wf chain_ni_O2 | sed -n '/^00000000 .* CIE/,/^$/p'
 
 The two instructions at the end together are the body of the recipe, so let's translate them into plain words. `DW_CFA_def_cfa: r7 (rsp) ofs 8` says: when we unwind a frame, the reference address, the CFA, equals $rsp plus 8. `DW_CFA_offset: r16 (rip) at cfa-8` says: the return address is stored at CFA minus 8. Put the two together and the return address lives at [$rsp]. Now f3's FDE for comparison (the command takes lines 30 through 48; the output also contains FDEs for 0x1030, 0x1140 and others, and I've kept only the 0x1130 segment for f3, cutting the rest):
 
-```text
+```terminal
 $ readelf -wf chain_ni_O2 | sed -n '30,48p'
 00000030 0000000000000010 00000034 FDE cie=00000000 pc=0000000000001130..0000000000001134
   DW_CFA_nop
@@ -203,7 +203,7 @@ One more relationship is worth writing down: `.eh_frame` is an ELF runtime backt
 
 bt's output carries two things: the shape of the call chain, and the names hung on each level. The first comes from the records on the stack and the unwind tables; the second comes from the symbol table. Let's strip the symbol table and watch what each of the two turns into. We take the chain_O0 from the previous piece's baseline section, copy it, and strip the copy:
 
-```text
+```terminal
 $ cp chain_O0 chain_O0s
 $ strip chain_O0s
 $ file chain_O0 chain_O0s
@@ -250,7 +250,7 @@ Checked over, every name has turned into `??`, but the shape of the chain is int
 
 Two details deserve a stop. The first is that #5 still has a name. libc is a shared library, and its exported symbols live in `.dynsym`, the table dynamic linking needs at runtime; strip removed only the main program's own `.symtab` and has no say over libc. We did check this program's `.dynsym`: not one user function in it:
 
-```text
+```terminal
 $ nm -D chain_O0s
                  w __cxa_finalize@GLIBC_2.2.5
                  w __gmon_start__
@@ -278,7 +278,7 @@ The names are gone, so how do we get them back? There are two roads to recovery,
 
 The first thing to deal with is PIE. That pie in file's output means position-independent executable: it has no code addresses fixed at link time, and the operating system picks the load base at runtime. gdb turns randomization off, so the base settles at 0x555555554000, but addr2line looks up link-time addresses in the file and knows nothing about any base. The addresses we feed it have to have the base subtracted by hand. Here are the four subtractions, one per line:
 
-```text
+```terminal
 $ for a in 0x555555555119 0x555555555143 0x555555555160 0x555555555173; do printf '%s - 0x555555554000 = 0x%x\n' $a $((a - 0x555555554000)); done
 0x555555555119 - 0x555555554000 = 0x1119
 0x555555555143 - 0x555555554000 = 0x1143
@@ -288,7 +288,7 @@ $ for a in 0x555555555119 0x555555555143 0x555555555160 0x555555555173; do print
 
 Writing the subtraction as an explicit step is a habit I bought with one failure. I reduced 0x555555555143 to 0x143, dropping one digit, and addr2line returned `??` for the whole batch without a single word of complaint. A `??` has two possible origins here: an address subtracted wrong, or a file with no debug info in it. It hands you the same `??` for both and won't tell you which you've got. So we keep a control experiment, and queried the same batch of addresses against the stripped build:
 
-```text
+```terminal
 $ addr2line -e chain_O0 -f -C 0x1119 0x1143 0x1160 0x1173
 f3(int)
 /tmp/cpu-book-09/chain.cpp:1

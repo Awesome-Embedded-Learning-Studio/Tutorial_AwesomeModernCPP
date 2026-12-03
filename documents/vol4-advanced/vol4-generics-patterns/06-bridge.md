@@ -119,7 +119,7 @@ private:
 
 我们把它跑起来,验证一下「同一个圆,注入不同后端,行为确实不同」:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 bridge_shape.cpp -o bridge_shape
 $ ./bridge_shape
 a 用 OpenGL 后端:
@@ -262,7 +262,7 @@ private:
 
 编译一把,gcc 给出的报错非常直白:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 widget.cpp main.cpp -o wtest
 In file included from /usr/include/c++/16.1.1/memory:80,
                  from widget.h:2,
@@ -335,7 +335,7 @@ friend void swap(Widget& a, Widget& b) noexcept {
 
 我们把这一整套(深拷贝 + move)放一起验证一下,看看拷贝出来的对象是不是真的独立、move 之后源对象是不是真的被掏空:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread bridge_verify.cpp -o bridge_verify
 $ ./bridge_verify
 a.size after move = 0 (expect 0,被 move 走了)
@@ -353,7 +353,7 @@ c.size = 100 (expect 100,move 接管)
 
 你的 pImpl 类的 move 其实只是搬一个 `unique_ptr`,绝对不会抛异常,但**如果你不写 `noexcept`,vector 不知道这一点,就会老老实实走 copy**——一份份地 `clone()`,每一次都是一次堆分配。我们直接验证一下,差距是量级的:
 
-```sh
+```terminal
 $ ./bridge_verify
 [noexcept move]    copy=0 move=1020 (扩容应纯走 move,copy=0)
 [non-noexcept move] copy=1020 move=0 (无 noexcept,扩容走 copy,move=0)
@@ -392,7 +392,7 @@ move 的 `= default` 同样要写在 cpp 里,道理和析构一模一样——�
 
 第二件是**ABI 稳定**。我们来验证一个很直观的事——pImpl 之后,对象到底有多大:
 
-```sh
+```terminal
 $ ./bridge_verify2
 sizeof(Widget)           = 8
 sizeof(NaiveWidget)      = 56

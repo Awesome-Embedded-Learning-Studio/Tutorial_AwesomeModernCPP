@@ -145,7 +145,7 @@ int main() {
 
 编译,贴真实输出(`g++ 16.1.1`,`-std=c++23 -O2`):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 memento_encap_break.cpp -o memento_encap_break
 memento_encap_break.cpp:53:24: error: 'std::string TextEditor::Memento::content'
       is private within this context
@@ -156,7 +156,7 @@ memento_encap_break.cpp:10:21: note: declared private here
 
 正常的"存快照、再恢复"流程则是通的,我们把它跑一遍:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 memento_verify2.cpp -o memento_verify2
 $ ./memento_verify2
 Content: "Hello, world" | Cursor@12
@@ -180,7 +180,7 @@ std::shared_ptr<Memento> create_memento() const {
 
 编译,真实输出(截取关键行):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 memento_verify.cpp -o memento_verify
 .../stl_construct.h:133:7: error: 'Memento(std::string, std::size_t)'
       is private within this context
@@ -253,7 +253,7 @@ private:
 
 跑一遍,看撤销重做和分支丢弃到底对不对:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 memento_history.cpp -o memento_history
 $ ./memento_history
 Content: "Hello, world" | Cursor@12

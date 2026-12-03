@@ -180,7 +180,7 @@ ASan 其实只是一个家族的成员。这套工具最早是 Google 的工程�
 
 这五个工具不是随便组合的。最重要的约束是:**ASan 和 TSan 不能同时启用**。ASan 要用自己的影子内存布局,TSan 也要用自己的,两套机制会打架。编译器会在编译期直接拒绝你:
 
-```text
+```terminal
 $ g++ -std=c++20 -fsanitize=address,thread -g conflict.cpp -o conflict
 cc1plus: error: '-fsanitize=thread' is incompatible with '-fsanitize=address'
 ```

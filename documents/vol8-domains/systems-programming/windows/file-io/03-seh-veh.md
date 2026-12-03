@@ -36,7 +36,7 @@ current_status:
 
 咱们要动手读异常记录以前，手头得摆着一个 SEH 的作用域，麻烦偏偏出在这里。您要是照着 MSVC 的文章把 `__try { ... } __except (...) { ... }` 复制过来，GCC 当场就把话堵死了:
 
-```text
+```terminal
 $ g++ -std=c++20 ... m1_keywords.cpp(__try/__except 关键字)
 probe_try.cpp: In function 'int main()':
 probe_try.cpp:7:5: error: '__try' was not declared in this scope
@@ -82,7 +82,7 @@ __attribute__((noinline)) void probe(int round, volatile int* target, int* resul
 }
 ```
 
-```text
+```terminal
 $ ./e1.exe
 page=00000128a6bc0000 (PAGE_NOACCESS, size=0x1000)
 == round 0: read page
@@ -110,7 +110,7 @@ round 2 读的是空指针，info[1] 给的也是 0，这里没什么可说的�
 
 异常码的表上还有别的来路，咱们顺手一并看了(节选自 `e1_custom_codes.cpp` 的三连发):
 
-```text
+```terminal
 $ ./e1c.exe
 == int3
   [filter] code=0x80000003 flags=0x00000000 STATUS_BREAKPOINT (int3)  fault/raise-at=00007ff7d9661600 nparams=1
@@ -148,7 +148,7 @@ $ ./e1c.exe
 
 最伤人的是表里的第四行。在同一个函数的身体里，咱们既放了 `__try1` 又放了带析构的对象，GCC 这边倒是一句抱怨都没有:
 
-```text
+```terminal
 $ g++ -std=c++20 -Wno-unused-parameter m2_mixed.cpp -o m2 && ./m2
 s=a string with dtor semantics
   [body] raising
@@ -159,7 +159,7 @@ exit=17
 
 表里 `-O2` 的几格里，拆函数加 `-O2` 的组合是抽奖，值得咱们单独看一眼:
 
-```text
+```terminal
 $ ./m10 -O0(受保护区拆进 noinline 函数:外层带析构也活)
   [filter] code=0xC0000005
 guarded_probe -> -1 faulted=1 (expect -1/1)
@@ -207,7 +207,7 @@ __attribute__((noinline)) void scene_b(volatile int* p, int* result) {
 }
 ```
 
-```text
+```terminal
 $ ./e3_chain.exe
 == 场景 A:AV + SEH __try1 在场 ==
   #1 VEH-veh2(后注册,First=1,插到 veh1 前面)
@@ -255,7 +255,7 @@ VirtualProtect(page, si.dwPageSize, PAGE_READONLY, &old);   // 改成只读
 
 剧本分成了两种模式。模式 0 里 VEH 认出这是等的那笔写，`VirtualProtect` 把页改回了可写，接着返回的就是 CONTINUE_EXECUTION，模式 1 什么都不修，返回的还是 CONTINUE_EXECUTION。咱们看两边的输出:
 
-```text
+```terminal
 $ ./e3_continue.exe
 page=00000261d33f0000 当前 PAGE_READONLY
 == 模式 0:VEH 修好现场再 CONTINUE_EXECUTION ==
@@ -279,7 +279,7 @@ page=00000261d33f0000 当前 PAGE_READONLY
 
 UEH 收尾了之后，故事还剩最后一段:进程的死法与痕迹。咱们准备了三个小程序，一个裸崩、一个装了 UEH 且返回 `EXCEPTION_EXECUTE_HANDLER`、还有一个压掉了错误框，退出码全部用 cmd 的 ERRORLEVEL 读(`e4_exitcodes` 的原始捕获):
 
-```text
+```terminal
 $ cmd /v:on /c "e4_bare.exe < nul & echo ERRORLEVEL=!ERRORLEVEL!"
 bare: about to write to NULL
 ERRORLEVEL=-1073741819
@@ -302,7 +302,7 @@ ERRORLEVEL=-1073741819
 
 轮到本篇最想对上的那场对照了。Linux 篇里最惊悚的实验是 SIGBUS:映射挂得好好的，文件在背后被 `ftruncate` 砍掉了一半，咱们再去摸越界区，进程当场就被信号带走了。Windows 侧的镜像异常是 `EXCEPTION_IN_PAGE_ERROR`(0xC0000006)，文档还专门嘱咐过咱们，映射视图的读写要用结构化异常保护。咱们把 Linux 的剧本原样搬过来试试(节选自 `e2c_truncate_api.cpp`，三条截短的路各走了一遍):
 
-```text
+```terminal
 $ ./e2c.exe
 view=0000025519a70000 (3-page mapping active)
 SetEndToFile(4096)                 -> 0 gle=1224
@@ -316,7 +316,7 @@ final size=4096
 
 那咱们换个思路，把顺序倒过来做:解除映射、砍短、再盖一个新的映射，让 3 页的映射盖在 1 页的文件上，去读文件里不存在的页(`e2_in_page_error.cpp` 的后半场):
 
-```text
+```terminal
 $ ./e2.exe(前半场输出略,完整原文在存档)
 view=0000026a8fd20000(3 页映射盖在 1 页文件上)
 == 读 view[5](第 0 页,文件里有)
@@ -334,7 +334,7 @@ done
 
 咱们看到的答案是一排零。越出文件尾、但还在映射之内的页，读出来的是零填充，其实一个异常都没有，filter 待命了一路却一次都没响。Linux 在同一个位置上送的是 SIGBUS，Windows 送的是零。真正报 `0xC0000005` 的只有最后一笔，那是越过映射边界本身的访问，属于访问违例的地界，跟文件尾已经不相干了。写方向咱们单独跑了一场(节选自 `e2b_write_direction.cpp`):
 
-```text
+```terminal
 $ ./e2b.exe
 file size = 4096(1 页,内容 0x5A)
 view=0000020432e40000(3 页映射盖在 1 页文件上)
@@ -370,7 +370,7 @@ try { throw std::runtime_error("from e5"); }
 catch (const std::exception& e) { printf("  caught: %s\n", e.what()); }
 ```
 
-```text
+```terminal
 $ ./e5_veh_throw.exe
 VEH in place. dispatch_count=0
 == throw std::runtime_error,外面有 catch ==
@@ -411,7 +411,7 @@ try {
 }
 ```
 
-```text
+```terminal
 $ ./e5_swallow.exe
 == SEH 吞 C++ throw ==
   [SEH filter] code=0x20474343 flags=0x00000080 nparams=1

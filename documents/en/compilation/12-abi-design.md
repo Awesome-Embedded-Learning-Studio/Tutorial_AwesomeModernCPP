@@ -15,7 +15,7 @@ description: "An ABI break caught in the act with an upgraded libcalc: a field s
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/12-abi-design.md
-  source_hash: aaf67d96814a45b5a0d8129e6f980f287595a5ce3aef9ee4ff6840bcd61b7c0b
+  source_hash: b5dc3e9bc57ddd68fbf873693bba1696c6fcf6ce3d797e13679cedf2aed11126
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 14804
@@ -45,14 +45,14 @@ struct calc_item {
 int line_total(struct calc_item item);
 ```
 
-```text
+```terminal
 $ gcc -fPIC -shared calc_v1.c -I. -o libcalc.so && gcc app.c -I. -L. -lcalc -o app && LD_LIBRARY_PATH=. ./app
 units=3 price=2500 total=7500
 ```
 
 Now the library moves up to v2: the header slots an int discount in between units and price, and the implementation becomes multiply first, then subtract the discount. We do not touch a single byte of the app; we just swap libcalc.so for the one built from v2:
 
-```text
+```terminal
 $ gcc -fPIC -shared calc_v2.c -I. -o libcalc.so && LD_LIBRARY_PATH=. ./app
 units=3 price=2500 total=1620446788
 $ LD_LIBRARY_PATH=. ./app
@@ -63,7 +63,7 @@ Stare at these lines for a moment: no crash, no complaint, just wrong numbers �
 
 For how parameters get passed, let's look at an even smaller change: only the parameter type changes. v1's library exports int boost(int), and the app is built against the int version: 21 goes in, 42 comes back. On the library side, v2 switches the parameter to double while the spelling of the function name does not change by a single character:
 
-```text
+```terminal
 $ gcc -fPIC -shared boost_v1.c -o libboost.so && gcc app.c -L. -lboost -o app && LD_LIBRARY_PATH=. ./app
 boost(21)=42
 $ gcc -fPIC -shared boost_v2.c -o libboost.so
@@ -77,7 +77,7 @@ That 0 is actually not luck. Let's use objdump to line up what each side said (o
 
 When the interface changes the library has to move up a version, and in this section we pay off the debt left by the library-search piece. That piece laid out the three-piece set of symlinks: libcalc.so, libcalc.so.1, libcalc.so.1.2.3, and said the three names each govern their own stretch — what each of the three segments of the version number records was left for today. The three names correspond to the three segments of the version number, and the collective jargon for them is the three-part name. The real name carries all three segments (libcalc.so.1.2.0); the official name keeps only the leading segment (libcalc.so.1 — exactly what gets registered in the library's SONAME); and the linker name keeps it simple: libcalc.so, carrying no version segments at all. Let's actually do it once:
 
-```text
+```terminal
 $ gcc -fPIC -shared -Wl,-soname,libcalc.so.1 -o libcalc.so.1.2.0 calc_v1.c -I. && ln -s libcalc.so.1.2.0 libcalc.so.1 && ln -s libcalc.so.1 libcalc.so
 $ readelf -d libcalc.so.1.2.0 | grep SONAME
  0x000000000000000e (SONAME)             Library soname: [libcalc.so.1]
@@ -87,7 +87,7 @@ $ gcc app_v1.c -I. -L. -lcalc -o app_v1 && readelf -d app_v1 | grep NEEDED
 
 The linker name governs link time: -lcalc touches libcalc.so, reads through the symlink to the real body, and copies the official name it registered into NEEDED. The official name governs run time: from start to finish the dynamic linker recognizes nothing but libcalc.so.1. The real name is the file itself — the full version is recorded on it, and it is exactly what you see when you ls your disk. Now v2 arrives, doing precisely the deed from the scene of the break: a field added to the struct, the ABI changed. Our proper handling does not go the route of overwriting the old file; the route we take is to bump the generation:
 
-```text
+```terminal
 $ gcc -fPIC -shared -Wl,-soname,libcalc.so.2 -o libcalc.so.2.0.0 calc_v2.c -I. && ln -s libcalc.so.2.0.0 libcalc.so.2 && ln -sf libcalc.so.2 libcalc.so
 $ gcc app_v2.c -I. -L. -lcalc -o app_v2 && readelf -d app_v2 | grep NEEDED
  0x0000000000000001 (NEEDED)             Shared library: [libcalc.so.2]
@@ -120,7 +120,7 @@ int line_total_2(struct calc_item item) { /* 2.0 起满 1000 减 50 */ }
 
 A single @ means attach by name to a given node; the double @ (@@) additionally declares itself the default version: for clients that do not pick a version, the linker always hands them the @@ one. Let's build it and look:
 
-```text
+```terminal
 $ gcc -fPIC -shared -Wl,-soname,libcalc.so.1 -Wl,--version-script=calc.map calc_v.c -I. -o libcalc.so && nm -D libcalc.so | grep -E 'line_total|bulk_total'
 0000000000001126 T bulk_total@@CALC_2.0
 00000000000010fc T line_total@@CALC_2.0
@@ -129,7 +129,7 @@ $ gcc -fPIC -shared -Wl,-soname,libcalc.so.1 -Wl,--version-script=calc.map calc_
 
 One library now houses two generations of line_total. An old client that wants to keep recognizing the old version has the same move available: write the same .symver line in its own source, pointing the reference at @CALC_1.0. Then we have the two clients link against the same library and each run its own way:
 
-```text
+```terminal
 $ LD_LIBRARY_PATH=. ./app_new && LD_LIBRARY_PATH=. ./app_old
 new client: total=7450
 old client: total=7500
@@ -141,14 +141,14 @@ readelf -V photographs the version definition tree inside the library for us, an
 
 In the position-independence piece we watched one scene: an executable reads the library's variable tax_rate directly, and the linker arranges a copy for it in the exe's .bss — at load time the dynamic linker copies in the initial value, while the library itself, in a twist, has to refer back to the copy inside the exe. We left one sentence hanging back then: the same variable now has two records in the process, and the questions that grow out of that belong to today. Now we make it go wrong; the specimen is rateapp from the resurrection piece. v1's library exports int tax_rate = 17, we build the exe ahead of time, it dutifully prints 17 when run, and we also photographed the COPY relocation record (that piece called it the copy relocation — the same thing):
 
-```text
+```terminal
 $ readelf -rW rateapp | grep COPY
 0000000000004018  0000000700000005 R_X86_64_COPY          0000000000004018 tax_rate + 0
 ```
 
 The root of the trouble is already written into the relocation record above: the size of the exe-side copy is the 4 bytes it measured off the v1 library at link time, and once measured it is frozen into the file. The library side later changed tax_rate to a double, doubling the size to 8 bytes; we do not touch a single byte of the exe and just swap in the library and run:
 
-```text
+```terminal
 $ gcc -fPIC -shared rate_v2.c -o libcalc.so && LD_LIBRARY_PATH=. ./rateapp
 ./rateapp: Symbol `tax_rate' has different size in shared object, consider re-linking
 rate=1546188227
@@ -160,7 +160,7 @@ glibc's dynamic linker does see that the sizes do not match; it shouts one line 
 
 The ABI governs how functions and data mate; there is one more class of objects we have to treat on its own. Global objects come with constructors, and construction happens before main. The C++ standard leaves a blank here: within a single translation unit, global objects are constructed in definition order, but the order across translation units — nothing is specified. Let's set out two of them, logger and config, each probing in its constructor whether the other is up yet:
 
-```text
+```terminal
 $ g++ main.cpp logger.cpp config.cpp -o app_a && ./app_a
 logger ctor: config.ready=0
 config ctor: logger.ready=1
@@ -171,7 +171,7 @@ logger ctor: config.ready=1
 
 Whoever is ordered earlier finishes constructing first, and whoever is ordered later sees ready as 0. If you genuinely use the other party inside a constructor — say config logs through logger, while logger's side is still unconstructed memory — you get garbage at best and a crash at worst. In practice this order follows link order, but that is only the current state of this toolchain, not a guarantee from the standard; a different build could arrange things differently. The fix is an old classic: hide the object inside a function — the jargon name is the function-local static. Once the object is written into a function body, construction waits until control flow reaches that line for the first time. We give each of the two objects an accessor function with a static instance inside the body; it constructs the first time a call reaches it, and hands back the same one ever after. config's constructor needs logger, so calling logger() constructs the Logger along the way and then hands it back. We run both link orders again, and the output is one and the same:
 
-```text
+```terminal
 $ g++ main.cpp logger.cpp config.cpp -o app_a && ./app_a
 logger ctor
 config ctor: logger.ready=1
@@ -183,7 +183,7 @@ We ran the other link order too, and its output matches the above character for 
 
 With this, the three questions are all handed in; one old thread from the compiler piece remains: names. In that piece we untangled _Z-prefixed mangled names with c++filt, said that encoding came out of the Itanium C++ ABI, and left a question behind: across compilers and platforms, is it still the same encoding? Today the answer arrives: the Linux side uses one set, and MSVC over there uses another that does not recognize it. Let's compile the same source on the Linux side:
 
-```text
+```terminal
 $ g++ -c test.cpp -o test_name.o && nm test_name.o
 0000000000000021 T _ZN14charlies_tools5splitERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt17basic_string_viewIcS3_E
 0000000000000012 T _ZN14charlies_tools5splitERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEc
@@ -226,7 +226,7 @@ const char*  calc_build_id(void);
 
 The four pieces are not equal in weight; let's split them into two tiers. The load-bearing tier is function declarations paired with type definitions. Without the declarations, the caller does not know the names and types. Without the type definitions, the compiler cannot work out calc_item's size, and the arrangement of parameters on the stack and in registers falls apart — the scene-of-the-break accident was rooted in exactly this. The supporting tier is macro constants and include dependencies; missing them does not blow up on the spot: each side writes its own version of the constants, the header stops standing up, and the illness is buried out of sight. Let's build one caller with gcc and one with g++, both linking the same library (only two entries picked out of nm's export table):
 
-```text
+```terminal
 $ gcc -fPIC -shared calc_abi.c -I. -o libcalcabi.so && gcc main_c.c -I. -L. -lcalcabi -o app_c && g++ main_cpp.cpp -I. -L. -lcalcabi -o app_cpp
 $ nm -D libcalcabi.so | grep calc_
 0000000000001166 T calc_build_id
@@ -261,7 +261,7 @@ target_link_libraries(app_c PRIVATE calc)
 
 VERSION records the real name's three segments and SOVERSION records the official name's leading segment. We build it and verify: the three-piece set lies neatly inside build, the middle symlink's name is exactly SOVERSION's 1, the SONAME registered in the library is that same one, and the app runs bare without a hitch (CMake wrote the build tree's app an rpath pointing into build; the library-search piece covered where that comes from):
 
-```text
+```terminal
 $ cmake -B build -S . && cmake --build build
 $ ls -l build/libcalc.so*
 lrwxrwxrwx 1 charliechen charliechen    12 Oct  1 14:46 build/libcalc.so -> libcalc.so.1

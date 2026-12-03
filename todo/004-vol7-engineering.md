@@ -22,9 +22,9 @@ estimated_effort: epic
 ## Current Assets
 
 - 正文 12 篇 3886 行，英文镜像 14 个文件，逐篇对应。
-- `ch00-cmake-fundamentals/` 四篇 1254 行按新规范写成，frontmatter 含 `cpp_standard`、`prerequisites`、`related`。
+- `chapter01-cmake-fundamentals/` 四篇 1254 行按新规范写成，frontmatter 含 `cpp_standard`、`prerequisites`、`related`。
 - 根目录八篇 2632 行是早期文章，`chapter` 字段全为 1，`tags` 为空。
-- `engineering-intro/` 两篇工程导论初稿与章首页已写好，待按走查问题单修订。配套示例在 `code/examples/vol7/engineering-intro/`。
+- `chapter00-engineering-intro/` 两篇工程导论初稿与章首页已写好，待按走查问题单修订。配套示例在 `code/examples/vol7/engineering-intro/`。
 - 侧栏由目录自动生成。文件按文件名开头的数字排，子目录按 `index.md` 的 `sidebar_order` 排，frontmatter 的 `order` 不参与。卷七没有任何一篇写了 `sidebar_order`。仓库其他卷已有 68 个文件在用 `sidebar_order`，卷八系统编程子域按 10、20、30 留间隔。
 - 现在的侧栏顺序见下表。
 
@@ -42,7 +42,7 @@ estimated_effort: epic
 
 - 配套示例在 `code/examples/vol7/`。CMake 基础四篇各有一个工程（`cmake-fundamentals/01` 到 `04`），编译器选项一篇（`14_compiler_options.cpp`），WSL 一篇（`wsl-clangd/`）。其余六篇没有配套示例。
 - 其他卷指向卷七的链接共 8 处：3 处到编译器选项，1 处到交叉编译与 CMake，4 处到卷七首页。文件拷贝器两篇只被卷七首页链接（中英各一处）。CMake 基础四篇只被本章首页链接，另有一份示例工程的注释写了其中一篇的路径。
-- 站点没有 URL 重定向机制。卷七各篇最早 2026-04-16 发布，CMake 基础四篇 2026-08-08 发布，挪动文件或改文件名之后旧地址直接失效。
+- 2026-12-03 起 `scripts/build.ts` 的 `LEGACY_DIR_RENAMES` 生成旧地址的 meta-refresh 跳转页，此前卷七各篇最早 2026-04-16 发布，CMake 基础四篇 2026-08-08 发布，挪动文件或改文件名之后旧地址直接失效。
 
 ## Gaps
 
@@ -64,7 +64,7 @@ estimated_effort: epic
 
 ### 第 0 章 开篇 · 工程导论
 
-目录 `engineering-intro/`，`sidebar_order: 0`。回答：「工程」和一个 `.cpp` 文件差在哪，从写完到交付中间有哪些事。两篇，全部必读。
+目录 `chapter00-engineering-intro/`，`sidebar_order: 0`。回答：「工程」和一个 `.cpp` 文件差在哪，从写完到交付中间有哪些事。两篇，全部必读。
 
 | 序 | 篇目 | 讲什么 |
 |---|---|---|
@@ -73,7 +73,7 @@ estimated_effort: epic
 
 ### 第 1 章 构建 · CMake
 
-目录 `ch01-cmake-fundamentals/`（现为 `ch00-cmake-fundamentals/`，四篇已发布，改名随结构重排一起做，见「目录与编号」），`sidebar_order: 10`。回答：怎么把一组源文件变成能重复构建的工程。
+目录 `chapter01-cmake-fundamentals/`（四篇已发布，原名 `ch00-cmake-fundamentals/`，2026-12-03 已改名，见「目录与编号」），`sidebar_order: 10`。回答：怎么把一组源文件变成能重复构建的工程。
 
 | 序 | 篇目 | 必读或进阶 | 来源 |
 |---|---|---|---|
@@ -94,7 +94,7 @@ estimated_effort: epic
 
 ### 第 2 章 依赖与包管理
 
-目录 `ch02-dependencies/`，`sidebar_order: 20`。回答：别人的库怎么引进自己的工程。五篇全部新写。
+目录 `chapter02-dependencies/`，`sidebar_order: 20`。回答：别人的库怎么引进自己的工程。五篇全部新写。
 
 | 序 | 篇目 | 必读或进阶 |
 |---|---|---|
@@ -106,7 +106,7 @@ estimated_effort: epic
 
 ### 第 3 章 调试
 
-目录 `ch03-debugging/`，`sidebar_order: 30`。回答：程序跑起来不对，怎么找到原因。
+目录 `chapter03-debugging/`，`sidebar_order: 30`。回答：程序跑起来不对，怎么找到原因。
 
 | 序 | 篇目 | 必读或进阶 | 来源 |
 |---|---|---|---|
@@ -116,7 +116,7 @@ estimated_effort: epic
 
 ### 第 4 章 测试 · Catch2
 
-目录 `ch04-testing/`，`sidebar_order: 40`。回答：改了代码，怎么保证没有改坏。五篇全部新写。
+目录 `chapter04-testing/`，`sidebar_order: 40`。回答：改了代码，怎么保证没有改坏。五篇全部新写。
 
 | 序 | 篇目 | 必读或进阶 |
 |---|---|---|
@@ -128,7 +128,7 @@ estimated_effort: epic
 
 ### 第 5 章 代码质量
 
-目录 `ch05-code-quality/`，`sidebar_order: 50`。回答：交给别人之前，怎么自动查一遍。三篇全部新写。
+目录 `chapter05-code-quality/`，`sidebar_order: 50`。回答：交给别人之前，怎么自动查一遍。三篇全部新写。
 
 | 序 | 篇目 | 必读或进阶 |
 |---|---|---|
@@ -138,7 +138,7 @@ estimated_effort: epic
 
 ### 第 6 章 CI/CD 与发布
 
-目录 `ch06-ci-release/`，`sidebar_order: 60`。回答：怎么让前面的检查每次提交自动跑。四篇全部新写。
+目录 `chapter06-ci-release/`，`sidebar_order: 60`。回答：怎么让前面的检查每次提交自动跑。四篇全部新写。
 
 | 序 | 篇目 | 必读或进阶 |
 |---|---|---|
@@ -199,23 +199,12 @@ estimated_effort: epic
 
 ## 现有文章处置
 
-| 现有文章 | 行数 | 处置 |
-|---|---|---|
-| CMake 是什么、Target、依赖与 C++ 标准、CMakePresets | 1254 | 保留，重排时随目录改到 ch01-cmake-fundamentals |
-| 交叉编译和 CMake 简单指南 | 467 | 回收进第 1 章第 10 篇 |
-| 常见编译器选项指南 | 227 | 回收进第 1 章第 7 篇 |
-| 链接器与链接器脚本 | 436 | 回收进第 1 章第 11 篇 |
-| 文件拷贝器上、下 | 705 | 迁出到 engineering_cpp |
-| 在 WSL 上做 C++ 工程化 | 506 | 改写为附录 |
-| VS2026 使用 C++ 模块 | 89 | 吸收进第 1 章第 12 篇 |
-| MSVC 调试机制 | 138 | 素材进第 3 章第 1 篇，原文留附录 |
-
-指向编译器选项和交叉编译两篇的 4 处站内链接在改文件名时一并更新。
+2026-12-03 用户决定：根目录八篇早期文章（交叉编译与 CMake、编译器选项、链接器与链接脚本、文件拷贝器上下、WSL、VS2026 模块、MSVC 调试）连同英文镜像全部删除，不再回收。卷七首页重写为七章导航，指向它们的站内链接（卷七首页、导论第 2 篇、卷八 F103 clangd 篇、卷十讲座笔记三篇、中英 roadmap）已一并清理。`code/examples/vol7/14_compiler_options.cpp` 与 `code/examples/vol7/wsl-clangd/` 两份配套示例暂留，等用户定去留。
 
 ## 目录与编号
 
 - 各章和实践话题各建一个子目录，`index.md` 写 `sidebar_order`，按 10 留间隔，开篇为 0。文件名前缀用章内序号，两位数字。不用全卷序号，现在文件拷贝器的上下两篇用的就是全卷序号，才和别的篇混排。
-- `ch00-cmake-fundamentals/` 四篇已发布，路径暂不动。结构重排时目录改名为 `ch01-cmake-fundamentals/`，与章号一致，改名的同一步加 URL 重定向，旧地址指到新地址。
+- `ch00-cmake-fundamentals/` 已于 2026-12-3 改名为 `chapter01-cmake-fundamentals/`，`engineering-intro/` 改名为 `chapter00-engineering-intro/`，`ch02` 到 `ch06` 同步改为 `chapter02` 到 `chapter06`。`scripts/build.ts` 的 `LEGACY_DIR_RENAMES` 在旧地址生成 meta-refresh 跳转页。
 - 根目录不再放正文，只留 `index.md`。附录放 `appendix/`。
 - 挪动现有八篇之前先给站点加 URL 重定向，旧地址指到新地址。
 
@@ -223,13 +212,13 @@ estimated_effort: epic
 
 | 目录 | 是什么 | `sidebar_order` | 现有内容 |
 | --- | --- | --- | --- |
-| `engineering-intro/` | 第 0 章 开篇 · 工程导论 | 0 | 两篇初稿与章首页 |
-| `ch01-cmake-fundamentals/` | 第 1 章 构建 · CMake | 10 | 现名 `ch00-cmake-fundamentals/`，四篇已发布，重排时改名 |
-| `ch02-dependencies/` | 第 2 章 依赖与包管理 | 20 | 待建 |
-| `ch03-debugging/` | 第 3 章 调试 | 30 | 待建 |
-| `ch04-testing/` | 第 4 章 测试 · Catch2 | 40 | 待建 |
-| `ch05-code-quality/` | 第 5 章 代码质量 | 50 | 待建 |
-| `ch06-ci-release/` | 第 6 章 CI/CD 与发布 | 60 | 待建 |
+| `chapter00-engineering-intro/` | 第 0 章 开篇 · 工程导论 | 0 | 两篇初稿与章首页 |
+| `chapter01-cmake-fundamentals/` | 第 1 章 构建 · CMake | 10 | 原名 `ch00-cmake-fundamentals/`，已改名 |
+| `chapter02-dependencies/` | 第 2 章 依赖与包管理 | 20 | 待建 |
+| `chapter03-debugging/` | 第 3 章 调试 | 30 | 待建 |
+| `chapter04-testing/` | 第 4 章 测试 · Catch2 | 40 | 待建 |
+| `chapter05-code-quality/` | 第 5 章 代码质量 | 50 | 待建 |
+| `chapter06-ci-release/` | 第 6 章 CI/CD 与发布 | 60 | 待建 |
 | `practice-config/` | 实践话题 · 配置文件处理 | 70 | 待建 |
 | `practice-logging/` | 实践话题 · 日志 | 80 | 待建 |
 | `appendix/` | 附录 | 90 | 待建 |

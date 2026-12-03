@@ -64,7 +64,7 @@ Vec<int> v = {1, 2, 3};        // 等价 std::vector<int>
 
 跑一下:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++17 alias.cpp -o alias && ./alias
 size = 3
 ```
@@ -103,7 +103,7 @@ std::remove_reference_t<T>
 
 实测看两种写法的等价:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++17 alias.cpp -o alias && ./alias
 remove_reference_t<int&> is int?  true
 remove_reference<int&>::type is int? true
@@ -158,7 +158,7 @@ struct Derived : Base<T> {
 
 跑一下:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 using_base.cpp -o using_base && ./using_base
 fetch = 42
 Base::greet

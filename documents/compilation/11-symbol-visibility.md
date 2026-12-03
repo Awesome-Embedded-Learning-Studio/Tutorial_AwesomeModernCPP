@@ -35,7 +35,7 @@ int clamp_cap(int amount) { return amount > 500 ? 500 : amount; } /* 超 500 封
 
 构建的命令您全都认识。咱们在动态库总览那篇和位置无关那篇里,把 -fPIC 与 -shared 都练过了。咱们头一步就把基线跑出来,头一组的实验紧跟着做:可执行文件自己带了一份定义,它到底能不能被顶掉?main_def.c 里笔者写的就是一份返回 55 的 base_tax,咱们还顺手把位置无关那篇的 LD_PRELOAD 请了回来,预载的 librival.so 里也有一个 base_tax,返回的是 200。
 
-```text
+```terminal
 $ gcc -fPIC -shared calc_api.c calc_core.c -I. -o libcalc.so
 $ gcc main.c -L. -lcalc -o app && LD_LIBRARY_PATH=. ./app
 base=100 total=120
@@ -51,7 +51,7 @@ base=55 total=80
 
 第二组的实验,轮到两个普通依赖重名了。librival.so 里除了 base_tax,还有一个只有它才有的 rival_note,main_rival.c 把两个函数都用上了,链接器也就一个都省不掉了。同一份 main_rival.c 的源码,咱们按两种顺序各链了一份,再拿动态库总览那篇里认过的 readelf -d 看登记,末尾咱们捎上第三组:预载的 librival 顶一顶 NEEDED 里的排头:
 
-```text
+```terminal
 $ gcc main_rival.c -L. -lcalc -lrival -o app_calc_first
 $ gcc main_rival.c -L. -lrival -lcalc -o app_rival_first
 $ LD_LIBRARY_PATH=. ./app_calc_first
@@ -78,7 +78,7 @@ base=200 note=7
 
 收窄的事动手以前,咱们得摸清现状,用的工具就是 nm -D。它读的是动态符号表:.dynsym,动态库总览那篇里咱们拿 size -A 分节对拍的时候还见过它露脸。它还有个更直白的身份:库的导出表。名字只要落了进去,进程里的任何模块都看得见,链接也就是一句话的事。咱们看 libcalc.so:
 
-```text
+```terminal
 $ nm -D libcalc.so
 0000000000001129 T base_tax
 0000000000001190 T clamp_cap
@@ -95,7 +95,7 @@ gcc 的默认可见性是 default,不加修饰的全局符号一律公开,助手
 
 头一招是编译器的开关 -fvisibility=hidden。visibility 就是标题里“可见性”的英文原词,它说的是一个符号允不允许跨模块被看见。default 与 hidden 是它的两档取值:default 是公开的一档,hidden 是隐藏的一档,命令行上的这个开关,管的是整库的默认档。咱们给同一份源码加上它重编,您再试着把调用方链上去:
 
-```text
+```terminal
 $ gcc -fvisibility=hidden -fPIC -shared calc_api.c calc_core.c -I. -o libcalc_hidden.so
 $ gcc main.c ./libcalc_hidden.so -o app_hidden
 /usr/bin/ld: /tmp/ccfzrPfR.o: in function `main':
@@ -116,7 +116,7 @@ CALC_API int total_tax(void);
 
 咱们重编了再拍:
 
-```text
+```terminal
 $ gcc -fvisibility=hidden -fPIC -shared calc_api.c calc_core.c -I. -o libcalc_hidden_api.so
 $ nm -D libcalc_hidden_api.so | grep -v ' w '
 0000000000001109 T base_tax
@@ -133,7 +133,7 @@ base=100 total=120
 
 咱们眼见为实:在 .o 里,助手是 GLOBAL 搭 HIDDEN:绑定是全局的,可见性是隐藏的。等链成了 .so,它们就变成了 LOCAL,还住在普通符号表 .symtab 里(nm 不带 -D 读的就是它,见到小写 t 的就是它们),只是不在 .dynsym 里了。clamp_cap 的两行一模一样,咱们只摆 near_ceil:
 
-```text
+```terminal
 $ gcc -fvisibility=hidden -fPIC -c calc_core.c -o core_hidden.o
 $ readelf -sW core_hidden.o | grep near_ceil
      3: 0000000000000000    46 FUNC    GLOBAL HIDDEN     1 near_ceil
@@ -143,7 +143,7 @@ $ readelf -sW libcalc_hidden_api.so | grep near_ceil
 
 私有化还顺手改了库内部的调用写法。两版 total_tax 的反汇编,咱们挑出了 call 与取数的几行摆开:
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn -M intel libcalc.so        # 默认版,节选
     115b:	call   1040 <near_ceil@plt>
 $ objdump -d --no-show-raw-insn -M intel libcalc_hidden_api.so   # hidden 版,节选
@@ -153,7 +153,7 @@ $ objdump -d --no-show-raw-insn -M intel libcalc_hidden_api.so   # hidden 版,�
 
 默认版里的助手们,是可能被顶的导出符号,内部调用照位置无关那篇里讲过的机制走了 PLT。到了 hidden 版里,编译器知道它们哪儿也去不了,调用的写法直接换成了相对寻址,连取 tax_rate 都省了过 GOT 的那一跳,因为它也一起 hidden 了。有意思的是 base_tax,它在两版里的那声 call 都是 base_tax@plt:接口公开着,内部调用也就得继续给顶替留余地了。写法上的差别落到运行期,咱们把位置无关那篇的介入实验再跑一回。介入说的就是别的模块里的同名定义顶掉库内部调用,这一回顶的对象从那篇的 base_tax 换成了助手 near_ceil,顶替者 libfakeceil.so 定义的就是同名的 near_ceil,返回值改成了加 1000,分别预载到两版的头上:
 
-```text
+```terminal
 $ LD_PRELOAD=$PWD/libfakeceil.so LD_LIBRARY_PATH=. ./app
 base=100 total=1117
 $ LD_PRELOAD=$PWD/libfakeceil.so ./app_hidden_api
@@ -166,7 +166,7 @@ base=100 total=120
 
 第二招倒是源码与编译都不动,是给链接器的指令 `-Wl,-Bsymbolic`。它管的只有一件事:库里引用自家导出符号的地方,链接期就直接绑到了自家的定义上,不再留给动态链接器去办了。咱们拿全 default 的源码加上它再链一份:
 
-```text
+```terminal
 $ gcc -fPIC -shared -Wl,-Bsymbolic calc_api.c calc_core.c -I. -o libcalc_bsym.so
 $ nm -D libcalc_bsym.so | grep -E ' T | D '
 00000000000010e9 T base_tax
@@ -180,7 +180,7 @@ base=100 total=120
 
 您跟上一节对照着看就有意思了:导出表还是满满的五个名字,咱们一个都没藏,照样把顶替者挡在了门外。机制就写在了重定位表里。默认版给咱们的四个符号留了四条动态重定位,tax_rate 占的是一条 GLOB_DAT,三个函数占的各是一条 JUMP_SLOT,类型都是位置无关那篇里读过的。bsym 版的表里一条都没剩,链接器在链接期就把 GOT 的槽填好了,动态链接器到了运行期,就没有它的活了:
 
-```text
+```terminal
 $ readelf -rW libcalc.so | grep -E 'base_tax|tax_rate|near_ceil|clamp_cap'
 0000000000003fd0  0000000700000006 R_X86_64_GLOB_DAT      0000000000004020 tax_rate + 0
 0000000000004000  0000000900000007 R_X86_64_JUMP_SLOT     0000000000001129 base_tax + 0
@@ -198,7 +198,7 @@ FLAGS 里的那个 SYMBOLIC,就是 -Bsymbolic 落在文件里的记号。它和 
 
 第三招交给链接器的脚本:版本脚本,咱们把它写在一份 map 文件里,一共就写了这么几行:global 放行两个接口,local 的星号收走其余的名字,咱们的源码一个字都不用动:
 
-```text
+```terminal
 $ cat calc.map
 {
   global:
@@ -219,7 +219,7 @@ $ nm -D libcalc_map.so | grep -v ' w '
 
 收下来的名字,省了多少字节?咱们拿 size -A 分节对拍,动态库总览那篇里咱们用过同一招:
 
-```text
+```terminal
 $ size -A libcalc.so | grep -E '\.dynsym|\.dynstr'
 .dynsym               240     776
 .dynstr               155    1016
@@ -246,7 +246,7 @@ double discount(double ratio) { return ratio * 100.0; }
 extern "C" int refund(int amount) { return amount / 10; }
 ```
 
-```text
+```terminal
 $ g++ -fPIC -shared calcpp.cpp -o libcalcpp.so
 $ nm -D libcalcpp.so | grep -E 'discount|refund'
 00000000000010fe T _Z8discountd
@@ -273,7 +273,7 @@ target_link_libraries(app PRIVATE calc)
 
 咱们拿 --verbose 对拍,真实的编译行是:
 
-```text
+```terminal
 $ cmake -B build -S . && cmake --build build --verbose
 /usr/sbin/cc -Dcalc_EXPORTS  -fPIC -fvisibility=hidden -MD -MT CMakeFiles/calc.dir/calc_api.c.o -MF CMakeFiles/calc.dir/calc_api.c.o.d -o CMakeFiles/calc.dir/calc_api.c.o -c /tmp/calc_vis/calc_api.c
 ```

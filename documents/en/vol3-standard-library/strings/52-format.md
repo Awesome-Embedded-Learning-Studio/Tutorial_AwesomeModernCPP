@@ -26,7 +26,7 @@ tags:
 title: 'format: Type-Safe Formatting in C++20'
 translation:
   source: documents/vol3-standard-library/strings/52-format.md
-  source_hash: 79e59ca94b1cf62b33e51126f6e588bfb8e207e667afbc13af17f4f4418b619a
+  source_hash: 26de27b972eb9c6fbd2d208d67f3ab72f0237acaf1a080634a846f55355fd066
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 15657
@@ -57,7 +57,7 @@ int main() {
 
 Compiled with GCC 16.1.1 under `-Wall -Wextra`, it produces **only a warning** (`format '%s' expects ... but argument has type 'int'`), not an error. And when you actually run it:
 
-```text
+```terminal
 $ ./printf_ub
 Segmentation fault (core dumped)   # exit code 139 = SIGSEGV
 ```

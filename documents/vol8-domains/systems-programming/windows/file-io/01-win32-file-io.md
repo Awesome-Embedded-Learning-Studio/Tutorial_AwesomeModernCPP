@@ -279,7 +279,7 @@ WriteFile 的道理相同,`lpNumberOfBytesWritten` 的地址同样要给到位�
 
 咱们看 h3,它一落地就站在 h1 刚停的 6 上,读走的 4 个字节,把 h1 推到了 10,而 h2 的 4 从头到尾是没人碰的。e1e 还在同一部机器的 WSL 里,把同一组对照跑了一遍:
 
-```text
+```terminal
 $ ./e1e_linux_side
 [1] open x2:fd1=3 fd2=4
     fd1 读 4 字节:"0123"  -> fd1 偏移=4 fd2 偏移=0

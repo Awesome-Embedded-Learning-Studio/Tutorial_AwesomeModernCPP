@@ -21,7 +21,7 @@ tags:
 title: 'Cachelines and locality: the 64-byte minimum unit of transfer'
 translation:
   source: documents/vol6-performance/ch02-cpu-microarchitecture/02-02-cacheline-and-locality.md
-  source_hash: 968ae41193e94cb6aedbf9f94b2e7df697156fab994b82f41e62ec27cb345d28
+  source_hash: ecc9a95df09247beb026ef014e2bc009010da9d44626d951b4ec60e7df8477d2
   translated_at: '2026-11-22T16:43:35+00:00'
   engine: glm-5.3-refresh
   token_count: 7933
@@ -45,7 +45,7 @@ Many people carry an intuitive but wrong model of the cache: I access an `int` (
 
 What this means: whether you touch a 1-byte `char`, an 8-byte `double`, or read a single `int`, **if that access misses the cache, the hardware pulls in the entire 64-byte cacheline containing that address.** You only wanted to pay for 4 bytes, but you paid the transfer time of 64 bytes (of course, the rest of those 64 bytes is free if you access it next — that is exactly the mechanism of spatial locality).
 
-```bash
+```terminal
 $ cat /sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size
 64
 $ getconf LEVEL1_DCACHE_LINESIZE

@@ -22,7 +22,7 @@ tags:
 title: C Pitfalls and Common Errors
 translation:
   source: documents/vol1-fundamentals/c_tutorials/advanced_feature/03-c-traps-and-pitfalls.md
-  source_hash: c2cf83473e9389f60c9531c1e27d131da5ba1b8a86de3befcfd7c2bac87a449d
+  source_hash: 5b743d4aa0835df6a222b343b0ff41586512994de3fbb3b396b1ecaa0fce9f53
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 11430
@@ -59,7 +59,7 @@ Your intuition might say `a + (++b)`, but the compiler actually parses it as `(a
 
 Compile and run, then look at the warning:
 
-```text
+```terminal
 $ gcc -Wall -std=c11 max_munch.c -o max_munch
 max_munch.c:2:14: warning: operation on 'a' may be undefined [-Wsequence-point]
 ```
@@ -148,7 +148,7 @@ if (x = y) {
 
 Fortunately, modern compilers issue a warning:
 
-```text
+```terminal
 $ gcc -Wall -std=c11 assign_vs_eq.c -o assign_vs_eq
 assign_vs_eq.c:3:9: warning: using the result of an assignment as a condition [-Wparentheses]
 ```

@@ -166,7 +166,7 @@ Clang 那边没有这层按函数的缓存，咱们把同一份顺序测试拿�
 
 那 `fibonacci(50)` 呢？咱们别为它的深度担心，50 层离 512 的上限还远着呢。旧版的文章在这里写过一句「通常都触发不了限制」，这话只对了一半：触发不了的确实只有深度限制，可调用树的膨胀是指数级的，总步数限制赶在深度前面把它拦下了，一样是编不过的。GCC 这边 `fibonacci(30)` 约 270 万次调用的规模还能正常编译，到了 50 那里，就换成另一句报错了：
 
-```text
+```terminal
 $ g++ -std=c++17 -O2 fib50.cpp
 fib50.cpp:3:12: error: 'constexpr' evaluation operation count exceeds limit of 33554432
     (use '-fconstexpr-ops-limit=' to increase the limit)

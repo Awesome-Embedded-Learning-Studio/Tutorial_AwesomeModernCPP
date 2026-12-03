@@ -19,7 +19,7 @@ prerequisites:
   - 'Chapter 9: Smart Pointers and Ownership'
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/08-composite.md
-  source_hash: f2ca5ecbc48c3dd50a9bce4bbc9bf371063520a9623e01bc7d1278fb70f0ce44
+  source_hash: 70d03e087545a4f700b7498d858c2f7dc882548088032fde9fc4c69c838bccde
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 14436
@@ -281,7 +281,7 @@ int main() {
 
 Compile and run:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread composite_verify.cpp -o composite_verify
 $ ./composite_verify
 Group[root] (
@@ -330,7 +330,7 @@ The benefit of this style is a completely unified interface: any `Graphic&` acce
 
 Let's run it to verify — it indeed throws:
 
-```sh
+```terminal
 $ ./composite_verify
 ===== leaf.add() throws (transparent) =====
 caught: add() not supported on a leaf
@@ -361,7 +361,7 @@ public:
 
 In this version, if you insist on writing `Circle c("x"); c.add(...)`, the compiler rejects it outright:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread composite_safe_fail.cpp -o composite_safe_fail
 composite_safe_fail.cpp:21:7: error: 'class Circle' has no member named 'add'
    21 |     c.add(std::make_unique<Circle>("y"));

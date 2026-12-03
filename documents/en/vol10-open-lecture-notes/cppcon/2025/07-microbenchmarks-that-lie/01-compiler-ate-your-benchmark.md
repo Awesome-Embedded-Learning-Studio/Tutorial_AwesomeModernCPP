@@ -21,7 +21,7 @@ related:
   - "The Branch Predictor Is Helping You Cheat"
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/07-microbenchmarks-that-lie/01-compiler-ate-your-benchmark.md
-  source_hash: 11bde6f0c4f193da49fb17e3e020d8ccaab6217ec2bf80963e26efc0b062a334
+  source_hash: e63888ced4b24aa1c557c919d9120c00a19d4408c9743570001f2ea32244103c
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 6169
@@ -62,7 +62,7 @@ int main() {
 
 The logic is simple enough that it needs no explanation. We ran it once at each of three optimization levels; the machine setup is described on the series front page: GCC 16.1.1, `-std=c++20`.
 
-```bash
+```terminal
 $ g++ -std=c++20 -O0 opt_away.cpp -o opt_away_O0 && ./opt_away_O0
 sum=499999999500000000  per-iter=0.4567 ns
 $ g++ -std=c++20 -O2 opt_away.cpp -o opt_away_O2 && ./opt_away_O2
@@ -91,7 +91,7 @@ Stack the two moves together and the net effect is: **your billion-iteration loo
 
 We can verify this in the assembly. `objdump` the symbol tables of both binaries:
 
-```bash
+```terminal
 $ objdump -t opt_away_O0 | grep heavy_sum
 0000000000000000 l    F .text  00000000000000xx  heavy_sum(long)
 $ objdump -t opt_away_O2 | grep heavy_sum
@@ -100,7 +100,7 @@ $ objdump -t opt_away_O2 | grep heavy_sum
 
 At `-O0`, `heavy_sum` is a standalone function symbol; at `-O2` the symbol **is gone entirely** — it got inlined into `main`, the loop body was constant-folded away, and even the function itself disappeared. Now count the conditional jump instructions in both binaries (`jne`/`je`/`jmp` and the like — the things a loop can't live without):
 
-```bash
+```terminal
 $ objdump -d -M intel opt_away_O0 | grep -cE 'j(ne|e|mp|b|a|ge|le)\b'
 23
 $ objdump -d -M intel opt_away_O2 | grep -cE 'j(ne|e|mp|b|a|ge|le)\b'

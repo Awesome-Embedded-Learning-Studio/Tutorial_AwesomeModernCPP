@@ -29,7 +29,7 @@ tags:
 title: 'Non-Type Template Parameters: From Integers to C++20 Floats and Class Types'
 translation:
   source: documents/vol4-advanced/vol1-basics-cpp11-14/05-non-type-parameters.md
-  source_hash: 7f78cd483f1485e9089c95cf956703baab62276135b25eb2c8ad196ed2ce2563
+  source_hash: d895ce4bdb3eab54202db2f8002fca4ef6da84d52f94031e6ec3c1a4e7b4b27c
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 5951
@@ -97,7 +97,7 @@ struct Constant {
 
 Run it to see the flexibility:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++17 ntp_auto.cpp -o ntp_auto && ./ntp_auto
 Constant<42>::value = 42
 Constant<true>::value = 1
@@ -119,7 +119,7 @@ struct CircleArea {
 };
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 ntp_float.cpp -o ntp_float && ./ntp_float
 area(2.0) = 12.5664
 ```
@@ -142,7 +142,7 @@ struct Pixel {
 };
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 ntp_struct.cpp -o ntp_struct && ./ntp_struct
 origin: (0,0)
 corner: (3,4)
@@ -168,7 +168,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 ntp_equiv.cpp -o ntp_equiv && ./ntp_equiv
 Tag<1+1> is Tag<2>? true
 Tag<2*3> is Tag<6>? true

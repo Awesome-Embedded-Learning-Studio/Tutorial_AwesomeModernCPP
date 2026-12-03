@@ -25,7 +25,7 @@ tags:
 title: 'Name Lookup and ADL: How Two-Phase Lookup Works'
 translation:
   source: documents/vol4-advanced/vol1-basics-cpp11-14/06-name-lookup-and-adl.md
-  source_hash: c86d2a7fd3498b1c3086d03f5cb8d2db33d47d5d75ee51a3abe777997bd9b1da
+  source_hash: a87cf104fbf9b6d5f050213cf6de471a53a49c3f442129b1b58a9e1267a54562
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 5371
@@ -82,7 +82,7 @@ int main() {
 
 Run it:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 twophase.cpp -o twophase && ./twophase
 ::helper(int), defined before template
 ```
@@ -132,7 +132,7 @@ int main() {
 
 Run it:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 adl.cpp -o adl && ./adl
 geo::draw(Point)
 ```

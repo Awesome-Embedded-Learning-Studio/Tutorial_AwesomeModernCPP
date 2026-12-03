@@ -115,7 +115,7 @@ constexpr line_of() = 20
 
 「焊进常量」这个说法不是修辞，我们看汇编。用 `-O2` 编译上面这个程序，再 grep 一下 `source_location` 相关的符号调用：
 
-```text
+```terminal
 $ g++ -std=c++20 -O2 -S -o constexpr.s constexpr.cpp
 $ grep -c "current" constexpr.s
 0
@@ -317,7 +317,7 @@ template func call from: int main() @ line 24
 ::: warning #line 指令同样会改写 source_location
 `source_location` 和 `__FILE__`/`__LINE__` 一样，受 `#line` 指令影响。在生成器代码（ yacc/lex、模板生成器）里经常有 `#line` 重映射，`source_location` 报告的行号和文件名会跟着变。我们实测过：
 
-```text
+```terminal
 $ #line 100 "fake.cpp" 之后
 source_location line=100 file=fake.cpp
 ```

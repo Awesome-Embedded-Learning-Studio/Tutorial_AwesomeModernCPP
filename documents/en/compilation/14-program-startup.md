@@ -15,7 +15,7 @@ description: "The whole stretch between one typed ./app command and the first li
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/14-program-startup.md
-  source_hash: c5105cb0b3b4b77b925b98f32132242600527aa9555260b0fc187c313acaab12
+  source_hash: 59035026c30b4108d3481c5e58cfef9a34354381b34c8677f89a5d5a0b287f09
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 17043
@@ -43,7 +43,7 @@ In the 50 lines that remain, one thing jumps out: turn the whole output inside o
 
 We ask gdb for a favor: its starti command can stop the process on the genuine first instruction, a spot earlier than main, and earlier too than the _start entry that the Entry line pointed at in the object-file anatomy piece.
 
-```text
+```terminal
 $ gdb -q -batch -ex starti ./app
 Program stopped.
 0x00007ffff7fdf7e0 in ?? () from /lib64/ld-linux-x86-64.so.2
@@ -72,7 +72,7 @@ close(3)                                = 0
 
 (While hunting for the library it also tried CPU-feature subdirectories like glibc-hwcaps along the way and came up empty; those two lines I trimmed. The read and getcwd lines between openat and fstat are trimmed too. The full rules of the search order belong to the library-search piece; we only look at the phenomenon.) The four mmap calls that follow sit address against address, and they are exactly what the run-time shape of the four LOAD entries in readelf -l corresponds to. The program header table makes its formal entrance today: the section table we read with readelf -S in the object-file anatomy piece is the cut seen from the linker's side, while the program header table gives the loading view — one LOAD corresponds to one mapping. Let's read the app's:
 
-```text
+```terminal
 $ readelf -l app
 Program Headers:
   Type           Offset             VirtAddr           PhysAddr
@@ -95,7 +95,7 @@ Libraries loaded, tables filled — only then comes our program's entrance. When
 
 We bring gdb on stage, hang three breakpoints, and run the order for you:
 
-```text
+```terminal
 $ gdb -q -batch -x three_bp.gdb ./app        # 脚本:b _start / b __libc_start_main / b main / run / bt / c ...
 Breakpoint 1 at 0x1070
 Function "__libc_start_main" not defined.
@@ -175,7 +175,7 @@ The answer hides in the link command line. We hung -v on gcc and relinked once, 
 
 Scrt1.o deserves a close look. Its symbol table, as nm lays it out, is all here:
 
-```text
+```terminal
 $ nm Scrt1.o | grep -v ' [a-z] '
                  U _GLOBAL_OFFSET_TABLE_
 0000000000000000 R _IO_stdin_used
@@ -188,7 +188,7 @@ $ nm Scrt1.o | grep -v ' [a-z] '
 
 We recognized two old acquaintances on the spot. One is the U-marked main, the other the U-marked `__libc_start_main`. Back when we linked no_main and it failed in the linker piece, the undefined reference to `main` in the error — the one citing it is the very file before us. Its .text is those thirteen instructions we looked at above, and the differences all fall on the relocations:
 
-```text
+```terminal
 $ readelf -rW Scrt1.o | head -4
 Relocation section '.rela.text' at offset 0x2c8 contains 2 entries:
     Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
@@ -243,7 +243,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ guard.cpp -o guard && ./guard
 Guard ctor: main 还没进门
 main: 这才轮到我
@@ -252,7 +252,7 @@ Guard dtor: main 已经退场
 
 The constructor ran ahead of main, and the destructor ran behind it. Where does the table live? readelf gives up the answer for us:
 
-```text
+```terminal
 $ readelf -SW guard | grep -E 'init_array|fini_array'
   [21] .init_array       INIT_ARRAY      0000000000003d98 002d98 000010 08  WA  0   0  8
   [22] .fini_array       FINI_ARRAY      0000000000003da8 002da8 000008 08  WA  0   0  8
@@ -273,7 +273,7 @@ The order of the two entries has its logic too: frame_dummy stands in front and 
 
 How much work the dynamic loading layer actually adds, we will not estimate by mouth — we link the same specimen fully statically and compare. libcalc gets packed into a .a along the way:
 
-```text
+```terminal
 $ gcc -c libcalc.c -o libcalc.o && ar rcs libcalc.a libcalc.o
 $ gcc main.c -I. -L. -lcalc -static -o app_static
 $ file app_static
@@ -288,7 +288,7 @@ $ echo $?
 
 (The grep at the end came up empty and the exit code came back 1: PT_INTERP, INTERP's type name in the program header table, no longer exists in this file — I made a point of flagging it with the exit code.) Type has become EXEC: that half-sentence owed from the object-file anatomy piece — a fixed-address executable is EXEC — is paid off here, and Entry's 0x402ea0 is an address inside the fixed-base segments too. What is more satisfying still is the strace comparison:
 
-```text
+```terminal
 $ strace -o static.strace ./app_static && wc -l static.strace e1.strace
 19 static.strace
 51 e1.strace
@@ -321,7 +321,7 @@ target_link_options(app_fixed PRIVATE -no-pie)
 
 (The include directory line for calc.h I trimmed; the complete one is in the experiment package.)
 
-```text
+```terminal
 $ cmake -S . -B build && cmake --build build
 $ readelf -h build/app | grep -E "Type|Entry"
   Type:                              DYN (Position-Independent Executable file)

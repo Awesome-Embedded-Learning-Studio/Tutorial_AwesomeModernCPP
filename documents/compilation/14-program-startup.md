@@ -37,7 +37,7 @@ execve("./app", ["./app"], 0x7ffe681792c0 /* 70 vars */) = 0
 
 咱们请 gdb 帮个忙:它的 starti 命令,能把进程停在货真价实的第一条指令上,停的位置比 main 早,也比目标文件解剖那篇里 Entry 指着的那个入口 _start 早。
 
-```text
+```terminal
 $ gdb -q -batch -ex starti ./app
 Program stopped.
 0x00007ffff7fdf7e0 in ?? () from /lib64/ld-linux-x86-64.so.2
@@ -66,7 +66,7 @@ close(3)                                = 0
 
 (找库时它还顺带多试了 glibc-hwcaps 一类的 CPU 特性子目录,都落了空,那两行笔者裁了。openat 与 fstat 之间的 read、getcwd 两行,也一并裁了。搜索次序的完整规则是库搜索那篇的内容,咱们只看现象。)后面四条 mmap 的地址一个挨一个,readelf -l 里四条 LOAD 的运行期形态,对的就是它们。程序头表(program header)今天算是正式出场了:目标文件解剖那篇里咱们拿 readelf -S 读的节表,是给链接器看的切法,程序头表给的则是装载的视角,一条 LOAD 对应的是一次映射。咱们把 app 的读出来:
 
-```text
+```terminal
 $ readelf -l app
 Program Headers:
   Type           Offset             VirtAddr           PhysAddr
@@ -89,7 +89,7 @@ Program Headers:
 
 咱们请 gdb 出场,挂上了三个断点,把次序跑给您看:
 
-```text
+```terminal
 $ gdb -q -batch -x three_bp.gdb ./app        # 脚本:b _start / b __libc_start_main / b main / run / bt / c ...
 Breakpoint 1 at 0x1070
 Function "__libc_start_main" not defined.
@@ -169,7 +169,7 @@ __libc_start_main 自己的活,笔者的反汇编里看到的是:它的开头,�
 
 Scrt1.o 值得咱们细看。它的符号表,nm 亮出来的全在这儿:
 
-```text
+```terminal
 $ nm Scrt1.o | grep -v ' [a-z] '
                  U _GLOBAL_OFFSET_TABLE_
 0000000000000000 R _IO_stdin_used
@@ -182,7 +182,7 @@ $ nm Scrt1.o | grep -v ' [a-z] '
 
 咱们当场就认出了两位老熟人。一位是 U 的 main,另一位是 U 的 __libc_start_main。链接器那篇里咱们链 no_main 失败的那回,报错里的 undefined reference to `main`,引用它的正是咱们眼前的这个文件。它的 .text,就是咱们上面看过的十三条指令,差别的部分全落在重定位上:
 
-```text
+```terminal
 $ readelf -rW Scrt1.o | head -4
 Relocation section '.rela.text' at offset 0x2c8 contains 2 entries:
     Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
@@ -237,7 +237,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ guard.cpp -o guard && ./guard
 Guard ctor: main 还没进门
 main: 这才轮到我
@@ -246,7 +246,7 @@ Guard dtor: main 已经退场
 
 构造跑在了 main 的前面,析构跑在了 main 的后面。表住在哪儿?readelf 替咱们交了底:
 
-```text
+```terminal
 $ readelf -SW guard | grep -E 'init_array|fini_array'
   [21] .init_array       INIT_ARRAY      0000000000003d98 002d98 000010 08  WA  0   0  8
   [22] .fini_array       FINI_ARRAY      0000000000003da8 002da8 000008 08  WA  0   0  8
@@ -267,7 +267,7 @@ $ nm guard | grep -E 'frame_dummy|_GLOBAL__sub_I'
 
 动态装载的这一层到底添了多少活,咱们不空口估,把同一份标本全静态地链一遍来对拍。libcalc 也顺手打成了 .a:
 
-```text
+```terminal
 $ gcc -c libcalc.c -o libcalc.o && ar rcs libcalc.a libcalc.o
 $ gcc main.c -I. -L. -lcalc -static -o app_static
 $ file app_static
@@ -282,7 +282,7 @@ $ echo $?
 
 (末尾的 grep 找了个空,退出码回到了 1:INTERP 在程序头表里的类型名 PT_INTERP,在这个文件里已经不存在了,笔者特意用退出码把它点了出来。)Type 变成了 EXEC:目标文件解剖那篇里欠的那半句话,固定地址的可执行文件则是 EXEC,到这儿兑现了,Entry 的 0x402ea0 也是固定基址段里的地址。更痛快的是 strace 的对照:
 
-```text
+```terminal
 $ strace -o static.strace ./app_static && wc -l static.strace e1.strace
 19 static.strace
 51 e1.strace
@@ -315,7 +315,7 @@ target_link_options(app_fixed PRIVATE -no-pie)
 
 (calc.h 的 include 目录一行笔者裁了,完整的在实验包里)
 
-```text
+```terminal
 $ cmake -S . -B build && cmake --build build
 $ readelf -h build/app | grep -E "Type|Entry"
   Type:                              DYN (Position-Independent Executable file)

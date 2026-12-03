@@ -136,7 +136,7 @@ int main() {
 
 编译跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra prototype_verify.cpp -o prototype_verify
 $ ./prototype_verify
 [sliced]   door_number = A501
@@ -240,7 +240,7 @@ int main() {
 
 编译跑:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra prototype_verify.cpp -o prototype_verify
 $ ./prototype_verify
 [clone] dynamic type = 9ExAddress
@@ -313,7 +313,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra prototype_verify.cpp -o prototype_verify
 $ ./prototype_verify
 [unique_clone] dynamic type = 7Derived
@@ -353,7 +353,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra prototype_verify.cpp -o prototype_verify
 $ ./prototype_verify
 [shared shallow] b.get() = 999 (follows a's mutation)

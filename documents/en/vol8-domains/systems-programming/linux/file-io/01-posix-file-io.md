@@ -25,7 +25,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/linux/file-io/01-posix-file-io.md
-  source_hash: a7f8375cdbb096dd9283e1ab794c5af2d20795212b068ca93c884ab866c8e17d
+  source_hash: 847c0a298cc5f0895dc0c892db6d5cf832833c586c043ac09c1a5e20d020ea9f
   translated_at: '2026-11-22T16:06:50+00:00'
   engine: glm-5.3
   token_count: 23738
@@ -38,7 +38,7 @@ That small integer we deal with every day is the **fd** (file descriptor). The k
 
 There is no rush to memorize the API manual; we turn straight to strace and take a snapshot of the scene at the syscall layer. The program below creates a file with `O_WRONLY|O_CREAT|O_TRUNC`, writes 13 bytes, closes it, then reopens it read-only with `O_RDONLY` and reads 64 bytes:
 
-```text
+```terminal
 $ strace -e trace=openat,read,write,close ./exp1
 openat(AT_FDCWD, "/tmp/sysprog-linux01/hello.txt", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
 write(3, "hello, posix\n", 13)          = 13
@@ -77,7 +77,7 @@ An fd without `O_CLOEXEC` is inherited as-is by child processes spawned via `for
 
 mode has a way of surprising people: you pass in 0666, yet `ls -l` shows 644 — where did the difference go? We ran it for real (the environment is WSL, g++ is 16.2.1, the kernel is 6.18). The program starts by calling `umask(022)`, then creates a file with mode 0666, reads back the actual permissions with `fstat`, and afterwards attempts a second open of the same file with `O_CREAT|O_EXCL`:
 
-```text
+```terminal
 $ ./exp2
 umask=022, request=0666, real=0644
 second open with O_EXCL: fd=-1, errno=17 (File exists)
@@ -89,7 +89,7 @@ Why? man 2 open says it plainly: with `O_CREAT`, the final permissions are compu
 
 That strace run just now asked for 64 and got only 13 — not an accident. man 2 read puts it bluntly: **reading fewer bytes than requested is not an error**. It may be because you are near end of file, or because the pipe or terminal on the other side simply has no more data for now. We hand a 100-byte file to a 16-byte buffer in a `read` loop, printing one line per round for the return value (rounds 0 through 4 all say `got 16`, so we skip them):
 
-```text
+```terminal
 $ ./exp3
 round 5: want 16, got 16
 round 6: want 16, got 4
@@ -126,7 +126,7 @@ The explicit in `explicit operator bool` blocks exactly the opposite of what man
 
 Talking about what accidents unique_fd prevents is no fun; let's deliberately leak one for you to watch. The program starts by walking `/proc/self/fd` to print the existing fds, uses `setrlimit` to squeeze RLIMIT_NOFILE down to 8, then loops `open` on the same file — pointedly without close:
 
-```text
+```terminal
 $ ./exp5
 fds at start: 0 1 2 3 5 10
 leaked fd 3
@@ -155,7 +155,7 @@ std::fflush(stdout);
 dup2(saved_stdout, 1);         // 换回终端
 ```
 
-```text
+```terminal
 $ ./exp4
 back to terminal
 $ cat /tmp/sysprog-linux01/out.txt
@@ -168,7 +168,7 @@ One more cold fact that is easy to miss: a new fd produced by dup does **not** c
 
 There are two remedies. One patches after the copy: using fcntl(2)'s F_SETFD command, we re-set FD_CLOEXEC on the new fd — this is the supplement we worked out ourselves. The other is dup3(2), which man 2 dup points out to us in plain words; it originated on Linux and has now made it into POSIX.1-2024. We let exp10's e segment set the two brothers side by side:
 
-```text
+```terminal
 $ ./exp10(节选:e 段)
 dup2(fd,10)  F_GETFD=0  dup3(fd,11,O_CLOEXEC) F_GETFD=1
 dup2(fd,fd)  = 3(检查后发现是自己,直接返回,no-op)
@@ -179,7 +179,7 @@ For the differences between dup3 and dup2, remember two. First, the flags parame
 
 Now for exp10's main event: the life and death of close-on-exec, verified by hand with fork plus exec. We prepare three fds in one go. Number 3 comes from a bare open carrying no flags at all. Number 4 is also bare-opened, and we afterwards patch FD_CLOEXEC onto it with F_SETFD. Number 20 is copied from 4 using F_DUPFD — fcntl's duplication command, equivalent to dup, which can also specify a lower bound for the copy; 20 exists precisely for the lower bound. Then we fork a child; the child lists `/proc/self/fd`, and re-execs itself with execl, passing the three fd numbers to the new program through argv:
 
-```text
+```terminal
 $ ./exp10(节选:f 段)
 [child exec 前] /proc/self/fd: 0 1 2 3 4 20(pid=320407)
 
@@ -210,7 +210,7 @@ The previous section kept using F_SETFD and F_DUPFD; now let's get a clear look 
 
 One kind manages the **fd flags** — all one bit of them: FD_CLOEXEC, living in the process-private fd table entry; we read and write it with F_GETFD/F_SETFD. The other kind manages the **file status flags** — O_APPEND, O_NONBLOCK, O_ASYNC and friends — living on the system-level open file description, and the commands become F_GETFL/F_SETFL. Where a flag lives decides whether it travels with a copy; we let exp9's h segment compare the same fd against its duplicate:
 
-```text
+```terminal
 $ ./exp9(节选:h 段)
             f(原件)   g(F_DUPFD 复制件)
 O_NONBLOCK  有      有      <- 状态标志在描述上,两个 fd 共享
@@ -221,7 +221,7 @@ Lay the comparison table next to the cold fact from the dup section, and the mec
 
 Looking at the duplication side, fcntl has its own duplication commands; exp9's b segment lays the three paths side by side for us:
 
-```text
+```terminal
 $ ./exp9(节选:b 段)
 dup(fd=3)               = 4   (最低空闲)
 fcntl(fd, F_DUPFD, 20)       = 20   (>=20 的最低空闲)
@@ -232,7 +232,7 @@ dup always takes the lowest free slot; F_DUPFD lets us specify a lower bound —
 
 The return value of F_GETFL hides one fixed skew; see exp9's c segment:
 
-```text
+```terminal
 $ ./exp9(节选:c 段)
 F_GETFL(O_RDWR open)   raw=0100002  accmode=O_RDWR
 F_SETFL 加 O_APPEND 后 raw=0102002  accmode=O_RDWR |O_APPEND
@@ -242,7 +242,7 @@ raw is what F_GETFL returns verbatim, in octal. If you test it for equality agai
 
 F_SETFL's temperament deserves an even firmer place in memory: it does a **wholesale overwrite**, not a bitwise OR. If you want to add O_NONBLOCK and you fire off a bare `F_SETFL(fd, O_NONBLOCK)`, the existing O_APPEND gets wiped out — exp9's d segment stages exactly this accident for us:
 
-```text
+```terminal
 $ ./exp9(节选:d 段)
 F_SETFL(O_NONBLOCK) 后 raw=0104002  accmode=O_RDWR |O_NONBLOCK
 O_APPEND 没了——正确姿势是 F_GETFL 读出来、按位或、再 F_SETFL:
@@ -251,7 +251,7 @@ O_APPEND 没了——正确姿势是 F_GETFL 读出来、按位或、再 F_SETFL
 
 The correct posture is written in the output's second line: read F_GETFL out, OR in the new flag, write it back with F_SETFL. One more boundary you should know: F_SETFL cannot change the access mode. man 2 fcntl states it clearly — after open, the access mode is fixed, and F_SETFL only recognizes the status bits. The interesting part is here: push O_RDWR onto a read-only fd, and the call actually returns 0, succeeding without a word, yet write still eats an EBADF:
 
-```text
+```terminal
 $ ./exp9(节选:e 段)
 fcntl(rd, F_SETFL, O_RDWR|O_NONBLOCK) = 0(居然成功)
 再看 F_GETFL         raw=0104000  accmode=O_RDONLY |O_NONBLOCK
@@ -260,7 +260,7 @@ write(rd,...) = -1, errno=9(EBADF)  <- 访问模式纹丝不动,白塞
 
 So when is F_SETFL useful day to day? It is the only way to change O_APPEND or O_NONBLOCK after open, and in quite a few situations we specifically cannot re-open: a re-open yields a new open file description whose offset starts from scratch, with no recognition between it and the original fd. exp9's f segment puts the two paths side by side:
 
-```text
+```terminal
 $ ./exp9(节选:f 段)
 fd   当前偏移 lseek(fd,0,SEEK_CUR)   = 10
 fd2  重新 open 的偏移 = 0  <- 各是各的描述,和 fd 的 10 互不相认
@@ -276,7 +276,7 @@ Mutating flags on the same description leaves the offset exactly where it was �
 
 The offset does not live in your code; it lives in the kernel's open file description: read/write calls advance it, `lseek` calls change it. Concurrent reads from multiple threads sharing one fd amount to sharing an invisible cursor that the others keep moving. `pread`/`pwrite` turn the offset into a call parameter: one call is equivalent to an atomic lseek+read, and the cursor stays put afterwards. We test on a file whose content is "0123456789": first we `pread(fd, buf, 4, 2)`, reading 4 bytes starting at offset 2; then we query the fd's current offset with `lseek(fd, 0, SEEK_CUR)`, and follow with a plain `read(fd, buf, 4)` as the control:
 
-```text
+```terminal
 $ ./exp8
 pread(4, off=2) -> "2345", fd offset now 0
 read(4)         -> "0123", fd offset now 4
@@ -286,7 +286,7 @@ read(4)         -> "0123", fd offset now 4
 
 Inside lseek's whence parameter hides a pair of characters dedicated to serving sparse files: `SEEK_DATA` and `SEEK_HOLE`. The whence argument says where the new offset counts from, and its possible values are the whole SEEK_-prefixed family. A sparse file is a file that is large in size while big stretches of its middle are holes — not one byte of a hole is ever written to disk, and reading one yields all zeros. We make one the laziest way possible: use ftruncate (the call that cuts a file straight to a given length) to pull its size up to 1 MiB, then pwrite a little data at three chosen positions, leaving everything in between untouched. One stat and the truth is out; see exp11's a segment:
 
-```text
+```terminal
 $ ./exp11(节选:a 段)
 st_size     = 1048576 字节(1 MiB)
 st_blocks   = 24 × 512 = 12288 字节  <- 磁盘实占,st_size 只是「账面」
@@ -294,7 +294,7 @@ st_blocks   = 24 × 512 = 12288 字节  <- 磁盘实占,st_size 只是「账面�
 
 st_blocks is the field of the stat structure that records actual disk usage, counted in 512-byte blocks. Look: st_size reports 1 MiB, while actual disk usage is a mere 12 KiB — 24 blocks of 512 bytes, spread over the three data stretches at 8 blocks each, and 8 blocks times 512 bytes is exactly one 4 KiB filesystem block apiece. SEEK_DATA finds the next stretch of data counting forward from a given position; SEEK_HOLE finds the next hole. Starting from 0, we use DATA to find the start of each data stretch and HOLE to find its end, all the way to the end of the file — and just like that we have mapped out where the file is holes and where it is data:
 
-```text
+```terminal
 $ ./exp11(节选:b 段)
 hole  [      0,    4096)  长度    4096
 data  [   4096,    8192)  长度    4096
@@ -308,7 +308,7 @@ hole  [1044480, 1048576)  长度    4096(尾部全洞,SEEK_DATA 报 ENXIO)
 
 At the end of the output we also pread 8 bytes from inside a hole: the all-zero bytes we got back never touch the disk — they are zero pages the kernel conjures up on the spot, taking no disk space either. Knowing where the holes are, what is that good for? Hole-aware copying in tools like cp and tar relies on exactly this pair of whence values: data stretches get copied as usual, while holes are simply seeked past, so the copy does not fill the holes with solid zeros and waste disk for nothing. Two more boundaries to remember. One is precision: the detection granularity is the filesystem block — 4 KiB on our ext4 here. The first stretch's pwrite wrote only 8 bytes, yet the reported data stretch is a full 4096; a hole smaller than one block simply does not exist to this probing. When you make your own sparse file for demos, the holes must be at least one block in size, or you won't measure what you meant to. The other is failure: when nothing is found, the error is ENXIO — an all-hole file is one case, a starting point at end of file is the other, and both hand us the same errno:
 
-```text
+```terminal
 $ ./exp11(节选:c 段)
 全洞文件 lseek(0, SEEK_DATA)      = -1, errno=6(ENXIO)
 从文件尾 lseek(1048576, SEEK_DATA)  = -1, errno=6(ENXIO)
@@ -322,7 +322,7 @@ Second, seeking past end of file is legal too: `lseek(+100, SEEK_END)` returned 
 
 A successful return from `write()` only guarantees that the data made it into the **page cache**; the kernel writes it back at a time of its own choosing. man 2 write is unambiguous: **a successful write provides no guarantee that the data has reached disk, and the only way to confirm is to call fsync(2)**. The three functions that actually push data to disk divide the labor. `fsync` pushes data plus metadata and blocks until the device reports the transfer complete. `fdatasync` pushes only the part that affects subsequent reads — mtime and the like can be skipped, but a change in file size must go. `sync` is whole-disk level; POSIX allows it to return once the request is queued, while Linux's implementation waits for the I/O to complete. And actually writing data to disk has a unit price, which we measured for you. Two runs each perform 200 `write(4KiB)` calls; run B adds one `fsync` per write. The data file must sit on real-disk ext4 — /tmp is tmpfs, and putting it there wastes the test:
 
-```text
+```terminal
 $ ./exp6
 A: 200 x write(4KiB)         :     0.8 ms
 B: 200 x (write(4KiB)+fsync) :   229.7 ms
@@ -385,7 +385,7 @@ int main()
 }
 ```
 
-```text
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra exp7_final.cpp -o exp7 && ./exp7
 read back: fd born, write, auto-close.
 caught: open: No such file or directory (errno=2)

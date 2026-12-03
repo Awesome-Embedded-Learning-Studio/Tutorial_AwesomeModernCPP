@@ -93,7 +93,7 @@ static void info(Tag tag, Parts&&... parts);
 
 原理：`"led"` 到 `Tag` 现在只有**一次**用户定义转换（约束模板构造），而这发生在日志调用点，所以构造函数默认实参里的 `current()` 捕获的正是写 `Log::info("led", ...)` 那一行的位置。实测验证一行见分晓：
 
-```text
+```terminal
 $ ./tag_smoke
 file=smoke_tag.cpp line=9 all OK      # line 9 正是 Tag a("lit"); 所在行
 ```
@@ -118,7 +118,7 @@ Log<LogLevel::Error>::info("hidden", "UNIQUE_MARKER_MUST_VANISH_7f3a", 7);
 
 用 `-O3 -ffunction-sections -fdata-sections -Wl,--gc-sections` 编译后查产物：
 
-```text
+```terminal
 $ strings a.out | grep UNIQUE_MARKER
 DCE: GOOD - string stripped          # 标记串零残留
 ```

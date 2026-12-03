@@ -28,7 +28,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/windows/process/02-console-apc.md
-  source_hash: dd6414c9238c2f878e3e349ae8519e2df56272506bc272c4a7aa1e3c32f1df9c
+  source_hash: 622d4f1ab66e36ce5de90f3b61f2483142a1d266d5cc5a85c2f74b7ac5ba6521
   translated_at: '2026-11-22T15:43:55+00:00'
   engine: glm-5.3
   token_count: 20951
@@ -47,7 +47,7 @@ What the interop environment can and cannot test, we also state honestly. Testab
 
 We open by assembling a handler chain. We pick four functions — call them Z, A, B, and C — and register them in the order announced: Z registers earliest and takes the fallback job of returning TRUE; C registers last. e1's stage is a single process, and it plays six scenes in a row — chain order, interception, unregistration, the ignore bit — all in one viewing:
 
-```text
+```terminal
 $ ./e1_handlers.exe
 [E1] pid=12420 main_tid=18328
 [1] 链 Z,A,B,C 全 FALSE(C 先 FALSE,Z 兜底 TRUE),发 CTRL_BREAK_EVENT
@@ -91,7 +91,7 @@ What may safely be done inside a handler we examine before Linux's mirror. The c
 
 W03 proved only that the handler runs **on a new thread**; two questions remain unsettled: does each event reuse the same thread, or does each spin up its own? And what becomes of the thread after the handler returns? Segment A of e2 aims straight at them. The main thread fired CTRL_C twice in a row; we noted each handler's thread id, then probed each with `OpenThread`:
 
-```text
+```terminal
 $ ./e2_delivery.exe
 [E2] pid=26116 main_tid=26004
 [A1] 连发两次 CTRL_C:两次 handler 的 tid 各是多少?和主线程比?
@@ -127,7 +127,7 @@ The event-firing `GenerateConsoleCtrlEvent` deserves a separate introduction; it
 
 The term process group is familiar to all of us from Linux: a set of processes to which signals can be delivered as a group. Windows has a concept by the same name, built by passing `CREATE_NEW_PROCESS_GROUP` to CreateProcessW; the new process's pid doubles as its group id. e3 sets a three-player stage: parent process P, same-group child A, and new-group child B. A resets its own ignore bit after birth — a normal Ctrl+C-receiving process — while B touches nothing, keeping the new group's built-in attribute exactly as it came. All three handlers return TRUE to keep the default handler out of the play, and printing is serialized through a cross-process named mutex. The six scenes run in this order:
 
-```text
+```terminal
 $ ./e3_group.exe
 [E3] 父进程 pid=15788
 [1] 父发 CTRL_C(0):广播到共享本控制台者 —— 期望 P、A 响应,B 静默(免疫)
@@ -187,7 +187,7 @@ We have mapped the console-event approach: the system spins up a new thread to r
 
 We had e4 photograph the time gap between queuing and execution with stamped timing. The worker's first sleep is `SleepEx(600, FALSE)` — a non-alertable stretch — and on waking it immediately enters `SleepEx(5000, TRUE)`, an alertable one. The two APCs were queued by the main thread before the worker's first sleep:
 
-```text
+```terminal
 $ ./e4_apc.exe
 [E4] main tid=8040
 [worker] tid=1320 就绪,先卡在 WaitForSingleObject(start)(不可警告)
@@ -208,7 +208,7 @@ The two APCs' tid was 1320 — the same as the worker's own. The fundamental dif
 
 APC's most proper use, e5 delivered in a matched pair of scenes: gently waking a thread stuck inside a wait. w1 is stuck in `WaitForSingleObjectEx`'s alertable wait on a handle that will never signal; after 400 milliseconds, main queues one APC for it. w2 plays the control, stuck in a non-alertable `WaitForSingleObject`, and we queue one APC for it just the same:
 
-```text
+```terminal
 $ ./e5_apc_interrupt.exe
 [E5] main tid=30648
 [1] w1 卡在可警告等待;main 睡 400ms 后 QueueUserAPC(wake_w1, reason=42)
@@ -244,7 +244,7 @@ static BOOL WINAPI handler(DWORD) {
 // 主线程:WaitForSingleObject(g_wake, 5000) 上等,醒来后的活儿全在这边做
 ```
 
-```text
+```terminal
 $ ./e6_setevent_wake.exe
 [E6] main tid=17924
 [1] main 进 WaitForSingleObject(wake, 5000),然后自己给自己发 CTRL_C_EVENT

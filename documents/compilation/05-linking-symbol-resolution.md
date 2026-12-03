@@ -23,7 +23,7 @@ cpp_standard: [11, 14, 17, 20]
 
 上一篇结尾咱们还立过一个约定:demo.o 您留着别删,今天咱们让它接着当原料,笔者说到做到。开场的头一件事,咱们请它单独链一次:
 
-```text
+```terminal
 $ gcc demo.o -o demo_app
 /usr/bin/ld: demo.o: warning: relocation against `extern_var' in read-only section `.text'
 /usr/bin/ld: demo.o: in function `main':
@@ -56,7 +56,7 @@ a.c 是引用方的本尊:shared_seed 和 helper 各有一句 extern 声明,定�
 
 咱们照上一篇的路子编出 a.o 和 b.o,交给链接器的命令长这样:
 
-```text
+```terminal
 $ gcc a.o b.o -o ok_app && ./ok_app; echo $?
 42
 ```
@@ -67,7 +67,7 @@ $ gcc a.o b.o -o ok_app && ./ok_app; echo $?
 
 找不到定义的这一头,咱们把 b.o 扣下,链接器手里只剩下 a.o 了:
 
-```text
+```terminal
 $ gcc a.o -o fail_app
 /usr/bin/ld: a.o: warning: relocation against `shared_seed' in read-only section `.text'
 /usr/bin/ld: a.o: in function `main':
@@ -92,7 +92,7 @@ collect2: error: ld returned 1 exit status
 int helper(void) { return 99; }
 ```
 
-```text
+```terminal
 $ gcc a.o b.o dup.o -o dup_app
 /usr/bin/ld: dup.o: in function `helper':
 dup.c:(.text+0x0): multiple definition of `helper'; b.o:b.c:(.text+0x0): first defined here
@@ -126,7 +126,7 @@ int main(void) { printf("policy=%d\n", policy()); return 0; }
 
 weak_def.c 里的那行 `__attribute__((weak))`,您可能是头一回见。ISO C++ 的标准里没有它,它出自 GNU 家的扩展写法,GCC 和 LLVM 家的 Clang 都是认它的,作用是把 policy 的定义标成弱符号。强弱是一对相对的称呼:咱们平时写的定义什么都不挂,落到的身份全是强符号,标了 weak 的定义,身份就降成了弱的。咱们把三份 .o 链到一起,看它们各自的符号:
 
-```text
+```terminal
 $ gcc use_policy.o weak_def.o strong_def.o -o poly_app && ./poly_app
 policy=2
 $ nm weak_def.o | grep policy
@@ -167,7 +167,7 @@ int main(void) { printf("%d %d\n", get1(), get2()); return 0; }
 
 两个文件里各写了一个 counter,而且写的都是定义。按前头 multiple definition 那里立下的硬规则,这不该拦下吗?咱们跑跑看:
 
-```text
+```terminal
 $ gcc s1.o s2.o s_main.o -o static_app && ./static_app
 1 2
 $ nm s1.o | grep counter
@@ -184,7 +184,7 @@ $ nm s2.o | grep counter
 
 最后咱们看一个您八成真遇上过的报错。咱们这回链接 b.o:它的家底您都认识,shared_seed 和 helper 都见过了,唯独缺了 main。
 
-```text
+```terminal
 $ gcc b.o -o no_main
 /usr/bin/ld: /usr/lib/gcc/x86_64-pc-linux-gnu/16/../../../../lib/Scrt1.o: in function `_start':
 (.text+0x1b): undefined reference to `main'
@@ -201,7 +201,7 @@ _start 在 main 前头都干了什么,启动文件的那一排各管什么,这�
 
 等符号解析全都通过了,链接器才做它的第二件事:重定位。上一篇里咱们把记录的每一列都读过了,算式咱们也亲手写过。算术的活链接器代劳了,咱们来验收结果:
 
-```text
+```terminal
 $ nm a.o | grep helper
                  U helper
 $ nm ok_app | grep helper

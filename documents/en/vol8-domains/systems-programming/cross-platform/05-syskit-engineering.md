@@ -32,7 +32,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/cross-platform/05-syskit-engineering.md
-  source_hash: 50eff3aac20569d554887bb9abbb313312cde8f853b0b1078821b0d5faf9f8a8
+  source_hash: 4f161377696b9ef345dbae94db50b21e6da57ed796d946322f96d93d18779a8a
   translated_at: '2026-11-22T14:17:42+00:00'
   engine: qwen3:14b
   token_count: 17768
@@ -79,7 +79,7 @@ static bool reset_is_noexcept() { return noexcept(std::declval<T&>().reset()); }
 
 Detection idiom probes for "existence of members", and the noexcept probe probes for "annotations". We combine both, and the interface differences are hidden. We fully paste the output, and you compare line by line:
 
-```text
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra -D_FORTIFY_SOURCE=2 e1_recon_trait_probe.cpp -o e1 && ./e1
 == A. 尺寸与移动语义(两侧同构) ==
   sizeof                             net:4  sysp:4
@@ -222,7 +222,7 @@ try {
 
 We compile and run on both sides, and we fully paste the output:
 
-```text
+```terminal
 $ ./build-linux/smoke
 [smoke] platform=Linux
   [1] missing file: value=2 message="No such file or directory"

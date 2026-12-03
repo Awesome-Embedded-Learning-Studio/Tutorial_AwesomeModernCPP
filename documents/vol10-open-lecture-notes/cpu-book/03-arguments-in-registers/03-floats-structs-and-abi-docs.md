@@ -37,7 +37,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S c5_double.cpp -o c5_double.s
 ```
 
@@ -98,7 +98,7 @@ main:
 
 main 那边的装货在咱们看来值得玩味。GCC 把三个常量从 `.rodata` 读进了 xmm1、xmm0 与 rax，再用两条 `movapd` 加一条 `movq` 洗牌到最终的位置，洗完的结果是 xmm2 装 3.5、xmm1 装 2.5、xmm0 装 1.5。常量本身是可以验算的，咱们拿 .LC3 来看，它高 32 位的 1073217536 换算成十六进制是 0x3FF80000，与低 32 位的 0 拼出 64 位位型 0x3FF8000000000000，按 IEEE 754 的双精度解码就是 1.5。.LC2 对应的是 2.5，.LC1 对应的是 3.5。咱们再看 gdb 的实测：
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break avg3' -ex 'run' -ex 'p $xmm0.v2_double[0]' -ex 'p $xmm1.v2_double[0]' -ex 'p $xmm2.v2_double[0]' -ex 'printf "=== general regs rdi/rsi untouched by FP args: ===\n"' -ex 'info registers rdi rsi' ./c5_double
 Breakpoint 1 at 0x112c: file c5_double.cpp, line 3.
 [Thread debugging using libthread_db enabled]
@@ -145,7 +145,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -S -fno-stack-protector -fno-asynchronous-unwind-tables -o c6_pair_nosp.s c6_struct_pair.cpp
 ```
 
@@ -180,7 +180,7 @@ main:
 
 本节的命令同样带了 `-fno-stack-protector`，main 里就没有金丝雀了。真正的戏码咱们看调用侧的 `movq -16(%rbp), %rax` 加 `movq %rax, %rdi`：main 在栈上把 p 的两个 int 摆好（a 在 -16、b 在 -12），然后用一次 `movq` 就把 8 字节整体读了出来，再用一次 `movq` 把它整体交给了 rdi。被调方那边是对称的，`movq %rdi, -8(%rbp)` 把 8 字节一口气 spill 进了栈，之后再用 `movl` 按 int 的粒度拆着取。整个传递是按 8 字节块整体装箱的，成员没有各自的座位。gdb 的读数把这件事摆到了明面上：
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break pair_sum' -ex 'run' -ex 'info registers rdi' -ex 'printf "rdi low32 (a)  = %d\n", (int)($rdi & 0xffffffff)' -ex 'printf "rdi high32 (b) = %d\n", (int)($rdi >> 32)' -ex 'p p' ./c6_pair
 Breakpoint 1 at 0x1141: file c6_struct_pair.cpp, line 5.
 [Thread debugging using libthread_db enabled]
@@ -218,7 +218,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -S -fno-stack-protector -fno-asynchronous-unwind-tables -o c6_mixed_nosp.s c6_struct_mixed.cpp
 ```
 
@@ -272,7 +272,7 @@ Mixed 在内存里的布局是 a 占 0 到 3 字节、填充占 4 到 7、b 占 
 
 一个实参拆成了两半，分头进了两个池。咱们看调用侧的汇编，它正是这么干的：`movl -32(%rbp), %edx` 取的是 a，`movq -24(%rbp), %rax` 取的是 b，随后 `movl %edx, %edi` 与 `movq %rax, %xmm0` 各自把货装走了。被调方进门后用 `movl %edi, %eax` 与 `movq %xmm0, %rdx` 各取了一半，拼回自己的 16 字节局部。gdb 实测对上了：
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break mixed_sum' -ex 'run' -ex 'info registers edi' -ex 'printf "rdi low32 (a) = %d\n", (int)($rdi & 0xffffffff)' -ex 'p $xmm0.v2_double[0]' -ex 'p m' ./c6_mixed
 Breakpoint 1 at 0x114c: file c6_struct_mixed.cpp, line 5.
 [Thread debugging using libthread_db enabled]

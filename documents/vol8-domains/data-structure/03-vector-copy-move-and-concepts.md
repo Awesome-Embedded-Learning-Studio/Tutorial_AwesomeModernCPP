@@ -146,7 +146,7 @@ error: no matching function for call to
 
 咱们在 `tests/test_vector.cpp` 的后半段,把本篇的内容各验一遍:swap 对换、深拷贝(拷贝完改副本,原件不许动)、copy-and-swap 连同别名自赋值、移动后的对象可复用、move-and-swap 连同自移动、visit_at 界内读写、resize 的四种情形。这些测试全部通过:
 
-```text
+```terminal
 $ ./build/tests/test_vector
 VECTOR ALL GREEN
 ```

@@ -15,7 +15,7 @@ description: "gcc -shared -fPIC produces libmyutil.so; the linker copies no code
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/08-dynamic-libraries-overview.md
-  source_hash: aebf598f0a8f5e044ec303b5dd9f8178a6a34660fd793e47ef92cc8295c46619
+  source_hash: 05d898b48cc22d88d9bd5a3e996a72f531e6396a8398beacb84fddb3a74017b7
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 12546
@@ -40,7 +40,7 @@ The two stages each have an agent in charge. One is the linker we followed throu
 
 The command that makes a dynamic library is a single one, and we verify the product along the way:
 
-```text
+```terminal
 $ gcc -shared -fPIC -o libmyutil.so b.c
 $ readelf -h libmyutil.so | grep -E "Type|Entry"
   Type:                              DYN (Shared object file)
@@ -53,7 +53,7 @@ Let's take the two options one at a time. -shared is an instruction to the linke
 
 The library is in hand; now it's the caller's turn. You just practiced the link commands in the static-library article:
 
-```text
+```terminal
 $ gcc -c a.c -o a.o
 $ gcc a.o -L. -lmyutil -o dyn_app
 $ LD_LIBRARY_PATH=. ./dyn_app; echo $?
@@ -62,7 +62,7 @@ $ LD_LIBRARY_PATH=. ./dyn_app; echo $?
 
 The name-assembling convention hasn't changed by a single letter — it's still the old work of -L adding a directory and -l asking for a library by name. What changed is on the linker's side: the same -lmyutil that, in the static-library article, resolved to libmyutil.a and extracted members into the program now finds a .so lying in the directory, and its job switches to registering. The newcomer LD_LIBRARY_PATH adds directories to the run-time library search path. Why does it need to serve at run time when the link went so smoothly? The rules of searching belong to the library-search article; here its only duty is to make ./dyn_app in the experiment directory run. 42 is still the familiar 42. Where did the registration land? readelf -d takes us to see — it reads the dynamic section, a region of the ELF file reserved for dynamic linking, and our dependency list lies inside it:
 
-```text
+```terminal
 $ readelf -d dyn_app | head -5
  (输出顶上的空行笔者裁了)
 Dynamic section at offset 0x2dd0 contains 27 entries:
@@ -77,7 +77,7 @@ We got two NEEDED lines; their formal name is DT_NEEDED, where DT takes its lead
 
 To pin down the difference between registering and copying, we verify with three things; the first one looks at symbols:
 
-```text
+```terminal
 $ nm dyn_app | grep -E "helper|shared_seed"
                  U helper
 0000000000004018 B shared_seed
@@ -87,7 +87,7 @@ helper still carries U. On the static side, in the static-library article, lib_a
 
 The second thing to check is size. We take the same a.o and link it down the two roads, static and dynamic:
 
-```text
+```terminal
 $ gcc -c b.c -o b.o && ar rcs libmyutil.a b.o && gcc a.o ./libmyutil.a -o static_app
 $ size static_app dyn_app
    text	   data	    bss	    dec	    hex	filename
@@ -103,7 +103,7 @@ int helper(void) { return 32; }
 const int big_table[1024] = {1, 2, 3};   // b_fat.c:同一成员里的 4KB 常量表
 ```
 
-```text
+```terminal
 $ gcc -shared -fPIC -o libmyfat.so b_fat.c && gcc -c b_fat.c -o b_fat.o && ar rcs libmyfat.a b_fat.o
 $ gcc a.o ./libmyfat.a -o static_fat_app && gcc a.o -L. -lmyfat -o dyn_fat_app && size static_app static_fat_app dyn_app dyn_fat_app
    text	   data	    bss	    dec	    hex	filename
@@ -119,7 +119,7 @@ On the static side, the 4KB table dragged in the entire b_fat.o member (the stat
 
 When the program starts running, the first order of business is not main. The interpreter at the end of the file output in the very first article is, in the flesh, the dynamic linker — a program living at /lib64/ld-linux-x86-64.so.2. When the kernel loads the executable it spots the interpreter there, and so it loads the dynamic linker in ahead of everything and starts running from it: it reads the NEEDED list, finds every entry, opens it, maps it into the address space, hooks up the addresses that need hooking, and only then hands control to the program's `_start`. The fine print of this whole pipeline belongs to the program startup article; today we look only at its two ends, and the list itself ldd alone will show us:
 
-```text
+```terminal
 $ LD_LIBRARY_PATH=. ldd dyn_app
 	libmyutil.so => ./libmyutil.so (0x000076c91d16f000)
 	libc.so.6 => /usr/lib/libc.so.6 (0x000076c91ce00000)
@@ -130,7 +130,7 @@ How to read it: the left column is the name, the right side of => is the path ac
 
 What if an entry on the list can't be found? We move the library away and run it for real so you can see:
 
-```text
+```terminal
 $ mkdir -p stash && mv libmyutil.so stash/ && LD_LIBRARY_PATH=. ./dyn_app; echo $?
 ./dyn_app: error while loading shared libraries: libmyutil.so: cannot open shared object file: No such file or directory
 127
@@ -142,7 +142,7 @@ The error before you probably looks familiar. It and the linking article's undef
 
 Now back to the main question posed in the linking article: what lets countless programs share? Our observation window is /proc: every process has its own directory under /proc, with the PID as the directory's name, and the maps file inside lists the mappings in that process's address space line by line. I prepared a three-line caller, d_hold.c, so the process would stay alive for us to inspect: it declares helper, calls it once, stores the return value in a local variable, then suspends itself with pause(). We link it against the dynamic library and start two instances; the two process numbers we noted are P1 and P2. I moved this pair of files onto a disk directory and ran an extra sync, and the reason becomes clear once you see the Clean column in the smaps output below (smaps is the sister file next to maps, recording one extra set of counters per mapping):
 
-```text
+```terminal
 $ cp libmyutil.so hold_app /var/tmp/dynlib_share/ && sync
 $ LD_LIBRARY_PATH=/var/tmp/dynlib_share /var/tmp/dynlib_share/hold_app & P1=$!
 $ LD_LIBRARY_PATH=/var/tmp/dynlib_share /var/tmp/dynlib_share/hold_app & P2=$!
@@ -158,7 +158,7 @@ $ grep libmyutil.so /proc/$P2/maps
 
 There are two points to watch. The first is about addresses: the two processes mapped the same library at their own respective addresses — virtual addresses are each process's own, since every process's address space keeps to itself to begin with — and what is genuinely shared is the physical-memory layer. The second is about the inode: the two columns 08:30 757322 in each line record the device number and the inode number; an inode is a file's number within the filesystem, and both processes matched the same 757322 — the file being mapped was, all along, the same one. The physical layer is invisible to maps, so we call on its neighbor smaps: for the same mappings, one extra set of counters is recorded under each segment, and the lines starting with Shared count the physical memory in that segment that is shared with other processes. We extract the code segment (r-xp) of each of the two processes:
 
-```text
+```terminal
 $ awk '/r-xp.*libmyutil\.so/{p=1;print;next} p&&/^[0-9a-f]+-/{exit} p{print}' /proc/$P1/smaps | grep -E "^[0-9a-f]+-|^(Rss|Shared_Clean|Shared_Dirty|Private_Dirty):"
 7343e14be000-7343e14bf000 r-xp 00001000 08:30 757322                     /var/tmp/dynlib_share/libmyutil.so
 Rss:                   4 kB
@@ -174,7 +174,7 @@ Shared_Clean:          4 kB
 
 Both processes book this page of code as 4 kB under Shared_Clean: one page of physical memory, counted on two processes' heads. Clean means the page's contents match the file on disk — the extra sync ahead of time was aimed at exactly that. If you look right after the file has just been written out, or your /tmp is a memory-backed disk, that column will read Dirty; no harm done, just make sure the word is Shared. The control group is the data segment (rw-p); we look at P1's (P2's three numbers match it to the digit):
 
-```text
+```terminal
 $ awk '/rw-p.*libmyutil\.so/{p=1;print;next} p&&/^[0-9a-f]+-/{exit} p{print}' /proc/$P1/smaps | grep -E "^[0-9a-f]+-|^(Rss|Shared_Clean|Private_Dirty):"
 7343e14c1000-7343e14c2000 rw-p 00003000 08:30 757322                     /var/tmp/dynlib_share/libmyutil.so
 Rss:                   4 kB
@@ -184,7 +184,7 @@ Private_Dirty:         4 kB
 
 The data page is a private copy on both sides: it is meant to be written — the dynamic linker already patched addresses into it at load time (what got patched, we'll see in the next article) — and the program's reads and writes to it never stop afterward, each process changing its own. Nobody writes the code page, so the kernel lets every process that uses it point at the same physical page. The linking article's answer is complete as of here: across every process on the machine, the file mapped as libc is the same one, and its code pages live in physical memory exactly once. Once ten thousand programs use libc, there is still one copy of the pages in memory and one copy of the file on disk. Of the two ills the static library left behind — ten thousand copies in memory, and a full relink of everything on upgrade — the first is solved here, and the fix for the second is right below: swap the .so file alone, without touching a single byte of the executable:
 
-```text
+```terminal
 $ gcc -shared -fPIC -o libmyutil.so b_v2.c    # 同一接口,helper 改返回 52
 $ LD_LIBRARY_PATH=. ./dyn_app; echo $?
 62
@@ -207,14 +207,14 @@ target_link_libraries(app PRIVATE myutil)
 
 STATIC became SHARED. The list keeps only b.c — this article's demo has no use for the second member, which still lives in the static-library article's project. The extra properties line we'll get to shortly. What CMake brought along for us, --verbose makes plain to see:
 
-```text
+```terminal
 $ cmake --build build --verbose 2>&1 | grep -E "\-fPIC"
 /usr/sbin/cc -fPIC -shared -Wl,--dependency-file=CMakeFiles/myutil.dir/link.d -Wl,-soname,libmyutil.so.1 -o libmyutil.so.1.2.3 CMakeFiles/myutil.dir/b.c.o
 ```
 
 The compile line I trimmed carries -fPIC too. In the link line that remains, both -fPIC and -shared are present — everything we typed by hand is there — and it does one extra job: `-Wl,-soname,libmyutil.so.1`, registering the library's formal name into it. The product came out as a three-piece set; let's take a look with ls:
 
-```text
+```terminal
 $ ls -l build/libmyutil.so*
 lrwxrwxrwx 1 charliechen charliechen    14 Sep 30 15:53 build/libmyutil.so -> libmyutil.so.1
 lrwxrwxrwx 1 charliechen charliechen    18 Sep 30 15:53 build/libmyutil.so.1 -> libmyutil.so.1.2.3
@@ -223,7 +223,7 @@ lrwxrwxrwx 1 charliechen charliechen    18 Sep 30 15:53 build/libmyutil.so.1 -> 
 
 The real file is libmyutil.so.1.2.3, carrying the full version number; the two levels in front of it are symlinks, and we take them one by one. VERSION 1.2.3 records the complete version, SOVERSION 1 records the interface generation, and the linker spliced it into the SONAME (soname is short for shared object name — the formal name the library registers for itself):
 
-```text
+```terminal
 $ readelf -d build/libmyutil.so.1.2.3 | grep SONAME
   0x000000000000000e (SONAME)             Library soname: [libmyutil.so.1]
 $ readelf -d build/app | grep -E "NEEDED|RUNPATH"
@@ -238,7 +238,7 @@ app's NEEDED records libmyutil.so.1: it records neither the development-time lib
 
 Both stages are done, and one last spot remains unseen: registration settles which library is wanted; what it doesn't settle is what the address is. In a.o, the call line where main calls helper — in the linking article we watched the linker fill in the offset on the spot during static linking. In today's dyn_app, what ends up filled into that spot? readelf -r leaked the clue to us long ago:
 
-```text
+```terminal
 $ readelf -r dyn_app | grep -E "COPY|JUMP"
 000000004018  000700000005 R_X86_64_COPY     0000000000004018 shared_seed + 0
 000000004000  000500000007 R_X86_64_JUMP_SLO 0000000000000000 helper + 0

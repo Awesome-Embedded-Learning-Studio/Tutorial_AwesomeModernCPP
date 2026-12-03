@@ -23,7 +23,7 @@ tags:
 title: 'stacktrace: C++23 Finally Standardizes Call Stack Capture'
 translation:
   source: documents/vol3-standard-library/error-utils/67-stacktrace.md
-  source_hash: 17120e14d29a16ed047ce71a28dab6d0083a479c0bce5cbacc100a5aa6af3ac3
+  source_hash: 4c57fc6ad313f3dab9ddd7e6e162ae6eddc377d82f2554d8761ba83c72cabc39
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 17157
@@ -140,7 +140,7 @@ Several things worth noting. First, the top of the stack (entry 0) is **the func
 
 Now let's go back to that `-lstdc++exp`. It's the first hurdle for newcomers — almost everyone trips on it. If you compile the way you always do:
 
-```text
+```terminal
 $ g++ -std=c++23 -O2 -g st_members.cpp -o st_members
 /usr/bin/ld: .../stacktrace:209:(.text+0x4a):
   undefined reference to `std::__stacktrace_impl::_S_current(...)'

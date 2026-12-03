@@ -18,7 +18,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol5-concurrency/chapter07-coroutines/07-echo-io-manager.md
-  source_hash: bee274686d6402231b33288cc1d8bd9e382e4febbdaf8a80c60f4cb9ce84697a
+  source_hash: b85e4f2669d442bf90fc7b7961edb393f2724a35edb7877fccc97db0f57e55af
   translated_at: '2026-11-22T14:22:30+00:00'
   engine: glm-5.3
   token_count: 11789
@@ -155,7 +155,7 @@ g++ -std=c++20 -O2 -pthread main.cpp -lboost_system -o echo_server
 
 Test (with `nc` in another terminal):
 
-```bash
+```terminal
 $ nc localhost 12345
 hello
 hello          # 服务器会回显你发送的内容

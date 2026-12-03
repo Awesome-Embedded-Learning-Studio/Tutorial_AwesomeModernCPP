@@ -111,7 +111,7 @@ std::thread tb([&] {
 
 教科书上常见的一句话说,失败的调用和读取 errno 之间,别夹别的调用。咱们不背句子、直接排实验(E4)。每个场景三步:造一次基线的失败、插入一个操作、立刻读 errno 比对,值变了就算污染。基线做了两条、ENOENT=2 和 EBADF=9 各跑一遍,原因您一想就明白:插入的操作要是把 errno 改成了恰好等于基线的值,单一基线就测不出来了。存档输出里有四个探针(0/1/3/4)前面还夹着一行 stderr 的插入提示,咱们略去、只留判定行:
 
-```text
+```terminal
 $ ./e4 enoent
 baseline mode = enoent; probes = 11
 [ 0] fprintf(stderr, ...)                 baseline= 2 after= 2  unchanged
@@ -294,7 +294,7 @@ if (restart)
 
 咱们把两种模式各跑一遍,信号都送达了,最终都读到了 5 个字节,唯一的差别落在计数器上(输出里引号中的换行是真实的,`"ping\n"` 的 `\n` 一起被打印,收尾的引号才另起一行。每组末尾还有第二次读的 EOF 透传和异常版的错误路径两行,咱们略去):
 
-```text
+```terminal
 $ ./e2 norestart
 mode = norestart (SA_RESTART OFF: read returns -1/EINTR)
 read returned 5 bytes: "ping
@@ -451,7 +451,7 @@ try {
 
 咱们把四个场景一次编译全测:正常文件走完链,缺文件、目录、空文件的三种失败,全都原样地传到顶层。目录的场景尤其值得您多看一眼,open 成功、错误生在链中层的 read,EISDIR 从链的中层出发,照样一路穿到了 main:
 
-```text
+```terminal
 $ ./e3 /tmp/errpar/e3.conf
 loading config from: /tmp/errpar/e3.conf
 ok: first line = "resolution = 1920x1080"

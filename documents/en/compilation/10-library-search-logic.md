@@ -15,7 +15,7 @@ description: "The order of -L directories at link time, tested with two same-nam
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/10-library-search-logic.md
-  source_hash: b6180b309d0f57fe8e0ed4a91f73bf41de6a58d1a6f8a656aeba1360ccf352f5
+  source_hash: 32ffff910980d6b04dc0f26f28dd42f8237906117675353c6dd3c4dd4f6d68f6
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 15113
@@ -40,7 +40,7 @@ I have a whole row of these libraries prepared, with answer running from 1 up to
 
 The linker holds a ready-made list: every -L you write adds one directory to the list, ranked just as they were written down. Don't take my word for it — let's set out two same-named libraries with different contents:
 
-```text
+```terminal
 $ ar rcs dir_a/libcalc.a calc_a.o      # answer 返回 1
 $ ar rcs dir_b/libcalc.a calc_b.o      # answer 返回 2
 $ gcc main.o -Ldir_a -Ldir_b -lcalc -o app_a && ./app_a
@@ -53,7 +53,7 @@ The two commands differ only in the order the two -L flags are written in: in th
 
 Besides the -L flags we write, the linker also carries a short string of default directories of its own — we asked it with ld --verbose: the built-in list runs /usr/x86_64-pc-linux-gnu/lib64, /usr/lib, /usr/local/lib, /usr/x86_64-pc-linux-gnu/lib and so on, sitting behind all the -L entries. We should not leave this at words alone, so we shadowed it once with a library that really exists on the system: I built a fake libz.so whose entire file exports only one symbol, answer, put it into a shadow directory, and had main ask for the library with -lz:
 
-```text
+```terminal
 $ gcc -shared -fPIC -o shadow/libz.so calc_a.c
 $ gcc main.o -Lshadow -lz -o app_shadow && ./app_shadow; echo $?
 ./app_shadow: symbol lookup error: ./app_shadow: undefined symbol: answer
@@ -68,7 +68,7 @@ This round we have to tell in two halves. Look at link time alone: the real libz
 
 With the directory settled, the files inside one and the same directory have their own hierarchy too. Part 06 left an opening: when libfoo.a and libfoo.so lie side by side in the same directory, which one does -lfoo actually take? Let's lay out a real pair, the static library's answer returning 1, the dynamic one's returning 7:
 
-```text
+```terminal
 $ cp dir_a/libcalc.a mixed/libcalc.a
 $ gcc -shared -fPIC -o mixed/libcalc.so calc_so.c    # answer 返回 7
 $ gcc main.o -Lmixed -lcalc -o app_mixed && LD_LIBRARY_PATH=mixed ./app_mixed
@@ -89,7 +89,7 @@ The dynamic library wins: when the linker enters the directory to look for -lcal
 
 With order and suffix both standing, it is time to make good on part 01's promise: you linked the library, and it still says not found. Let's start with the first scenario: the library is placed in the wrong spot. When part 05 walked through hunting down undefined references, we asked whether some .o had been forgotten to attach, or whether the definition lived in a library never written. The library is written, the .o is attached, and a third way to trip is still waiting: the library is ranked on the command line in front of the .o that references it.
 
-```text
+```terminal
 $ gcc -Ldir_a -lcalc main.o -o app_order
 /usr/bin/ld: main.o: in function `main':
 main.c:(.text+0x5): undefined reference to `answer'
@@ -107,7 +107,7 @@ One piece of the truth I have to report to you: with the same misplacement, when
 
 On to the second scenario: the name breaks the convention. I copied the library into a naming directory and stripped the lib prefix while I was at it:
 
-```text
+```terminal
 $ cp dir_a/libcalc.a naming/calc.a
 $ gcc main.o -Lnaming -lcalc -o app_naming
 /usr/bin/ld: cannot find -lcalc: No such file or directory
@@ -119,7 +119,7 @@ You saw this same error in part 06; today we pay back the angle owed back then: 
 
 The third scenario is the least deserved of all: the library is lying right in our current directory, and we did not write a single -L:
 
-```text
+```terminal
 $ gcc main.o -lcalc -o app_bare
 /usr/bin/ld: cannot find -lcalc: No such file or directory
 collect2: error: ld returned 1 exit status
@@ -133,7 +133,7 @@ Remember the shadow round? At link time the fake libz in the -L directory got pi
 
 The tiers it recognizes, we measured tier by tier. We made SONAME's acquaintance in part 08: the formal name the library registers for itself. The three libraries prepared this time differ in contents but all register the SONAME libcalc.so.1, placed into three separate directories, with answer returning 10, 20, and 30. The program has a run-time search path planted in it, by way of the -rpath linker flag: the linker writes the path into the dynamic section, and it becomes a RUNPATH. At link time we write the path into rpath_dir directly, to keep the link-time choice question from dragging back in; NEEDED registers only the SONAME, and by run time it no longer remembers which file was linked:
 
-```text
+```terminal
 $ gcc -shared -fPIC -Wl,-soname,libcalc.so.1 -o rpath_dir/libcalc.so.1 calc10.c
 $ gcc main.o ./rpath_dir/libcalc.so.1 -Wl,-rpath,/tmp/…/rpath_dir -o app_rpath
 $ readelf -d app_rpath | grep -E "libcalc|PATH"
@@ -151,7 +151,7 @@ answer=30
 
 The full order is nothing to memorize: the LD_DEBUG=libs search trace labels each tier's name at the end of its line. The program's two dependencies each got searched once, we filtered twice with a grep pattern, and the lines that remain we read from the top:
 
-```text
+```terminal
 $ LD_DEBUG=libs LD_LIBRARY_PATH=/tmp/…/lp_dir ./app_rpath 2>&1 | grep -E "find library|search path=.*(LD_LIBRARY_PATH|RUNPATH)|search cache|trying file=/usr/lib/libc"
    1648884:	find library=libcalc.so.1 [0]; searching
    1648884:	 search path=/tmp/…/lp_dir/glibc-hwcaps/x86-64-v3:/tmp/…/lp_dir/glibc-hwcaps/x86-64-v2:/tmp/…/lp_dir		(LD_LIBRARY_PATH)
@@ -166,7 +166,7 @@ $ LD_DEBUG=libs LD_LIBRARY_PATH=/tmp/…/lp_dir ./app_rpath 2>&1 | grep -E "find
 
 This order — LD_LIBRARY_PATH outranking RUNPATH — older references often write the other way around. The authors of those references are often not wrong; what really changed generations is the tag: there are two tags for writing a run-time search path into the dynamic section, the old-style one named DT_RPATH and the new-style one named DT_RUNPATH. The linker today produces the new style by default, the default being held in place by the --enable-new-dtags flag, and adding --disable-new-dtags falls back to the old style. The difference that lands on search order is a single line: RPATH ranks in front of LD_LIBRARY_PATH, RUNPATH behind it. Let's relink the same program with the old-style tag:
 
-```text
+```terminal
 $ gcc main.o ./rpath_dir/libcalc.so.1 -Wl,--disable-new-dtags,-rpath,/tmp/…/rpath_dir -o app_oldrpath
 $ readelf -d app_oldrpath | grep -E "PATH"
  0x000000000000000f (RPATH)              Library rpath: [/tmp/…/rpath_dir]
@@ -180,7 +180,7 @@ Same environment variable, same two libraries, and this time the winner is 10 �
 
 Part 08 left behind an even more galling situation: the file is plainly there, yet it insists it cannot find it. Let's stage this scene. This time we planted no RUNPATH in the program; the library lies in the rpath_dir directory next door, and it is the very one linked against:
 
-```text
+```terminal
 $ gcc main.o ./rpath_dir/libcalc.so.1 -o app_norpath
 $ ./app_norpath; echo $?
 ./app_norpath: error while loading shared libraries: libcalc.so.1: cannot open shared object file: No such file or directory
@@ -198,7 +198,7 @@ $ LD_DEBUG=libs ./app_norpath 2>&1 | grep -E "find library|search cache|search p
 
 Count through the trace one by one: we planted no RUNPATH, we set no LD_LIBRARY_PATH, the cache holds no shadow of it either, and at last the search reaches the system search path tier — the system's default directories, which the documentation calls the trusted directories — and all the way down /usr/lib we see nothing but (no such file). And the current directory? Not one tier holds a place for it, in exactly the predicament of scenario three at link time: over there, without adding -L it cannot enter the list; over here there is no -L at all, still less anyone to carry it along. If we want a library like this to be found, there are three roads. The first is to move the file into the trusted directories — root privileges are unavoidable — and once moved, ldconfig has to be called in: glibc's family tool for keeping the cache, which scans the trusted directories and the directories registered in /etc/ld.so.conf.d and writes the name-to-path mapping into /etc/ld.so.cache. The second road is LD_LIBRARY_PATH or RUNPATH, slipping the directory into one tier of the search. The third is to write the path into RUNPATH at release time. My WSL has no passwordless privilege escalation, so I did not actually do this step; let's just take a read-only look at what the cache looks like:
 
-```text
+```terminal
 $ ldconfig -p | grep "libz\.so$"
 	libz.so (libc6,x86-64) => /usr/lib/libz.so
 ```
@@ -209,7 +209,7 @@ The cache tier genuinely getting used, last section's libc trace already acted i
 
 With the ordering told, let's also fill in today how the three-piece set part 08 left us gets arranged. The real file's name carries the full version number — what we build is libcalc.so.1.2.3, and the trade calls it the realname. The second name is the formal one, libcalc.so.1, which we register with the soname flag, with a symlink fitted to match. The third name is the one for development-time linking, in the trade's words the linker name: the symlink libcalc.so, which is exactly what the -l name assembly in part 06 assembles up:
 
-```text
+```terminal
 $ gcc -shared -fPIC -Wl,-soname,libcalc.so.1 -o trio/libcalc.so.1.2.3 calc42.c
 $ ln -s libcalc.so.1.2.3 trio/libcalc.so.1 && ln -s libcalc.so.1 trio/libcalc.so
 $ readelf -d trio/libcalc.so.1.2.3 | grep SONAME
@@ -225,7 +225,7 @@ Let's walk one link from start to finish and identify, one by one, which stretch
 
 Since NEEDED records the SONAME, when the SONAME changes, does NEEDED follow along? We relink one copy registering the soname as libcalc.so.9, the real file's name unchanged:
 
-```text
+```terminal
 $ gcc -shared -fPIC -Wl,-soname,libcalc.so.9 -o soname/libcalc.so.1.0.0 calc42.c
 $ gcc main.o ./soname/libcalc.so.1.0.0 -o app_soname9
 $ readelf -d app_soname9 | grep calc
@@ -239,7 +239,7 @@ answer=42
 
 NEEDED did follow along, and it recognizes only the SONAME — what the real file happens to be called, NEEDED does not care; with no file named libcalc.so.9 in the directory, the run-time search comes up empty just the same, and adding one same-named symlink brings it back to life. And when the SONAME is left out entirely? The behavior splits in two, and we measured both. For a library found through -l, NEEDED records the file name — the hand-built libmyutil.so in part 08 registered exactly libmyutil.so, and here is where that came from. For a library linked by full path, NEEDED records, of all things, the entire slash-bearing path:
 
-```text
+```terminal
 $ gcc -shared -fPIC -o soname/libcalc_noson.so.5 calc42.c
 $ gcc main.o ./soname/libcalc_noson.so.5 -o app_noson
 $ readelf -d app_noson | grep calc
@@ -265,7 +265,7 @@ set_target_properties(app PROPERTIES BUILD_RPATH "/opt/calc_runtime")
 
 BUILD_RPATH governs the run-time search path of the build-tree artifacts, and we casually wrote in a /opt/calc_runtime that does not exist yet. Run with --verbose and look at the link line: it really landed in the link line's rpath flag:
 
-```text
+```terminal
 $ cmake --build build --verbose 2>&1 | grep "cc .*-o app"
 /usr/sbin/cc … CMakeFiles/app.dir/main_c.c.o -o app  -Wl,-rpath,/opt/calc_runtime:/tmp/…/build libcalc.so
 ```

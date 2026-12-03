@@ -16,7 +16,7 @@ related:
   - "A short history of C++: where the bad reputation came from"
 translation:
   source: documents/vol8-domains/embedded/f103/00-env-setup/02-renode-observatory.md
-  source_hash: 6673aa9562f67038e3ecb82b87e02d93eedef18d755e51a93777a7e8e7a9df7b
+  source_hash: 855d4bac3030b5105597cd8787c7e5cc7a2b6911495619ab52f03aa2b0502549
   translated_at: '2026-11-22T16:41:57+00:00'
   engine: glm-5.3-refresh
   token_count: 7509
@@ -218,7 +218,7 @@ renode examples/01_blinky/renode.resc
 
 For WSL2 users, WSLg should in theory deliver the window straight to the Windows desktop. **In theory**. Your author wrecked a real car right here: command entered, the terminal goes quiet, and the window flat-out refuses to appear. Here's the troubleshooting process laid out for you — every WSL2 player runs into it sooner or later:
 
-```text
+```terminal
 $ echo $DISPLAY
 localhost:0
 ```

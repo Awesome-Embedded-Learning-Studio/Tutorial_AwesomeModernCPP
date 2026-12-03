@@ -25,7 +25,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/linux/file-io/02-mmap-memory-mapping.md
-  source_hash: a7209a878a5301e1f2e431b1cb976c402cd50c1abf152695cc5f0805c20343cb
+  source_hash: 9a0a272c9677cdecf4f6448f942153a8825b6ec931d9cf10d28291251ff21450
   translated_at: '2026-11-22T16:13:00+00:00'
   engine: glm-5.3
   token_count: 34796
@@ -152,7 +152,7 @@ unsigned long s2 = touch_pages(region.data(), region.size(), page); // 第二趟
 unsigned long s3 = touch_pages(region.data(), region.size(), page); // 缺页应声回来
 ```
 
-```text
+```terminal
 $ ./fault_cost
 page size     : 4096, mapped 16384 pages
 first touch   :   7.20 ms, minor faults  1028, sum 2084688
@@ -184,7 +184,7 @@ std::print("maps lines total: {} (after 3 mmaps, +{})\n", after.size(),
 print_matching(after, "e3data.bin", "  file-related: ");
 ```
 
-```text
+```terminal
 $ ./e3
 maps lines total: 41 (before any mmap of the file)
 mapped SHARED 2 pages at 0x77d7b60db000 (offset 0)
@@ -233,7 +233,7 @@ sys_call("ftruncate", ::ftruncate, fd.get(), page); // 文件砍半,映射毫不
 volatile unsigned char second = region.data()[page]; // 越界,SIGBUS 在此爆发
 ```
 
-```text
+```terminal
 $ ./sigbus; echo "exit code: $?"
 mapped 2 pages (8192 bytes) at 0x79b28a8f8000
 touch +0        ... ok
@@ -281,7 +281,7 @@ void on_sigsegv(int, siginfo_t* info, void*)
 
 Why is `g_which` a `volatile sig_atomic_t`? One piece of rework is worth recording verbatim. The first version put the scenario label in a plain `const char*` global, compiled with `-O2`, and the handler went on to print an **empty label**: the compiler had reordered the global's store to after the signal-triggering access, so the handler still read the uninitialized value. The warning in man 7 signal had been sitting right there — inside a handler, only `volatile sig_atomic_t` and `volatile std::atomic` are guaranteed visible — and we verified it with our own hands. Only after switching the scenario label to a number passed via `sig_atomic_t`, with the handler looking it up in a read-only name table, did things settle down.
 
-```text
+```terminal
 $ ./e1
 anonymous 3 pages at 0x78245aadf000 .. 0x78245aae2000 (page size 4096)
 mprotect([++4096, ++8192) -> PROT_NONE  (guard page)
@@ -350,7 +350,7 @@ if (p == MAP_FAILED) std::print(", errno={} ({})\n", errno, std::strerror(errno)
 else { std::print("\n"); ::munmap(p, 4096); }
 ```
 
-```text
+```terminal
 $ ./e2
 mapped 16 bytes (rounded to 4096 B) at 0x787a3c315000, MAP_SHARED RW
 1) write 'XXXX' as RW      : ok,  fd2 pread = XXXXBBBBCCCCDDDD
@@ -398,7 +398,7 @@ std::memcpy(&child_addr, buf + kAddrOff, sizeof child_addr);
 std::print("child  : its OWN mmap at 0x{:x}, wrote 'X' at [4], pinged pipe\n", child_addr);
 ```
 
-```text
+```terminal
 $ ./e4
 parent : mmap MAP_SHARED 16 B at 0x710c9d355000, view = AAAABBBBCCCCDDDD
 child  : its OWN mmap at 0x710c9d354000, wrote 'X' at [4], pinged pipe
@@ -443,7 +443,7 @@ report("after +1 MiB, no msync");
 sys_call("pread-3", ::pread, fd2.get(), &seen, 1, 4096);
 ```
 
-```text
+```terminal
 $ sync && sleep 2 && ./e5
 baseline                   Dirty =      316 kB, Writeback =      0 kB
 pread byte @page 12345 before write : 0 (sparse hole reads as zero)
@@ -490,7 +490,7 @@ sys_call("msync", ::msync, shared.data(), shared.size(), MS_SYNC); // 写回并�
 std::print("after msync file : {}\n", peek_file(fd));
 ```
 
-```text
+```terminal
 $ ./cow
 MAP_PRIVATE view : XXXX... (just wrote)
 file via pread   : AAAABBBBCCCCDDDD
@@ -525,7 +525,7 @@ if (mode == "read") {
 
 The desktop's (Ryzen 7 9700X) numbers are preserved as-is — they are measurements of the earlier version, whose code the author did not save at the time:
 
-```text
+```terminal
 $ for i in 1 2 3; do ./bench read big.bin; ./bench mmap big.bin; done
 read     :   98.1 ms, 5218.9 MiB/s, sum 68449008524, minor faults 413
 mmap     :   98.7 ms, 5188.1 MiB/s, sum 68449008524, minor faults 8349
@@ -540,7 +540,7 @@ populate :   92.5 ms, 5534.9 MiB/s, sum 68449008524, minor faults 8350
 
 The laptop's (i7-13700H) bench was reconstructed from the excerpt, with the code and all outputs stored in the repository under `code/volumn_codes/vol8/systems-programming/linux/file-io/02-mmap-memory-mapping/09-bench/`:
 
-```text
+```terminal
 $ for i in 1 2 3; do ./bench read big.bin; ./bench mmap big.bin; done
 read     :   110.4 ms, 4636.9 MiB/s, sum 68450753178, minor faults 446
 mmap     :    79.1 ms, 6469.4 MiB/s, sum 68450753178, minor faults 8381

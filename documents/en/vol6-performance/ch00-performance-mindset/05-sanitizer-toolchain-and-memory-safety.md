@@ -30,7 +30,7 @@ tags:
 title: 'The sanitizer toolchain landscape: from -fsanitize to in-kernel KASAN/KFENCE'
 translation:
   source: documents/vol6-performance/ch00-performance-mindset/05-sanitizer-toolchain-and-memory-safety.md
-  source_hash: ccdb0b754391b0f51c8dad25bc045c3e4139b756fc2087b9e1fa344a76dfccb7
+  source_hash: 996c7b94c475a77b278da6b16cf4015495af4ba249068c2cebe545f99e17ff70
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 14403
@@ -179,7 +179,7 @@ int main() {
 
 GCC errors out outright:
 
-```text
+```terminal
 $ g++ -std=c++20 -fsanitize=memory msan.cpp -o msan
 g++: error: unrecognized argument to '-fsanitize=' option: 'memory'
 ```

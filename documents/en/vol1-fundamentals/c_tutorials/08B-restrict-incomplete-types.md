@@ -21,7 +21,7 @@ tags:
 title: restrict, Incomplete Types, and Structure Pointers
 translation:
   source: documents/vol1-fundamentals/c_tutorials/08B-restrict-incomplete-types.md
-  source_hash: 7bafe98e5d115c0f11a838d7b8e7cc72df1e479260128b251e844293ccbfd804
+  source_hash: a7b912e3bc8e0e924d23593b2fb469af7bc28e68c381363a768f98a538216023
   translated_at: '2026-11-22T16:39:43+00:00'
   engine: glm-5.3-refresh
   token_count: 8698

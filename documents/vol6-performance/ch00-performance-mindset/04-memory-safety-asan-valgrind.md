@@ -223,7 +223,7 @@ int main(int argc, char** argv) {
 
 先跑 case 1，看 ASan 的反应：
 
-```text
+```terminal
 $ ./cases 1
 uninit=-1094795586
 ```
@@ -234,7 +234,7 @@ uninit=-1094795586
 
 跑 case 2：
 
-```text
+```terminal
 $ ./cases 2
 =================================================================
 ==44083==ERROR: AddressSanitizer: heap-use-after-free on address 0x799329de0010 ...
@@ -263,7 +263,7 @@ SUMMARY: AddressSanitizer: heap-use-after-free /tmp/asand/cases.cpp:20 in case_u
 
 跑 case 3（`a[4]` 越界，`a` 只开了 4 个 int）：
 
-```text
+```terminal
 $ ./cases 3
 =================================================================
 ==44191==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x7288a7be0020 ...
@@ -286,7 +286,7 @@ allocated by thread T0 here:
 
 跑 case 4（`./cases 4`，故意不 free）：
 
-```text
+```terminal
 $ ./cases 4
 
 =================================================================
@@ -309,7 +309,7 @@ SUMMARY: AddressSanitizer: 4 byte(s) leaked in 1 allocation(s).
 
 跑 case 5：
 
-```text
+```terminal
 $ ./cases 5
 =================================================================
 ==44300==ERROR: AddressSanitizer: alloc-dealloc-mismatch (malloc vs operator delete) ...
@@ -332,7 +332,7 @@ allocated by thread T0 here:
 
 跑 case 6：
 
-```text
+```terminal
 $ ./cases 6
 =================================================================
 ==44193==ERROR: AddressSanitizer: attempting double-free on 0x6d0d527e0010 in thread T0:
@@ -361,7 +361,7 @@ void stash() { int local = 0xc0ffee; g = &local; }  // 把局部变量地址存�
 int main() { stash(); return *g; }                   // local 已随 stash 返回而消失
 ```
 
-```text
+```terminal
 $ g++ -std=c++20 -O0 -g -fsanitize=address suar2.cpp -o suar2
 $ ASAN_OPTIONS=detect_stack_use_after_return=1 ./suar2
 =================================================================
@@ -403,7 +403,7 @@ valgrind --tool=memcheck --leak-check=full --show-leak-kinds=all --trace-childre
 
 跑 case 2（就是第四节那个 use-after-free）：
 
-```text
+```terminal
 $ valgrind --tool=memcheck --leak-check=full ./cases_plain 2
 ==453796== Memcheck, a memory error detector
 ...
@@ -432,7 +432,7 @@ memcheck 还多了句 `Block was alloc'd at ... :17`：它靠 A-bit 账本记下
 
 跑 case 4（故意不 free）：
 
-```text
+```terminal
 $ valgrind --tool=memcheck --leak-check=full ./cases_plain 4
 ==453446== HEAP SUMMARY:
 ==453446==     in use at exit: 4 bytes in 1 blocks

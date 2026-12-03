@@ -18,7 +18,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/05-adapter.md
-  source_hash: 9266219c2c5bb01f30410e81cd5d8a90068d5b4ea59c8d583987da832ae5fe36
+  source_hash: 39c834f4aea050478827c1b85edd0a88fc228dbd3c9d2ffea681b5d1a5065550
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 13992
@@ -156,7 +156,7 @@ int main() {
 
 Let's verify: compile and run it.
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra adapter_verify.cpp -o adapter_verify
 $ ./adapter_verify
 pixels_drawn = 8 (expect 8)
@@ -208,7 +208,7 @@ void greet(Printer& p) {
 
 The function `greet` knows only `Printer&`; it does not even know that a `LegacyLogger` is hiding behind that `Printer`. This is the direct payoff of the Adapter pattern encapsulating "interface incompatibility": **the business side depends on a clean abstraction, and the adaptation details are locked inside the single class `LoggerAdapter`**. Let's verify by compiling:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra adapter_verify.cpp -o adapter_verify
 $ ./adapter_verify
 [legacy] hello from adapter
@@ -282,7 +282,7 @@ I deliberately wrote only the "construct from `Line`" direction here, because th
 
 Let's verify the bidirectional adapter with a rectangle (four lines, eight points):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra bidi_cache_verify.cpp -o bidi_cache_verify
 $ ./bidi_cache_verify
 bidi points = 8 (expect 8)
@@ -332,7 +332,7 @@ std::size_t CachedLineToPointsAdapter::expand_calls_ = 0;
 
 Let's draw five frames in a row and see how many times the expansion actually fires:
 
-```sh
+```terminal
 $ ./bidi_cache_verify
 expand_calls = 1 (expect 1)
 ```

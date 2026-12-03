@@ -15,7 +15,7 @@ description: "glibc's complete dynamic symbol resolution order, pinned down by t
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/11-symbol-visibility.md
-  source_hash: 1d24b4b4d70ff7116f3753c07e0901b865ecf5ed92b02457d83884cecca013e5
+  source_hash: b920dde7702e8cc3f47c07521075d3ed265a57bc8c56856f95022d30f8b64429
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 13228
@@ -41,7 +41,7 @@ int clamp_cap(int amount) { return amount > 500 ? 500 : amount; } /* 超 500 封
 
 You know the build commands by heart — we drilled -fPIC and -shared in 08's dynamic libraries overview and again in 09. First we run the baseline out, and the first experiment follows right behind: the executable carries a definition of its own — can it be overridden? In main_def.c I wrote a base_tax that returns 55, and we brought back LD_PRELOAD from 09: the preloaded librival.so also has a base_tax, returning 200.
 
-```text
+```terminal
 $ gcc -fPIC -shared calc_api.c calc_core.c -I. -o libcalc.so
 $ gcc main.c -L. -lcalc -o app && LD_LIBRARY_PATH=. ./app
 base=100 total=120
@@ -57,7 +57,7 @@ In the baseline, 117 passes through clamp_cap untouched and near_ceil rounds it 
 
 The second experiment is up: two ordinary dependencies colliding on a name. Besides base_tax, librival.so carries a rival_note that only it has, and main_rival.c uses both functions, so the linker cannot skip either one. From the same main_rival.c source we link one binary per link order, check the registrations with the readelf -d we met in 08, and tack a third round onto the end: the preloaded librival taking on the head of the NEEDED list:
 
-```text
+```terminal
 $ gcc main_rival.c -L. -lcalc -lrival -o app_calc_first
 $ gcc main_rival.c -L. -lrival -lcalc -o app_rival_first
 $ LD_LIBRARY_PATH=. ./app_calc_first
@@ -84,7 +84,7 @@ And so the danger takes concrete shape. Picture this: a program links two third-
 
 Before we start narrowing, we need a clear picture of the status quo, and the tool is nm -D. It reads the dynamic symbol table, .dynsym — the same section that showed its face in 08 when we compared sections with size -A. It has a plainer identity too: the library's export table. Any name that lands in it is visible to every module in the process, and linking against it is a one-line affair. Here is libcalc.so:
 
-```text
+```terminal
 $ nm -D libcalc.so
 0000000000001129 T base_tax
 0000000000001190 T clamp_cap
@@ -101,7 +101,7 @@ gcc's default visibility is default: unadorned global symbols go public across t
 
 The first move is the compiler switch -fvisibility=hidden. Visibility is the very word in this piece's title: it says whether a symbol may be seen across modules. default and hidden are its two settings — default is the public one, hidden the concealed one — and this command-line switch sets the whole library's default. We rebuild the same source with it, and you try to link a caller against it:
 
-```text
+```terminal
 $ gcc -fvisibility=hidden -fPIC -shared calc_api.c calc_core.c -I. -o libcalc_hidden.so
 $ gcc main.c ./libcalc_hidden.so -o app_hidden
 /usr/bin/ld: /tmp/ccfzrPfR.o: in function `main':
@@ -122,7 +122,7 @@ CALC_API int total_tax(void);
 
 We rebuild and compare:
 
-```text
+```terminal
 $ gcc -fvisibility=hidden -fPIC -shared calc_api.c calc_core.c -I. -o libcalc_hidden_api.so
 $ nm -D libcalc_hidden_api.so | grep -v ' w '
 0000000000001109 T base_tax
@@ -139,7 +139,7 @@ Reading this far you may be turning it over in your head: is this not just stati
 
 Seeing is believing: in the .o, the helper is GLOBAL paired with HIDDEN — global binding, hidden visibility. Once linked into the .so, it becomes LOCAL, still living in the ordinary symbol table .symtab (the one nm reads without -D; the lowercase t entries are them), just no longer in .dynsym. clamp_cap's two lines are identical, so we lay out only near_ceil:
 
-```text
+```terminal
 $ gcc -fvisibility=hidden -fPIC -c calc_core.c -o core_hidden.o
 $ readelf -sW core_hidden.o | grep near_ceil
      3: 0000000000000000    46 FUNC    GLOBAL HIDDEN     1 near_ceil
@@ -149,7 +149,7 @@ $ readelf -sW libcalc_hidden_api.so | grep near_ceil
 
 Privatizing also quietly changes how the library's internal calls get written. From the two versions' total_tax disassembly we picked out the call and data-fetch lines and laid them side by side:
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn -M intel libcalc.so        # 默认版,节选
     115b:	call   1040 <near_ceil@plt>
 $ objdump -d --no-show-raw-insn -M intel libcalc_hidden_api.so   # hidden 版,节选
@@ -159,7 +159,7 @@ $ objdump -d --no-show-raw-insn -M intel libcalc_hidden_api.so   # hidden 版,�
 
 In the default version the helpers are exported symbols that can be overridden, so internal calls go through the PLT by the mechanism 09 walked through. In the hidden version the compiler knows they cannot go anywhere, and the call turns into direct relative addressing — even the tax_rate fetch skips the hop through the GOT, because it got hidden along with the rest. The interesting one is base_tax: in both versions its call is base_tax@plt. The interface stays public, so internal calls to it have to keep leaving room for override. To see what this difference in codegen means at run time, we rerun the interception experiment from 09. Interception means a same-named definition in another module overriding a call made from inside the library; this time the target shifts from that piece's base_tax to the helper near_ceil, the interceptor libfakeceil.so defines a same-named near_ceil whose return value is bumped up by 1000, and we preload it onto each version in turn:
 
-```text
+```terminal
 $ LD_PRELOAD=$PWD/libfakeceil.so LD_LIBRARY_PATH=. ./app
 base=100 total=1117
 $ LD_PRELOAD=$PWD/libfakeceil.so ./app_hidden_api
@@ -172,7 +172,7 @@ The default version gets overridden good and hard: 120 becomes 1117. The hidden 
 
 The second move touches neither source nor compilation — it is an instruction to the linker, `-Wl,-Bsymbolic`. It governs exactly one thing: wherever the library references its own exported symbols, the binding is settled onto the library's own definition at link time and no longer left for the dynamic linker to handle. We take the all-default source, add it, and link another copy:
 
-```text
+```terminal
 $ gcc -fPIC -shared -Wl,-Bsymbolic calc_api.c calc_core.c -I. -o libcalc_bsym.so
 $ nm -D libcalc_bsym.so | grep -E ' T | D '
 00000000000010e9 T base_tax
@@ -186,7 +186,7 @@ base=100 total=120
 
 Setting this next to the previous section is where it gets interesting: the export table is still the full five names — we hid not one of them — yet the interceptor is still shut out. The mechanism is written in the relocation table. The default version left four dynamic relocations for our four symbols: one GLOB_DAT for tax_rate and one JUMP_SLOT each for the three functions, the very types we read in 09. The bsym version's table has not one left — the linker filled the GOT slots at link time, and when run time arrives the dynamic linker has no work left to do:
 
-```text
+```terminal
 $ readelf -rW libcalc.so | grep -E 'base_tax|tax_rate|near_ceil|clamp_cap'
 0000000000003fd0  0000000700000006 R_X86_64_GLOB_DAT      0000000000004020 tax_rate + 0
 0000000000004000  0000000900000007 R_X86_64_JUMP_SLOT     0000000000001129 base_tax + 0
@@ -204,7 +204,7 @@ That SYMBOLIC in FLAGS is -Bsymbolic's mark left in the file. Its division of la
 
 The third move hands the job to a linker script: the version script. We write it into a map file, and it is just these few lines: global lets the two interfaces through, and the local star sweeps up every other name — our source does not change by a character:
 
-```text
+```terminal
 $ cat calc.map
 {
   global:
@@ -225,7 +225,7 @@ The result is as clean as the hidden version. Where it shines is bulk narrowing:
 
 How many bytes did the trimmed names save? We compare sections with size -A, the same move we used in 08:
 
-```text
+```terminal
 $ size -A libcalc.so | grep -E '\.dynsym|\.dynstr'
 .dynsym               240     776
 .dynstr               155    1016
@@ -252,7 +252,7 @@ double discount(double ratio) { return ratio * 100.0; }
 extern "C" int refund(int amount) { return amount / 10; }
 ```
 
-```text
+```terminal
 $ g++ -fPIC -shared calcpp.cpp -o libcalcpp.so
 $ nm -D libcalcpp.so | grep -E 'discount|refund'
 00000000000010fe T _Z8discountd
@@ -279,7 +279,7 @@ target_link_libraries(app PRIVATE calc)
 
 We compare with --verbose, and the real compile line is:
 
-```text
+```terminal
 $ cmake -B build -S . && cmake --build build --verbose
 /usr/sbin/cc -Dcalc_EXPORTS  -fPIC -fvisibility=hidden -MD -MT CMakeFiles/calc.dir/calc_api.c.o -MF CMakeFiles/calc.dir/calc_api.c.o.d -o CMakeFiles/calc.dir/calc_api.c.o -c /tmp/calc_vis/calc_api.c
 ```

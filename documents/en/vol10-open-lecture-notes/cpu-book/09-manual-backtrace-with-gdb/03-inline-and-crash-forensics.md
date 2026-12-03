@@ -10,7 +10,7 @@ description: "Inlining costs bt one frame when no debug info is present, then th
 reading_time_minutes: 8
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/09-manual-backtrace-with-gdb/03-inline-and-crash-forensics.md
-  source_hash: c7869e94c258065807d1b1f1941ae2389a1afd9d107880324f6de8f67bc4ddfc
+  source_hash: 765c296ad8014caea513c8ab70b103d947c4da4c34016a858d3863ab456eb707
   translated_at: '2026-11-22T16:44:08Z'
   engine: glm-5.3-refresh
   token_count: 8809
@@ -33,7 +33,7 @@ int add_one(int x) { return x + 1; }
 int main(int argc, char **) { return add_one(argc); }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -o inline_O0 inline.cpp
 $ g++ -O2 -g -o inline_O2g inline.cpp
 $ g++ -O2    -o inline_O2  inline.cpp
@@ -51,7 +51,7 @@ Breakpoint 1, add_one (x=1) at inline.cpp:1
 
 bt gives two frames, one for add_one and one for main. That is our normal baseline. So what happens under -O2? Let's have the machine code speak:
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn inline_O2g | sed -n '/<main>:/,/ret/p'
 0000000000001020 <main>:
     1020:	lea    0x1(%rdi),%eax
@@ -122,7 +122,7 @@ int main(int argc, char **) {
 
 We'll run it under gdb, where argc is 1, and 1 shifted left by 44 bits gives 0x100000000000. That value only shows itself at run time, so the compiler has no way to delete the store. We compile, copy, strip, then confirm by disassembly that the calls are all still there and the frame pointer is gone:
 
-```text
+```terminal
 $ g++ -O2 -g -o crash crash.cpp
 $ cp crash crash.stripped
 $ strip crash.stripped
@@ -195,7 +195,7 @@ Step two is restoring the names with addr2line. As before, let's lay out the ari
 
 We look the four link-time addresses up against crash, the build that still carries debug info:
 
-```text
+```terminal
 $ addr2line -e crash -f -C 0x1130 0x1145 0x1155 0x1029
 f3(long*)
 /tmp/cpu-book-09/crash.cpp:1
@@ -225,7 +225,7 @@ One small discrepancy needs owning, and it settles a rule for citing evidence. T
 
 Step four is corroboration at the shell layer. We leave gdb and run it once in an ordinary shell:
 
-```text
+```terminal
 $ ./crash.stripped; echo "exit=$?"
 exit=139
 ```

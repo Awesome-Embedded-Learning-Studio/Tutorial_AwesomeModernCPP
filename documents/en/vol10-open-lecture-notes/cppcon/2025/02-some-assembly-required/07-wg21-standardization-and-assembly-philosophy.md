@@ -21,7 +21,7 @@ video_bilibili: https://www.bilibili.com/video/BV1ptCCBKEwW?p=2
 video_youtube: https://www.youtube.com/watch?v=zoYT7R94S3c
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/02-some-assembly-required/07-wg21-standardization-and-assembly-philosophy.md
-  source_hash: 5999582e915fb6ab7f63b74f58ebda7946c81b5a165ab46834c33a852a948b41
+  source_hash: fc45c5245f6d9d039a1094b909260ee7fe6cb8cfbd620a0996e277de74bd7039
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 42116
@@ -274,7 +274,7 @@ void foo(void) {
 
 Compile it to assembly and see what a normal `MOV` looks like (note we pass `-march=armv4` here):
 
-```bash
+```terminal
 $ arm-none-linux-gnueabihf-gcc -S -O0 -march=armv4 test_nv.c -o test_nv.s
 $ cat test_nv.s
     .arch armv4
@@ -297,7 +297,7 @@ foo:
 
 Now we hand-craft a "never execute" `MOV`. In the ARM32 `MOV` instruction encoding format, the top four bits are the condition code. We can look at the machine code of a normal `MOV R0, #42` with `objdump`:
 
-```bash
+```terminal
 $ arm-none-linux-gnueabihf-gcc -c -march=armv4 test_nv.c -o test_nv.o
 $ arm-none-linux-gnueabihf-objdump -d test_nv.o
 
@@ -347,7 +347,7 @@ int main(void) {
 
 Compile and run (note `-march=armv4`):
 
-```bash
+```terminal
 $ arm-none-linux-gnueabihf-gcc -march=armv4 test_nv2.c -o test_nv2 -static
 $ qemu-arm-static ./test_nv2
 AL (always): result = 42

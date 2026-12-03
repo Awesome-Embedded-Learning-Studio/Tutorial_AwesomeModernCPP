@@ -73,7 +73,7 @@ private:
 
 更糟的是编译期的问题。`Textbox` 要拿 `Button*` 就得在实现里看到 `Button` 的完整定义,`Button` 又要看到 `Textbox` 的完整定义——前向声明只能撑住指针的声明,撑不住成员函数里调用对方方法的需求,于是头文件之间就互相 `#include`,极易绕成循环依赖。我们在 /tmp 实测一下这种「互相持引用」的最小骨架能不能编过:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra -pthread /tmp/mediator_circular.cpp -o mediator_circular
 OK: compiles, but bind() signatures are a combinatorial nightmare
 ```
@@ -195,7 +195,7 @@ private:
 
 这里我们先验证一下,这套代码真的能跑,而且 `User` 之间确实没有任何直接引用:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra -pthread /tmp/mediator_verify.cpp -o mediator_verify
 $ ./mediator_verify
 [Bob] recv from Alice: hi Bob!
@@ -312,7 +312,7 @@ int main() {
 
 跑一下看看规则有没有真的生效:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra -pthread /tmp/mediator_dialog.cpp -o mediator_dialog
 $ ./mediator_dialog
 [button] 'submit' disabled, ignored
@@ -393,7 +393,7 @@ int main() {
 
 跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra -pthread /tmp/mediator_eventbus.cpp -o mediator_eventbus
 $ ./mediator_eventbus
 [logger] Alice -> hello world
@@ -429,7 +429,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra -pthread /tmp/mediator_any_badcast.cpp -o any_badcast
 $ ./any_badcast
 caught bad_any_cast: bad any_cast

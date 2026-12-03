@@ -15,7 +15,7 @@ description: "The program finds the library itself, fetches symbols by name, and
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/13-runtime-loading-plugins.md
-  source_hash: 1385be99db0864a5cc91c73a9b33132ef0afa8d360df1b610bb9150fc0144b8b
+  source_hash: 4c72c573ab5ee5539533a8649ca0fedd0f17a0d605437b7ef99b27fca4e6a658
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 15161
@@ -39,7 +39,7 @@ std::printf("base=100 total=%d\n", total_tax());    // 当普通函数用
 dlclose(handle);                                    // 还句柄
 ```
 
-```text
+```terminal
 $ gcc -fPIC -shared libcalc.c -o libcalc.so
 $ g++ -std=c++17 four.cpp -o four
 $ ./four; echo $?
@@ -51,7 +51,7 @@ Let's meet the four functions one by one. dlopen takes a path plus a set of flag
 
 One more spot may be nagging at you: what dlsym hands back is a `void*` — a genuine, bona fide object pointer — and we cast it hard into a function pointer. ISO C++ makes no guarantee for such a conversion, the C standard simply forbids it, and yet POSIX gives a promise: a void* obtained from dlsym may be converted to a function pointer and used. Which side does the compiler take? We compiled the same source once saved as .c and once as .cpp, with -Wpedantic, -Wall, and -Wextra all turned up full:
 
-```text
+```terminal
 $ g++ -std=c++17 -Wpedantic -Wall -Wextra -c ped_cast.cpp -o /dev/null; echo $?
 0
 $ gcc -std=c17 -Wpedantic -Wall -Wextra -c ped_cast.c -o /dev/null; echo $?
@@ -68,7 +68,7 @@ The same conversion gets different treatment on the two sides: C catches a warni
 
 What do the errors of this machinery look like? We go looking for trouble three times on purpose. You met the link-time undefined reference back in the linker part; on the runtime-loading road, things that cannot be found show up in three different shapes.
 
-```text
+```terminal
 $ ./miss 1
 handle=(nil)
 dlerror: ./libnope.so: cannot open shared object file: No such file or directory
@@ -79,7 +79,7 @@ dlerror: ./libcalc.so: undefined symbol: base_taxx
 
 The first round of trouble is the library file itself not existing: dlopen hands back NULL, the dlerror text reads at a glance, and the error's lead is exactly the path string we passed in. Both rounds are failures caught by the program, and the exit codes are a uniform 0. Here let us correct a widely circulated recipe: old tutorials often have you export LD_LIBRARY_PATH before running, then dlopen a full path containing a slash — the two things actually do not go together. With a slash in the name, dlopen treats it as an ordinary path and opens it directly; the whole machinery prepared for searching never comes into play, and the environment variable has no way to help. Only when the name carries no slash does the search step on stage — the ladder of settings from environment variable to system cache was part 10's material, and we will not unfold it here. The second round's trouble is in the name: the library sits there perfectly fine, but the name is wrong — we deliberately typed base_tax with an extra x, and dlsym hands back NULL. The error's lead follows whichever side holds the name, the same lesson as the link-time undefined reference whose lead is the object file. The third round is the most interesting: the library itself references a function nobody defines. We write a gap.c whose exported gap_call calls missing_thing, nobody in the whole project provides a definition, and we put no restraints on it at link time either:
 
-```text
+```terminal
 $ gcc -shared -fPIC gap.c -o libgap.so
 $ ./gap_host N; echo $?
 dlopen NULL, dlerror: ./libgap.so: undefined symbol: missing_thing
@@ -99,7 +99,7 @@ The same bad library run twice with different flags comes to completely differen
 
 dlopen's second parameter is flags. One axis picks the timing of resolution — the LAZY and NOW we just met; the other picks who gets to use the symbols, where the choices at hand are RTLD_GLOBAL and RTLD_LOCAL. Our specimens are two plugins that cooperate: A exports a plug_a_value, and B references it. The host is invoked as ./matrix plus two letter strings, the first picking A's flags and the last picking B's: the letter G stands for GLOBAL, L for lazy, N for in-a-hurry; without a G it is LOCAL. We ran all four cells:
 
-```text
+```terminal
 $ ./matrix LN N; echo $?
 B dlopen NULL: ./libplugb.so: undefined symbol: plug_a_value
 exit=1
@@ -164,7 +164,7 @@ std::printf("base=%d total=%d\n", api->base_tax(backend), api->total_tax(backend
 api->destroy(backend); dlclose(handle);          // 收尾:还对象,还句柄
 ```
 
-```text
+```terminal
 $ g++ -std=c++17 host.cpp -o host
 $ ./host ./standard.so; echo $?
 base=100 total=120
@@ -176,7 +176,7 @@ exit=0
 
 Two identical-shaped -fPIC -shared commands produced standard.so and discount.so; plugin_discount came out of the same mold as the standard version, with just the backend's two numbers swapped to 80 and 9, so we will not paste it again. Everything we wanted to see ran out: the same host binary, not one byte recompiled, swaps its algorithm just by swapping a .so, and base=100 total=120 ties cleanly onto the earlier baseline. The host's NEEDED does not contain a single plugin's name — the dependency has become a runtime path argument, and that is, at bottom, where the power of plugins lives. And what if the entry forgets its `extern "C"`? We really built a version without it, took a look at the export table with the nm -D we met in part 11, and let the host fetch by name:
 
-```text
+```terminal
 $ nm -D mangled.so | grep entry
 00000000000011f2 T _Z17calc_plugin_entryv
 $ ./host ./mangled.so; echo $?
@@ -190,7 +190,7 @@ _Z17calc_plugin_entryv is its new name — the decorated name whose decoding the
 
 A plugin's virtue lies in being unloadable, but the mechanical details of unloading are worth watching with our own eyes twice. The first look is at the reference count: a second dlopen of the same path no longer truly loads — it just bumps the count by one, and dlclose correspondingly only subtracts one, with a true unload only at zero. We gave the plugin a global object that prints its load and unload, then had the host dlopen twice and dlclose twice, still using it in the gap between:
 
-```text
+```terminal
 $ ./refcount; echo $?
 [trace] 装进进程
 h1=0x5e1672763040 h2=0x5e1672763040 同一?yes
@@ -204,7 +204,7 @@ exit=0
 
 The handle's address differs every run; we keep this run's as-is. The evidence is all in the ordering: loaded-into-process printed once, and the two dlopen calls got back the same handle. The first dlclose amounted only to decrementing: total_tax still produced 120, the library alive and well. The unloaded-from-process print sits between the second dlclose and main's wrap-up — the true unload happened on the second pass. This counting idea runs on the same rails as shared_ptr: take several handles, and unloading requires returning just as many. The second look is the dark side: fully unloaded, the cached function table still in hand, we insist on calling it anyway:
 
-```text
+```terminal
 $ ./dangling; echo $?
 [trace] 装进进程
 [trace] 卸出进程
@@ -234,7 +234,7 @@ void* malloc(size_t n) {
 
 We have the report go through the write system call inside a destructor, bypassing printf, so that the act of printing itself does not march back into malloc. Let's run it:
 
-```text
+```terminal
 $ gcc -shared -fPIC mwrap.c -o mwrap.so
 $ LD_PRELOAD=$PWD/mwrap.so ./host ./standard.so; echo $?
 mwrap: malloc 过 80766 字节, free 调用 11 次
@@ -248,7 +248,7 @@ The host computed its usual 120, and the tally came in too: this process pushed 
 
 In old tutorials' build commands, the linking step always trails a -ldl; this piece never wrote it once from start to finish, and every program still linked. Where does the dl family live in today's glibc? We query libc's export table directly:
 
-```text
+```terminal
 $ nm -D /usr/lib/libc.so.6 | grep -E ' T (dlopen|dlsym|dlclose|dlerror)@@'
 0000000000093c90 T dlclose@@GLIBC_2.34
 0000000000093cd0 T dlerror@@GLIBC_2.34
@@ -256,7 +256,7 @@ $ nm -D /usr/lib/libc.so.6 | grep -E ' T (dlopen|dlsym|dlclose|dlerror)@@'
 00000000000945e0 T dlsym@@GLIBC_2.34
 ```
 
-```text
+```terminal
 $ ls -l /usr/lib/libdl.so 2>&1; echo $?
 ls: cannot access '/usr/lib/libdl.so': No such file or directory
 2
@@ -284,7 +284,7 @@ set_target_properties(standard PROPERTIES PREFIX "")   # discount 同形
 add_executable(host host.cpp)
 ```
 
-```text
+```terminal
 $ cmake -B build -S . && cmake --build build
 $ ./build/host ./build/standard.so
 base=100 total=120

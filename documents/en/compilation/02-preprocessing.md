@@ -14,7 +14,7 @@ description: "#include is plain-text pasting, macros are plain-text substitution
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/02-preprocessing.md
-  source_hash: 4bd0d2d209e7e41f90f47ebf389939f2b9a02273c56c9b9bece3eee2845364c5
+  source_hash: 3738e0d3dfc149a7912400600ff0b041599712fd02f54e5e020890d2b30df5fc
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 7769
@@ -50,7 +50,7 @@ int main() { Point p{1, 2}; return p.x; }
 
 If there really were some deduplicating intent hiding behind `#include`, the code we just wrote ought to compile all the same. Let's try it:
 
-```text
+```terminal
 $ g++ -c use_twice.cpp
 In file included from use_twice.cpp:2:
 no_guard.h:1:8: error: redefinition of 'struct Point'
@@ -72,7 +72,7 @@ struct Point { int x; int y; };
 
 Let's follow the preprocessor through its working, two passes. When the first paste begins, `GUARDED_H` is still an undefined macro, so the `#ifndef` condition holds; the preprocessor walks in, defines `GUARDED_H`, and hands the `struct` text through unchanged. When the second paste begins, `GUARDED_H` is already there, the condition no longer holds, and the entire file is skipped as a block; not one character travels downstream. Now we compile `use_twice_ok.cpp`, which includes the same header twice:
 
-```text
+```terminal
 $ g++ -c use_twice_ok.cpp
 (无输出 = 编译成功)
 ```
@@ -96,7 +96,7 @@ const char* msg = GREETING;
 
 We know the old method by now: stop with `-E` at the step where preprocessing finishes, then let `tail` take only the last few lines:
 
-```text
+```terminal
 $ g++ -E macro_demo.cpp | tail -5
 
 
@@ -152,7 +152,7 @@ They are not source code and take no part in compilation. Their name is line mar
 
 The `#ifndef` the guard used is one application of conditional compilation. Its bigger stage is letting the same source paste in different content under different platforms and different standard versions. Where does the basis for the decision come from? Partly from the predefined macros the compiler brings along. One command fishes them out:
 
-```text
+```terminal
 $ echo | g++ -dM -E -x c++ - | grep -E "__cplusplus|__GNUC__|__linux__|__x86_64__"
 #define __GNUC__ 16
 #define __cplusplus 202002L
@@ -198,7 +198,7 @@ The preprocessor fills in the file name and line number of the line this sits on
 
 We don't have to dig through files ourselves to find out a header's include relationships; the preprocessor will volunteer the report. Add `-H`, and it prints the entire include tree:
 
-```text
+```terminal
 $ g++ -H -c use_twice_ok.cpp
 . guarded.h
 ```
@@ -207,7 +207,7 @@ One dot means one layer of inclusion. use_twice_ok.cpp includes exactly one head
 
 Then we call on `-MM`. What it outputs is no longer code but another kind of thing: a dependency rule:
 
-```text
+```terminal
 $ g++ -MM use_twice_ok.cpp
 use_twice_ok.o: use_twice_ok.cpp guarded.h
 ```

@@ -10,7 +10,7 @@ description: "Walks the four tables PML4, PDPT, PD and PT in order, splits three
 reading_time_minutes: 23
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/06-page-table-walk/02-four-level-walk-and-pagemap.md
-  source_hash: 05cbf3d7441cd1d1a32bd2b05ec9f223661038582480a1d5f13e13f4b4152f2d
+  source_hash: 9d098c60dc26a9883df352c939923cc2135cf83a55d594e040a3f7042668b061
   translated_at: '2026-11-22T16:44:07Z'
   engine: glm-5.3-refresh
   token_count: 14648
@@ -64,7 +64,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f4_split f4_split.cpp
 $ ./f4_split 0x7fffffffd0dc
 address            = 0x00007fffffffd0dc
@@ -178,7 +178,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f3_pagemap f3_pagemap.cpp
 $ ./f3_pagemap
 uid = 1000
@@ -209,7 +209,7 @@ The real drama is in the PFN. By the documentation's bit layout, bits 0 through 
 
 We ran two comparisons along the way, and both are worth writing down. The first puts the program inside a fresh user namespace with `unshare -Ur`; the program sees uid 0, and to itself it counts as root:
 
-```text
+```terminal
 $ unshare -Ur ./f3_pagemap 2>&1 | head -20
 uid = 0
 --- before touching dedicated mmap page ---
@@ -236,7 +236,7 @@ exit=0
 
 (`head -20` cut off the last lines of the after section, and I kept the truncation just as it happened.) The uid is plainly 0 already, yet the PFN field is still 0. The reason is that the kernel checks CAP_SYS_ADMIN in the initial user namespace, and the uid your process sees is not what it inspects; self-appointed root in a new namespace does not count in its eyes. The masking follows privilege, not the number on the uid, and this comparison shows that boundary clearly. For the second comparison we wanted real privilege and tried sudo:
 
-```text
+```terminal
 $ sudo -n ./f3_pagemap
 sudo: a password is required
 exit=1
@@ -285,7 +285,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f3b_present f3b_present.cpp
 $ ./f3b_present
 fresh anonymous page at 0x7ea607119000

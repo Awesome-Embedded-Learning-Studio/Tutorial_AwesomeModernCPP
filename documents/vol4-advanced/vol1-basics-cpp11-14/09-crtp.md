@@ -69,7 +69,7 @@ struct Square : Shape<Square> {
 
 跑一下:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 crtp_basic.cpp -o crtp_basic && ./crtp_basic
 Circle area = 12.5664
 Square area = 9
@@ -170,7 +170,7 @@ struct Point : Comparable<Point> {
 
 跑一下,确认 mixin 注入的运算符确实能用:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 comparable.cpp -o comparable && ./comparable
 p1 < p2:  true
 p1 > p2:  false

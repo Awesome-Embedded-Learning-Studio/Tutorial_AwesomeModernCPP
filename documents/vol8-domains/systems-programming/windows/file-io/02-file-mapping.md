@@ -81,7 +81,7 @@ HANDLE big = CreateFileMappingW(file.get(), nullptr, PAGE_READONLY, 0, 1u << 20,
 std::printf("(B) big map  : handle=%p err=%lu\n", big, GetLastError());
 ```
 
-```text
+```terminal
 $ g++ -std=c++23 -Wall -Wextra -static demo1.cpp -o demo1.exe && ./demo1.exe
 granularity : 65536 bytes (page size 4096)
 (A) view     : AAAABBBBCCCCDDDD
@@ -162,7 +162,7 @@ char* ro_base = static_cast<char*>(
 std::printf("READ view   : %.16s\n", ro_base);
 ```
 
-```text
+```terminal
 $ ./demo2.exe
 COPY view   : XXXXBBBBCCCCDDDD
 file        : AAAABBBBCCCCDDDD
@@ -185,7 +185,7 @@ check_win32("FlushViewOfFile", FlushViewOfFile, view.get(), 0);
 std::printf("after flush : %s\n", peek_file(p).c_str());
 ```
 
-```text
+```terminal
 $ ./demo3.exe
 before flush: AAAABBBBYYYYDDDD
 after flush : AAAABBBBYYYYDDDD
@@ -215,7 +215,7 @@ fflush(stdout);
 view[0] = 'X';                // 硬写:异常在此爆发
 ```
 
-```text
+```terminal
 $ ./e1_virtualprotect.exe ro-write; echo "exit=$?"
 [ro-write] 视图=0000020506f00000(只读,来自 RW 映射)
   先试 VirtualProtect(RO->RW) ret=0 err=87 出参=PAGE_NOACCESS(0x01)(失败时无意义)
@@ -230,7 +230,7 @@ exit=5
 
 第二路(protect-write)咱们把视图换成 `FILE_MAP_ALL_ACCESS`,也就是读写都授权的写法,再走同样的链。咱们把保护从 RW 降到 RO、再降到 NOACCESS、再升回 RW,三步全部成功了,`lpflOldProtect` 每一步都如实带回改前的保护,升回 RW 之后同一条写指令也过了,咱们重开文件读回首字节,读到的就是写进去的 X,改动是直达后备文件的,而不是写时复制:
 
-```text
+```terminal
 $ ./e1_virtualprotect.exe protect-write
 [protect-write] 视图=000001f9ddc10000(FILE_MAP_ALL_ACCESS)
   降到 PAGE_READONLY          ret=1 lpflOldProtect=PAGE_READWRITE(0x04)
@@ -253,7 +253,7 @@ Linux 的匿名 mmap 默认走**超额承诺(overcommit)**的路线:内核答应
 
 e2 的头一路(probe)建了一个 64 MiB 的 `SEC_RESERVE` 映射,咱们不访问任何字节、只拿 `VirtualQuery` 做一次体检:
 
-```text
+```terminal
 $ ./e2_sec_reserve.exe probe; echo "exit=$?"
 [probe] 保留区状态体检(不访问任何字节)
   SEC_RESERVE 64MiB 映射成功,视图=0000028896020000
@@ -265,7 +265,7 @@ exit=0
 
 State 三处报的都是 `MEM_RESERVE`,整段 64 MiB 都登记上了。请您多看一眼 Protect 那一列:实测是 0,而不是 `PAGE_NOACCESS`。所以咱们判保留态,判据咱们得看 State,您就别指望 Protect 了。咱们再走第二路(touch)直接去摸它:
 
-```text
+```terminal
 $ ./e2_sec_reserve.exe touch; echo "exit=$?"
   SEC_RESERVE 64MiB 映射成功,视图=000001693c7e0000
   VirtualQuery(写入前      +0x000000): State=MEM_RESERVE(0x2000) Protect=raw=0x0            RegionSize=0x4000000
@@ -277,7 +277,7 @@ exit=5
 
 保留态的页表项压根没建,咱们写一个字节进去,收到的还是 `0xC0000005`。真正把两段式走完的是第三路(commit):咱们拿 `VirtualAlloc(MEM_COMMIT)` 把段 A、段 B 逐段提交在区首和 32 MiB 处,中间留 31 MiB 的空洞:
 
-```text
+```terminal
 $ ./e2_sec_reserve.exe commit; echo "exit=$?"
   SEC_RESERVE 64MiB 映射成功,视图=0000018cb5480000
 [commit] 两段式:先保留整块,再逐段 VirtualAlloc(MEM_COMMIT)
@@ -297,7 +297,7 @@ exit=0
 
 真正的意外在第四路(file-backed)。笔者起手的预期是:`SEC_RESERVE` 配的是真文件句柄,`CreateFileMappingW` 会直接拒绝咱们,实验程序的注释里就是这么写的。文档的真实口径却温和得多:`"This attribute has no effect for file mapping objects that are backed by executable image files or data files (the hfile parameter is a handle to a file)"`,对数据文件后备的映射,文档说的是没有效果。实测在 Win11 26200 上的样子是这样的:
 
-```text
+```terminal
 $ ./e2_sec_reserve.exe file-backed; echo "exit=$?"
 [file-backed] SEC_RESERVE 配真文件句柄(文件 16KiB,映射对象 1MiB)
   CreateFileMappingW(真文件 + SEC_RESERVE) -> 成功  err=0
@@ -326,7 +326,7 @@ unsigned long long sb = scan(view + HALF, HALF);       // B:对照,首触
 unsigned long long sa = scan(view, HALF);              // A:已预取
 ```
 
-```text
+```terminal
 $ ./e3_prefetch_offer.exe prefetch warm; echo "exit=$?"
 [prefetch warm] 64MiB 文件映射,A=[0,32MiB) 预取,B=[32,64MiB) 对照
   文件普通创建(刚写完,内容大概率还驻留缓存)
@@ -341,7 +341,7 @@ exit=0
 
 让页那边(e3 的 offer 路)咱们换私有内存来演:32 MiB 的内存用 `VirtualAlloc` 提交,填好了校验模式,然后咱们 offer 出去再 reclaim 收回来,一连做了八轮:
 
-```text
+```terminal
 $ ./e3_prefetch_offer.exe offer; echo "exit=$?"
 [offer] 私有内存 32MiB:offer(VeryLow) -> reclaim 轮次 + 主动 Discard
   填充完毕:工作集=36 MiB 缺页=9526
@@ -386,7 +386,7 @@ unsigned char* view = (unsigned char*)MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0);
 got = sum_buf(view, kFileSize);
 ```
 
-```text
+```terminal
 $ ./e4_readfile_vs_map.exe map-seq; echo "exit=$?"
 [map-seq] MapViewOfFile 顺序扫全文件,3 轮(轮1含首触缺页,轮2/3暖)
   map-seq 轮1    93.45 ms     2739 MiB/s
@@ -425,7 +425,7 @@ check_win32("FlushViewOfFile", FlushViewOfFile, tail_view.get(), 0);
 // (5) 再开句柄读:文件还是 16 字节,内容原样,详见下方输出
 ```
 
-```text
+```terminal
 $ ./demo4.exe
 (1) offset 4096 : base=0000000000000000 err=1132
 (2) SetEndOfFile refused: err=1224
@@ -459,7 +459,7 @@ AddVectoredExceptionHandler(1, watch_handler);
 std::memcpy(ro_base, "XXXX", 4);       // 往 FILE_MAP_READ 视图写:异常在此爆发
 ```
 
-```text
+```terminal
 $ ./demo2.exe; echo "exit code: $?"
 (前三行同上,略)
 now writing into the FILE_MAP_READ view ...

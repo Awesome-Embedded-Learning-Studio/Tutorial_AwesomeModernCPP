@@ -263,7 +263,7 @@ bool ringbuf_is_full(const RingBuffer* rb) {
 
 写完之后我们验证一下：
 
-```text
+```terminal
 $ gcc -Wall -Wextra -std=c11 -c ring_buffer.c -o ring_buffer.o
 (无输出 = 编译成功，无警告无错误)
 ```
@@ -299,7 +299,7 @@ int main(void) {
 }
 ```
 
-```text
+```terminal
 $ gcc -Wall -std=c11 test_ringbuf.c ring_buffer.c -o test_ringbuf && ./test_ringbuf
 All tests passed!
 ```

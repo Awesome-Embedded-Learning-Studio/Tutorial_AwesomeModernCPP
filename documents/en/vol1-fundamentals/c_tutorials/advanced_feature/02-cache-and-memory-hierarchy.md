@@ -23,7 +23,7 @@ tags:
 title: Cache Mechanisms and Memory Hierarchy
 translation:
   source: documents/vol1-fundamentals/c_tutorials/advanced_feature/02-cache-and-memory-hierarchy.md
-  source_hash: ad0f5a1e5cc533ff793721011601acc886b004550280ea29645852f43efe333c
+  source_hash: e32769c9e978dd365fc863e1783ef766d5e1dba19c491a64f0d4244aadceedf8
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 14029
@@ -111,7 +111,7 @@ int main(void)
 
 Compile and run it, and you'll see an interesting phenomenon:
 
-```text
+```terminal
 $ gcc -O2 -std=c11 stride_test.c -o stride_test && ./stride_test
 stride=    1  accesses= 67108864  total= 20.518 ms  per_access=  0.31 ns
 stride=    2  accesses= 33554432  total= 13.900 ms  per_access=  0.41 ns
@@ -158,7 +158,7 @@ What if a set is full? That's where the **replacement policy** comes in. The mos
 
 You can quickly confirm your CPU's cache line size with the `getconf` command on Linux:
 
-```text
+```terminal
 $ getconf LEVEL1_ICACHE_LINESIZE
 64
 $ getconf LEVEL1_DCACHE_LINESIZE
@@ -227,7 +227,7 @@ void sum_by_cols(int* total)
 
 My test results are as follows (i7-12700H, L3 24MB):
 
-```text
+```terminal
 $ gcc -O2 -std=c11 matrix_sum.c -o matrix_sum && ./matrix_sum
 sum_by_rows: 1048576, time=1.234 ms
 sum_by_cols: 1048576, time=5.678 ms

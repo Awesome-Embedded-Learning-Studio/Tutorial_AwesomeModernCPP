@@ -30,7 +30,7 @@ Big b = make_big(100);
 
 照惯例咱们把环境摆在最前面，后面的每一块汇编，您都可以在同样配置的机器上复现：
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -224,7 +224,7 @@ _Z10make_mixedid:
 
 `make_mixed` 中段的一串拼接指令，笔者头一回读到的时候差点当成大发现，干活的正是 `movabsq`、`andq`、`orq` 这几位。它们把进函数时 rax 里的旧值拼进了第一个八字节的填充位。进来的旧值是什么？gdb 告诉咱们，读到的值是 0x4012000000000000，恰好是 main 装 4.5 进 xmm0 时留在 rax 里的位模式。乍看之下像是垃圾数据混进了返回值、马上要流出到调用方。咱们拿 gdb 把入口和出口的寄存器都读一遍，编译用的命令是 `g++ -O0 -g r2_struct.cpp -o r2_dbg`：
 
-```text
+```terminal
 $ gdb -q -batch \
     -ex 'set debuginfod enabled off' \
     -ex 'break make_mixed' \

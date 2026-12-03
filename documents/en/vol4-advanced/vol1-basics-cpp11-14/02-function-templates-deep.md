@@ -28,7 +28,7 @@ title: 'Function Templates, In Depth: Compilation Model and the No-Partial-Speci
   Trap'
 translation:
   source: documents/vol4-advanced/vol1-basics-cpp11-14/02-function-templates-deep.md
-  source_hash: d855f2daa06c3b04ea0d06416cbaa9f5b7df6c1213301de48f0e9a042188a5fa
+  source_hash: 6c2b0277b4364fe6282bca79d69b6724fd0da83c9172c2584d4f52b1a82fd6e9
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 7500
@@ -95,7 +95,7 @@ template double add<double>(double, double);
 
 That line tells the compiler: whether or not this TU actually uses `add<double>`, generate a copy for me anyway. Compile and run, no problem:
 
-```bash
+```terminal
 $ g++ -std=c++17 explicit_inst.cpp -o explicit_inst && ./explicit_inst
 add(1.0, 2.0) = 3
 add(1, 2) = 3
@@ -138,7 +138,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++17 tu_a.cpp tu_b.cpp main_ab.cpp -o main_ab && ./main_ab
 call_a=42 call_b=42
 ```

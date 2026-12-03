@@ -48,7 +48,7 @@ int use_all() {
 
 咱们把 mangle.cpp 编成 .o,再请 nm 把它的符号表拉出来。nm 是 binutils 家的工具,干的活就是读目标文件里的符号。咱们用 grep 只挑两类符号看:T 打头的,是在本文件里定义了的,U 打头的,是引用了别处的:
 
-```text
+```terminal
 $ g++ -c mangle.cpp && nm mangle.o | grep -E " (T|U) "
                  U _Z7int_maxii
 0000000000000000 T _Z7use_allv
@@ -90,7 +90,7 @@ extern "C" int int_max(int a, int b);
 int use() { return int_max(1, 2); }
 ```
 
-```text
+```terminal
 $ g++ -c externc.cpp && nm externc.o | grep -E " (T|U) "
 0000000000000000 T _Z3usev
                  U int_max
@@ -106,7 +106,7 @@ C 的头文件是怎么用上它的?上一篇里咱们用 -dM 打印预定义宏
 
 改写的第二处,轮到模板了。mangle.cpp 里咱们只调用了 bigger 两次:一次传的是整数,落成了 bigger<int>,另一次传的是小数,落成了 bigger<double>。那汇编里的 bigger 长什么样?是一份什么类型都能跑的代码,还是每个类型一份?咱们直接看。内联(inline)的意思,咱们一句话就能说清:函数调用不搞了,直接把函数体铺到调用的地方。bigger 的个头太小,一旦开了优化,多半就轮到它被内联了,单独的函数体就不一定还在了。所以笔者给命令加上了 -fno-inline,把常规的内联关掉,只有标了 always_inline 属性的函数例外,咱们好数一数 bigger 生出来的代码:
 
-```text
+```terminal
 $ g++ -S -fno-inline mangle.cpp -o mangle_noInline.s && grep "^_Z6bigger" mangle_noInline.s
 _Z6biggerIiET_S0_S0_:
 _Z6biggerIdET_S0_S0_:

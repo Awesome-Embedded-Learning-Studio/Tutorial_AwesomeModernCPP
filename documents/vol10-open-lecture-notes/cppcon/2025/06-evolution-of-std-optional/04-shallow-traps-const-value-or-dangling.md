@@ -52,7 +52,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++26 shallow_const.cpp -o shallow_const && ./shallow_const
 const optional<int&>: x=100
 optional<const int&>: y=7（不能通过 *opt2 改）
@@ -114,7 +114,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++26 value_or_type.cpp -o value_or_type && ./value_or_type
 engaged value_or=42 empty value_or=7（都是 int）
 ```

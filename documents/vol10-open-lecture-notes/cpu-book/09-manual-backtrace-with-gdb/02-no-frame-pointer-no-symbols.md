@@ -24,7 +24,7 @@ current_status:
 
 咱们把同一份 chain.cpp 直接换 -O2 编译，整条调用链会整个没了，连一层的影子都见不着了：
 
-```text
+```terminal
 $ g++ -O2 -g -o chain_O2_plain chain.cpp
 $ objdump -d --no-show-raw-insn chain_O2_plain | sed -n '/<main>:/,/^$/p'
 0000000000001020 <main>:
@@ -46,7 +46,7 @@ int main(int argc, char **) { return f1(argc) + 1; }
 
 咱们把两份都编出来，一份是 -O2 的、一份是 -O0 的，然后用反汇编确认 call 还在、帧指针不见了：
 
-```text
+```terminal
 $ g++ -O2 -g -o chain_ni_O2 chain_ni.cpp
 $ g++ -O0 -g -o chain_ni_O0 chain_ni.cpp
 $ objdump -d --no-show-raw-insn chain_ni_O2 | grep -A6 '<_Z2f3i>:\|<_Z2f2i>:\|<main>:'
@@ -77,7 +77,7 @@ $ objdump -d --no-show-raw-insn chain_ni_O2 | sed -n '/^0000000000001150 <_Z2f1i
 
 四个函数的 prologue 都没有了，f3 干脆就剩下了 lea 加 ret。咱们再拿 -O0 的版本对照，-O0 下同一个 f3 的开头，就是咱们在 02 里见惯的标准样子：
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn chain_ni_O0 | grep -A8 '<_Z2f3i>:'
 0000000000001119 <_Z2f3i>:
     1119:	push   %rbp
@@ -144,7 +144,7 @@ Reading symbols from ./chain_ni_O2...
 
 那么 bt 靠什么活？靠的是 unwind 信息。咱们在 02 讲省帧指针的时候读过一句：想从当前的指令位置恢复调用链，得靠记录每个函数栈布局的 unwind 数据一层层去算，`.cfi` 伪指令就是它的源头。现在咱们把它的成品挖出来看，它住在 ELF 文件的 `.eh_frame` 节里：
 
-```text
+```terminal
 $ readelf -S chain_ni_O2 | grep -i 'eh_frame'
   [13] .eh_frame_hdr     PROGBITS         0000000000002004  00002004
   [14] .eh_frame         PROGBITS         0000000000002038  00002038
@@ -152,7 +152,7 @@ $ readelf -S chain_ni_O2 | grep -i 'eh_frame'
 
 `.eh_frame` 是编译器产出的运行时回溯表，`.eh_frame_hdr` 是它前面带搜索表的索引。表的内容按 CIE 与 FDE 两条一组来组织，咱们看清单：
 
-```text
+```terminal
 $ readelf -wf chain_ni_O2 | grep -n 'FDE\|CIE'
 18:00000000 0000000000000014 00000000 CIE
 30:00000018 0000000000000014 0000001c FDE cie=00000000 pc=0000000000001030..0000000000001056
@@ -164,7 +164,7 @@ $ readelf -wf chain_ni_O2 | grep -n 'FDE\|CIE'
 
 每条 FDE 用 pc 区间盖住一段代码：起自 0x1130 的盖住 f3，起自 0x1140 的盖住 f2，起自 0x1150 的盖住 f1，起自 0x1020 的盖住 main。每个函数都有自己的一条，漏掉的函数一个都没有。CIE 是它们共享的默认规则，全文倒是很短，咱们整份读下来：
 
-```text
+```terminal
 $ readelf -wf chain_ni_O2 | sed -n '/^00000000 .* CIE/,/^$/p'
 00000000 0000000000000014 00000000 CIE
   Version:               1
@@ -181,7 +181,7 @@ $ readelf -wf chain_ni_O2 | sed -n '/^00000000 .* CIE/,/^$/p'
 
 末尾两条指令合起来就是配方的正文，咱们把它翻译成人话。`DW_CFA_def_cfa: r7 (rsp) ofs 8` 说的是：咱们回溯某一帧时，基准地址 CFA 的取值等于 $rsp 加 8。`DW_CFA_offset: r16 (rip) at cfa-8` 说的是：返回地址存在 CFA 减 8 的位置。咱们把两式合一，返回地址住的就是 [$rsp]。再对照 f3 的 FDE（命令取的是 30 到 48 行，输出里还有 0x1030、0x1140 等别的 FDE，咱们只留下 0x1130 对应 f3 的那一段，其余的删节）：
 
-```text
+```terminal
 $ readelf -wf chain_ni_O2 | sed -n '30,48p'
 00000030 0000000000000010 00000034 FDE cie=00000000 pc=0000000000001130..0000000000001134
   DW_CFA_nop
@@ -197,7 +197,7 @@ f3 的 FDE 只有三条 nop，意思是全程沿用 CIE 的默认规则。f3 的
 
 bt 的输出里有两样东西：调用链的形状，和挂在每一层上的名字。前一样靠栈上的记录与 unwind 表，后一样靠的则是符号表。咱们把符号表剥掉，看看两样东西各自变成什么样。咱们拿上一篇基准节的 chain_O0 复制一份再 strip：
 
-```text
+```terminal
 $ cp chain_O0 chain_O0s
 $ strip chain_O0s
 $ file chain_O0 chain_O0s
@@ -244,7 +244,7 @@ Breakpoint 1, 0x0000555555555119 in ?? ()
 
 有两个细节值得咱们停下来看。头一个细节是 #5 的名字居然还在。libc 的身份是共享库，它导出的符号放在 `.dynsym` 里，那是运行时动态链接要用的，strip 删的只是主程序自己的 `.symtab`，而管不到 libc 的头上。咱们查过本程序的 `.dynsym`，里面的用户函数一个都没有：
 
-```text
+```terminal
 $ nm -D chain_O0s
                  w __cxa_finalize@GLIBC_2.2.5
                  w __gmon_start__
@@ -272,7 +272,7 @@ bt 给了七帧，每一层的地址跟 strip 版的一字不差。所以 strip 
 
 头一个要对付的是 PIE。file 输出里那个 pie 的意思是位置无关可执行文件：它没有链接期定死的代码地址，加载的基址由操作系统在运行期挑。gdb 关了随机化，基址也就固定成了 0x555555554000，可 addr2line 查的是文件里的链接期地址，基址的事它并不知道。所以喂给它的地址得咱们手工减过基址。咱们把四个减法一条一条摆出来：
 
-```text
+```terminal
 $ for a in 0x555555555119 0x555555555143 0x555555555160 0x555555555173; do printf '%s - 0x555555554000 = 0x%x\n' $a $((a - 0x555555554000)); done
 0x555555555119 - 0x555555554000 = 0x1119
 0x555555555143 - 0x555555554000 = 0x1143
@@ -282,7 +282,7 @@ $ for a in 0x555555555119 0x555555555143 0x555555555160 0x555555555173; do print
 
 把减法写成显式的一步，是笔者用一次翻车换来的习惯。笔者把 0x555555555143 减成了 0x143，少减了一位，addr2line 对整批地址返回了 `??`，一个字的抱怨都没有。`??` 在这里有两种来源：一种是地址减错的，另一种是文件里没有调试信息的。两种情况它给的都是一样的 `??`，不替您区分。所以咱们留了对照实验，咱们对着 strip 版查了同一批地址：
 
-```text
+```terminal
 $ addr2line -e chain_O0 -f -C 0x1119 0x1143 0x1160 0x1173
 f3(int)
 /tmp/cpu-book-09/chain.cpp:1

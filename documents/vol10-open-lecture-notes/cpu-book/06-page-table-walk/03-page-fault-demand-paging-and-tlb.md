@@ -24,7 +24,7 @@ current_status:
 
 合法缺页走的路，咱们靠计数器看。`/proc/self/stat` 的第 10 个字段是 min_flt，进程吃到的次缺页计数，也就是不需要磁盘 I/O 就能补上的缺页。这个文件的解析有个小机关：第 2 个字段是进程名，包在括号里的内容还可能带空格，安全的数法是找到最后一个右括号，再从它的后面往后数字段。咱们拿 awk 独立核过口径：
 
-```text
+```terminal
 $ awk '{print "awk sees comm=", $2, " field10(min_flt)=", $10}' /proc/self/stat
 awk sees comm= (awk)  field10(min_flt)= 240
 ```
@@ -83,7 +83,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f5_minflt f5_minflt.cpp
 $ ./f5_minflt
 min_flt before mmap : 191
@@ -121,7 +121,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f5_segv f5_segv.cpp
 $ gdb -q -batch -ex 'run' \
   -ex 'info program' -ex 'x/i $pc' \
@@ -163,7 +163,7 @@ Start Addr         End Addr           Size               Offset             Perm
 
 咱们再开一个 gdb 会话，把寄存器和内核报告的信号细节取出来：
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' \
     -ex 'run' -ex 'p/x $rax' -ex 'x/i $pc' \
     -ex 'p/x $_siginfo._sifields._sigfault.si_addr' \
@@ -184,7 +184,7 @@ $4 = 1
 
 现场咱们逐条对上。出事的指令是 `mov (%rax),%eax`，一个普普通通的从内存取数，rax 里装的正是 `0xdeadbeef`。MMU 把页表走到了头也没找到合法的映射，缺页的报告交上去之后由内核来查，这个地址不在任何映射区里，于是信号就来了。咱们看 `$3`，显示的信号编号是 11，它的名字是 SIGSEGV。咱们看 `$4`，显示的 si_code 是 1，它的名字叫 SEGV_MAPERR，意思是地址压根不在映射区。咱们看 `$2`，显示的 si_addr 是 `0xdeadbeef`，内核报告的故障地址与出错指令的操作数严丝合缝。咱们再看映射表，整个进程最低的映射从 `0x555555554000` 开始，`0xdeadbeef` 远在它下方的空洞里，落了个无家可归。咱们在 shell 层直接跑一遍，看到的退出码是 139，正好是 128 加 11 得来的，与信号编号的对应关系也对上了：
 
-```text
+```terminal
 $ ./f5_segv; echo "exit=$?"
 about to dereference 0xdeadbeef
 exit=139
@@ -251,7 +251,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f6_rss f6_rss.cpp
 $ ./f6_rss 3
 touching 3 page(s) of a 1073741824-byte (1 GiB) anonymous mapping
@@ -350,7 +350,7 @@ int main() {
 
 声明咱们写在数字前面：这是演示级的测量，咱们在 WSL2 环境里跑、机器上没有 perf、单次运行、无进程绑定，数字说明的只是量级差异，它可算不上什么基准测试。咱们用 -O2 编译，连着跑了三回：
 
-```text
+```terminal
 $ g++ -O2 -Wall -Wextra -o f7_tlb f7_tlb.cpp
 $ ./f7_tlb
 A) 1 GiB, 262144 pages, sequential order :   228.0 ms  (  8.7 ns/access)

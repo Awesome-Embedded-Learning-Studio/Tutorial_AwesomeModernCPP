@@ -18,7 +18,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/18-iterator.md
-  source_hash: c96fcb06dae43aeffc2c69bfdaddd606331fa31c7c610c432b1d9354f445e227
+  source_hash: c8fe71502d89ef3051798a0ef84ad551ac5453b518b16fa770ccf62d17243824
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 21787
@@ -231,7 +231,7 @@ int main() {
 
 Compile and run:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra iterator_verify.cpp -o iterator_verify
 $ ./iterator_verify
 1 2 3 4 5 6 7
@@ -261,7 +261,7 @@ int main() {
 
 Compile and run:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra concept_check.cpp -o concept_check
 $ ./concept_check
 input_iterator:    false
@@ -353,7 +353,7 @@ int main() {
 
 Compile and run:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra iterator_full_verify.cpp -o iterator_full_verify
 $ ./iterator_full_verify
 input_iterator: true
@@ -372,7 +372,7 @@ The C++20 iterator concepts (`weakly_incrementable`, `input_iterator`, `forward_
 
 You may have noticed that we keep saying `input_iterator`, never `forward_iterator`. There's something worth calling out explicitly here: **this stack iterator can never be promoted to forward_iterator, no matter how diligently you add the postfix `++`**. Let's verify:
 
-```sh
+```terminal
 $ # 接着上面的 concept_check 扩展
 forward_iterator: false
 forward_range:    false
@@ -534,7 +534,7 @@ int main() {
 
 Compile and run:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra coro_generator_verify.cpp -o coro_generator_verify
 $ ./coro_generator_verify
 1 2 3 4 5 6 7

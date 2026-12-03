@@ -10,7 +10,7 @@ description: "Legal page faults get their page filled in by the kernel, illegal 
 reading_time_minutes: 27
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/06-page-table-walk/03-page-fault-demand-paging-and-tlb.md
-  source_hash: aaee9d384126c712f08c01dee8609915dc7334260ab02fa73fd62caf2bb28573
+  source_hash: 1c4f45e6172dcdd904781dc5b8fe1c5528b89695fb90640cab431f05963a3fb6
   translated_at: '2026-11-22T16:48:36Z'
   engine: glm-5.3-refresh
   token_count: 16358
@@ -30,7 +30,7 @@ The present-bit story from the previous piece leads straight into this piece's m
 
 For the legal-fault route we watch a counter. Field 10 of `/proc/self/stat` is min_flt, the process's count of minor faults, meaning faults that were filled without any disk I/O. Parsing this file has a small twist: field 2 is the process name, wrapped in parentheses that may themselves contain spaces, so the safe way to count fields is to find the last right parenthesis and start counting after it. We cross-checked the counting independently with awk:
 
-```text
+```terminal
 $ awk '{print "awk sees comm=", $2, " field10(min_flt)=", $10}' /proc/self/stat
 awk sees comm= (awk)  field10(min_flt)= 240
 ```
@@ -89,7 +89,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f5_minflt f5_minflt.cpp
 $ ./f5_minflt
 min_flt before mmap : 191
@@ -127,7 +127,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f5_segv f5_segv.cpp
 $ gdb -q -batch -ex 'run' \
   -ex 'info program' -ex 'x/i $pc' \
@@ -169,7 +169,7 @@ Start Addr         End Addr           Size               Offset             Perm
 
 One more gdb session pulls out the registers and the signal details as the kernel reported them:
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' \
     -ex 'run' -ex 'p/x $rax' -ex 'x/i $pc' \
     -ex 'p/x $_siginfo._sifields._sigfault.si_addr' \
@@ -190,7 +190,7 @@ $4 = 1
 
 Let's line the scene up item by item. The instruction that took the fall is `mov (%rax),%eax`, a perfectly ordinary load from memory, and rax holds exactly `0xdeadbeef`. The MMU walked the page table to its end and found no legal mapping; once the fault report went up, the kernel checked it, found this address sits in no mapped region, and the signal followed. Look at `$3`: the signal number is 11, and its name is SIGSEGV. Look at `$4`: the si_code is 1, and its name is SEGV_MAPERR, meaning the address isn't in any mapped region at all. Look at `$2`: si_addr is `0xdeadbeef`, and the faulting address the kernel reported matches the failing instruction's operand exactly. Then look back at the mapping table: the lowest mapping in the whole process starts at `0x555555554000`, and `0xdeadbeef` lies far below it, in the hole, with nowhere to land. Run it once straight from the shell and the exit code is 139, exactly 128 plus 11, which lines up with the signal number too:
 
-```text
+```terminal
 $ ./f5_segv; echo "exit=$?"
 about to dereference 0xdeadbeef
 exit=139
@@ -257,7 +257,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f6_rss f6_rss.cpp
 $ ./f6_rss 3
 touching 3 page(s) of a 1073741824-byte (1 GiB) anonymous mapping
@@ -356,7 +356,7 @@ int main() {
 
 The disclaimer comes before the numbers: this is a demo-grade measurement. We ran it in a WSL2 environment, with no perf on the machine, single runs, no process pinning; the numbers speak to orders of magnitude, and this is no benchmark. Compiled with -O2, run three times in a row:
 
-```text
+```terminal
 $ g++ -O2 -Wall -Wextra -o f7_tlb f7_tlb.cpp
 $ ./f7_tlb
 A) 1 GiB, 262144 pages, sequential order :   228.0 ms  (  8.7 ns/access)

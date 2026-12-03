@@ -26,7 +26,7 @@ current_status:
 
 照惯例咱们把环境摆在最前面，后面的每一块输出，您都可以在同样配置的机器上对照复现：
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -70,7 +70,7 @@ int main() { return f1(10); }
 
 咱们用 -O0 加 -g 编译，把断点下到了 f3，跑起来看 bt 的输出：
 
-```text
+```terminal
 $ g++ -O0 -g -o chain_O0 chain.cpp
 ```
 

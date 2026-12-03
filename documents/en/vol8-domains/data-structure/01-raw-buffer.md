@@ -19,7 +19,7 @@ related:
   - "mini STL in Practice (Part 2): Vector — Growth and Relocation"
 translation:
   source: documents/vol8-domains/data-structure/01-raw-buffer.md
-  source_hash: 81047497f9242a425b4223900b72e5574f795d56050abc1a9847979d95042a38
+  source_hash: 3e7f0ccece307d48d287b0cd95ec6ceceea318562c877cdb67c9e962ee102866
   translated_at: '2026-11-23T01:12:08+00:00'
   engine: glm-5.3-fence-fix
   token_count: 6225
@@ -134,14 +134,14 @@ Access runs on two tracks. `visit_at` carries a `Check`: out of bounds dies on t
 
 The tests we wrote are black-box: they look only at the header signatures and the behaviors promised in this article, never reading the implementation. The heart of `tests/test_raw_buffer.cpp` is a counting type. Every object constructed bumps a global counter up by one; every object destroyed brings it down by one. With it, verification is simple: move 5 objects over, and the count must still be 5. Drop one destruction along the relocation and the count reads 1 too high; destroy the same object twice and it reads 1 too low. Either way, the assertion fails on the spot. Each of the three relocation tiers gets its own group of cases like these. On top of that, which tier takes which path is pinned down at compile time with `static_assert` inside the tests, so a different compiler cannot quietly switch tiers. Running it:
 
-```text
+```terminal
 $ cmake --build build && ./build/tests/test_raw_buffer
 RAW BUFFER ALL GREEN
 ```
 
 The interesting one is another case. `tests/test_raw_buffer_bounds.cpp` has exactly one line of proper code: `buf.visit_at(4)` — capacity is exactly 4, accessing the 5th slot. Its correct ending is a crash; printing "got this far" would instead count as a failure. That poses a puzzle for the test framework. ctest rules any child process killed by a signal a failure, and it does not look at output regexes either. So a referee script, `expect_check_death.sh`, is wedged in the middle, and it verifies two things: the crash report is present, and the program has really died. A fake check that only prints the report and refuses to die itself cannot get past it — that layer of insurance is exactly what we want.
 
-```text
+```terminal
 $ ctest --output-on-failure
 100% tests passed out of 4
 ```

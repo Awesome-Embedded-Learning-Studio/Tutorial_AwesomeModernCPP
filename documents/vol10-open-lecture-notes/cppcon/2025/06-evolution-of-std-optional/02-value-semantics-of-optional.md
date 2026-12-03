@@ -65,7 +65,7 @@ int main() {
 
 `-std=c++17` 就够，跑出来：
 
-```bash
+```terminal
 $ g++ -std=c++17 tracer.cpp -o tracer && ./tracer
 a has_value=0
 Tracer()
@@ -127,7 +127,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++26 opt_as_range.cpp -o opt_as_range && ./opt_as_range
 count=1 sum=42
 ```

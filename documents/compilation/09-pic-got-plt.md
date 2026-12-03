@@ -38,7 +38,7 @@ int total_tax(void) { return base_tax() + tax_rate; }
 
 main.c 那边干的第一件事是打一行 start,接着才轮到 base_tax 和 total_tax 的调用。构建库的命令里带了个 -fPIC,它是做什么的、为什么非带不可,咱们下一段马上讲,这里咱们这就把程序跑起来,亲眼看链接器那篇说的整体挪动:
 
-```text
+```terminal
 $ gcc -fPIC -shared libcalc.c -o libcalc.so && gcc main.c -L. -lcalc -o app && LD_LIBRARY_PATH=. ./app
 start
 base=100 total=117
@@ -65,7 +65,7 @@ base=100 total=117
 
 位置无关不是喊出来的。它是编译器一条条指令改出来的,-fPIC 就是干这个的开关。咱们把它摘掉试试,看看写死地址会落个什么下场:
 
-```text
+```terminal
 $ gcc -shared libcounter.c -o libcounter_nopic.so
 /usr/bin/ld: /tmp/ccF4K1RU.o: warning: relocation against `counter' in read-only section `.text'
 /usr/bin/ld: /tmp/ccF4K1RU.o: relocation R_X86_64_PC32 against symbol `counter' can not be used when making a shared object; recompile with -fPIC
@@ -75,7 +75,7 @@ collect2: error: ld returned 1 exit status
 
 (libcounter.c 咱们写得跟 libcalc.c 同款,也是一个导出变量加一个读它的函数,临时文件名 ccF4K1RU.o 是每次都换的。)这是实打实的报错,链接当场就失败了,连产物都没有落地。旧教材里常有“只是一条重定位警告”的说法,在咱们这套 GCC 16.2.1 上不成立。什么被拦了?咱们看编译器在非 PIC 下生成的取数指令:
 
-```text
+```terminal
 $ objdump -dr --no-show-raw-insn -M intel libcounter.o
 0000000000000000 <get_counter>:
    0:	push   rbp
@@ -92,7 +92,7 @@ $ objdump -dr --no-show-raw-insn -M intel libcounter.o
 
 可执行文件这边咱们再看一眼,另有一档叫 -fPIE 的开关,Position-Independent Executable 是它的全称,说的是位置无关可执行文件。开卷第一篇里 file 报过的那个 pie,今天咱们兑现它的身份:
 
-```text
+```terminal
 $ readelf -h app | grep Type; readelf -h app_nopie | grep Type; readelf -h libcalc.so | grep Type
   Type:                              DYN (Position-Independent Executable file)
   Type:                              EXEC (Executable file)
@@ -105,7 +105,7 @@ $ readelf -h app | grep Type; readelf -h app_nopie | grep Type; readelf -h libca
 
 现在咱们拆正主。total_tax 的反汇编在手,咱们头一个看取数的部分:
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn -M intel libcalc.so(节选)
 0000000000001114 <total_tax>:
     1114:	push   rbp
@@ -122,7 +122,7 @@ $ objdump -d --no-show-raw-insn -M intel libcalc.so(节选)
 
 那这个槽里的地址是谁登记的,又由谁来填?咱们请出目标文件解剖那篇的老朋友 readelf -r。输出咱们筛过了,只留下咱们关心的名字,完整表里另有几条链接器替启动代码登记的杂项:
 
-```text
+```terminal
 $ readelf -rW libcalc.so | grep -E 'tax_rate|base_tax'
 0000000000003fd0  0000000500000006 R_X86_64_GLOB_DAT      0000000000004010 tax_rate + 0
 0000000000004000  0000000700000007 R_X86_64_JUMP_SLOT     0000000000001109 base_tax + 0
@@ -132,7 +132,7 @@ $ readelf -rW libcalc.so | grep -E 'tax_rate|base_tax'
 
 数据的取法还有第三种,出现在可执行文件的那一头,咱们顺路看了。main.c 只调了函数,笔者另写了个 ratemain.c,整篇就一句直接读 tax_rate 的 printf,链出来的程序叫 rateapp:
 
-```text
+```terminal
 $ LD_LIBRARY_PATH=. ./rateapp
 rate=17
 $ readelf -rW rateapp | grep COPY
@@ -148,7 +148,7 @@ $ nm rateapp | grep tax_rate; nm libcalc.so | grep tax_rate
 
 读数的看完了,咱们回到 total_tax 里那行 call。开卷第一篇的 hello.s 里,@PLT 挂在 call 的操作数尾巴上,当时只说它和动态库的调用方式有关,PLT 是跳板、GOT 是查地址用的表。等链接完成了,它长成了真实的实体。咱们看 app 这边的 main,app 也有自己的一套 PLT,咱们下面就看到:
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn -M intel app(节选)
     1180:	call   1060 <base_tax@plt>
     1188:	call   1050 <total_tax@plt>
@@ -156,7 +156,7 @@ $ objdump -d --no-show-raw-insn -M intel app(节选)
 
 call 的目标 0x1060,标号里写着的是 base_tax@plt。PLT 的全称是过程链接表(Procedure Linkage Table),目标文件解剖那篇里咱们远远望过它一眼,说它是函数调用走的跳板,今天咱们就把它的条目一条条读出来。每个条目是一小段固定的跳转代码,这就是行话里说的桩。app 和 libcalc 各养各的一套,各自伺候各自的调用点。libcalc 里的桩长成下面这样,连同它前面那个特殊的头一个条目:
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn -M intel libcalc.so(节选)
     1020:	push   QWORD PTR [rip+0x2fca]        # 3ff0 <_GLOBAL_OFFSET_TABLE_+0x8>
     1026:	jmp    QWORD PTR [rip+0x2fcc]        # 3ff8 <_GLOBAL_OFFSET_TABLE_+0x10>
@@ -171,7 +171,7 @@ base_tax@plt 的桩一共三条指令,咱们挨个读。打头的 jmp,跳进 GOT
 
 那 0x4000 槽出厂时存的是什么?PLT 用到的那几个槽,单独住在一个叫 .got.plt 的节里,咱们把它的字节原样倒出来:
 
-```text
+```terminal
 $ readelf -x .got.plt libcalc.so
 
 Hex dump of section '.got.plt':
@@ -186,7 +186,7 @@ Hex dump of section '.got.plt':
 
 JUMP_SLOT 的解析推迟到第一次调用,这样的做法叫懒绑定(lazy binding)。GLOB_DAT 倒是没这个待遇,加载期就处理完了。空口无凭的话咱们不认:得让动态链接器自己招供。咱们把环境变量 LD_DEBUG=bindings 设上,它就把每一笔符号绑定都记了下来。app 开头打了一行 start,然后才做头一次的调用,分界是现成的:
 
-```text
+```terminal
 $ LD_DEBUG=bindings LD_LIBRARY_PATH=. stdbuf -oL ./app 2>&1 | grep -E 'base_tax|tax_rate|start|base=' | grep -v stdbuf
    1578855:	binding file ./libcalc.so [0] to ./libcalc.so [0]: normal symbol `tax_rate'
    1578855:	binding file ./app [0] to /usr/lib/libc.so.6 [0]: normal symbol `__libc_start_main' [GLIBC_2.34]
@@ -221,7 +221,7 @@ after  GOT slot = 0x7ffff7f9e109
 int base_tax(void) { return 999; }
 ```
 
-```text
+```terminal
 $ LD_PRELOAD=$PWD/libfake.so LD_LIBRARY_PATH=. ./app
 start
 base=999 total=1016

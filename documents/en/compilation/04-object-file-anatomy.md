@@ -14,7 +14,7 @@ description: "Read the ELF header and the section header table with readelf -h a
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/04-object-file-anatomy.md
-  source_hash: 2161618898666ea49367b0e144a971c48e072449f922d1ee02da41552919129f
+  source_hash: 45438b24c463b015b18b79189ad4c83cf38c7e002a89b8c6630896349a322cb8
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 11566
@@ -118,7 +118,7 @@ We can count three items among the miscellany too. .comment holds the compiler's
 
 Now is nm's turn on stage. Read its output against demo.c, and let us not let a single line slip past:
 
-```text
+```terminal
 $ nm demo.o
                  U extern_func
                  U extern_var
@@ -158,7 +158,7 @@ For the rest of this volume, every piece will put this table to work: whenever w
 
 .rela.text, which we set aside when discussing the section table, now has its turn. Back in part 03, on the assembler as, we left one sentence hanging: when as meets a definition this file does not have, it leaves the address in the instruction empty and appends a relocation record, whose meaning is: the address here is not settled yet — we wait for the linker to fill it. The place where the records collect is the section before us:
 
-```text
+```terminal
 $ readelf -r demo.o
 Relocation section '.rela.text' at offset 0x2b0 contains 2 entries:
   Offset          Info           Type           Sym. Value    Sym. Name + Addend
@@ -180,7 +180,7 @@ The two empty slots now stand registered on record, with the filling formulas wr
 
 Sections are the .o's internal division; we also have a higher vantage point: size, which reports the numbers totaled up by segment. In the volume's first piece we made the acquaintance of the names text, data, and bss: text holds code, data holds initialized data, bss holds uninitialized data, and dec and hex are the totals of the three columns:
 
-```text
+```terminal
 $ size demo.o
    text	   data	    bss	    dec	    hex	filename
     209	      8	      8	    225	     e1	demo.o
@@ -190,7 +190,7 @@ Now you can cross-check against nm's results: data's 8 is exactly the total of t
 
 Now let us build a second copy with debug information and see where the .o put on weight:
 
-```text
+```terminal
 $ gcc -g -c demo.c -o demo_g.o && readelf -S demo_g.o | grep debug
   [ 5] .debug_info       PROGBITS ...
   [ 6] .rela.debug_info  RELA ...
@@ -201,7 +201,7 @@ $ gcc -g -c demo.c -o demo_g.o && readelf -S demo_g.o | grep debug
 
 The section table has grown a row of sections starting with `.debug_`, and what they hold is DWARF. DWARF is the debug information format standard of the ELF world; gdb's breakpoints, single-stepping, and variable inspection all read these sections. The names speak plainly too: .debug_line records line numbers, .debug_info records types and variables. So did size put on weight? Let us put the two side by side:
 
-```text
+```terminal
 $ size demo.o demo_g.o
     text data bss dec hex filename
      209     8   8 225  e1 demo.o

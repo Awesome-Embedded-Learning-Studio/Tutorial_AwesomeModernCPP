@@ -1,6 +1,6 @@
 ---
 title: 'Volume 7: Software Engineering Practices'
-description: "CMake, package management, testing, static analysis"
+description: "From one file to a project: CMake, dependencies and package management, debugging, testing, code quality, continuous integration and release, one chapter each, then a pass with real libraries"
 platform: host
 tags:
   - cpp-modern
@@ -8,40 +8,29 @@ tags:
   - intermediate
 translation:
   source: documents/vol7-engineering/index.md
-  source_hash: bb87046a0b4ae80721703db7ed5885aba5f57e078f506853fc942b95e9f24e15
-  translated_at: '2026-09-27T02:37:42+00:00'
+  source_hash: PLACEHOLDER
+  translated_at: '2026-12-03T14:27:18+00:00'
   engine: anthropic
-  token_count: 260
+  token_count: 560
 ---
 # Volume 7: Software Engineering Practices
 
-> Status: partial content already available (pending rewrite)
+This volume answers one question: once you can write C++, how do you turn the code in your hands into a project you can deliver. Chapter 0 opens by explaining what separates a project from a single `.cpp` file, and Chapters 1 to 6 each take one class of tools and answer what it is, how to use it, and what problem it solves. With the methods covered, two practice topics, config files and logging, take the build, dependency, and testing tools you have learned and put them to work on a project with real dependencies. They do not take a chapter number.
 
-## Overview
+In each chapter, reading the first few articles is enough to move on to the next chapter. Articles marked advanced can wait until you run into the problem. Readers going straight through should follow the sidebar order. Readers who already have engineering experience can check for gaps by problem and jump to whichever chapter covers the step that is not working.
 
-This volume covers C++ software engineering practices.
+## Chapters
 
-## Existing Articles (Pending Rewrite as Generic Content)
-
-### Build and Environment
-
-<ChapterNav variant="sub">
-  <ChapterLink href="01-cross-compilation-and-cmake">Cross-Compilation and CMake</ChapterLink>
-  <ChapterLink href="02-compiler-options">Compiler Options</ChapterLink>
-  <ChapterLink href="03-linker-and-linker-scripts">Linker and Linker Scripts</ChapterLink>
-  <ChapterLink href="cpp-modules-on-vs2026">Using C++ Modules in VS2026</ChapterLink>
-  <ChapterLink href="cpp-development-on-wsl">C++ Development on WSL</ChapterLink>
+<ChapterNav>
+  <ChapterLink num="0" href="chapter00-engineering-intro/" desc="From one file to a project, from finished code to delivery">Introduction · Engineering</ChapterLink>
+  <ChapterLink num="1" href="chapter01-cmake-fundamentals/" desc="How to turn a set of source files into a project that builds reproducibly">Build · CMake</ChapterLink>
+  <ChapterLink num="2" href="chapter02-dependencies/" desc="How other people's libraries get into your project">Dependencies and Package Management</ChapterLink>
+  <ChapterLink num="3" href="chapter03-debugging/" desc="The program runs but misbehaves: how to find the cause">Debugging</ChapterLink>
+  <ChapterLink num="4" href="chapter04-testing/" desc="You changed the code: how to make sure nothing broke">Testing · Catch2</ChapterLink>
+  <ChapterLink num="5" href="chapter05-code-quality/" desc="How to check automatically before handing it to others">Code Quality</ChapterLink>
+  <ChapterLink num="6" href="chapter06-ci-release/" desc="How to make the earlier checks run on every commit">Continuous Integration and Release</ChapterLink>
 </ChapterNav>
 
-### File I/O
+The other chapters are not translated yet. Their Chinese editions are [Introduction · Engineering](/vol7-engineering/chapter00-engineering-intro/), [Dependencies and Package Management](/vol7-engineering/chapter02-dependencies/), [Debugging](/vol7-engineering/chapter03-debugging/), [Testing · Catch2](/vol7-engineering/chapter04-testing/), [Code Quality](/vol7-engineering/chapter05-code-quality/), and [Continuous Integration and Release](/vol7-engineering/chapter06-ci-release/).
 
-<ChapterNav variant="sub">
-  <ChapterLink href="01-file-copier-requirements-and-framework">File Copier (Part 1)</ChapterLink>
-  <ChapterLink href="02-file-copier-core-implementation">File Copier (Part 2)</ChapterLink>
-</ChapterNav>
-
-### Debugging
-
-<ChapterNav variant="sub">
-  <ChapterLink href="msvc-debugging-internals">MSVC Debugging Internals</ChapterLink>
-</ChapterNav>
+To build a complete project from scratch with these tools, go to the sister repository engineering_cpp: <https://github.com/Awesome-Embedded-Learning-Studio/engineering_cpp>.

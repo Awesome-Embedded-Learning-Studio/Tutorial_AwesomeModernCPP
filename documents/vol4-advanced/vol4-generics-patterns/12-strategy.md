@@ -126,7 +126,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 strategy_runtime.cpp -o strategy_runtime
 $ ./strategy_runtime
 HELLO
@@ -209,7 +209,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread strategy_verify.cpp -o strategy_verify
 $ ./strategy_verify
 virtual:       28.8597 ms
@@ -321,7 +321,7 @@ public:
 
 好的策略(签名对得上)一切正常:
 
-```sh
+```terminal
 $ g++ -std=c++20 -O2 strategy_concept.cpp -o strategy_concept
 $ ./strategy_concept
 HELLO
@@ -339,7 +339,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++20 -O2 strategy_concept_bad.cpp -o strategy_concept_bad
 strategy_concept_bad.cpp:22:31: error: template constraint failure for
   'template<class F>  requires  Formatter<F> class TextProcessor'
@@ -469,7 +469,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 strategy_func_runtime.cpp -o strategy_func_runtime
 $ ./strategy_func_runtime
 Wang!Wang!Wang!

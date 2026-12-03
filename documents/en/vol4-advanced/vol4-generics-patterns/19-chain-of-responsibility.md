@@ -19,7 +19,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/19-chain-of-responsibility.md
-  source_hash: 89365238cd48d1cc0e46a2f496ebfcc01e970a484dc84bef12c801e7c16d00e0
+  source_hash: c75fa5eb791282537f61ddf258e6cd569d7f478d95b38c31a7b7e82bb921cda8
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 19150
@@ -148,7 +148,7 @@ int main() {
 
 Compile and run (GCC 16.1.1):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall chain_verify.cpp -o chain_verify
 $ ./chain_verify
 === pointer chain ===
@@ -227,7 +227,7 @@ int main() {
 
 Run it:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall chain_trace.cpp -o chain_trace
 $ ./chain_trace
 [request: log]
@@ -264,7 +264,7 @@ auth->set_next(metric);     // auth 的 next 改指向 metrics
 
 The run (full code in the companion project):
 
-```sh
+```terminal
 $ ./chain_verify
 === inserting middle node into pointer chain: relink cost ===
 MetricsHandler handled
@@ -353,7 +353,7 @@ int main() {
 
 Run it:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall chain_verify.cpp -o chain_verify
 $ ./chain_verify
 === vector dispatcher ===
@@ -451,7 +451,7 @@ int main() {
 
 Compile and run (GCC 16.1.1):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall chain_proxy.cpp -o chain_proxy
 $ ./chain_proxy
 === proxy/middleware chain ===
@@ -543,7 +543,7 @@ This code **is called "async", but it never runs the handlers concurrently**. Th
 
 Let's verify this judgment in the compiler — two handlers, each sleeping 300 ms. If truly concurrent, total elapsed time should be close to 300 ms; if serial (like the code above), close to 600 ms:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall chain_async.cpp -o chain_async
 $ ./chain_async
 Step 1 start

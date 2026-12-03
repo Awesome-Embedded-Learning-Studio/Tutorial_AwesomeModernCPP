@@ -76,7 +76,7 @@ int main() {
 
 跑一下:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 twophase.cpp -o twophase && ./twophase
 ::helper(int), defined before template
 ```
@@ -126,7 +126,7 @@ int main() {
 
 跑一下:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 adl.cpp -o adl && ./adl
 geo::draw(Point)
 ```

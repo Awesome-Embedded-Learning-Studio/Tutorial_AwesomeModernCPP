@@ -267,7 +267,7 @@ void foo(void) {
 
 编译成汇编看看正常的 `MOV` 长什么样（注意这里我们用 `-march=armv4`）：
 
-```bash
+```terminal
 $ arm-none-linux-gnueabihf-gcc -S -O0 -march=armv4 test_nv.c -o test_nv.s
 $ cat test_nv.s
     .arch armv4
@@ -290,7 +290,7 @@ foo:
 
 现在我们手动构造一条"永不执行"的 `MOV`。ARM32 的 `MOV` 指令编码格式里，高四位就是条件码。正常的 `MOV R0, #42` 的机器码，可以用 `objdump` 看一下：
 
-```bash
+```terminal
 $ arm-none-linux-gnueabihf-gcc -c -march=armv4 test_nv.c -o test_nv.o
 $ arm-none-linux-gnueabihf-objdump -d test_nv.o
 
@@ -340,7 +340,7 @@ int main(void) {
 
 编译运行（注意 `-march=armv4`）：
 
-```bash
+```terminal
 $ arm-none-linux-gnueabihf-gcc -march=armv4 test_nv2.c -o test_nv2 -static
 $ qemu-arm-static ./test_nv2
 AL (always): result = 42

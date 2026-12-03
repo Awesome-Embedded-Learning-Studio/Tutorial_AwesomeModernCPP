@@ -116,7 +116,7 @@ int main()
 
 咱们试跑一下(环境:WSL2 Arch Linux、g++ 16.2.1、`-O2`、AMD Ryzen 7 9700X。这里的 WSL2 是 Windows 上跑真 Linux 内核的子系统,咱们下文的双实验室一节会正式介绍它):
 
-```text
+```terminal
 $ g++ -std=c++20 -O2 -Wall -Wextra bench.cpp -o bench && ./bench
 plain call :   0.19 ns/op
 getpid()   : 123.72 ns/op
@@ -174,7 +174,7 @@ int main(int argc, char** argv)
 
 咱们编译之后把两种模式各跑一遍,只跟踪 `write` 的调用:
 
-```text
+```terminal
 $ g++ -std=c++20 -Wall -Wextra stdio_vs_raw.cpp -o stdio_vs_raw
 $ strace -e trace=write ./stdio_vs_raw stdio
 write(3, "hello\nhello\nhello\nhello\nhello\n", 30) = 30
@@ -196,7 +196,7 @@ write(3, "hello\n", 6)                  = 6
 
 **fd(file descriptor、文件描述符)是 POSIX 侧的通用货币**:内核给每个进程都维护着一张“文件描述符表”,fd 就是表里的下标,一个普普通通的小整数。下标所在的这一层只是第一级,表项指向系统级的“打开文件描述”,dup(复制描述符)、fork(创建子进程)共享偏移的奥妙,就藏在了那一级。open 发给您一个新 fd,后续的 read/write/close 全认它。还有开局自带的三条:0 是标准输入、1 是标准输出、2 是标准错误。这三样您不用背,内核还把它直接挂在了 `/proc` 里,咱们现场看一眼:
 
-```text
+```terminal
 $ ls -l /proc/self/fd
 total 0
 lrwx------ 1 charliechen charliechen 64 Sep 27 21:37 0 -> /dev/pts/13
@@ -242,7 +242,7 @@ int main()
 
 咱们在 Windows 本机这侧(MSYS2 UCRT64,g++ 16.1.0)的任意终端里:
 
-```text
+```terminal
 $ g++ -std=c++20 -Wall -Wextra hello.cpp -o hello.exe
 $ ./hello.exe
 hello from Windows host (MinGW-w64 g++)
@@ -250,7 +250,7 @@ hello from Windows host (MinGW-w64 g++)
 
 到了 WSL 那边,您在 Windows 终端里就能直接调(g++ 16.2.1):
 
-```text
+```terminal
 $ wsl -e bash -lc 'cd /tmp/sysprog-overview && g++ -std=c++20 -Wall -Wextra hello.cpp -o hello && ./hello'
 hello from WSL Linux (g++)
 ```

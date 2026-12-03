@@ -96,7 +96,7 @@ copies = 0, q = (7, 14), sink = 21
 
 咱们手里还有一层佐证，拷贝构造的调用次数是零，连接之后连符号都没了。`nm` 的输出里只有 `Point::Point(long,long)`，没有拷贝构造的名字，objdump 里数拷贝构造的 call 也数出 0 个：
 
-```text
+```terminal
 $ nm r4_nrvo | grep Point
 0000000000004028 B _ZN5Point6copiesE
 00000000000011f8 W _ZN5PointC1Ell

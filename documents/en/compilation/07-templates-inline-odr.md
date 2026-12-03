@@ -15,7 +15,7 @@ description: 'Ten translation units each include the same template header and ea
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/07-templates-inline-odr.md
-  source_hash: 8bbd67f24197955ac2420aa0544d5993c7e63be5c86b20dcc3872d8bea4ca1ed
+  source_hash: 1b2458ebd7c2f641d6839fb1a53ea7cf2b60168f7f30f7bf5960d6af975250ff
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 12164
@@ -41,7 +41,7 @@ The relaxation is not unconditional; the conditions are written in the standard'
 
 You may have an intuitive idea: since multiple definitions cause so much trouble, why not tuck the template's definition into one `.cpp`, give every other unit just a declaration, and the whole program ends up with a single definition? Let's test it directly. I prepared three pieces of material: a `bigger_decl.h` with only a declaration, a `provider.cpp` carrying the definition and explicitly instantiating `bigger<int>`, a `consumer.cpp` that includes only the declaration header and calls `bigger(3, 4)`, plus a `decl_main.cpp` with `main`. Once they are compiled into `.o` files, we look at the symbols on both sides:
 
-```text
+```terminal
 $ nm consumer.o | grep bigger
                  U _Z6biggerIiET_S0_S0_
 $ nm provider.o | grep bigger
@@ -50,14 +50,14 @@ $ nm provider.o | grep bigger
 
 `consumer` has no function body in sight — we confirmed in the compiler article that the compiler is helpless against a template instance it cannot generate, so it hangs up a `U` and calls it done, while what `provider` holds is a `W`. And yet `U` met `W`, they matched, and the program really ran:
 
-```text
+```terminal
 $ g++ provider.o consumer.o decl_main.o -o decl_app && ./decl_app
 2 4
 ```
 
 But this road does not take us far. I wrote another `consumer2.cpp` that only calls the `double` version of `bigger`, and `provider` never instantiated for `double`:
 
-```text
+```terminal
 $ g++ -c consumer2.cpp && g++ provider.o consumer.o consumer2.o decl_main.o -o decl_app2
 /usr/bin/ld: consumer2.o: in function `consumer2_calc()':
 consumer2.cpp:(.text+0x1d): undefined reference to `double bigger<double>(double, double)'
@@ -78,7 +78,7 @@ T bigger(T a, T b) { return a > b ? a : b; }
 
 The ten units are identical: `calc1` in `tu1.cpp` calls both the `int` and `double` versions of `bigger` once each, and `tu2.cpp` through `tu10.cpp` differ only in numbering. `main.cpp` calls `calc1` through `calc10` in turn and prints the total of the return values. Once everything is compiled into `.o` files, we look at both symbol tables:
 
-```text
+```terminal
 $ nm tu1.o
 0000000000000000 T _Z5calc1v
 0000000000000000 W _Z6biggerIdET_S0_S0_
@@ -89,7 +89,7 @@ $ nm tu1.o
 
 `W` is only the identity in the symbol table; what actually carries out the merge is COMDAT, which the linking article described as keeping one copy per same-named group. Today let's look at one with our own eyes:
 
-```text
+```terminal
 $ readelf -g tu1.o
 
 COMDAT group section [    1] `.group' [_Z6biggerIiET_S0_S0_] contains 1 sections:
@@ -103,14 +103,14 @@ The second group right after is identical except that its group name is the mang
 
 Let's link the ten `.o` files and `main` together:
 
-```text
+```terminal
 $ g++ tu1.o tu2.o tu3.o tu4.o tu5.o tu6.o tu7.o tu8.o tu9.o tu10.o main.o -o ten_app && ./ten_app
 sum=55
 ```
 
 The program runs fine: adding the return values of `calc1` through `calc10` gives exactly 55. Now the symbols in the executable:
 
-```text
+```terminal
 $ nm ten_app | grep bigger
 00000000000011b3 W _Z6biggerIdET_S0_S0_
 0000000000001197 W _Z6biggerIiET_S0_S0_
@@ -118,7 +118,7 @@ $ nm ten_app | grep bigger
 
 Ten copies of `bigger<int>` went in; only one came out, and `bigger<double>` took the same road. The two surviving entries are still marked `W` — the surviving copy was picked from the weak definitions, and the weak symbol's nature followed it into the final program. One more question: what about the groups?
 
-```text
+```terminal
 $ readelf -g ten_app
 
 There are no section groups in this file.
@@ -144,7 +144,7 @@ int from_b() { return answer(); }
 
 Let's link it up and run both rounds for you: once in the original order, once in the reversed order.
 
-```text
+```terminal
 $ g++ odr_main.o side_a.o side_b.o -o odr_app && ./odr_app
 from_a=10 from_b=10
 $ g++ odr_main.o side_b.o side_a.o -o odr_app2 && ./odr_app2
@@ -153,7 +153,7 @@ from_a=20 from_b=20
 
 Both rounds are done and the picture is clear: the program runs comfortably, and what `answer` returns everywhere depends entirely on who came first in the link command. The line worth a second look is the first round's `from_b=10`. In `side_b.cpp`'s source, `return 20` sits right beside `from_b`, yet the run printed 10. The relocations in `side_b.o` tell us why:
 
-```text
+```terminal
 $ readelf -r side_b.o | grep answer
 000000000005  000400000004 R_X86_64_PLT32    0000000000000000 _Z6answerv - 4
 000000000020  000300000002 R_X86_64_PC32     0000000000000000 .text._Z6answerv + 0
@@ -176,7 +176,7 @@ inline void report(int v) { std::printf("bucket=%d\n", v); }
 
 We compile `old_code.cpp` with no macros at all, while `new_code.cpp`'s compile carries `-DNEW_STATS`; once linked, run it:
 
-```text
+```terminal
 $ g++ old_code.o new_code.o face_main.o -o face_app && ./face_app
 bucket=4
 bucket=4
@@ -201,7 +201,7 @@ struct Box { int v; int get() const { return v; } };  // 类内定义,隐式 inl
 
 We compile once at `-O0`, and all three definitions dutifully land symbols:
 
-```text
+```terminal
 $ g++ -c use_inl.cpp && nm use_inl.o | grep -v U
 0000000000000000 T _Z3runi
 0000000000000000 W _Z5twicei
@@ -211,14 +211,14 @@ $ g++ -c use_inl.cpp && nm use_inl.o | grep -v U
 
 `run` is the caller we wrote. `twice`, marked `inline`, still takes a `call` in the assembly:
 
-```text
+```terminal
 $ g++ -S use_inl.cpp -o use_inl.s && grep -E "call.*_Z5twicei" use_inl.s
 	call	_Z5twicei
 ```
 
 We switch to `-O2` and compile again: the three `W`'s vanish without a trace:
 
-```text
+```terminal
 $ g++ -O2 -c use_inl.cpp -o use_inl_O2.o && nm use_inl_O2.o
 0000000000000000 T _Z3runi
 ```
@@ -231,7 +231,7 @@ The ten `W`'s do merge into one at link time, but during compilation, the ten st
 
 Let's switch to a heavier template for the comparison. Inside `heavy_median<T>` sit the trio `sort`, `unique`, `reverse`, with the definition in the header file as usual. Variant one changes nothing: ten translation units (TU) just use it directly, and the compiled directory is called `noext`. Variant two adds one line at the end of the header, `extern template double heavy_median<double>(std::vector<double>);`, plus a separate `instantiate.cpp` writing down the explicit instantiation definition, and the compiled directory is called `withext`. Symbols on both sides, side by side:
 
-```text
+```terminal
 $ nm noext/tu1.o | grep heavy_median
 0000000000000000 W _Z12heavy_medianIdET_St6vectorIS0_SaIS0_EE
 $ nm withext/tu1.o | grep heavy_median
@@ -246,7 +246,7 @@ Compiling the ten TUs one by one, we timed three rounds each on WSL2: variant on
 
 We should also state the cost in full. extern template diverts the generation work; it does not cancel it: if ten TUs all declare it lives elsewhere and nobody actually does the generation, the linker still reports an error:
 
-```text
+```terminal
 $ g++ lonely.cpp -o lonely_app
 /usr/bin/ld: /tmp/ccGYaLA0.o: in function `main':
 lonely.cpp:(.text+0x49): undefined reference to `double heavy_median<double>(std::vector<double, std::allocator<double> >)'
@@ -270,7 +270,7 @@ target_link_libraries(app PRIVATE mathkit)
 
 The type we wrote is INTERFACE, and its meaning is simple to state: the target itself produces no build artifacts; its reason for existence is passing usage requirements to the targets that link it — CMake's term is usage requirements. The requirement in front of us is exactly one: add `mathkit/include` to the include path. `mathkit.h` holds one inline function plus one template; `app` includes it and links it, and the build and run look like this:
 
-```text
+```terminal
 $ cmake --build build
 [1/2] Building CXX object CMakeFiles/app.dir/main.cpp.o
 [2/2] Linking CXX executable app

@@ -40,7 +40,7 @@ extra.c 是预备进库的第二份料,一个文件里住了 bonus_a 和 bonus_b
 
 打包用的工具叫 ar,它的全称是 archiver、归档器,binutils 家的又一位成员,目标文件解剖那篇里咱们用过的 nm、readelf 都是它的同门。它管的活只有一件:把若干文件原样收进一个叫 archive 的档案里。咱们把四个目标文件编出来,再敲一条打包的命令:
 
-```text
+```terminal
 $ gcc -c a.c b.c extra.c a2.c
 $ ar rcs libmyutil.a b.o extra.o
 $ ar t libmyutil.a
@@ -60,7 +60,7 @@ file 那行报的是 current ar archive,说的就是现行格式的 ar 档案。
 
 nm 是个不挑食的,裸的 .o 和 .a 它都读,两种输出的样子却不一样,咱们对着看:
 
-```text
+```terminal
 $ nm b.o
 0000000000000000 T helper
 0000000000000000 D shared_seed
@@ -82,7 +82,7 @@ extra.o:
 
 索引咱们专门看。咱们给 nm 带上 -s 再跑一遍,档案的头上就多出一段:
 
-```text
+```terminal
 $ nm -s libmyutil.a
 
 Archive index:
@@ -94,7 +94,7 @@ bonus_b in extra.o
 
 咱们看头一条,`shared_seed in b.o`,说的是符号与成员的对应:符号的名字在前,成员的名字在后。完整的 nm -s 在索引的后面还会把每个成员的符号原样再列一遍,跟上一块的输出一模一样,笔者裁掉了。这样的对应关系就是 rcs 里那个 s 写下的索引,链接器查它就不用挨个翻开成员了。写索引的活另有专职的工具:ranlib,binutils 家的又一位,它对档案干的事跟 ar s 一模一样,单独成了一条命令。有一个实情笔者得报给您:binutils 2.47 的 ar 造新档案的时候,连 rc 不带 s 都默认把索引写上了,想拿到无索引的档案,反倒要显式写大写的 S。咱们真造一对来核对:
 
-```text
+```terminal
 $ ar rcS noidxS.a b.o extra.o && ls -l libmyutil.a noidxS.a
 -rw-r--r-- 1 charliechen charliechen 2828 Sep 30 15:10 libmyutil.a
 -rw-r--r-- 1 charliechen charliechen 2712 Sep 30 15:10 noidxS.a
@@ -106,7 +106,7 @@ $ ar rcS noidxS.a b.o extra.o && ls -l libmyutil.a noidxS.a
 
 库里有了货,链接的时候怎么点它?咱们看命令:
 
-```text
+```terminal
 $ gcc a.o -L. -lmyutil -o lib_app && ./lib_app; echo $?
 42
 ```
@@ -115,7 +115,7 @@ $ gcc a.o -L. -lmyutil -o lib_app && ./lib_app; echo $?
 
 这层约定有个现成的反证。笔者把库复制一份,放进一个单独的 naming 目录,改名成了 myutil.a,lib 的前缀没了,咱们再链一次:
 
-```text
+```terminal
 $ gcc a.o -Lnaming -lmyutil -o naming_app
 /usr/bin/ld: cannot find -lmyutil: No such file or directory
 /usr/bin/ld: note to link with naming/myutil.a use -l:myutil.a or rename it to libmyutil.a
@@ -128,7 +128,7 @@ collect2: error: ld returned 1 exit status
 
 42 出来了,链接倒是成了,可链接器手里的 .a,它是整个吞下的吗,还是另有讲究?咱们做个对照,一边走的是库,另一边链的是散装的两个 .o:
 
-```text
+```terminal
 $ gcc a.o -L. -lmyutil -o lib_app && ./lib_app; echo $?
 42
 $ gcc a.o b.o extra.o -o direct_app && ./direct_app; echo $?
@@ -149,7 +149,7 @@ $ nm lib_app | grep -E "helper|shared_seed"
 
 抽取的最小单位是成员,成员的内部没有更细的挑拣。这话咱们得验,咱们换 a2.o 上场。它的 main 只点了 helper 和 bonus_a 两个名字,nm a2.o 报的 U 也确实只有这俩。链出来您看:
 
-```text
+```terminal
 $ gcc a2.o -L. -lmyutil -o app2 && ./app2; echo $?
 39
 $ nm app2 | grep bonus
@@ -163,7 +163,7 @@ $ nm app2 | grep bonus
 
 咱们再从字节数这边对一遍:
 
-```text
+```terminal
 $ size lib_app direct_app app2
    text	   data	    bss	    dec	    hex	filename
    1249	    516	      4	   1769	    6e9	lib_app
@@ -175,7 +175,7 @@ $ size lib_app direct_app app2
 
 代码进了可执行文件,库文件本身还用得着吗?咱们把 libmyutil.a 挪走再跑:
 
-```text
+```terminal
 $ mkdir -p stash && mv libmyutil.a stash/ && ./lib_app; echo $?
 42
 $ ./app2; echo $?
@@ -199,7 +199,7 @@ target_link_libraries(app PRIVATE myutil)
 
 目标文件解剖那篇里咱们说过,add_library 不写类型的时候默认就是 STATIC。这儿咱们把类型显式写出来,读 CMakeLists 的人一眼就知道这个目标是静态库,不必再去翻别处的开关。您给它加一个 --verbose,命令就现了形:
 
-```text
+```terminal
 $ cmake --build build --verbose 2>&1 | grep -E "ar |ranlib"
 /usr/sbin/ar qc libmyutil.a CMakeFiles/myutil.dir/b.c.o CMakeFiles/myutil.dir/extra.c.o
 /usr/sbin/ranlib libmyutil.a

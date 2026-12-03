@@ -21,7 +21,7 @@ prerequisites:
   - 'Smart Pointers and Ownership'
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/17-observer.md
-  source_hash: 314206f7881fdc071a9103fc20074a09b893fdb876b4d2bc942e5fc837c45301
+  source_hash: bea8ae77d0b0b62d07f01ea7d2bf712c87d826a0f8c9037fa77e9336268e25b2
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 22420
@@ -161,7 +161,7 @@ int main() {
 
 Compile with ASan, then run:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O0 -fsanitize=address -g observer_dangle.cpp -o observer_dangle
 $ ./observer_dangle
 =================================================================
@@ -231,7 +231,7 @@ void run(WeatherForecast& forecast) {
 
 Let's actually run this zombie behavior:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread observer_verify.cpp -o observer_verify && ./observer_verify
 === verify_zombie (strong ref keeps dead observer alive) ===
 outside ref dropped next, but subject holds one
@@ -312,7 +312,7 @@ int main() { verify_weak_lock(); }
 
 Compile and run:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread observer_verify.cpp -o observer_verify
 $ ./observer_verify
 === verify_weak_lock ===
@@ -326,7 +326,7 @@ Look: while the object is alive, the `shared_ptr` returned by `lock()` pushes th
 
 Now let's run the complete "observer dies first, notification stays safe" scenario once more to confirm dangle-proofing really holds:
 
-```sh
+```terminal
 $ ./observer_verify
 === verify_weak_observer (weak_ptr prevents dangle) ===
 notify with observer 2 alive:
@@ -441,7 +441,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread observer_reentry.cpp -o observer_reentry && ./observer_reentry
 === notify_good (snapshot) ===
 A got 1

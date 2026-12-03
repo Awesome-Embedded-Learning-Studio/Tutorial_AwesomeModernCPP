@@ -20,7 +20,7 @@ prerequisites:
   - 'Singleton Pattern: From Comment-Only Constraints to Meyer''s Singleton'
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/10-flyweight.md
-  source_hash: b17a11d7d21a448635544e38cb63387b7c8e9e1c92569730efb90ea2822013ae
+  source_hash: 8c4150a1672306047b2961fa78da1ff341af6cf0e382313289ba4bb670ca7080
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 17493
@@ -173,7 +173,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread flyweight_chess.cpp -o flyweight_chess
 $ ./flyweight_chess
 黑卒 放在 (2,3)
@@ -229,7 +229,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread flyweight_verify.cpp -o flyweight_verify
 $ ./flyweight_verify
 a1.get() == a2.get() : true
@@ -241,7 +241,7 @@ The two `get("你")` calls yield the same pointer, and the pool size is 2 — on
 
 While we're at it, let's do the memory math. Store a one-million-character document in both the "Flyweight" and the "brute force" way, and see how much the pointer array saves over the string array (here the "glyph" is simulated by a single `char`; real glyph data would be much heavier, which would only make the Flyweight advantage more pronounced):
 
-```sh
+```terminal
 $ ./flyweight_mem
 sizeof(std::string)            = 32 bytes
 sizeof(std::shared_ptr<Glyph>) = 16 bytes
@@ -312,7 +312,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ ./flyweight_source_example
 你好吧你好
 ```
@@ -355,7 +355,7 @@ private:
 
 Have 64 threads simultaneously ask for the same character "你", and count how many times it actually gets constructed:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread flyweight_race2.cpp -o flyweight_race2
 $ for i in 1 2 3; do echo "--- run $i ---"; ./flyweight_race2; done
 --- run 1 ---
@@ -404,7 +404,7 @@ private:
 
 The same 64 concurrent threads — this time the construction count is a steady 1:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread flyweight_threadsafe.cpp -o flyweight_threadsafe
 $ for i in 1 2 3; do echo "--- run $i ---"; ./flyweight_threadsafe; done
 --- run 1 ---
@@ -440,7 +440,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ ./flyweight_refcount
 construct 你 use_count=0
 池子活着时 use_count = 3
@@ -504,7 +504,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ ./flyweight_dbconfig
 DbConfig: 127.0.0.1:3306
 DbConfig: 127.0.0.1:3306

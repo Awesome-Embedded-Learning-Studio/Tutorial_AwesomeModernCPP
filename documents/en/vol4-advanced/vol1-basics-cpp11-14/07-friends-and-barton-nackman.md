@@ -29,7 +29,7 @@ tags:
 title: 'Template Friends and Barton-Nackman: The Hidden Friends Trick'
 translation:
   source: documents/vol4-advanced/vol1-basics-cpp11-14/07-friends-and-barton-nackman.md
-  source_hash: 4c6bc69015cd1f732b4d8726851d38d20909c7b78efb157e116111b17bef8b9e
+  source_hash: c21e9d66f5cfea07ff55b544b523d877c8ec99fd38e77031e7395732d1337f05
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 5496
@@ -112,7 +112,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 barton.cpp -o barton && ./barton
 x == y: true
 x == z: false

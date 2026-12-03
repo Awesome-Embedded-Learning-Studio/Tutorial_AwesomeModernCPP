@@ -25,7 +25,7 @@ tags:
 title: 'Template Instantiation Control: extern template and Compile Times'
 translation:
   source: documents/vol4-advanced/vol3-metaprogramming-cpp20-23/07-template-instantiation-control.md
-  source_hash: 5babe3d0f51e25c4a61a2659bf42972eb04fe25739827f08eee002ac44ab0e5f
+  source_hash: 4f6307288c8634d6f77d8d1a79c74a4f7ad44bd83d3234c24088a7b953352a60
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 5043
@@ -104,7 +104,7 @@ template struct Heavy<int>;
 
 Compile, link, and run (`use_a.cpp` has the same structure as `use_b.cpp`, minus the extern line):
 
-```bash
+```terminal
 $ g++ -std=c++20 -Wall -Wextra -c use_a.cpp use_b.cpp explicit_inst.cpp main.cpp
 $ g++ use_a.o use_b.o explicit_inst.o main.o -o demo && ./demo
 use_a: 85974
@@ -127,7 +127,7 @@ The linker cannot find the definitions of `Heavy<int>`'s constructor and `comput
 
 Bring up extern template, and almost everyone will say it "reduces compile time." In principle that holds, but how much it actually saves is worth measuring yourself. GCC has a `-ftime-report` flag that prints per-phase timings after compilation, including a dedicated `template instantiation` line. Start with a small file:
 
-```text
+```terminal
 $ g++ -std=c++20 -c -ftime-report use_b_noextern.cpp   # 隐式实例化版
  template instantiation             :   0.08 ( 26%)    14M ( 23%)
 ```

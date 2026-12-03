@@ -149,7 +149,7 @@ g++ -std=c++20 -O2 -pthread main.cpp -lboost_system -o echo_server
 
 测试（在另一终端用 `nc`）：
 
-```bash
+```terminal
 $ nc localhost 12345
 hello
 hello          # 服务器会回显你发送的内容

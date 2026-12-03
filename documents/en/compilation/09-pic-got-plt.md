@@ -15,7 +15,7 @@ description: "The linker's real error when a .so is built without PIC, instructi
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/09-pic-got-plt.md
-  source_hash: ff746950f6ee72532ab057814a6b72912e380de26b84a8d76a079352ae943862
+  source_hash: 71b614f96479ec45f6519884074e92477120b029d85ebbb779a3808c9218d6b3
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 12469
@@ -44,7 +44,7 @@ int total_tax(void) { return base_tax() + tax_rate; }
 
 The first thing main.c does is print a line of start, and only then do the calls to base_tax and total_tax get their turn. The command that builds the library carries a -fPIC — what it does and why it's non-negotiable we take up in the next section; here, let's just get the program running and see with our own eyes the wholesale shifting 05 spoke of:
 
-```text
+```terminal
 $ gcc -fPIC -shared libcalc.c -o libcalc.so && gcc main.c -L. -lcalc -o app && LD_LIBRARY_PATH=. ./app
 start
 base=100 total=117
@@ -71,7 +71,7 @@ So what about the machine code? The laziest way to write it is to bake the addre
 
 Position independence isn't achieved by proclamation. The compiler rewrites it into the code instruction by instruction, and -fPIC is the switch that turns that work on. Let's take the switch off and see what fate awaits a hardwired address:
 
-```text
+```terminal
 $ gcc -shared libcounter.c -o libcounter_nopic.so
 /usr/bin/ld: /tmp/ccF4K1RU.o: warning: relocation against `counter' in read-only section `.text'
 /usr/bin/ld: /tmp/ccF4K1RU.o: relocation R_X86_64_PC32 against symbol `counter' can not be used when making a shared object; recompile with -fPIC
@@ -81,7 +81,7 @@ collect2: error: ld returned 1 exit status
 
 (libcounter.c is written to the same pattern as libcalc.c — one exported variable plus one function that reads it; the temp file name ccF4K1RU.o changes every run.) This is a genuine error: the link fails on the spot, and not even an artifact lands. Old textbooks often carry the line that this is "just a relocation warning"; on our GCC 16.2.1 that no longer holds. What got stopped? Let's look at the load instruction the compiler generates without PIC:
 
-```text
+```terminal
 $ objdump -dr --no-show-raw-insn -M intel libcounter.o
 0000000000000000 <get_counter>:
    0:	push   rbp
@@ -98,7 +98,7 @@ Two exceptions are worth noting along the way; both linked through fine, which p
 
 One more glance at the executable side, where there is a second setting called -fPIE — Position-Independent Executable in full, meaning a position-independent executable. That pie that file reported back in the opening piece, today we cash in its identity:
 
-```text
+```terminal
 $ readelf -h app | grep Type; readelf -h app_nopie | grep Type; readelf -h libcalc.so | grep Type
   Type:                              DYN (Position-Independent Executable file)
   Type:                              EXEC (Executable file)
@@ -111,7 +111,7 @@ $ readelf -h app | grep Type; readelf -h app_nopie | grep Type; readelf -h libca
 
 Now we take apart the main act. With total_tax's disassembly in hand, the data-loading part is what we look at first:
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn -M intel libcalc.so(节选)
 0000000000001114 <total_tax>:
     1114:	push   rbp
@@ -128,7 +128,7 @@ Reading tax_rate takes two mov instructions; let's take them one at a time. The 
 
 So who registered the address in this slot, and who fills it? Let's call on an old friend from 04, readelf -r. I filtered the output down to the names we care about; the full table also carries a few miscellany the linker registered on behalf of the startup code:
 
-```text
+```terminal
 $ readelf -rW libcalc.so | grep -E 'tax_rate|base_tax'
 0000000000003fd0  0000000500000006 R_X86_64_GLOB_DAT      0000000000004010 tax_rate + 0
 0000000000004000  0000000700000007 R_X86_64_JUMP_SLOT     0000000000001109 base_tax + 0
@@ -138,7 +138,7 @@ The 0x3fd0 line is precisely tax_rate's registration: the type R_X86_64_GLOB_DAT
 
 There is a third way to fetch data, and it shows up on the executable's side of the fence; let's look while we're here. main.c only called functions, so I wrote a separate ratemain.c — the whole file is one printf that reads tax_rate directly — and the program it links into is called rateapp:
 
-```text
+```terminal
 $ LD_LIBRARY_PATH=. ./rateapp
 rate=17
 $ readelf -rW rateapp | grep COPY
@@ -154,7 +154,7 @@ Look at the type: R_X86_64_COPY — that is the copy relocation. The end of 08 f
 
 Done with reading data, we return to that call line in total_tax. In the opening piece's hello.s, @PLT hung off the tail of the call operand, and all we said then was that it had something to do with how dynamic-library calls are made: the PLT is a trampoline, and the GOT is a table for looking up addresses. Once linking is finished, it has grown into a real, physical thing. Let's look at main on the app side — app has a PLT of its own, and we'll see it shortly:
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn -M intel app(节选)
     1180:	call   1060 <base_tax@plt>
     1188:	call   1050 <total_tax@plt>
@@ -162,7 +162,7 @@ $ objdump -d --no-show-raw-insn -M intel app(节选)
 
 The call's target is 0x1060, and the label reads base_tax@plt. PLT stands for Procedure Linkage Table; in 04 we glimpsed it from afar, calling it the trampoline that function calls pass through. Today we read its entries out one by one. Each entry is a small fixed stretch of jump code — that is what the jargon calls a stub. app and libcalc each keep their own set, each serving its own call sites. The stub inside libcalc looks like this, together with that special first entry ahead of it:
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn -M intel libcalc.so(节选)
     1020:	push   QWORD PTR [rip+0x2fca]        # 3ff0 <_GLOBAL_OFFSET_TABLE_+0x8>
     1026:	jmp    QWORD PTR [rip+0x2fcc]        # 3ff8 <_GLOBAL_OFFSET_TABLE_+0x10>
@@ -177,7 +177,7 @@ The base_tax@plt stub is three instructions in all; let's read them one at a tim
 
 So what does slot 0x4000 hold as it ships from the factory? The slots the PLT uses live in a section of their own called .got.plt; let's pour its bytes out exactly as they are:
 
-```text
+```terminal
 $ readelf -x .got.plt libcalc.so
 
 Hex dump of section '.got.plt':
@@ -192,7 +192,7 @@ Look at the table's contents: four items in all. 0x3fe8 stores the address of th
 
 Deferring a JUMP_SLOT's resolution to the first call is called lazy binding. GLOB_DAT gets no such treatment — it is fully handled during loading. Verbal claims we don't accept: we'll make the dynamic linker confess on its own. Set the environment variable LD_DEBUG=bindings and it writes down every symbol binding it performs. app prints a line of start before making its first call, so the dividing line is ready-made:
 
-```text
+```terminal
 $ LD_DEBUG=bindings LD_LIBRARY_PATH=. stdbuf -oL ./app 2>&1 | grep -E 'base_tax|tax_rate|start|base=' | grep -v stdbuf
    1578855:	binding file ./libcalc.so [0] to ./libcalc.so [0]: normal symbol `tax_rate'
    1578855:	binding file ./app [0] to /usr/lib/libc.so.6 [0]: normal symbol `__libc_start_main' [GLIBC_2.34]
@@ -227,7 +227,7 @@ Back to the question we set aside earlier: total_tax calls its own base_tax — 
 int base_tax(void) { return 999; }
 ```
 
-```text
+```terminal
 $ LD_PRELOAD=$PWD/libfake.so LD_LIBRARY_PATH=. ./app
 start
 base=999 total=1016

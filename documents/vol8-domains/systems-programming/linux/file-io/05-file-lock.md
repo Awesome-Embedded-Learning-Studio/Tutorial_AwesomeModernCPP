@@ -64,7 +64,7 @@ pid_t spawn_contender()
 
 五组观察的原始输出咱们直接看,时间戳是相对程序启动的毫秒数:
 
-```text
+```terminal
 $ ./e1
 pid=152060, 数据文件:/home/charliechen/l05_scratch/e1/flock.bin(ext4)
 
@@ -138,7 +138,7 @@ struct lock_spec {
 
 咱们直接看 E2 的各组输出,把区间锁的规则对上(E2d 下一节单独讲):
 
-```text
+```terminal
 $ ./e2
 pid=153582, 数据文件:/home/charliechen/l05_scratch/e2/fcntl.bin(ext4)
 
@@ -221,7 +221,7 @@ E2d' 的对照就清爽了。`F_OFD_SETLK`(open file description lock 的缩写,
 
 锁在内核里长什么样,咱们有仪器:`/proc/locks`,它把全系统当前的锁列成文本,E1 到 E4 眼里那些 -1 与 0 的背后,在这里全都变得有名有姓了。E3 的布局:一个持锁者给同一文件上两样东西,一样是 flock 的独占锁,一样是 fcntl 的写锁 `[0,100)`。咱们再派两个等待者,分别堵在 flock 与 `F_SETLKW` 的两条等待队列里。主进程趁全场都在的时候,咱们读出 `/proc/locks`,按 inode 过滤出本文件的行:
 
-```text
+```terminal
 $ ./e3
 pid=167262, 文件:/home/charliechen/l05_scratch/e3/locks.bin
 fstat: inode=1690193(十进制), 设备 8:48(十进制) = 08:30(十六进制)
@@ -343,7 +343,7 @@ private:
 
 双进程的时序咱们跑给您看:A 构造完就持了锁,写入了 ticket=42,锁一握就是 700 毫秒的工夫。B 拿 `defer_lock` 的姿势起手,把三种姿势各试了一遍:
 
-```text
+```terminal
 $ ./e5
 pid=169508, 文件:/home/charliechen/l05_scratch/e5/raii.bin(ext4)
 
@@ -369,7 +369,7 @@ pid=169508, 文件:/home/charliechen/l05_scratch/e5/raii.bin(ext4)
 
 锁是好用的,价咱们也得认。E6 的口径:咱们 fork 出 8 个子进程,让每个子进程做独立的 open,咱们用管道对齐起跑线,每轮都是拿锁、睡 10 毫秒(模拟临界区)、放锁的三步,这样的一轮共 100 趟。对照组是不拿锁照睡的。咱们再来一组空临界区,8 个进程各打 2000 轮的纯 lock/unlock。三种模式咱们各跑三轮,取中间那一轮的数:
 
-```text
+```terminal
 $ ./e6
 pid=169910, 文件:/home/charliechen/l05_scratch/e6/contention.bin(ext4), 8 工作进程 × 100 轮,临界区 usleep(10ms),3 轮取中位
 
@@ -389,7 +389,7 @@ locked 的 8090.5,咱们把算术摆出来:8 进程 × 100 轮 × 10 毫秒 = 80
 
 最后一个疑问也一并了结:这些语义是 ext4 给的,还是内核统一给的?咱们把同一份探针(fs_probe.cpp,四组小观察)分别对着 ext4 与 tmpfs 跑了两趟,本机的 /tmp 挂的就是 tmpfs(以 df -T 为准)。两份输出咱们并排放,左边的是 ext4,右边的是 tmpfs:
 
-```text
+```terminal
 $ /tmp/e7 ~/l05_scratch/e7/ext4.bin                    $ /tmp/e7 /tmp/l05_e7_tmpfs.bin
 文件:/home/charliechen/l05_scratch/e7/ext4.bin         文件:/tmp/l05_e7_tmpfs.bin
 st_dev=8:48(十进制)= 08:30(十六进制),inode=1716962    st_dev=0:77(十进制)= 00:4d(十六进制),inode=11972

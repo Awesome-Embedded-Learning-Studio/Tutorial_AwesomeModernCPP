@@ -39,14 +39,14 @@ struct calc_item {
 int line_total(struct calc_item item);
 ```
 
-```text
+```terminal
 $ gcc -fPIC -shared calc_v1.c -I. -o libcalc.so && gcc app.c -I. -L. -lcalc -o app && LD_LIBRARY_PATH=. ./app
 units=3 price=2500 total=7500
 ```
 
 现在库升 v2:头文件在 units 和 price 中间插了一个 int discount,实现改成了乘完减折扣。app 咱们一个字节都不动,只把 libcalc.so 换成 v2 编的:
 
-```text
+```terminal
 $ gcc -fPIC -shared calc_v2.c -I. -o libcalc.so && LD_LIBRARY_PATH=. ./app
 units=3 price=2500 total=1620446788
 $ LD_LIBRARY_PATH=. ./app
@@ -57,7 +57,7 @@ units=3 price=2500 total=-1986195468
 
 参数怎么传,咱们换一个更小的改动来看:只改参数类型。v1 的库导出 int boost(int),app 是按 int 版编的:21 传进去、42 回来。咱们让库侧的 v2 把参数换成 double,函数名的拼写一个字不动:
 
-```text
+```terminal
 $ gcc -fPIC -shared boost_v1.c -o libboost.so && gcc app.c -L. -lboost -o app && LD_LIBRARY_PATH=. ./app
 boost(21)=42
 $ gcc -fPIC -shared boost_v2.c -o libboost.so
@@ -71,7 +71,7 @@ boost(21)=0
 
 接口变了库就得升版本,这一段咱们把库搜索那篇留下的活儿补齐。那篇里咱们摆过三件套的软链:libcalc.so、libcalc.so.1、libcalc.so.1.2.3,说了三个名字各管一段,版本号三段各记什么,留到了今天。三个名字对着版本号的三段,合起来的行话叫三段名。真实名带完整的三段(libcalc.so.1.2.0),正式名只留头上的一段(libcalc.so.1,登记在库的 SONAME 里的正是它),链接名的做法干脆:libcalc.so,版本段什么都不带。咱们真做一遍:
 
-```text
+```terminal
 $ gcc -fPIC -shared -Wl,-soname,libcalc.so.1 -o libcalc.so.1.2.0 calc_v1.c -I. && ln -s libcalc.so.1.2.0 libcalc.so.1 && ln -s libcalc.so.1 libcalc.so
 $ readelf -d libcalc.so.1.2.0 | grep SONAME
  0x000000000000000e (SONAME)             Library soname: [libcalc.so.1]
@@ -81,7 +81,7 @@ $ gcc app_v1.c -I. -L. -lcalc -o app_v1 && readelf -d app_v1 | grep NEEDED
 
 链接名管的是链接期:-lcalc 摸到 libcalc.so、顺着软链读到真身,把它登记的正式名抄进 NEEDED。正式名管的是运行期:动态链接器从头到尾只认 libcalc.so.1。真实名就是文件本身——完整的版本都记在它身上,您在硬盘上 ls 到的也正是它。现在 v2 来了,它干的就是破坏现场里那件事:结构体加字段,ABI 变了。咱们正经的处理不走覆盖旧文件的路子,走的路是升一代:
 
-```text
+```terminal
 $ gcc -fPIC -shared -Wl,-soname,libcalc.so.2 -o libcalc.so.2.0.0 calc_v2.c -I. && ln -s libcalc.so.2.0.0 libcalc.so.2 && ln -sf libcalc.so.2 libcalc.so
 $ gcc app_v2.c -I. -L. -lcalc -o app_v2 && readelf -d app_v2 | grep NEEDED
  0x0000000000000001 (NEEDED)             Shared library: [libcalc.so.2]
@@ -114,7 +114,7 @@ int line_total_2(struct calc_item item) { /* 2.0 起满 1000 减 50 */ }
 
 单 @ 的意思是指名挂到某个节点,双 @(@@)额外声明自己是默认版本:不挑版本的客户端,链接器一律给它 @@ 的那个。咱们编出来看:
 
-```text
+```terminal
 $ gcc -fPIC -shared -Wl,-soname,libcalc.so.1 -Wl,--version-script=calc.map calc_v.c -I. -o libcalc.so && nm -D libcalc.so | grep -E 'line_total|bulk_total'
 0000000000001126 T bulk_total@@CALC_2.0
 00000000000010fc T line_total@@CALC_2.0
@@ -123,7 +123,7 @@ $ gcc -fPIC -shared -Wl,-soname,libcalc.so.1 -Wl,--version-script=calc.map calc_
 
 一个库里住着两代的 line_total。老客户端想认的还是老版本,也有同款的路数:自己在源码里写一句一样的 .symver——把引用指到 @CALC_1.0 上,然后咱们让两个客户端链同一个库,各跑各的:
 
-```text
+```terminal
 $ LD_LIBRARY_PATH=. ./app_new && LD_LIBRARY_PATH=. ./app_old
 new client: total=7450
 old client: total=7500
@@ -135,14 +135,14 @@ readelf -V 把库里的版本定义树拍给咱们看,CALC_2.0 的父节点正�
 
 位置无关那篇里咱们看过一幕:可执行文件直接读库里的变量 tax_rate,链接器在它的 .bss 里安排了一个副本——加载时由动态链接器拷进初值,库自己反而要回头引用 exe 里的副本。当时咱们留了一句,同一个变量在进程里有了两份记录,由此引出的问题归今天。现在咱们让它出事,标本就复活那篇的 rateapp。v1 的库导出 int tax_rate = 17,exe 咱们提前编好,跑起来会老老实实地打出 17,COPY 的重定位记录也拍了下来(那篇里管它叫拷贝重定位、说的是同一个东西):
 
-```text
+```terminal
 $ readelf -rW rateapp | grep COPY
 0000000000004018  0000000700000005 R_X86_64_COPY          0000000000004018 tax_rate + 0
 ```
 
 麻烦的根子,已经写进上面的重定位记录里了:exe 侧副本的尺寸,是它链接的时候从 v1 库量来的 4 字节,量完就定死在了文件里。库侧后来把 tax_rate 换成了 double、尺寸翻倍到 8 字节,exe 咱们一个字节都不动、直接换库跑:
 
-```text
+```terminal
 $ gcc -fPIC -shared rate_v2.c -o libcalc.so && LD_LIBRARY_PATH=. ./rateapp
 ./rateapp: Symbol `tax_rate' has different size in shared object, consider re-linking
 rate=1546188227
@@ -154,7 +154,7 @@ glibc 的动态链接器倒是看见了尺寸对不上,喊了一行 consider re-
 
 ABI 管函数和数据怎么对接,还有一类对象咱们得单说。全局对象是带着构造函数的,构造的时机在 main 之前。C++ 标准在这里留了空白:同一个翻译单元的内部,全局对象按定义的顺序构造,跨翻译单元的顺序——没有规定。咱们摆两个出来——logger 和 config,构造函数里互相打探对方起了没有:
 
-```text
+```terminal
 $ g++ main.cpp logger.cpp config.cpp -o app_a && ./app_a
 logger ctor: config.ready=0
 config ctor: logger.ready=1
@@ -165,7 +165,7 @@ logger ctor: config.ready=1
 
 排在前面的早一步构造好,排在后面的看到的 ready 就是 0。您要是在构造函数里真用了对方——比如 config 拿 logger 打日志,logger 那边还是没构造的内存——轻则乱码、重则崩。这个顺序在实践中跟的是链接顺序,可它只是这套工具链的现状,不是标准给的保证,换套构建就可能换出别的排法。修法倒是老经典:把对象藏进函数里,行话的名字叫函数局部 static。对象写进了函数体,构造就要等控制流头一次走到了那一行才发生。咱们给两个对象各配一个访问函数,函数体里放上一个 static 的实例,头一次调用到它的时候才构造,往后交回的都是同一个。config 的构造函数里要 logger,调 logger() 就顺手把 Logger 构造好了再交回来。两种链接顺序咱们再跑一遍,输出的就是一个样:
 
-```text
+```terminal
 $ g++ main.cpp logger.cpp config.cpp -o app_a && ./app_a
 logger ctor
 config ctor: logger.ready=1
@@ -177,7 +177,7 @@ config ctor: logger.ready=1
 
 三问到这儿交齐了卷,还剩一条编译器那篇立下的旧线:名字。那篇里咱们拿 c++filt 解过 _Z 打头的修饰名,也说过那套编码的出处是 Itanium C++ ABI,同时留了个问题:跨编译器、跨平台,用的还是不是同一套编码?答案今天有了:Linux 这边用的是一套,MSVC 那头又用着互不相认的另一套。咱们拿同一份源码在 Linux 这边编一遍:
 
-```text
+```terminal
 $ g++ -c test.cpp -o test_name.o && nm test_name.o
 0000000000000021 T _ZN14charlies_tools5splitERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt17basic_string_viewIcS3_E
 0000000000000012 T _ZN14charlies_tools5splitERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEc
@@ -220,7 +220,7 @@ const char*  calc_build_id(void);
 
 四件套的分量不是并列的,咱们分两档说。承重的一档是函数声明配类型定义。少了声明,调用方就不知道名字和类型了。少了类型定义,编译器就算不出 calc_item 的尺寸,参数在栈上、寄存器里的排布也就乱了,破坏现场那场事故的根子正是它。配套的一档是宏常数和包含依赖,缺了不会当场翻脸:两边的口径各写各的、头文件站不住,病都埋在了暗处。咱们拿 gcc 和 g++ 各编一个调用方,链的是同一个库(nm 的导出表只挑了两条):
 
-```text
+```terminal
 $ gcc -fPIC -shared calc_abi.c -I. -o libcalcabi.so && gcc main_c.c -I. -L. -lcalcabi -o app_c && g++ main_cpp.cpp -I. -L. -lcalcabi -o app_cpp
 $ nm -D libcalcabi.so | grep calc_
 0000000000001166 T calc_build_id
@@ -255,7 +255,7 @@ target_link_libraries(app_c PRIVATE calc)
 
 VERSION 记真实名的三段,SOVERSION 记正式名的头一段。咱们构建出来一验,三件套齐齐整整地躺在了 build 里,中间那根软链的名字正是 SOVERSION 的 1,库里的 SONAME 登记的也是它,app 裸跑就过(CMake 给构建树的 app 写了指向 build 的 rpath,库搜索那篇里交代过它的来路):
 
-```text
+```terminal
 $ cmake -B build -S . && cmake --build build
 $ ls -l build/libcalc.so*
 lrwxrwxrwx 1 charliechen charliechen    12 Oct  1 14:46 build/libcalc.so -> libcalc.so.1

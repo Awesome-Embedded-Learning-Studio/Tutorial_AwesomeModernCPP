@@ -152,7 +152,7 @@ constexpr unsigned factorial_v = Factorial<N>::value;  // C++14 变量模板,顺
 
 跑一下,乘法全部发生在编译期:
 
-```bash
+```terminal
 $ g++ -std=c++14 factorial.cpp -o factorial && ./factorial
 5! = 120
 10! = 3628800

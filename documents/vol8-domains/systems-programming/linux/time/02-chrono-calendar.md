@@ -258,7 +258,7 @@ locate_zone("Mars/Olympus_Mons"): 抛 std::chrono::tzdb: cannot locate zone: Mar
 
 它的数据到底是从哪来的?咱们 strace 一把就有答案了:
 
-```text
+```terminal
 $ strace -e trace=openat ./t4_tzdb_load 2>&1 | grep zoneinfo
 openat(AT_FDCWD, "/usr/share/zoneinfo/tzdata.zi", O_RDONLY) = 3
 openat(AT_FDCWD, "/usr/share/zoneinfo/leapseconds", O_RDONLY) = 4

@@ -18,7 +18,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/15-memento.md
-  source_hash: d2a5b8ee57ceca1899acaa006a5762b6401a33a6d09c3697654ddd449205a66b
+  source_hash: a076e7583a13ec648b77cabdc39ced68f357605308592c2872474576f2a96083
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 12059
@@ -151,7 +151,7 @@ int main() {
 
 Compile, and here's the real output (`g++ 16.1.1`, `-std=c++23 -O2`):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 memento_encap_break.cpp -o memento_encap_break
 memento_encap_break.cpp:53:24: error: 'std::string TextEditor::Memento::content'
       is private within this context
@@ -162,7 +162,7 @@ The compiler slams the door in our face: `content is private within this context
 
 The normal "save a snapshot, then restore it" flow, on the other hand, goes through just fine. Let's run it:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 memento_verify2.cpp -o memento_verify2
 $ ./memento_verify2
 Content: "Hello, world" | Cursor@12
@@ -186,7 +186,7 @@ std::shared_ptr<Memento> create_memento() const {
 
 Compile, real output (key lines excerpted):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 memento_verify.cpp -o memento_verify
 .../stl_construct.h:133:7: error: 'Memento(std::string, std::size_t)'
       is private within this context
@@ -259,7 +259,7 @@ You'll also notice that `History` holds `std::shared_ptr<TextEditor::Memento>` â
 
 Let's run it once and see whether undo/redo and branch discarding actually behave:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 memento_history.cpp -o memento_history
 $ ./memento_history
 Content: "Hello, world" | Cursor@12

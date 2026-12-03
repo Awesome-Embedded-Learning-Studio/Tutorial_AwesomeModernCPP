@@ -132,7 +132,7 @@ int main() {
 
 咱们把四组编译与运行逐字贴出来，C++14 那组的结构化绑定扩展警告也原样保留：
 
-```text
+```terminal
 $ g++ -O0 r6b_binding.cpp -o r6b_O0 && ./r6b_O0
 member-copies = 2, x = 1, y = 2
 $ g++ -O0 -fno-elide-constructors r6b_binding.cpp -o r6b_O0_noelide && ./r6b_O0_noelide
@@ -149,7 +149,7 @@ member-copies = 4, x = 1, y = 2
 
 默认口径下的 2 是不是返回路径的锅？咱们用 objdump 把拷贝点定位出来，再看看两个函数自己的身上有没有拷贝调用：
 
-```text
+```terminal
 $ objdump -d r6b_O0 | grep -B4 'call.*_ZN7CounterC1ERKS_'
     133a:	48 89 55 f8          	mov    %rdx,-0x8(%rbp)
     133e:	48 8b 55 f8          	mov    -0x8(%rbp),%rdx

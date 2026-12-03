@@ -15,7 +15,7 @@ description: 'Pack a pile of .o files into lib<name>.a with ar rcs, list the mem
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/06-static-libraries.md
-  source_hash: 28e8d4f4f5510ec98f314af562ae68a4e8d4dd163b9c809c02f0e9c922473bb6
+  source_hash: ea75dafbf0f6ff902c8dfd475be3532f0e3650a5f28c5646c02456956db0af69
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 8076
@@ -46,7 +46,7 @@ As for the environment, the usual disclosure: my experiments all ran in WSL2, th
 
 The packing tool is called ar, short for archiver — another member of the binutils family; nm and readelf, which we used in the object-file anatomy article, are its siblings. It handles exactly one job: take a number of files and store them verbatim inside something called an archive. Let's compile the four object files and type one packing command:
 
-```text
+```terminal
 $ gcc -c a.c b.c extra.c a2.c
 $ ar rcs libmyutil.a b.o extra.o
 $ ar t libmyutil.a
@@ -66,7 +66,7 @@ A .a like this is a static library. Its defining trait: at link time the library
 
 nm is not a picky reader — it takes both bare .o files and .a archives — but the shape of its output differs between the two. Look at them side by side:
 
-```text
+```terminal
 $ nm b.o
 0000000000000000 T helper
 0000000000000000 D shared_seed
@@ -88,7 +88,7 @@ The bare-.o output you know well from the object-file anatomy article and the pr
 
 The index deserves its own look. Run nm again with -s, and an extra section appears at the top of the archive's output:
 
-```text
+```terminal
 $ nm -s libmyutil.a
 
 Archive index:
@@ -100,7 +100,7 @@ bonus_b in extra.o
 
 Take the first line, `shared_seed in b.o`: it states the symbol-to-member mapping, symbol name first, member name second. Full nm -s output repeats every member's symbols verbatim after the index — identical to the block above, so I trimmed it. This mapping is exactly the index that the s in rcs wrote down; consulting it, the linker is spared opening members one by one. Writing the index also has a dedicated tool: ranlib, yet another binutils utility, which does to an archive exactly what ar s does — it just exists as a separate command. One honest disclosure on my part: when binutils 2.47's ar builds a new archive, it writes the index by default even with plain rc; to get an index-free archive you must instead pass the uppercase S explicitly. Let's actually build a pair and check:
 
-```text
+```terminal
 $ ar rcS noidxS.a b.o extra.o && ls -l libmyutil.a noidxS.a
 -rw-r--r-- 1 charliechen charliechen 2828 Sep 30 15:10 libmyutil.a
 -rw-r--r-- 1 charliechen charliechen 2712 Sep 30 15:10 noidxS.a
@@ -112,7 +112,7 @@ The two archives carry identical members yet differ by 116 bytes: libmyutil.a wi
 
 The library has goods on the shelf; at link time, how do we call for it? Look at the command:
 
-```text
+```terminal
 $ gcc a.o -L. -lmyutil -o lib_app && ./lib_app; echo $?
 42
 ```
@@ -121,7 +121,7 @@ Two options sit in front of us; let's take each in turn. What follows `-l` is th
 
 There is a ready-made counterexample to this convention. I copied the library into a separate naming directory and renamed it myutil.a — the lib prefix is gone — then linked again:
 
-```text
+```terminal
 $ gcc a.o -Lnaming -lmyutil -o naming_app
 /usr/bin/ld: cannot find -lmyutil: No such file or directory
 /usr/bin/ld: note to link with naming/myutil.a use -l:myutil.a or rename it to libmyutil.a
@@ -134,7 +134,7 @@ When a library cannot be found, what the linker reports is cannot find. The note
 
 42 came out, so the link went through — but that .a in the linker's hands, did it swallow the thing whole, or are there finer rules? Let's run a comparison: one side links through the library, the other links the two loose .o files directly:
 
-```text
+```terminal
 $ gcc a.o -L. -lmyutil -o lib_app && ./lib_app; echo $?
 42
 $ gcc a.o b.o extra.o -o direct_app && ./direct_app; echo $?
@@ -155,7 +155,7 @@ The mechanism you saw in the previous article: symbol resolution. The linker hol
 
 The smallest unit of extraction is the member; inside a member there is no finer picking. This is a claim we should verify, so let's put a2.o on stage. Its main names only helper and bonus_a, and nm a2.o indeed reports just those two Us. Link and look:
 
-```text
+```terminal
 $ gcc a2.o -L. -lmyutil -o app2 && ./app2; echo $?
 39
 $ nm app2 | grep bonus
@@ -169,7 +169,7 @@ The 39 that came out, you can work out in your head, is helper's 32 plus bonus_a
 
 Let's reconcile from the byte-count side once more:
 
-```text
+```terminal
 $ size lib_app direct_app app2
    text	   data	    bss	    dec	    hex	filename
    1249	    516	      4	   1769	    6e9	lib_app
@@ -181,7 +181,7 @@ The variance across the three lines lands mainly on extra.o: whether it got in, 
 
 The code is inside the executable now; is the library file itself still needed? Let's move libmyutil.a away and run:
 
-```text
+```terminal
 $ mkdir -p stash && mv libmyutil.a stash/ && ./lib_app; echo $?
 42
 $ ./app2; echo $?
@@ -205,7 +205,7 @@ target_link_libraries(app PRIVATE myutil)
 
 We said in the object-file anatomy article that when add_library omits the type, the default is STATIC. Here we write the type explicitly, so anyone reading the CMakeLists knows at a glance that this target is a static library, without hunting for switches elsewhere. Give it a --verbose and the commands show their true form:
 
-```text
+```terminal
 $ cmake --build build --verbose 2>&1 | grep -E "ar |ranlib"
 /usr/sbin/ar qc libmyutil.a CMakeFiles/myutil.dir/b.c.o CMakeFiles/myutil.dir/extra.c.o
 /usr/sbin/ranlib libmyutil.a

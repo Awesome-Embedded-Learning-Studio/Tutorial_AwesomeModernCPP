@@ -10,7 +10,7 @@ description: "In delete's two steps the destructor goes first and operator delet
 reading_time_minutes: 8
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/10-new-in-assembly/02-delete-two-steps-and-placement-new.md
-  source_hash: cff58e70bbfd5b3da80bf58d1b360ebafce10eb91c5b787ee7e91179b71f8a0d
+  source_hash: ba464e047189089977c56e520a9bbf905a09f1145a585cab14fbe0a07f4b98c4
   translated_at: '2026-11-22T16:50:09Z'
   engine: glm-5.3-refresh
   token_count: 8209
@@ -47,7 +47,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -o n4 n4.cpp && ./n4
 Resource(7) ctor
 Resource(7) dtor
@@ -168,7 +168,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S -o n5.s n5.cpp
 ```
 

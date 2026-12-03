@@ -61,7 +61,7 @@ _exit(0);
 
 源码里那行 fflush 的注释,请您多看一眼,它是笔者亲手换来的教训,咱们到 E2 再回头看它。眼前的采样长成这样(存档的头部另有环境与 vm 读数几行,咱们略去):
 
-```text
+```terminal
 $ ./e1_run.sh
 # 压基线: sync,等 Dirty 落回低位
 # 基线 Dirty=112 kB Writeback=408 kB
@@ -90,7 +90,7 @@ $ ./e1_run.sh
 
 咱们还嫌 2 秒一帧太粗,回头用 1 秒一帧的密度又跑了一遍(采样脚本照着 e1_run.sh 的样子改,只把间隔换成了 1 秒,变体是没入册的):
 
-```text
+```terminal
 $ ./e1_dirty   # 第二轮,采样出自外层脚本的 1s 变体
 # 基线 Dirty=0 kB
 [e1_dirty] path=/home/charliechen/l03_scratch/e1.bin total=256MiB chunk=1024KiB writes=256 write_loop=145.1ms (1765 MiB/s)
@@ -130,7 +130,7 @@ _exit(0);   // 不 fclose、不 fflush;C2 只多一行 fflush(fp),其余一字�
 
 父进程负责的就是 kill、收尸、读回校验,咱们拿到的输出一共就这么几行:
 
-```text
+```terminal
 $ ./e2_exit
 == 场景 A: write() 后立刻 _exit(0),不 fsync ==
   子进程 A 已退出 (waitpid status=0x0)。父进程现在 read 同一文件:
@@ -245,7 +245,7 @@ touch 场景才是把差别稳定拉开的那一组,fsync 的三轮是 746.2、7
 
 咱们写到这里,最想做的实验其实是崩溃本身:写一份数据、不 sync,接着咱们把电源一拔,看活下来的文件缺多少。本机上咱们演不了,原因倒是只有两条,都说给您。一是 WSL2 里的拔电源,等价于让外面那层的 Windows 整个死机,笔者找不到安全的办法制造它,更不该拿咱们的工作机去赌。二是想做观察上的近似也得用 root,/proc/sys/vm/drop_caches 能把整个页缓存都扔掉、逼后续的读取走盘,它的门槛就是 root,而笔者的 sudo 是要密码的,实验脚本拿 `sudo -n true` 探了一下,就败下阵来了。E5 的输出里,把它如实记了下来:
 
-```text
+```terminal
 $ ./e5_run.sh
 == 步骤 0: sudo / drop_caches 可用性 ==
 # sudo -n true: 不可用 —— 提示: sudo: a password is required
@@ -277,7 +277,7 @@ fd 咱们交给 unique_fd 管着,失败的路径也照样 close,这套写法的�
 
 最后咱们请 dd 出场,看它在三种模式下的开销分别落在哪儿:默认模式走页缓存,`oflag=direct` 绕过页缓存直写(L01 提过的那个 O_DIRECT 亲戚,它带着一串的对齐要求),`conv=fsync` 的做法是跑完补一次 fsync。一轮的总量是 256 MiB,咱们看三轮:
 
-```text
+```terminal
 $ ./e6_run.sh 256
 # 口径: dd if=/dev/zero of=... bs=1M count=256,3 轮;吞吐取 dd 自报值
 

@@ -23,7 +23,7 @@ tags:
 title: 'Constraining Templates with Concepts: Subsumption and Overloading'
 translation:
   source: documents/vol4-advanced/vol3-metaprogramming-cpp20-23/02-constraining-templates.md
-  source_hash: aa0af0f3ea208a8c2be498ee400e396f796a575d78fcf83e0465f0fca9a52fc1
+  source_hash: 9c07176c975f0ce8a93decabedf10a9a2695b192ad9735db8432087ebcb428bf
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 7049
@@ -198,7 +198,7 @@ void f(C auto) { /* ... */ }   // C subsumes A,也 subsumes B
 int main() { struct S{ void a(){} void b(){} } s; f(s); }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++20 -Wall -Wextra conjunction.cpp -o conj && ./conj
 C
 ```

@@ -102,7 +102,7 @@ do {
 
 枚举的顺序,是本篇与 L04 的第一处对拍,咱们建树的时候故意把名字打乱:
 
-```text
+```terminal
 $ ./e1_trio.exe
 == [1] 测试树按乱序创建,FindFirstFileW 枚举序 ==
   创建顺序:zeta.txt, alpha.txt, Mike.TXT, 中文文件.txt, Beta.dat, noext, longname.html, 子目录/
@@ -142,7 +142,7 @@ $ ./e1_trio.exe
 
 同样的 INVALID_HANDLE_VALUE,底下的错误码却分了三个世界,咱们让 e1_errors 把它们一次排开:
 
-```text
+```terminal
 $ ./e1_errors.exe
 == [1] 错误路径区分 ==
   不存在目录 \*           -> INVALID_HANDLE_VALUE, err=3
@@ -295,7 +295,7 @@ junction 是家族里的平民:mklink /J 是免特权的,属性给的是 0x410(D
 
 `FindFirstFileExW` 是三件套的同级入口,多给了几个 flags,其中 `FIND_FIRST_EX_LARGE_FETCH` 的文档措辞相当克制:`"Uses a larger buffer for directory queries, which can increase performance of the find operation"`,说的是用更大的缓冲做目录查询,性能是可以提升的。can increase 的说法留了余地,它的身份是提示位,而不是承诺位。咱们拿 e4_bench 的 setup 建好 10000 个文件的目录、给三条腿计时,计时的口径是暖缓存,预热了一轮,每腿跑 3 轮取的中位:
 
-```text
+```terminal
 $ ./e4_bench.exe
 == 10000 文件目录遍历计时(暖缓存,预热后每腿 3 轮取中位)==
   目录:C:\Users\CharlieChen114514\AppData\Local\Temp\sysprog-direnum\e4lots

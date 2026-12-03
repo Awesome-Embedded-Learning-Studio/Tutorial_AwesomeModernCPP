@@ -10,7 +10,7 @@ description: "One max template, and int and double each get their own machine co
 reading_time_minutes: 11
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/11-template-instantiation/01-on-demand-copies-and-linker-dedup.md
-  source_hash: 0029ecdfab9661e77b2132f0b81a6684eeb356becd891c12825ad2a44905bf1f
+  source_hash: 4406209a9ed6e93de56cb9d9ef7b97522acb5f633dc95986ca339a8a6a4ac6bc
   translated_at: '2026-11-22T16:44:08Z'
   engine: glm-5.3-refresh
   token_count: 10602
@@ -32,7 +32,7 @@ We set the copying metaphor up at the start, and everything after leans on it to
 
 As usual the environment comes first, so that every block of output below can be reproduced on a machine with the same setup:
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -71,7 +71,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m1.cpp -o m1.o
 $ nm m1.o
 0000000000000000 T main
@@ -93,7 +93,7 @@ Now let's take the mangled name apart. Name mangling is the step where the compi
 
 Assembled, the result is `int max<int>(int&, int&)`. Nobody needs to memorize this encoding, because `c++filt` decodes it and the two accounts corroborate each other, and `nm -C` simply hands you the decoded form:
 
-```text
+```terminal
 $ nm -C m1.o
 0000000000000000 T main
                  U __stack_chk_fail
@@ -175,7 +175,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m2.cpp -o m2.o
 $ nm m2.o
 0000000000000000 T main
@@ -196,7 +196,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m3.cpp -o m3.o
 $ nm m3.o
 0000000000000000 T main
@@ -266,7 +266,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m4_a.cpp -o m4_a.o
 $ g++ -O0 -c m4_b.cpp -o m4_b.o
 $ g++ m4_a.o m4_b.o -o m4
@@ -284,7 +284,7 @@ $ nm m4_b.o
 
 Each of the two object files carries a `W _Z3maxIiET_RS0_S1_` of its own, and both copies of machine code were genuinely generated. On to the linked product:
 
-```text
+```terminal
 $ nm m4 | grep -E 'max|main|side_a'
                  U __libc_start_main@GLIBC_2.34
 00000000000011b3 T main
@@ -297,7 +297,7 @@ $ nm m4 | grep -c '_Z3maxIiET_RS0_S1_'
 
 In the linked program the symbol appears exactly once, and `grep -c` counts 1. The two same-named definitions raised no error whatsoever; the linker kept one and discarded one. One more detail in the output worth pointing out to you: in the object files the symbol addresses are uniformly 0, while in the linked product `max<int>` was assigned 0x1187 and `main` 0x11b3. Putting addresses in their place is the linker's job to begin with, and the numbers on your own machine will come out different. The mechanism hides in the object file's section information, so let's walk `m4_a.o` by section:
 
-```text
+```terminal
 $ readelf -SW m4_a.o | grep -E 'Name|\.text\._Z3max|\.group'
   [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
   [ 1] .group            GROUP           0000000000000000 000040 000008 04     12   5  4
@@ -323,7 +323,7 @@ int main() { return shared(); }
 int shared() { return 2; }
 ```
 
-```text
+```terminal
 $ nm n1.o
 0000000000000000 T _Z6sharedv
 $ nm n2.o

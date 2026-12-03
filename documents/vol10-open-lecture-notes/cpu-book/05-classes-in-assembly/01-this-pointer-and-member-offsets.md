@@ -22,7 +22,7 @@ current_status:
 
 咱们照惯例把环境摆在前面。这一篇除了 g++ 和 gdb，咱们还请 objdump 出场，它干的活是从二进制里翻符号表：
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -79,7 +79,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S e1.cc -o e1.s
 $ g++ -O0 -fno-asynchronous-unwind-tables e1.cc -o e1 && ./e1
 p.x=9 p.y=12
@@ -188,7 +188,7 @@ _Z15point_translateP5Pointii:
 
 真正的差异只有 2 行：一个函数符号名，加一个 GCC 内部标号 `.LFB` 的编号，diff 把它们连同三行没变的上下文圈在了 5 行的窗口里。再往下还有 23 行是逐字相同的。咱们把两处名字也抹平（符号统一替换成 FUNC，`.LFB` 编号抹掉）之后咱们再做一次 diff：
 
-```text
+```terminal
 $ diff -u e1.member.norm e1.free.norm
 (无输出)
 ```

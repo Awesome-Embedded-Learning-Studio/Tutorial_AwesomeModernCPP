@@ -18,7 +18,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/11-proxy.md
-  source_hash: c442a2df8ae0ca2b6d2bc0121f2c8e46a14cb8d564d386847f416fc290fcfdcc
+  source_hash: f1aac78203a8aaf276656c61d8e890f3e0fba8551ab7048f4a48eba469692629
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 20635
@@ -141,7 +141,7 @@ int main() {
 
 Compile and run:
 
-```sh
+```terminal
 $ g++ -std=c++20 -O2 -Wall property_verify.cpp -o property_verify
 $ ./property_verify
 read = 8080
@@ -264,7 +264,7 @@ int main() {
 
 Compile and run:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall proxy_lazy_verify.cpp -o proxy_lazy_verify
 $ ./proxy_lazy_verify
 before display, load_count = 0
@@ -315,7 +315,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O1 -pthread -fsanitize=thread proxy_lazy_tsan.cpp -o proxy_lazy_tsan
 $ ./proxy_lazy_tsan 2>&1 | head -5
 ==================
@@ -601,7 +601,7 @@ int main() {
 
 Compile and run:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread proxy_cow_race.cpp -o proxy_cow_race
 $ ./proxy_cow_race
 saw use_count > 1 about 31234 times

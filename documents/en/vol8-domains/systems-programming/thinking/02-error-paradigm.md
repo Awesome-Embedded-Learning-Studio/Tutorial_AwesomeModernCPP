@@ -28,7 +28,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/thinking/02-error-paradigm.md
-  source_hash: 17ec9560c566f6ac8e18d64cb809a4656510bcac4764170bd8b55a618aaa1b7a
+  source_hash: 8639345cb8a390a77b469fff3d85f2e1efeff4a0dfb415e26fc6dba12907f7a9
   translated_at: '2026-11-22T15:48:35+00:00'
   engine: glm-5.3
   token_count: 26201
@@ -117,7 +117,7 @@ We reran three rounds, and not once did the flavors cross. Thread locality guard
 
 A common textbook sentence says: between the failing call and reading errno, do not interpose other calls. We do not memorize sentences — we arrange the experiment (E4). Each scenario has three steps: produce a baseline failure, insert one operation, immediately read errno and compare; if the value changed, it counts as pollution. Two baselines were built, ENOENT=2 and EBADF=9 each run once, for a reason you will grasp at once: if the inserted operation changed errno to exactly the baseline value, a single baseline could not detect it. In the archived output, four probes (0/1/3/4) carry an extra stderr insertion-notice line ahead of them; we omit those and keep only the verdict lines:
 
-```text
+```terminal
 $ ./e4 enoent
 baseline mode = enoent; probes = 11
 [ 0] fprintf(stderr, ...)                 baseline= 2 after= 2  unchanged
@@ -300,7 +300,7 @@ if (restart)
 
 We ran both modes; in both the signal was delivered and 5 bytes were eventually read, and the only difference falls on the counter (the newline inside the quotes in the output is real — `"ping\n"`'s `\n` prints along, so the closing quote starts a new line. Each group also ends with two lines, the EOF pass-through of the second read and the exception build's error path, omitted here):
 
-```text
+```terminal
 $ ./e2 norestart
 mode = norestart (SA_RESTART OFF: read returns -1/EINTR)
 read returned 5 bytes: "ping
@@ -457,7 +457,7 @@ try {
 
 We compiled all four scenarios and tested them in one go: the normal file walks the chain, and the three failures — missing file, directory, empty file — all reach the top untouched. The directory scenario deserves an extra look: open succeeds, the error is born in the chain's middle-layer read, and EISDIR sets out from mid-chain yet still travels all the way to main:
 
-```text
+```terminal
 $ ./e3 /tmp/errpar/e3.conf
 loading config from: /tmp/errpar/e3.conf
 ok: first line = "resolution = 1920x1080"

@@ -212,7 +212,7 @@ renode examples/01_blinky/renode.resc
 
 WSL2 用户理论上 WSLg 会直接把窗口送到 Windows 桌面。**理论上**。笔者在这里翻过一辆真车：敲完命令，终端静悄悄，窗口死活不弹。排查过程给您摆出来，WSL2 玩家迟早撞上：
 
-```text
+```terminal
 $ echo $DISPLAY
 localhost:0
 ```

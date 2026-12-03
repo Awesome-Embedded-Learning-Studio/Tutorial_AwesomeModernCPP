@@ -192,7 +192,7 @@ void f(C auto) { /* ... */ }   // C subsumes A,也 subsumes B
 int main() { struct S{ void a(){} void b(){} } s; f(s); }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++20 -Wall -Wextra conjunction.cpp -o conj && ./conj
 C
 ```

@@ -231,7 +231,7 @@ while (fgets(line, sizeof line, timing)) {
 
 咱们按 1.00 与 2.00 倍速各放一遍:
 
-```text
+```terminal
 $ ./e5_player session.timing session.typescript > replay.out
 回放完成:12 笔 138 字节,计划睡眠合计 1255.8ms,实际睡眠合计 1256.9ms,全程墙钟 1257.1ms(含写 stdout 的开销),倍速=1.00
 $ cmp replay.out session.typescript && echo 一致

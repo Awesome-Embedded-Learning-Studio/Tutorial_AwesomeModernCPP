@@ -27,7 +27,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/windows/file-io/02-file-mapping.md
-  source_hash: 2919af4867bf0341524640fd7f64c9cd296d00c25ed8b4b1d141713411b4ecfc
+  source_hash: e65364469e5478d768e02df71dec869cd1a4bd9f2c2c3c1350fa05724d0b5828
   translated_at: '2026-11-22T15:37:01+00:00'
   engine: glm-5.3
   token_count: 32519
@@ -86,7 +86,7 @@ HANDLE big = CreateFileMappingW(file.get(), nullptr, PAGE_READONLY, 0, 1u << 20,
 std::printf("(B) big map  : handle=%p err=%lu\n", big, GetLastError());
 ```
 
-```text
+```terminal
 $ g++ -std=c++23 -Wall -Wextra -static demo1.cpp -o demo1.exe && ./demo1.exe
 granularity : 65536 bytes (page size 4096)
 (A) view     : AAAABBBBCCCCDDDD
@@ -167,7 +167,7 @@ char* ro_base = static_cast<char*>(
 std::printf("READ view   : %.16s\n", ro_base);
 ```
 
-```text
+```terminal
 $ ./demo2.exe
 COPY view   : XXXXBBBBCCCCDDDD
 file        : AAAABBBBCCCCDDDD
@@ -190,7 +190,7 @@ check_win32("FlushViewOfFile", FlushViewOfFile, view.get(), 0);
 std::printf("after flush : %s\n", peek_file(p).c_str());
 ```
 
-```text
+```terminal
 $ ./demo3.exe
 before flush: AAAABBBBYYYYDDDD
 after flush : AAAABBBBYYYYDDDD
@@ -220,7 +220,7 @@ fflush(stdout);
 view[0] = 'X';                // 硬写:异常在此爆发
 ```
 
-```text
+```terminal
 $ ./e1_virtualprotect.exe ro-write; echo "exit=$?"
 [ro-write] 视图=0000020506f00000(只读,来自 RW 映射)
   先试 VirtualProtect(RO->RW) ret=0 err=87 出参=PAGE_NOACCESS(0x01)(失败时无意义)
@@ -235,7 +235,7 @@ The ret we got is 0, err came back 87 (`ERROR_INVALID_PARAMETER`), and the upgra
 
 In the second route (protect-write) we swap the view to `FILE_MAP_ALL_ACCESS` — the spelling that grants both read and write — and walk the same chain. We step the protection down from RW to RO, then down to NOACCESS, then back up to RW. All three steps succeeded, `lpflOldProtect` faithfully reported the pre-change protection at each step, and after the upgrade back to RW the very same write instruction went through. Reopening the file and reading back the first byte, we read the X we wrote — the change went straight through to the backing file, not through copy-on-write:
 
-```text
+```terminal
 $ ./e1_virtualprotect.exe protect-write
 [protect-write] 视图=000001f9ddc10000(FILE_MAP_ALL_ACCESS)
   降到 PAGE_READONLY          ret=1 lpflOldProtect=PAGE_READWRITE(0x04)
@@ -258,7 +258,7 @@ Linux's anonymous mmap defaults to the **overcommit** route: the kernel promises
 
 The first route of e2 (probe) creates a 64 MiB `SEC_RESERVE` mapping. We touch no byte at all and merely give it a check-up with `VirtualQuery`:
 
-```text
+```terminal
 $ ./e2_sec_reserve.exe probe; echo "exit=$?"
 [probe] 保留区状态体检(不访问任何字节)
   SEC_RESERVE 64MiB 映射成功,视图=0000028896020000
@@ -270,7 +270,7 @@ exit=0
 
 All three probes report State as `MEM_RESERVE`, so the whole 64 MiB is registered. Give the Protect column one more glance: measured as 0, not `PAGE_NOACCESS`. So when judging the reserved state our criterion must be State — do not count on Protect. Now the second route (touch) goes and pokes it directly:
 
-```text
+```terminal
 $ ./e2_sec_reserve.exe touch; echo "exit=$?"
   SEC_RESERVE 64MiB 映射成功,视图=000001693c7e0000
   VirtualQuery(写入前      +0x000000): State=MEM_RESERVE(0x2000) Protect=raw=0x0            RegionSize=0x4000000
@@ -282,7 +282,7 @@ exit=5
 
 No page-table entry exists at all for reserved pages, and writing a single byte earns us another `0xC0000005`. The route that walks the two-phase scheme to completion is the third (commit): with `VirtualAlloc(MEM_COMMIT)` we commit segment A at the region's head and segment B at 32 MiB, leaving a 31 MiB hole in between:
 
-```text
+```terminal
 $ ./e2_sec_reserve.exe commit; echo "exit=$?"
   SEC_RESERVE 64MiB 映射成功,视图=0000018cb5480000
 [commit] 两段式:先保留整块,再逐段 VirtualAlloc(MEM_COMMIT)
@@ -302,7 +302,7 @@ exit=0
 
 The genuine surprise sits in the fourth route (file-backed). My starting expectation was: `SEC_RESERVE` paired with a real file handle, and `CreateFileMappingW` would refuse us outright — the experiment program's comment says as much. The documentation's actual wording is far milder: `"This attribute has no effect for file mapping objects that are backed by executable image files or data files (the hfile parameter is a handle to a file)"` — for data-file-backed mappings, it says the attribute has no effect. What that looked like on Win11 26200, measured:
 
-```text
+```terminal
 $ ./e2_sec_reserve.exe file-backed; echo "exit=$?"
 [file-backed] SEC_RESERVE 配真文件句柄(文件 16KiB,映射对象 1MiB)
   CreateFileMappingW(真文件 + SEC_RESERVE) -> 成功  err=0
@@ -331,7 +331,7 @@ unsigned long long sb = scan(view + HALF, HALF);       // B:对照,首触
 unsigned long long sa = scan(view, HALF);              // A:已预取
 ```
 
-```text
+```terminal
 $ ./e3_prefetch_offer.exe prefetch warm; echo "exit=$?"
 [prefetch warm] 64MiB 文件映射,A=[0,32MiB) 预取,B=[32,64MiB) 对照
   文件普通创建(刚写完,内容大概率还驻留缓存)
@@ -346,7 +346,7 @@ Under a warm cache the two regions' elapsed times are identical — 0.026 s on o
 
 On the yielding side (e3's offer route) we switch to private memory for the demonstration: 32 MiB committed with `VirtualAlloc`, filled with a checksum pattern, then offered out and reclaimed back, eight rounds in a row:
 
-```text
+```terminal
 $ ./e3_prefetch_offer.exe offer; echo "exit=$?"
 [offer] 私有内存 32MiB:offer(VeryLow) -> reclaim 轮次 + 主动 Discard
   填充完毕:工作集=36 MiB 缺页=9526
@@ -391,7 +391,7 @@ unsigned char* view = (unsigned char*)MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0);
 got = sum_buf(view, kFileSize);
 ```
 
-```text
+```terminal
 $ ./e4_readfile_vs_map.exe map-seq; echo "exit=$?"
 [map-seq] MapViewOfFile 顺序扫全文件,3 轮(轮1含首触缺页,轮2/3暖)
   map-seq 轮1    93.45 ms     2739 MiB/s
@@ -430,7 +430,7 @@ check_win32("FlushViewOfFile", FlushViewOfFile, tail_view.get(), 0);
 // (5) 再开句柄读:文件还是 16 字节,内容原样,详见下方输出
 ```
 
-```text
+```terminal
 $ ./demo4.exe
 (1) offset 4096 : base=0000000000000000 err=1132
 (2) SetEndOfFile refused: err=1224
@@ -464,7 +464,7 @@ AddVectoredExceptionHandler(1, watch_handler);
 std::memcpy(ro_base, "XXXX", 4);       // 往 FILE_MAP_READ 视图写:异常在此爆发
 ```
 
-```text
+```terminal
 $ ./demo2.exe; echo "exit code: $?"
 (前三行同上,略)
 now writing into the FILE_MAP_READ view ...

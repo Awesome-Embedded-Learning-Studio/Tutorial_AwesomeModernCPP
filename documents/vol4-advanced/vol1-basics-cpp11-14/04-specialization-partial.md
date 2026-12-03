@@ -87,7 +87,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 spec_test.cpp -o spec_test && ./spec_test
 double      : generic (primary)
 double*     : pointer (partial)
@@ -158,7 +158,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 vecbool.cpp -o vecbool && ./vecbool
 vector<bool>::reference is bool&?   false
 vector<char>::reference is char&?  true
@@ -186,7 +186,7 @@ struct is_pointer<T*> {
 
 跑一下:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 is_ptr.cpp -o is_ptr && ./is_ptr
 is_pointer<int>::value       = false
 is_pointer<int*>::value      = true

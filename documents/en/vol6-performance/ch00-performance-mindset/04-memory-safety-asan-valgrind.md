@@ -27,7 +27,7 @@ tags:
 title: 'Valgrind vs ASan: JIT interpretation vs compile-time instrumentation'
 translation:
   source: documents/vol6-performance/ch00-performance-mindset/04-memory-safety-asan-valgrind.md
-  source_hash: fc3d738f29a59736e47ecdac835efb30374eb9f2e0873a8688d5392e01961053
+  source_hash: 904b1ead2ea58bad14b77d11357439b89745b9d7a9c6d262029f22df70b40a94
   translated_at: '2026-11-22T16:43:35+00:00'
   engine: glm-5.3-refresh
   token_count: 21036
@@ -228,7 +228,7 @@ Memorize this build line; every case below uses it: `g++ -std=c++20 -O0 -g -fsan
 
 First run case 1 and watch ASan's reaction:
 
-```text
+```terminal
 $ ./cases 1
 uninit=-1094795586
 ```
@@ -239,7 +239,7 @@ uninit=-1094795586
 
 Run case 2:
 
-```text
+```terminal
 $ ./cases 2
 =================================================================
 ==44083==ERROR: AddressSanitizer: heap-use-after-free on address 0x799329de0010 ...
@@ -268,7 +268,7 @@ SUMMARY: AddressSanitizer: heap-use-after-free /tmp/asand/cases.cpp:20 in case_u
 
 Run case 3 (`a[4]` is out of bounds; `a` only holds 4 ints):
 
-```text
+```terminal
 $ ./cases 3
 =================================================================
 ==44191==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x7288a7be0020 ...
@@ -291,7 +291,7 @@ allocated by thread T0 here:
 
 Run case 4 (`./cases 4`, deliberately doesn't free):
 
-```text
+```terminal
 $ ./cases 4
 
 =================================================================
@@ -314,7 +314,7 @@ Note that this error comes from **`LeakSanitizer`**, not ASan proper: LSan is th
 
 Run case 5:
 
-```text
+```terminal
 $ ./cases 5
 =================================================================
 ==44300==ERROR: AddressSanitizer: alloc-dealloc-mismatch (malloc vs operator delete) ...
@@ -337,7 +337,7 @@ allocated by thread T0 here:
 
 Run case 6:
 
-```text
+```terminal
 $ ./cases 6
 =================================================================
 ==44193==ERROR: AddressSanitizer: attempting double-free on 0x6d0d527e0010 in thread T0:
@@ -366,7 +366,7 @@ void stash() { int local = 0xc0ffee; g = &local; }  // 把局部变量地址存�
 int main() { stash(); return *g; }                   // local 已随 stash 返回而消失
 ```
 
-```text
+```terminal
 $ g++ -std=c++20 -O0 -g -fsanitize=address suar2.cpp -o suar2
 $ ASAN_OPTIONS=detect_stack_use_after_return=1 ./suar2
 =================================================================
@@ -408,7 +408,7 @@ A few key parameters: `--leak-check=full` does the full leak check (with line nu
 
 Run case 2 (the very use-after-free from section 4):
 
-```text
+```terminal
 $ valgrind --tool=memcheck --leak-check=full ./cases_plain 2
 ==453796== Memcheck, a memory error detector
 ...
@@ -437,7 +437,7 @@ memcheck adds one more line, `Block was alloc'd at ... :17`: its A-bit ledger ha
 
 Run case 4 (deliberately not freed):
 
-```text
+```terminal
 $ valgrind --tool=memcheck --leak-check=full ./cases_plain 4
 ==453446== HEAP SUMMARY:
 ==453446==     in use at exit: 4 bytes in 1 blocks

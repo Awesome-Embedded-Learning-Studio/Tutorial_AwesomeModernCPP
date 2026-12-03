@@ -10,7 +10,7 @@ description: "The canary's load, plant, and check read instruction by instructio
 reading_time_minutes: 8
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/04-stack-overflow-why-no-crash/03-canary-defense-and-the-o2-story.md
-  source_hash: 28bf176e341a8652f43e9b9323f9acb6dd2876ddc2e954733974dadb8bfb5633
+  source_hash: 60e3bdb1fed7d5a7124ef56ee05f75694ce94d80fc37bb3fd5a8b40e80f3b89d
   translated_at: '2026-11-22T16:47:59Z'
   engine: glm-5.3-refresh
   token_count: 8564
@@ -121,7 +121,7 @@ The -fno-stack-protector output matches the default level and carries no trace o
 
 The three levels' behavior we read straight out of the assembly: strong plants a canary only in functions with array-like locals, and pure-scalar functions go without. -fstack-protector-all plants one even in a function like scalar_only, which a single lea could finish computing. And -fno-stack-protector plants nothing at all. Whether this machine's default level equals strong, we verify with an instruction-by-instruction diff rather than taking a book's word for it:
 
-```text
+```terminal
 $ g++ -O0 -g -fstack-protector-strong -o d5_explicit d5.cpp
 $ objdump -d --no-show-raw-insn -C d5_strong > a.txt
 $ objdump -d --no-show-raw-insn -C d5_explicit > b.txt
@@ -160,7 +160,7 @@ int main() {
 
 As usual we survey the layout with objdump. f's assembly is the same shape as d3's default build: the canary load, the out-of-bounds addressing in `mov %edx,-0x20(%rbp,%rax,4)`, and the final comparison are all present, so we skip pasting it. Let's run it:
 
-```text
+```terminal
 $ ./d5smash
 *** stack smashing detected ***: terminated
 exit=134
@@ -168,7 +168,7 @@ exit=134
 
 main's progress line never printed. The abort happened in f's epilogue, and control never made it back to main. gdb, meanwhile, recorded the whole chain from end to end:
 
-```text
+```terminal
 $ gdb -batch -q -ex 'set debuginfod enabled off' -ex run -ex bt \
       --args ./d5smash 2>&1 | grep -v 'libthread_db\|Thread debugging'
 *** stack smashing detected ***: terminated
@@ -193,7 +193,7 @@ What the canary catches is the classic path: writes from the array toward higher
 
 Layout and defense are both settled now. Let's take the d1.cpp from the first piece and compile it again, unchanged, with -O2. The same `arr[g_index] = g_payload` in the same source now follows a different script:
 
-```text
+```terminal
 $ g++ -O2 -g -o d1_o2 d1.cpp
 $ ./d1_o2
 before: scalar=111 arr={1,2,3,4}

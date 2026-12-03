@@ -21,8 +21,8 @@ video_bilibili: https://www.bilibili.com/video/BV1ptCCBKEwW?p=2
 video_youtube: https://www.youtube.com/watch?v=zoYT7R94S3c
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/02-some-assembly-required/03-compiler-explorer-and-ai-assisted.md
-  source_hash: 9cc96901e133c073a1f098e54439c4fc9d6b9fa74d3a11add4511e894206c08b
-  translated_at: '2026-11-23T01:11:40+00:00'
+  source_hash: 8dbd3c5a07aa8fdd6b038927d912d0ca9e1f09ae4e1d277d14a7a2871af1de43
+  translated_at: '2026-12-03T14:27:18+00:00'
   engine: glm-5.3-fence-fix
   token_count: 19812
 ---
@@ -474,5 +474,4 @@ The content that follows will set assembly aside for now and step up a level fro
 
 ## Further Reading
 
-- Compiler Explorer is the best window onto compiler behavior; for a systematic tour of what each GCC/Clang option does, see [Guide to Common Compiler Options](../../../../vol7-engineering/02-compiler-options.md).
 - To see how auto-vectorization enables AVX/AVX2 in CE, see [SIMD and vectorization](../../../../vol6-performance/ch04-tuning-by-bottleneck/04-05-simd.md).

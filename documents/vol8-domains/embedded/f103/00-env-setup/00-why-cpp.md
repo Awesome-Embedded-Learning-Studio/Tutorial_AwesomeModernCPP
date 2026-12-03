@@ -261,7 +261,7 @@ cmake --build build
 
 咱们称体积的家伙是 `arm-none-eabi-size`，对着链接产物跑一下，单份的原样输出长这样：
 
-```text
+```terminal
 $ arm-none-eabi-size build/bare
    text    data     bss     dec     hex filename
    5492      12       4    5508    1584 build/bare

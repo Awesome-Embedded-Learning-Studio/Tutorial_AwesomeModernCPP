@@ -413,7 +413,7 @@ int main()
 
 编译运行后你会看到这样的输出（GCC 16.1.1，`-std=c++20 -O2`）：
 
-```bash
+```terminal
 $ g++ -std=c++20 -O2 test_noexcept.cpp && ./a.out
 === push 3 elements (triggers reallocation) ===
   ctor: AAA
@@ -433,7 +433,7 @@ StringNoNoexcept(StringNoNoexcept&& o) noexcept  // 加上 noexcept
 
 重新编译运行：
 
-```bash
+```terminal
 $ g++ -std=c++20 -O2 test_noexcept.cpp && ./a.out
 === push 3 elements (triggers reallocation) ===
   ctor: AAA

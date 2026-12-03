@@ -117,7 +117,7 @@ int main() {
 
 编译跑一下(GCC 16.1.1,C++23):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall simple_factory.cpp -o simple_factory
 $ ./simple_factory
 got BeefBurger, price=32
@@ -183,7 +183,7 @@ int main() {
 
 跑出来:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall factory_method.cpp -o factory_method
 $ ./factory_method
 got CheeseBurger, price=25
@@ -206,7 +206,7 @@ total = 85
 
 我们把它的输出摘出来,你看 `McBurgerProvider` 和 `BurgerKingProvider` 虽然接口一模一样,造出来的东西完全不同:
 
-```sh
+```terminal
 $ ./BurgerCreator
 Grilling McBurger...
 Preparing McBurger with lettuce, tomato, and special sauce...
@@ -275,7 +275,7 @@ int main() {
 
 验证它:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall abstract_factory.cpp -o abstract_factory
 $ ./abstract_factory
 serving CheeseBurger + Cola
@@ -361,7 +361,7 @@ int main() {
 
 跑出来:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall functional_factory.cpp -o functional_factory
 $ ./functional_factory
 'beef' -> BeefBurger
@@ -378,7 +378,7 @@ $ ./functional_factory
 
 它的输出是:
 
-```sh
+```terminal
 $ ./NotificationSystem
 [Email]: Welcome to our platform![SMS]: Welcome to our platform![Push]: Hey, New Message here!
 ```
@@ -423,7 +423,7 @@ int main() {
 
 编译跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall ocp_check.cpp -o ocp_check
 $ ./ocp_check
 CheeseBurger

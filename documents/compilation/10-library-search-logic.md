@@ -34,7 +34,7 @@ int main(void) { printf("answer=%d\n", answer()); return 0; }
 
 链接器手里有现成的清单:您写下的每一个 -L,都往清单里添了一个目录,次序就照着书写的顺序排。光这么说您别信,咱们摆两份同名却不同内容的库:
 
-```text
+```terminal
 $ ar rcs dir_a/libcalc.a calc_a.o      # answer 返回 1
 $ ar rcs dir_b/libcalc.a calc_b.o      # answer 返回 2
 $ gcc main.o -Ldir_a -Ldir_b -lcalc -o app_a && ./app_a
@@ -47,7 +47,7 @@ answer=2
 
 除了咱们写的 -L,链接器自己也还带着一小串默认的目录,咱们拿 ld --verbose 问过它:自带的清单是 /usr/x86_64-pc-linux-gnu/lib64、/usr/lib、/usr/local/lib、/usr/x86_64-pc-linux-gnu/lib 这样一串,垫在所有 -L 的后面。这话咱们也不能光停在嘴上,拿系统里真有的库遮了一回:笔者编了一份假 libz.so,它的整个文件里只导出一个 answer,咱们把它放进 shadow 目录,而 main 按 -lz 要库:
 
-```text
+```terminal
 $ gcc -shared -fPIC -o shadow/libz.so calc_a.c
 $ gcc main.o -Lshadow -lz -o app_shadow && ./app_shadow; echo $?
 ./app_shadow: symbol lookup error: ./app_shadow: undefined symbol: answer
@@ -62,7 +62,7 @@ $ ldd app_shadow | grep libz
 
 目录定了,同一个目录里的文件也有讲究。静态库那篇咱们留过一个口子:同一目录里的 libfoo.a 和 libfoo.so 并排躺着,-lfoo 到底会拿谁?咱们真摆一对,静态库的 answer 返回 1,动态库的返回 7:
 
-```text
+```terminal
 $ cp dir_a/libcalc.a mixed/libcalc.a
 $ gcc -shared -fPIC -o mixed/libcalc.so calc_so.c    # answer 返回 7
 $ gcc main.o -Lmixed -lcalc -o app_mixed && LD_LIBRARY_PATH=mixed ./app_mixed
@@ -83,7 +83,7 @@ answer=1
 
 次序和后缀都立住了,该轮到兑现开卷第一篇的承诺:链接了库,它偏偏说找不到。咱们从头一个场景说起,库排错了位置。链接器那篇讲 undefined reference 排查的时候,咱们问过一句,是不是有个 .o 忘了挂上,还是定义住在一个没写的库里。库也写了,.o 也挂了,而第三种翻法还等着:库排在了命令行上引用它的 .o 前面。
 
-```text
+```terminal
 $ gcc -Ldir_a -lcalc main.o -o app_order
 /usr/bin/ld: main.o: in function `main':
 main.c:(.text+0x5): undefined reference to `answer'
@@ -101,7 +101,7 @@ $ gcc main.o -Ldir_a -lcalc -o /dev/null -Wl,--trace-symbol=answer
 
 咱们看第二个场景,名字不合了约定。笔者把库复制进 naming 目录,顺手摘了 lib 的前缀:
 
-```text
+```terminal
 $ cp dir_a/libcalc.a naming/calc.a
 $ gcc main.o -Lnaming -lcalc -o app_naming
 /usr/bin/ld: cannot find -lcalc: No such file or directory
@@ -113,7 +113,7 @@ collect2: error: ld returned 1 exit status
 
 第三个场景最冤:库就躺在咱们的当前目录里,咱们却一个 -L 都没写:
 
-```text
+```terminal
 $ gcc main.o -lcalc -o app_bare
 /usr/bin/ld: cannot find -lcalc: No such file or directory
 collect2: error: ld returned 1 exit status
@@ -127,7 +127,7 @@ mixed 目录里的 libcalc.a 和 libcalc.so 都在,可链接器的目录清单�
 
 它认的档位,咱们逐档实测。SONAME 咱们在动态库总览那篇认过,是库给自己登记的正式名,这回备下的三份库内容不同,登记的 SONAME 都是 libcalc.so.1,分放进了三个目录里,answer 的取值分别是 10、20、30。程序预埋了一条运行期的搜索路径,靠的是 -rpath 这个链接器开关,链接器把路径写进了动态段,就成了 RUNPATH。链接时咱们直接写 rpath_dir 里的路径,免得又牵出链接期选谁的问题,NEEDED 登记的只是 SONAME,链接用的是哪份文件,运行期已经不记得了:
 
-```text
+```terminal
 $ gcc -shared -fPIC -Wl,-soname,libcalc.so.1 -o rpath_dir/libcalc.so.1 calc10.c
 $ gcc main.o ./rpath_dir/libcalc.so.1 -Wl,-rpath,/tmp/…/rpath_dir -o app_rpath
 $ readelf -d app_rpath | grep -E "libcalc|PATH"
@@ -145,7 +145,7 @@ answer=30
 
 完整的次序咱们不用背,LD_DEBUG=libs 的搜索轨迹把每一档的名字都标在了行尾。程序的两个依赖各搜了一遍,咱们拿 grep 的模式筛了两遍,剩下的行咱们从头读:
 
-```text
+```terminal
 $ LD_DEBUG=libs LD_LIBRARY_PATH=/tmp/…/lp_dir ./app_rpath 2>&1 | grep -E "find library|search path=.*(LD_LIBRARY_PATH|RUNPATH)|search cache|trying file=/usr/lib/libc"
    1648884:	find library=libcalc.so.1 [0]; searching
    1648884:	 search path=/tmp/…/lp_dir/glibc-hwcaps/x86-64-v3:/tmp/…/lp_dir/glibc-hwcaps/x86-64-v2:/tmp/…/lp_dir		(LD_LIBRARY_PATH)
@@ -160,7 +160,7 @@ $ LD_DEBUG=libs LD_LIBRARY_PATH=/tmp/…/lp_dir ./app_rpath 2>&1 | grep -E "find
 
 LD_LIBRARY_PATH 压得过 RUNPATH 的这个次序,老资料里常写成反的。资料的作者往往没有错,真正换过代的是标签:动态段里写运行期搜索路径的标签有两枚,旧式的名字叫 DT_RPATH,新式的名字叫 DT_RUNPATH,链接器如今默认产出的是新式,这一档的默认由 --enable-new-dtags 开关把着,加上 --disable-new-dtags 就退回了旧式。落到搜索顺序上的分别就一条:RPATH 排在 LD_LIBRARY_PATH 的前面,RUNPATH 排在它的后面。咱们用旧式标签把同一个程序重链一遍:
 
-```text
+```terminal
 $ gcc main.o ./rpath_dir/libcalc.so.1 -Wl,--disable-new-dtags,-rpath,/tmp/…/rpath_dir -o app_oldrpath
 $ readelf -d app_oldrpath | grep -E "PATH"
  0x000000000000000f (RPATH)              Library rpath: [/tmp/…/rpath_dir]
@@ -174,7 +174,7 @@ answer=10
 
 动态库总览那篇里留过一个更憋屈的情形:文件明明是在的,它偏偏说找不到。咱们把这一幕摆出来,咱们这回没给程序埋 RUNPATH,库就躺在旁边的 rpath_dir 目录里,链接用的就是它:
 
-```text
+```terminal
 $ gcc main.o ./rpath_dir/libcalc.so.1 -o app_norpath
 $ ./app_norpath; echo $?
 ./app_norpath: error while loading shared libraries: libcalc.so.1: cannot open shared object file: No such file or directory
@@ -192,7 +192,7 @@ $ LD_DEBUG=libs ./app_norpath 2>&1 | grep -E "find library|search cache|search p
 
 您在轨迹里挨个数:咱们没埋 RUNPATH,咱们也没设 LD_LIBRARY_PATH,缓存里也没有它的影子,最后搜到了 system search path 一档,也就是系统的默认目录,文档里给它的称呼是受信目录(trusted directories),咱们在 /usr/lib 一路看到的都是 (no such file)。当前目录呢?哪个档位里都没有它的位置,处境和链接期的场景三一模一样:所以那边不添 -L 就进不了清单,这边连 -L 都没有了,更没有谁捎它了。咱们想让这样的库被找到,可走的路子有三条:头一条是把文件挪进受信目录,root 权限也少不了,挪完了还得请 ldconfig 出面,它是 glibc 家管缓存的工具,扫受信目录和 /etc/ld.so.conf.d 里登记的目录,把名字到路径的对照写进 /etc/ld.so.cache。第二条的路是用 LD_LIBRARY_PATH 或 RUNPATH,把目录补进搜索的某一档。第三条是在发布的时候把路径写进 RUNPATH。笔者的 WSL 没有免密提权,这一步笔者没有真做,咱们只读地看一眼缓存长什么样:
 
-```text
+```terminal
 $ ldconfig -p | grep "libz\.so$"
 	libz.so (libc6,x86-64) => /usr/lib/libz.so
 ```
@@ -203,7 +203,7 @@ $ ldconfig -p | grep "libz\.so$"
 
 顺序讲完了,动态库总览那篇留给咱们的三件套怎么摆,今天咱们也一并补上。真身的文件名带完整的版本号,咱们编的是 libcalc.so.1.2.3,行话里的叫法是 realname、真实名。第二个名字是正式名的 libcalc.so.1,咱们用 soname 开关登记,软链也配上了一条。第三个名字是给开发链接用的,它的行话叫链接名(linker name),就是 libcalc.so 的软链,静态库那篇的 -l 拼名拼出来的正是它:
 
-```text
+```terminal
 $ gcc -shared -fPIC -Wl,-soname,libcalc.so.1 -o trio/libcalc.so.1.2.3 calc42.c
 $ ln -s libcalc.so.1.2.3 trio/libcalc.so.1 && ln -s libcalc.so.1 trio/libcalc.so
 $ readelf -d trio/libcalc.so.1.2.3 | grep SONAME
@@ -219,7 +219,7 @@ answer=42
 
 NEEDED 记的既然是 SONAME,SONAME 改了,NEEDED 跟不跟着走?咱们把 soname 登记成 libcalc.so.9 重链一份,真身的文件名照旧:
 
-```text
+```terminal
 $ gcc -shared -fPIC -Wl,-soname,libcalc.so.9 -o soname/libcalc.so.1.0.0 calc42.c
 $ gcc main.o ./soname/libcalc.so.1.0.0 -o app_soname9
 $ readelf -d app_soname9 | grep calc
@@ -233,7 +233,7 @@ answer=42
 
 NEEDED 真的跟着走了,而且认的只是 SONAME,真身的文件名叫什么,NEEDED 是不管的,目录里没有叫 libcalc.so.9 的文件,运行期的搜索照样扑空,补一条同名软链就活了。那 SONAME 缺省的时候呢?行为就分了两种,咱们都实测了。按 -l 搜到的库,NEEDED 记的是文件名,动态库总览那篇手工编的 libmyutil.so 登记的正是 libmyutil.so,它的来路就在这儿。写全路径链的库,NEEDED 记的居然是整条带斜杠的路径:
 
-```text
+```terminal
 $ gcc -shared -fPIC -o soname/libcalc_noson.so.5 calc42.c
 $ gcc main.o ./soname/libcalc_noson.so.5 -o app_noson
 $ readelf -d app_noson | grep calc
@@ -259,7 +259,7 @@ set_target_properties(app PROPERTIES BUILD_RPATH "/opt/calc_runtime")
 
 BUILD_RPATH 管的是构建期产物的运行期搜索路径,咱们随手写了个还不存在的 /opt/calc_runtime。咱们带上 --verbose 看链接行,它真落进了链接行的 rpath 开关:
 
-```text
+```terminal
 $ cmake --build build --verbose 2>&1 | grep "cc .*-o app"
 /usr/sbin/cc … CMakeFiles/app.dir/main_c.c.o -o app  -Wl,-rpath,/opt/calc_runtime:/tmp/…/build libcalc.so
 ```

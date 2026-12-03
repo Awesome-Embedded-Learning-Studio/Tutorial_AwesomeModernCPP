@@ -23,7 +23,7 @@ related:
   - "The Standardization Truth: The Beman Project and a Reference Implementation That Actually Runs"
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/06-evolution-of-std-optional/05-move-semantics-traps.md
-  source_hash: b997dd9840e99281ccb82758842dad3205f5e39e3deaccbc2eef4585fe856df7
+  source_hash: adf318b5bb3a5692fcd9d1b4c77833914296c5ded9d586c2252c4022b58f2299
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 4572
@@ -74,7 +74,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++26 move_category.cpp -o move_category && ./move_category
 *std::move(optional<Cat>)  是 Cat&& ? 1
 *std::move(optional<Cat&>) 是 Cat&  ? 1

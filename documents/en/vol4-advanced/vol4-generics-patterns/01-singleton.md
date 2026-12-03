@@ -18,7 +18,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/01-singleton.md
-  source_hash: 138f2f4f5f33eaa47850b552e5dd2ee87dbf4fb3bbf3b41ab9bbc1b85df46459
+  source_hash: 18f24da41828e663f2178b8d1cdc69017a975282339d13f98dc2e837bbc605a7
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 11108
@@ -139,7 +139,7 @@ int main() {
 
 Compile and run (with `-O2` on, deliberately making the race hotter):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread singleton_verify.cpp -o singleton_verify
 $ for i in 1 2 3 4 5; do ./singleton_verify; done
 construct_count = 1 (expect 1)
@@ -203,7 +203,7 @@ private:
 
 acquire guarantees that when a non-null pointer is read, the object it points to has been fully constructed; release guarantees that when the pointer is stored back, the object's construction is visible to other threads. Let's verify this one too — two threads racing, and do they end up with the same instance:
 
-```sh
+```terminal
 $ ./singleton_verify
 Meyers:  construct_count = 1 (expect 1)
 DCLP:    same instance = true (expect true)

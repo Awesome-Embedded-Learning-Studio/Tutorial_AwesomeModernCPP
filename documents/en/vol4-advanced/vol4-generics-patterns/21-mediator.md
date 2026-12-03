@@ -18,7 +18,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/21-mediator.md
-  source_hash: 6a8520fa246562d58f1f345f4ce615e08ada0fd2760d2a0177c7b51c44dfba15
+  source_hash: c39a73fb5e419d02ebb9489f9e35106e36cbf135f20b2ae26e73252c5e9d1900
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 16445
@@ -79,7 +79,7 @@ Honestly, in a toy scenario of "few controls, rules that will never change again
 
 What's worse is the compile-time problem. For `Textbox` to take a `Button*` it must see the complete definition of `Button` in its implementation, and `Button` must see the complete definition of `Textbox` — forward declarations can only prop up the declaration of a pointer, not the need to call the other's methods inside a member function. So the headers end up `#include`-ing each other and all too easily wind into circular dependencies. Let's actually test in /tmp whether the minimal skeleton of this "mutually held references" style can compile:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra -pthread /tmp/mediator_circular.cpp -o mediator_circular
 OK: compiles, but bind() signatures are a combinatorial nightmare
 ```
@@ -201,7 +201,7 @@ private:
 
 Let's first verify that this code actually runs, and that the `User`s really have no direct references to each other:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra -pthread /tmp/mediator_verify.cpp -o mediator_verify
 $ ./mediator_verify
 [Bob] recv from Alice: hi Bob!
@@ -318,7 +318,7 @@ int main() {
 
 Let's run it and see whether the rules actually took effect:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra -pthread /tmp/mediator_dialog.cpp -o mediator_dialog
 $ ./mediator_dialog
 [button] 'submit' disabled, ignored
@@ -399,7 +399,7 @@ int main() {
 
 Let's run it:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra -pthread /tmp/mediator_eventbus.cpp -o mediator_eventbus
 $ ./mediator_eventbus
 [logger] Alice -> hello world
@@ -435,7 +435,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra -pthread /tmp/mediator_any_badcast.cpp -o any_badcast
 $ ./any_badcast
 caught bad_any_cast: bad any_cast

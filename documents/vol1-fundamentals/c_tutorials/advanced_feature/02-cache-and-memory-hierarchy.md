@@ -103,7 +103,7 @@ int main(void)
 
 编译运行后你会看到一个有趣的现象：
 
-```text
+```terminal
 $ gcc -O2 -std=c11 stride_test.c -o stride_test && ./stride_test
 stride=    1  accesses= 67108864  total= 20.518 ms  per_access=  0.31 ns
 stride=    2  accesses= 33554432  total= 13.900 ms  per_access=  0.41 ns
@@ -150,7 +150,7 @@ stride= 4096  accesses=    16384  total=  0.115 ms  per_access=  7.00 ns
 
 你可以用 Linux 上的 `getconf` 命令快速确认自己 CPU 的缓存行大小：
 
-```text
+```terminal
 $ getconf LEVEL1_ICACHE_LINESIZE
 64
 $ getconf LEVEL1_DCACHE_LINESIZE
@@ -219,7 +219,7 @@ void sum_by_cols(int* total)
 
 笔者的测试结果如下（i7-12700H，L3 24MB）：
 
-```text
+```terminal
 $ gcc -O2 -std=c11 matrix_sum.c -o matrix_sum && ./matrix_sum
 sum_by_rows: 1048576, time=1.234 ms
 sum_by_cols: 1048576, time=5.678 ms

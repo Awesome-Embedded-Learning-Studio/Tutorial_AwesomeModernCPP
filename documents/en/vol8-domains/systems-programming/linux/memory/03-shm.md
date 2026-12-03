@@ -30,7 +30,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/linux/memory/03-shm.md
-  source_hash: 830f2f39bf7262ef2ba964cf8c6e7083f109417320f5fef8d81cff617b3ac716
+  source_hash: 9875ec9534a721e61ada7a15302918e096b971511eac359fe5982cfe83eb065c
   translated_at: '2026-11-22T16:10:53+00:00'
   engine: glm-5.3
   token_count: 21124
@@ -62,7 +62,7 @@ auto* gen1 = static_cast<unsigned long long*>(p);
 gen1[0] = 0x1111ULL;    // 写入第一代标记
 ```
 
-```text
+```terminal
 $ ./e1_lifecycle
 $ ls -l /dev/shm
 total 0

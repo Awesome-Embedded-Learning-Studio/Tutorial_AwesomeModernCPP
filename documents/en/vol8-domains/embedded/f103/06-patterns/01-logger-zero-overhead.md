@@ -22,7 +22,7 @@ related:
   - "UART: interrupt-driven, ring buffer, expected"
 translation:
   source: documents/vol8-domains/embedded/f103/06-patterns/01-logger-zero-overhead.md
-  source_hash: 68527be82c500b8adbc061cb56fc38bfe7330d47da71ae08b50ca3cc84d9b07a
+  source_hash: fd6ca2ed57ff250af25eb7895d4cb5b26d8064863fd183e222acd69b5088b70f
   translated_at: '2026-11-22T16:43:26+00:00'
   engine: glm-5.3-refresh
   token_count: 10768
@@ -99,7 +99,7 @@ static void info(Tag tag, Parts&&... parts);
 
 The principle: `"led"` to `Tag` is now **one** user-defined conversion (the constrained template constructor), and it happens at the log call site — so the `current()` in the constructor's default argument captures exactly the location of the line that writes `Log::info("led", ...)`. One line of measured proof settles it:
 
-```text
+```terminal
 $ ./tag_smoke
 file=smoke_tag.cpp line=9 all OK      # line 9 正是 Tag a("lit"); 所在行
 ```
@@ -124,7 +124,7 @@ Log<LogLevel::Error>::info("hidden", "UNIQUE_MARKER_MUST_VANISH_7f3a", 7);
 
 Compile with `-O3 -ffunction-sections -fdata-sections -Wl,--gc-sections` and inspect the artifact:
 
-```text
+```terminal
 $ strings a.out | grep UNIQUE_MARKER
 DCE: GOOD - string stripped          # 标记串零残留
 ```

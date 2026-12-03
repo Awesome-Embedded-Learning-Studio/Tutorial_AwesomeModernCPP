@@ -56,7 +56,7 @@ for (int i = 0; i < n; ++i) {
 
 程序前后各读一遍 `/proc/self/fd`(这个目录把进程当前打开的 fd 全摊开成文件,总纲里咱们用过它),前后一相减就得到了泄漏数。咱们实测跑出来的数字:
 
-```text
+```terminal
 $ ./leak_raw 1000
 RLIMIT_NOFILE: soft=1048576 hard=1048576
 fds before (3): 0 1 2
@@ -70,7 +70,7 @@ loop=1000 caught=1000 open_failures=0 leaked=1000
 
 对照组咱们就改一个词:open 出来的 fd 交给 `unique_fd` 包装,别的都不动。跑出来的输出长这样:
 
-```text
+```terminal
 $ ./leak_raii 1000
 RLIMIT_NOFILE: soft=1048576 hard=1048576
 fds before (3): 0 1 2
@@ -178,7 +178,7 @@ static bool early_return_demo()
 
 然后咱们把 strace 请出来,咱们只让它跟踪 openat 和 close 这两类。它会把进程发出的系统调用逐条记下来,咱们数一数配对:
 
-```text
+```terminal
 $ strace -f -e trace=openat,close ./strace_demo
 openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
 close(3)                                = 0
@@ -294,7 +294,7 @@ private:
 
 第二处的讲究是长度要补到页边界。内核替咱们把 length 按页向上取整,munmap 要用的正是取整之后的长度,于是构造函数里咱们自己算好了记下,`size()` 报的也是取整后的长度。这事在 syscall 的层面看得见,咱们把 strace 换成跟 mmap、munmap:
 
-```text
+```terminal
 $ strace -f -e trace=mmap,munmap ./strace_demo
 ...（加载器把 libc 等映射进来的二十来行 mmap,略）...
 mmap(NULL, 16, PROT_READ, MAP_PRIVATE, 3, 0) = 0x78f3972c3000
@@ -353,7 +353,7 @@ CreateFileW 一家失败了给 -1,而 CreateEventW 失败给的是 NULL,CreateFi
 
 unique_handle 拿 `INVALID_HANDLE_VALUE` 当它的空哨兵,那 CloseHandle 自己对各种奇怪输入是什么反应?咱们做一个很小的实验:用 `SetLastError(1234)` 往 last-error 槽里放一个哨兵值,然后咱们对五种输入各调一次 CloseHandle,返回值和哨兵的动静,咱们都看到了:
 
-```text
+```terminal
 $ ./e1b_closehandle_sentinel
 CloseHandle(NULL                   =                0) -> ret=0 err=6
 CloseHandle(INVALID_HANDLE_VALUE   = ffffffffffffffff) -> ret=1 err=1234
@@ -397,7 +397,7 @@ CloseHandle((HANDLE)0x1234         =             1234) -> ret=0 err=6
 
 骨架管住了“忘了还”的这半个问题,而另外半个交给 release、reset、swap,管所有权的主动出手。咱们用 /dev/null 当实验品(open 永远成功又不占盘),strace 在旁边做的全程记录:
 
-```text
+```terminal
 $ ./release_reset_swap
 == 1) release(): give up ownership ==
 [open     ] a -> fd 3
@@ -456,7 +456,7 @@ private:
 
 `RAII_MOVE_NOEXCEPT` 是个实验的开关:默认构建出来的它是 `noexcept`,加上 `-DRAII_MOVE_MAY_THROW` 再编出来的那一版,它就是裸的、可能抛的移动构造。两份程序咱们各跑一遍:
 
-```text
+```terminal
 $ ./vector_noexcept
 counted_fd: copy_constructible=0 nothrow_move_constructible=1 (RAII_MOVE_MAY_THROW not defined)
 == A) emplace_back x 8, no reserve ==
@@ -483,7 +483,7 @@ B 和 C 的对比,笔者特别喜欢。shuffle 之后 fd 的顺序真的乱了(3
 
 然后是那个流传很广的说法:移动构造不标 noexcept,vector 扩容的时候就会退回拷贝。这话对可拷贝的类型是成立的,它的机制就是 `std::move_if_noexcept`:移动可能抛、又拷得起的时候它就用拷贝,拷坏了可以整体扔掉,原来的 vector 完好无损。可是对咱们这一类拷贝被删掉的类型,它就算想退也没了退路,标准里的 move_if_noexcept 只在类型可拷贝的时候才交出左值引用,move-only 类型拿到的始终是右值。实测也作证了,throwing 版的输出除了第一行 banner,往下每一行都与 noexcept 版逐字段地一致,7/0/7/0 的计数也一处都不差:
 
-```text
+```terminal
 $ ./vector_throwing
 counted_fd: copy_constructible=0 nothrow_move_constructible=0 (RAII_MOVE_MAY_THROW defined)
 （其余输出与 noexcept 版逐字段相同:moves 7 / 0 / 7 / 0）

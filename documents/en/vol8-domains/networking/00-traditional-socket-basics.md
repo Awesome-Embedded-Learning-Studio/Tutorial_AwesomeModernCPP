@@ -17,7 +17,7 @@ tags:
   - 网络编程
 translation:
   source: documents/vol8-domains/networking/00-traditional-socket-basics.md
-  source_hash: a8c81f92d7bcf9cac7f99cd170b4472a728cbe0ec0da662fd6744b38e3625fd9
+  source_hash: 5c6f711b5e6d2517d99971c75dbd46f653e5baccfc42946519baef1e360adebf
   translated_at: '2026-11-22T16:47:35+00:00'
   engine: glm-5.3-refresh
   token_count: 11943
@@ -190,7 +190,7 @@ int main(void) {
 
 Build it with `gcc -O2 classic_server.c -o server`, run it, and write a client that connects and fires off two messages:
 
-```text
+```terminal
 $ ./client "hello from classic client"
 echo <- 'hello from classic client'
 $ ./client "the quick brown fox"
@@ -199,7 +199,7 @@ echo <- 'the quick brown fox'
 
 Echo works. Now for something more interesting — while the server is still running, use `ss` to "photograph" this listening socket straight out of the kernel:
 
-```text
+```terminal
 $ ss -tlnp | grep 13013
 LISTEN 0      64           0.0.0.0:13013      0.0.0.0:*    users:(("server",pid=283539,fd=3))
 ```

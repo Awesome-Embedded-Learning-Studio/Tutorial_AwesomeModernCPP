@@ -30,7 +30,7 @@ tags:
 title: 'Template Specialization and Partial Specialization: The Art of Pattern Matching'
 translation:
   source: documents/vol4-advanced/vol1-basics-cpp11-14/04-specialization-partial.md
-  source_hash: f17650b53679f4c070eaa8f9c9d52d02e8053af5f351ea28961d98a61ac2aeaa
+  source_hash: 6415d9495b2446c62f02787ee736b3d4d743e25ec6fff195c58e38c8624063b0
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 6876
@@ -98,7 +98,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 spec_test.cpp -o spec_test && ./spec_test
 double      : generic (primary)
 double*     : pointer (partial)
@@ -169,7 +169,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 vecbool.cpp -o vecbool && ./vecbool
 vector<bool>::reference is bool&?   false
 vector<char>::reference is char&?  true
@@ -197,7 +197,7 @@ struct is_pointer<T*> {
 
 Run it:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 is_ptr.cpp -o is_ptr && ./is_ptr
 is_pointer<int>::value       = false
 is_pointer<int*>::value      = true

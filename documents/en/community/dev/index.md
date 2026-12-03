@@ -3,7 +3,7 @@ title: "Project Development"
 description: "Project maintenance cadence, development logs, release governance, and site evolution records under community collaboration"
 translation:
   source: documents/community/dev/index.md
-  source_hash: f4a2bf9a41d7fd89cb747d06180dc147fcdae569f2ee4cdd8abb97867a3c8f31
+  source_hash: 05995561b06504eca93dcae2380cb1d844058f92c4ac7b7e17dfa09dd4f8c880
   translated_at: '2026-09-26T16:58:36+00:00'
   engine: anthropic
   token_count: 500

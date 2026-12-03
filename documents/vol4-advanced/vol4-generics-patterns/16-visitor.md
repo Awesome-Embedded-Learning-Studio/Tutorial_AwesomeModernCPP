@@ -179,7 +179,7 @@ int main() {
 
 跑出来(`{}` 用默认精度打印):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall area_cal.cpp -o area_cal
 $ ./area_cal
 Total area: 54.27433388230814
@@ -262,7 +262,7 @@ int main() {
 
 编译运行:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall double_dispatch.cpp -o double_dispatch
 $ ./double_dispatch
 visit(DerivedA&)
@@ -332,7 +332,7 @@ int main() {
 
 跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall variant_visit.cpp -o variant_visit
 $ ./variant_visit
 Total area: 54.2743
@@ -365,7 +365,7 @@ double f(const V& v) {
 
 用 `g++ -O2 -S` 看 `f` 的汇编,核心就这么几行(GCC 16.1):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -S visit_dispatch.cpp -o - | sed -n '/^_Z1fRK/,/ret/p'
 _Z1fRKSt7variantIJ1A1B1CEE:
     movzbl  24(%rdi), %eax      # 读出 variant 的判别式(存在 offset 24)
@@ -413,7 +413,7 @@ int main() {
 
 编译,报错(g++ 16.1,节选关键行):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 visit_missing.cpp -o visit_missing
 variant:1145: error: no type named 'type' in
   'struct std::invoke_result<Overloaded<...>, C&>'
@@ -440,7 +440,7 @@ for (auto& s : shapes) {
 
 验证它能编译通过,并且非 `Circle` 的形状都走了兜底分支:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall visit_default.cpp -o visit_default && ./visit_default
 Circle area=28.2743
 (some other shape)
@@ -462,7 +462,7 @@ Circle area=28.2743
 
 我在自己机器上跑(每项 5,000,000 次访问,数字以你机器为准,这里是 GCC 16.1.1 + WSL2 的真实输出):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 visit_bench.cpp -o visit_bench && ./visit_bench
 $ ./visit_bench   # 跑两遍看抖动
 virtual:   total=3.26927e+07  33.1 ms
@@ -473,7 +473,7 @@ variant:   total=3.26927e+07  22.6 ms
 
 `-O2` 下 variant 版就已经稳定快了约三成(22 ms vs 33 ms)。把优化级别提到 `-O3` 再跑两遍:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O3 visit_bench.cpp -o visit_bench_o3 && ./visit_bench_o3
 $ ./visit_bench_o3
 virtual:   total=3.26927e+07  35.6 ms

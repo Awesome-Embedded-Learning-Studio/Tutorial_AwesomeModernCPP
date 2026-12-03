@@ -33,7 +33,7 @@ tags:
 title: 'CRTP: Static Polymorphism with the Curiously Recurring Template Pattern'
 translation:
   source: documents/vol4-advanced/vol1-basics-cpp11-14/09-crtp.md
-  source_hash: 80e9ad7057a9fe050d09a08a46770574e39805307427e7464893ba30635da17a
+  source_hash: cee572a8862601eb85ef9e6c9859c00c6d5b8307739c32697bd14cac6e2769ab
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 7296
@@ -78,7 +78,7 @@ The key is the line `struct Circle : Shape<Circle>`. `Circle` inherits `Shape`, 
 
 Run it:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 crtp_basic.cpp -o crtp_basic && ./crtp_basic
 Circle area = 12.5664
 Square area = 9
@@ -179,7 +179,7 @@ struct Point : Comparable<Point> {
 
 Run it, to confirm the mixin-injected operators really work:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 comparable.cpp -o comparable && ./comparable
 p1 < p2:  true
 p1 > p2:  false

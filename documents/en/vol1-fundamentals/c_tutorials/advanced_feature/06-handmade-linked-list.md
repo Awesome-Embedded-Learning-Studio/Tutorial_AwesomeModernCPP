@@ -22,7 +22,7 @@ tags:
 title: Building a Singly Linked List from Scratch — A Practical Guide to Pointers and Memory
 translation:
   source: documents/vol1-fundamentals/c_tutorials/advanced_feature/06-handmade-linked-list.md
-  source_hash: 1f1f0ba253c6f4a0da688d79549ccdaba14d4e3ee75048ce3d82881b89ee0a48
+  source_hash: b88960a0ff6844ce2e84fd564f33fe125ab0db34f65f6f95eb85d1567c78681c
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 17298
@@ -447,7 +447,7 @@ int main(void) {
 
 Compile and run:
 
-```text
+```terminal
 $ gcc -Wall -Wextra -std=c17 linked_list.c -o linked_list_test && ./linked_list_test
 [10 -> 20 -> 30] (size=3)
 [5 -> 10 -> 20 -> 30] (size=4)
@@ -458,7 +458,7 @@ Found 20 at index 2
 
 Now check with Valgrind for memory leaks:
 
-```text
+```terminal
 $ valgrind --leak-check=full ./linked_list_test
 ==12345== HEAP SUMMARY:
 ==12345==     in use at exit: 0 bytes in 0 blocks

@@ -12,7 +12,7 @@ difficulty: beginner
 platform: stm32f1
 translation:
   source: documents/vol8-domains/embedded/f103/01-led/02-mmio-essence.md
-  source_hash: 371227eb213c53bb7078a69307a890bfd513de840ca5dfe6a3a4773f9e5e8fe3
+  source_hash: c51bb4f5fb5b4c91794cb046b0443234ed01a729250e5aebafde8359bbb3343a
   translated_at: '2026-11-23T01:12:08+00:00'
   engine: glm-5.3-fence-fix
   token_count: 11133
@@ -151,7 +151,7 @@ The observant among you may also have noticed the strange addressing in `ldr r2,
 
 `main` has had its close-up; now let's pull the lens back. The author's claim: **toward the outside world, the CPU does nothing but read and write.** Now that you can read disassembly, we can verify it on the spot — a census of the instructions in the whole firmware. The command is a three-leg relay: objdump spits out the disassembly, awk splits on tabs to carve out the mnemonic column (a disassembly line naturally falls into four columns — address, encoding, mnemonic, operands — while section names and function labels, which cannot fill three columns, get filtered out), and `sort | uniq -c | sort -rn` does the counting and ranks by frequency:
 
-```text
+```terminal
 $ arm-none-eabi-objdump -d build/examples/01_register_led/register_led \
     | awk -F'\t' 'NF>=3 {print $3}' | awk '{print $1}' \
     | sort | uniq -c | sort -rn | head -12
@@ -171,7 +171,7 @@ $ arm-none-eabi-objdump -d build/examples/01_register_led/register_led \
 
 Now let's sieve out the memory-touching family by keyword:
 
-```text
+```terminal
 $ arm-none-eabi-objdump -d build/examples/01_register_led/register_led \
     | awk -F'\t' 'NF>=3 {print $3}' | awk '{print $1}' \
     | grep -cE '^(ldr|str|ldrb|strb|ldrh|strh|ldm|stm|push|pop)'

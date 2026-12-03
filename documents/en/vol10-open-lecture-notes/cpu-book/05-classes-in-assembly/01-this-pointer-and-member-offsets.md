@@ -10,7 +10,7 @@ description: "A member function and a free function taking the object pointer co
 reading_time_minutes: 7
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/05-classes-in-assembly/01-this-pointer-and-member-offsets.md
-  source_hash: e9f20e9825383c40873cfec80d80dabdbdedc9263e97403c23ec3b6686f4da71
+  source_hash: 02dfe96d0c2ea1f39f9d6ea5fa13ffc895c71801ec848f32b21a1a9e5b01308b
   translated_at: '2026-11-22T16:44:07Z'
   engine: glm-5.3-refresh
   token_count: 6991
@@ -28,7 +28,7 @@ Every example and experiment in this piece is original to this site. Every block
 
 Environment first, as usual. Besides g++ and gdb, this piece brings in one more tool: objdump, the one that reads the symbol table out of a binary:
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -85,7 +85,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S e1.cc -o e1.s
 $ g++ -O0 -fno-asynchronous-unwind-tables e1.cc -o e1 && ./e1
 p.x=9 p.y=12
@@ -194,7 +194,7 @@ Eyeballs stray, so let diff judge. We extracted the two function bodies for a me
 
 The real differences are 2 lines: one function symbol name and the number of a GCC-internal `.LFB` label, and diff boxed them, together with three unchanged context lines, into its 5-line window. Another 23 lines below that are identical word for word. We then flattened the two names (both symbols replaced with FUNC, the `.LFB` numbers erased) and ran diff one more time:
 
-```text
+```terminal
 $ diff -u e1.member.norm e1.free.norm
 (无输出)
 ```

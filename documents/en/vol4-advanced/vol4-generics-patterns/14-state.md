@@ -17,7 +17,7 @@ related:
   - 'Strategy Pattern: From a Heap of if/else to Compile-Time Swappable Policies'
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/14-state.md
-  source_hash: e54e87b48e485cdb3b74fcca7018afddf105bed9edabccc91f856e2fa30aa2cc
+  source_hash: 510cf3a54b526558f842acf4b689cba5fb7b416cb89ba5a397152a920173ea14
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 18806
@@ -126,7 +126,7 @@ private:
 
 First let's run this code and confirm the behavior is right. The driver below pushes the state machine through the sequence `play → pause → play → stop → pause`, which happens to cover all three valid transitions and two calls that "ought to be ignored":
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread state_switch_player.cpp -o state_switch_player
 $ ./state_switch_player
 [Stopped] start playing
@@ -258,7 +258,7 @@ player.pause();  // Stopped: pause() ignored
 
 Let's verify here that this code really runs and the transition order is really right:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread state_verify.cpp -o state_verify
 $ ./state_verify
 [Stopped] start playing
@@ -347,7 +347,7 @@ Two things deserve a pause to get straight. First, **`std::visit`'s "closed set"
 
 Let's verify here that the variant version's transition chain matches the previous two versions:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread state_variant_verify.cpp -o state_variant_verify
 $ ./state_variant_verify
 now: Stopped
@@ -365,7 +365,7 @@ now: Stopped
 
 Same transition chain, same semantics. But note carefully: **`variant` + `visit` is not a zero-cost abstraction**. Let's compare — run the `variant` version and a naive `switch` version through fifty million transitions each and time them:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread state_bench.cpp -o state_bench
 $ ./state_bench
 variant: 240 ms  (sink=0)
@@ -431,7 +431,7 @@ private:
 
 Run it and see whether each rule in the table matches as expected:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread state_table_verify.cpp -o state_table_verify
 $ ./state_table_verify
   Red -> Green on Timer

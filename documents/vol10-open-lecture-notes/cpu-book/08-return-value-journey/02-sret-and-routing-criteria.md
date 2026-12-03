@@ -81,7 +81,7 @@ main 里 `.cfi_*` 行、栈保护校验与返回比较的尾部同样省略。�
 
 链路是不是真的这么走，咱们用 gdb 断点实测，编译用的命令是 `g++ -O0 -g r3_sret.cpp -o r3_sret_dbg`：
 
-```text
+```terminal
 $ gdb -q -batch \
     -ex 'break make_big' \
     -ex 'run' \

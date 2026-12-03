@@ -23,7 +23,7 @@ related:
   - "Shallow Traps of Optional References: const, value_or, and Dangling"
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/06-evolution-of-std-optional/03-optional-reference-and-assignment.md
-  source_hash: af0e543d7e0ec86e29e94731eb9b66996bc0175ea990a87436a3808944a0a3d8
+  source_hash: 6fd1a238866baa59d9957e8dd21fec341724eeefba020ca561ad8845310d0f17
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 7787
@@ -90,7 +90,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++17 refwrap_lookup.cpp -o refwrap_lookup && ./refwrap_lookup
 Alice=100
 Charlie not found, no exception
@@ -156,7 +156,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++26 rebind.cpp -o rebind && ./rebind
 a has_value=1 a->name=Finn
 b->name=Finn loki.name=Loki
@@ -210,7 +210,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++26 ctad_truth.cpp -o ctad_truth && ./ctad_truth
 make_optional 随 x 变？ 0 (0=拷贝)
 optional<int&> 随 x 变？ 1 (1=引用)

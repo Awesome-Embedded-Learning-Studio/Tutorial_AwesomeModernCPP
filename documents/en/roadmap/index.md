@@ -3,8 +3,8 @@ title: "Learning Roadmap"
 description: "Pick a starting point by background, see the ten volumes at a glance, then read them one by one, with pacing advice, companion resources, and content maturity along the way. This page answers how to learn, where to start, and what each volume teaches"
 translation:
   source: documents/roadmap/index.md
-  source_hash: 47c2cb1a853e5fe75938f52cf02bcee86d2c983adf24a0bbc5874acb7c881a9f
-  translated_at: '2026-11-22T16:42:27+00:00'
+  source_hash: 9c85c755f7aff5a7f8b95ada50b4cf7f764bab3167301a4715e3ad32205336f0
+  translated_at: '2026-12-03T14:27:18+00:00'
   engine: glm-5.3-refresh
   token_count: 6067
 ---
@@ -97,7 +97,7 @@ The habit this volume wants to break is optimizing by feel: algorithmic complexi
 
 ### Vol.7 · Engineering Practice
 
-[Vol.7](/vol7-engineering/) handles the engineering landing: CMake basics, cross-compilation, compiler options, linkers and linker scripts, then WSL development, how MSVC debugging works, and VS2026 Modules, all under one roof. The file-copier project walks the full path from requirements and framework to the core implementation, and the direction tracks leave an entrance for readers of different stripes.
+[Vol.7](/vol7-engineering/) covers turning code into a deliverable project: an engineering intro to open, then one chapter each for CMake, dependencies and package management, debugging, testing, code quality, and continuous integration and release, followed by two practice topics (config files and logging) that put the tools to work on real libraries.
 
 Intermediate, and the volume is mid-construction. Read it alongside Compilation and Linking in Depth. When the mechanism side and the tool side both line up, engineering problems become tractable.
 

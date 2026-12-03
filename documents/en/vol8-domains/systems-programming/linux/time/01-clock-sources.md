@@ -28,7 +28,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/linux/time/01-clock-sources.md
-  source_hash: bf8032355461dac529c3f84a6c79a26fb2ece16787dc7b52f035cbab47d64eed
+  source_hash: 30729069f117d9c68d1a571bcb4cf614a671ee42a010199a95b7e1f5b60b9af9
   translated_at: '2026-11-22T15:47:43+00:00'
   engine: glm-5.3
   token_count: 17423
@@ -214,7 +214,7 @@ The trap-free gap is a full tenfold; a rerun gives 16.6 versus 169.1 — still p
 
 Evidence three summons strace: it can only intercept real traps, so using it to test whether real traps happen is the most persuasive. For the same program's two million reads, we attach `strace -c -e trace=clock_gettime` once per spelling; the output follows.
 
-```text
+```terminal
 $ strace -c -e trace=clock_gettime ./t4_vdso_strace vdso
 done: 2000000 次读取,走法=clock_gettime(vDSO),最后一次=38681.365261548
 

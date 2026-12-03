@@ -10,7 +10,7 @@ description: "Measuring the layout of f's stack frame with objdump and gdb, seei
 reading_time_minutes: 19
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/04-stack-overflow-why-no-crash/01-stack-frame-neighbors.md
-  source_hash: b9f407c58a6214c491247d2ac9ce50f01f2da55143d2113d5498a4e29de0c929
+  source_hash: 7969a33a0e7e7707105d6c9c17dbf8d7f8fe1b20d28089e50f09f24c56f9f6c9
   translated_at: '2026-11-22T16:45:51Z'
   engine: glm-5.3-refresh
   token_count: 10398
@@ -59,7 +59,7 @@ int main() {
 
 Compiling and running takes two commands, and the output is pasted below exactly as it appeared (the exit=<number> at the end of each run block is the exit code echoed with echo $? right after the command; I won't repeat this explanation later):
 
-```text
+```terminal
 $ g++ -O0 -g -o d1_o0 d1.cpp
 $ ./d1_o0
 before: scalar=111 arr={1,2,3,4}
@@ -78,7 +78,7 @@ Every example and experiment in this piece is original to this site. Every block
 
 Following this site's convention, the environment comes first, so that every block of assembly and every session below comes from the same setup:
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -109,7 +109,7 @@ One more piece of evidence discipline, carried over from 02: a non-interactive W
 
 To find out who arr[-1] hits, let's lay f's stack frame out on the table and match every address to its occupant. 02 explained that at -O0 GCC uses rbp as the frame's anchor: rbp+8 holds the return address, rbp itself points at the saved rbp, and the locals live in the negative-offset region. The f in d1 has one thing the 02 example didn't: the canary from the environment section, and its home is rbp-0x8. We don't guess at who goes where; we survey the site with objdump:
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn -C d1_o0 | sed -n '/<f()>:/,/^$/p'
 ```
 
@@ -158,7 +158,7 @@ We reserve a spot here for a diagram of f's stack frame layout, still to be adde
 
 Half of why the program didn't crash is already readable off the layout: the write landed inside the ordinary variable area of this same frame, far enough from the control data (the canary, the saved rbp, the return address), so the only casualty was scalar, one data neighbor. Claiming we hit it is not proof. Let's have gdb match the claim against memory, with the breakpoint on the source line of the second printf, the moment after the write and before the return:
 
-```text
+```terminal
 $ gdb -batch -q \
       -ex 'break d1.cpp:20' -ex run \
       -ex 'printf "== 写入后 f 帧内内存(从 rbp-0x28 往上) ==\n"' \

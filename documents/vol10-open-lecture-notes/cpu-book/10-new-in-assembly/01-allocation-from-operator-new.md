@@ -24,7 +24,7 @@ current_status:
 
 照惯例咱们把环境摆在最前面，后面的每一块输出，您都可以在同样配置的机器上对照复现：
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -80,7 +80,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S -o n1.s n1.cpp
 ```
 
@@ -155,7 +155,7 @@ quit
 
 断点的写法请您照这个样子写全签名 `break operator new(unsigned long)`，只写 operator new 的话 gdb 会为难您的。会话的原文如下，`== … ==` 样式的分隔标签是咱们整理转录时插进去的路标，帮您对上下文用的，其余各行都是 gdb 的原样输出：
 
-```text
+```terminal
 $ gdb -q -x n2b.gdb ./n2
 Reading symbols from ./n2...
 Breakpoint 1 at 0x1030
@@ -254,7 +254,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -o n3 n3.cpp && ./n3
 caught std::bad_alloc, what(): std::bad_alloc
 exit code: 1

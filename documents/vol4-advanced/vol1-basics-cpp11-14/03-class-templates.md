@@ -82,7 +82,7 @@ int main() {
 
 `unused_broken` 里写的 `value.nonexistent_field`,在 `T=int` 时是 `int::nonexistent_field`,纯属胡扯。可这段代码编译通过、运行正常:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 lazy_inst.cpp -o lazy_inst && ./lazy_inst
 value = 42
 ```
@@ -142,7 +142,7 @@ void print_first(const Container& c) {
 
 `Container::value_type` 在这里要当类型用(声明一个变量),前面必须加 `typename`。加上之后,编译运行没问题:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 typename_dis.cpp -o typename_dis && ./typename_dis
 first = 10
 ```
@@ -210,7 +210,7 @@ int main() {
 
 `this->` 告诉编译器「这是当前对象的成员,您到实例化的时候再去找」,问题解决。编译运行通过:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 dep_base_ok.cpp -o dep_base_ok && ./dep_base_ok
 fetch() = 7
 ```

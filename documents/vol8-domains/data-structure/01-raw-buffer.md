@@ -128,14 +128,14 @@ template <typename Sources> struct RawBuffer {
 
 咱们写的测试是黑盒的:只看头文件签名和本篇承诺的行为,不读实现。`tests/test_raw_buffer.cpp` 的主体是一个计数类型。它每构造一个对象,全局计数就加一;每析构一个,就减一。有了它,验证就简单了:搬 5 个对象过去,计数必须还是 5。搬迁路上漏掉一次析构,计数会多 1;对同一个对象析构两次,计数会少 1。不管哪种,断言当场失败。三档搬迁各配一组这样的用例。另外,哪一档该走哪条路径,测试里用 `static_assert` 在编译期固定了下来,防止换个编译器就悄悄换了档。跑起来:
 
-```text
+```terminal
 $ cmake --build build && ./build/tests/test_raw_buffer
 RAW BUFFER ALL GREEN
 ```
 
 有意思的是另一个用例。`tests/test_raw_buffer_bounds.cpp` 只有一行正经代码:`buf.visit_at(4)`,capacity 恰好 4,访问第 5 格。它的正确结局是崩溃,打印出"运行到这了"反而算失败。这给测试框架出了个难题。ctest 见到信号打死的子进程,一律判负,也不看输出正则。所以中间垫了一个裁判脚本 `expect_check_death.sh`,由它来验证两件事:崩溃报告在场,程序也真的死了。只打印报告、自己不死的假检查,骗不过它,咱们要的就是这层保险。
 
-```text
+```terminal
 $ ctest --output-on-failure
 100% tests passed out of 4
 ```

@@ -44,7 +44,7 @@ related:
 
 本机这颗 AMD Ryzen 7 9700X(Zen 5)的缓存层级是这样的:
 
-```text
+```terminal
 $ lscpu | grep -iE "L1d|L2|L3 cache"
 L1d cache:  384 KiB (8 instances)   ← 每核 48 KiB, 私有
 L1i cache:  256 KiB (8 instances)

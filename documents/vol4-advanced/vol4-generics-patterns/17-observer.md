@@ -155,7 +155,7 @@ int main() {
 
 用 ASan 编译,然后跑:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O0 -fsanitize=address -g observer_dangle.cpp -o observer_dangle
 $ ./observer_dangle
 =================================================================
@@ -225,7 +225,7 @@ void run(WeatherForecast& forecast) {
 
 我们来实测一下这个僵尸行为:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread observer_verify.cpp -o observer_verify && ./observer_verify
 === verify_zombie (strong ref keeps dead observer alive) ===
 outside ref dropped next, but subject holds one
@@ -306,7 +306,7 @@ int main() { verify_weak_lock(); }
 
 编译跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread observer_verify.cpp -o observer_verify
 $ ./observer_verify
 === verify_weak_lock ===
@@ -320,7 +320,7 @@ lock failed -> skip callback (no crash)
 
 我们再把完整的「观察者先死、通知照样安全」的场景跑一遍,确认防悬挂真的成立:
 
-```sh
+```terminal
 $ ./observer_verify
 === verify_weak_observer (weak_ptr prevents dangle) ===
 notify with observer 2 alive:
@@ -435,7 +435,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread observer_reentry.cpp -o observer_reentry && ./observer_reentry
 === notify_good (snapshot) ===
 A got 1

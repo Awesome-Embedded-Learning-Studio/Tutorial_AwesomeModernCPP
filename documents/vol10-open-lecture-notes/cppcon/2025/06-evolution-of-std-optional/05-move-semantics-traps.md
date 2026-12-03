@@ -69,7 +69,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++26 move_category.cpp -o move_category && ./move_category
 *std::move(optional<Cat>)  是 Cat&& ? 1
 *std::move(optional<Cat&>) 是 Cat&  ? 1

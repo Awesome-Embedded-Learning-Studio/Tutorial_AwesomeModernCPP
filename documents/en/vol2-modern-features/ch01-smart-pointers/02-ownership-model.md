@@ -25,7 +25,7 @@ tags:
 title: 'Resource Ownership: Exclusive, Shared, and Borrowed'
 translation:
   source: documents/vol2-modern-features/ch01-smart-pointers/02-ownership-model.md
-  source_hash: 7efa7565748c6246ae66d35e03da49de82176ed16acb294a53f94a7da5adb8e0
+  source_hash: 7aeabddc70fbef1034c67c81e4f3cc69ac0358f25824a0916424648e3224357d
   translated_at: '2026-11-22T16:36:41+00:00'
   engine: glm-5.3-refresh
   token_count: 14493
@@ -301,7 +301,7 @@ int main() {
 
 GCC, at least, doesn't stay silent about this pattern: at compile time it warns you that the address of a local variable is returned. As for what the run prints—42, garbage, or a straight crash—nothing was promised. We don't guess; the actual run will give us the answer. Save the code above as `dangling.cpp`, and let's compile it and run it once:
 
-```text
+```terminal
 $ g++ -O2 -std=c++17 dangling.cpp
 dangling.cpp: In function ‘const int* find_answer()’:
 dangling.cpp:5:12: warning: address of local variable ‘local’ returned [-Wreturn-local-addr]

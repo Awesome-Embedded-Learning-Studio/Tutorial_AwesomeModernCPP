@@ -15,7 +15,7 @@ description: 'The linker''s two jobs: symbol resolution pairs every U symbol wit
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/05-linking-symbol-resolution.md
-  source_hash: e5b8cb909a0acefc28c773642f23993f99f636d431308278c874f62defb3885d
+  source_hash: 1fcfdbbe8fcdb7ed132a592579548ac1a124a9c5c6457fbcb6cb2b1780a82101
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 9918
@@ -29,7 +29,7 @@ As usual, the environment disclosure: my experiments all ran in WSL2, the toolch
 
 At the end of the previous part we also made a pact: keep demo.o, don't delete it. Today it goes back to work as raw material, and I keep my word. First order of business: we ask it to link all by itself:
 
-```text
+```terminal
 $ gcc demo.o -o demo_app
 /usr/bin/ld: demo.o: warning: relocation against `extern_var' in read-only section `.text'
 /usr/bin/ld: demo.o: in function `main':
@@ -62,7 +62,7 @@ a.c is the referencing side in the flesh: shared_seed and helper each get one ex
 
 Following the same route as the previous part, we compile a.o and b.o, and the command handed to the linker looks like this:
 
-```text
+```terminal
 $ gcc a.o b.o -o ok_app && ./ok_app; echo $?
 42
 ```
@@ -73,7 +73,7 @@ The link went through, the program ran, and echo $? printed 42. That number is w
 
 On the missing-definition end, we hold b.o back, leaving nothing but a.o in the linker's hands:
 
-```text
+```terminal
 $ gcc a.o -o fail_app
 /usr/bin/ld: a.o: warning: relocation against `shared_seed' in read-only section `.text'
 /usr/bin/ld: a.o: in function `main':
@@ -98,7 +98,7 @@ For the too-many-definitions end, I have prepared another file, dup.c, that does
 int helper(void) { return 99; }
 ```
 
-```text
+```terminal
 $ gcc a.o b.o dup.o -o dup_app
 /usr/bin/ld: dup.o: in function `helper':
 dup.c:(.text+0x0): multiple definition of `helper'; b.o:b.c:(.text+0x0): first defined here
@@ -132,7 +132,7 @@ int main(void) { printf("policy=%d\n", policy()); return 0; }
 
 That line `__attribute__((weak))` in weak_def.c may be new to you. It isn't in the ISO C++ standard; it comes from the GNU family of extensions, and both GCC and LLVM's Clang accept it. Its job is to mark the definition of policy as a weak symbol. Strong and weak are a pair of relative labels: the definitions we normally write carry nothing at all, so they all land with strong status, while a definition marked weak drops to weak status. We link the three .o files together and look at their symbols:
 
-```text
+```terminal
 $ gcc use_policy.o weak_def.o strong_def.o -o poly_app && ./poly_app
 policy=2
 $ nm weak_def.o | grep policy
@@ -173,7 +173,7 @@ int main(void) { printf("%d %d\n", get1(), get2()); return 0; }
 
 Both files write a counter, and both write it as a definition. By the hard rule laid down back in the multiple definition section, shouldn't this be blocked? Let's run it and see:
 
-```text
+```terminal
 $ gcc s1.o s2.o s_main.o -o static_app && ./static_app
 1 2
 $ nm s1.o | grep counter
@@ -190,7 +190,7 @@ The linker's jurisdiction is now clear: what it adjudicates is only the names th
 
 Finally, let's look at an error you have very likely run into for real. This time we link b.o: you know its entire inventory, shared_seed and helper have both been introduced — the only thing missing is main.
 
-```text
+```terminal
 $ gcc b.o -o no_main
 /usr/bin/ld: /usr/lib/gcc/x86_64-pc-linux-gnu/16/../../../../lib/Scrt1.o: in function `_start':
 (.text+0x1b): undefined reference to `main'
@@ -207,7 +207,7 @@ What _start does before main, and what each startup file in that row is responsi
 
 Only after symbol resolution passes in full does the linker get to its second job: relocation. In the previous part we read every column of the records, and we wrote the formula out by hand too. The linker has done the math for us; let's inspect the result:
 
-```text
+```terminal
 $ nm a.o | grep helper
                  U helper
 $ nm ok_app | grep helper

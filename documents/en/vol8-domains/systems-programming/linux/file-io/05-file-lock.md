@@ -26,7 +26,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/linux/file-io/05-file-lock.md
-  source_hash: d506c5724090c14fbedf2d1e2bb9ce0eabdc09875adb33faf712256931ca2a00
+  source_hash: de2d6175434e8c6edf9773fcdc9b60091fc0761a465573e68c26d660ff600c29
   translated_at: '2026-11-22T16:17:45+00:00'
   engine: glm-5.3
   token_count: 26028
@@ -69,7 +69,7 @@ pid_t spawn_contender()
 
 Here are the raw outputs of the five observation groups; timestamps are milliseconds relative to program start:
 
-```text
+```terminal
 $ ./e1
 pid=152060, 数据文件:/home/charliechen/l05_scratch/e1/flock.bin(ext4)
 
@@ -143,7 +143,7 @@ Two compilation details — don't dodge them when you write your own. First, the
 
 Let's go straight to E2's outputs and match up the range-lock rules (E2d gets its own section next):
 
-```text
+```terminal
 $ ./e2
 pid=153582, 数据文件:/home/charliechen/l05_scratch/e2/fcntl.bin(ext4)
 
@@ -226,7 +226,7 @@ The E2d' control is refreshingly clean. `F_OFD_SETLK` (short for open file descr
 
 What locks look like inside the kernel, we have an instrument for: `/proc/locks`, which lists the system's current locks as text. Behind all those -1s and 0s that E1 through E4 saw, everything here gains a name and a face. E3's layout: one lock holder puts two things on the same file — a flock exclusive lock and an fcntl write lock `[0,100)`. We then dispatch two waiters, blocking in the flock and `F_SETLKW` wait queues respectively. While the whole cast is on stage, the main process reads `/proc/locks` and filters out this file's lines by inode:
 
-```text
+```terminal
 $ ./e3
 pid=167262, 文件:/home/charliechen/l05_scratch/e3/locks.bin
 fstat: inode=1690193(十进制), 设备 8:48(十进制) = 08:30(十六进制)
@@ -348,7 +348,7 @@ Three design points to state. The explicit `LOCK_UN` in the destructor is actual
 
 Let's run the two-process timeline for you: A holds the lock right after construction, writes ticket=42, and grips the lock for a full 700 ms. B starts in the `defer_lock` posture and tries each of the three postures in turn:
 
-```text
+```terminal
 $ ./e5
 pid=169508, 文件:/home/charliechen/l05_scratch/e5/raii.bin(ext4)
 
@@ -374,7 +374,7 @@ On the timing half, B's three attempts spread out the three waiting postures: as
 
 The locks work well, and we must own the price. E6's setup: fork 8 children, each doing an independent open; align the starting line with pipes; every round is three steps — take the lock, sleep 10 ms (simulating a critical section), release the lock — for 100 such rounds. The control group sleeps the same without locking. We add one more group with an empty critical section: 8 processes each running 2000 rounds of pure lock/unlock. Each of the three modes runs three rounds, and we take the middle round's numbers:
 
-```text
+```terminal
 $ ./e6
 pid=169910, 文件:/home/charliechen/l05_scratch/e6/contention.bin(ext4), 8 工作进程 × 100 轮,临界区 usleep(10ms),3 轮取中位
 
@@ -394,7 +394,7 @@ Translated into engineering judgment, these numbers say: with a 10-ms critical s
 
 Let's settle the last question too: are these semantics ext4's doing, or the kernel's uniformly? We ran the same probe (fs_probe.cpp, four small observations) twice, once against ext4 and once against tmpfs; this machine's /tmp is mounted tmpfs (per df -T). The two outputs sit side by side, ext4 on the left, tmpfs on the right:
 
-```text
+```terminal
 $ /tmp/e7 ~/l05_scratch/e7/ext4.bin                    $ /tmp/e7 /tmp/l05_e7_tmpfs.bin
 文件:/home/charliechen/l05_scratch/e7/ext4.bin         文件:/tmp/l05_e7_tmpfs.bin
 st_dev=8:48(十进制)= 08:30(十六进制),inode=1716962    st_dev=0:77(十进制)= 00:4d(十六进制),inode=11972

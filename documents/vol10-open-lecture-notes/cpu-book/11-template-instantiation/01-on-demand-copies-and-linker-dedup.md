@@ -26,7 +26,7 @@ current_status:
 
 咱们照惯例把环境摆在前面，后面的每一块输出，您都可以在同样配置的机器上对照复现：
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -65,7 +65,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m1.cpp -o m1.o
 $ nm m1.o
 0000000000000000 T main
@@ -87,7 +87,7 @@ $ nm m1.o
 
 拼起来的结果是 `int max<int>(int&, int&)`。咱们不用背这套编码，拿 `c++filt` 解出来的结果就能互证，`nm -C` 直接给了解码后的样子：
 
-```text
+```terminal
 $ nm -C m1.o
 0000000000000000 T main
                  U __stack_chk_fail
@@ -169,7 +169,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m2.cpp -o m2.o
 $ nm m2.o
 0000000000000000 T main
@@ -190,7 +190,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m3.cpp -o m3.o
 $ nm m3.o
 0000000000000000 T main
@@ -260,7 +260,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m4_a.cpp -o m4_a.o
 $ g++ -O0 -c m4_b.cpp -o m4_b.o
 $ g++ m4_a.o m4_b.o -o m4
@@ -278,7 +278,7 @@ $ nm m4_b.o
 
 两个目标文件各自带了一个 `W _Z3maxIiET_RS0_S1_`，两份机器码都实实在在生成了。咱们接着看链接的产物：
 
-```text
+```terminal
 $ nm m4 | grep -E 'max|main|side_a'
                  U __libc_start_main@GLIBC_2.34
 00000000000011b3 T main
@@ -291,7 +291,7 @@ $ nm m4 | grep -c '_Z3maxIiET_RS0_S1_'
 
 链接出来的程序里，这个符号就只出现了一次，`grep -c` 数出来的是 1。两份重名的定义没有引发任何报错，链接器留下了一份，丢弃了一份。输出里还有一处值得指给您看的细节：目标文件里符号的地址清一色是 0，链接的产物里 `max<int>` 分到了 0x1187，`main` 分到了 0x11b3，把地址归位本来就是链接器的活，您自己机器上跑出来的数值会不一样。机制藏在目标文件的节信息里，咱们把 `m4_a.o` 按节看一遍：
 
-```text
+```terminal
 $ readelf -SW m4_a.o | grep -E 'Name|\.text\._Z3max|\.group'
   [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
   [ 1] .group            GROUP           0000000000000000 000040 000008 04     12   5  4
@@ -317,7 +317,7 @@ int main() { return shared(); }
 int shared() { return 2; }
 ```
 
-```text
+```terminal
 $ nm n1.o
 0000000000000000 T _Z6sharedv
 $ nm n2.o
