@@ -34,7 +34,7 @@ cpp_standard: [11, 14, 17, 20]
 
 做动态库的命令只有一条,咱们顺手把产物也验了:
 
-```text
+```terminal
 $ gcc -shared -fPIC -o libmyutil.so b.c
 $ readelf -h libmyutil.so | grep -E "Type|Entry"
   Type:                              DYN (Shared object file)
@@ -47,7 +47,7 @@ $ readelf -h libmyutil.so | grep -E "Type|Entry"
 
 库有了,该轮到调用方了。链接命令您在静态库那篇刚练过:
 
-```text
+```terminal
 $ gcc -c a.c -o a.o
 $ gcc a.o -L. -lmyutil -o dyn_app
 $ LD_LIBRARY_PATH=. ./dyn_app; echo $?
@@ -56,7 +56,7 @@ $ LD_LIBRARY_PATH=. ./dyn_app; echo $?
 
 拼名的约定还是一个字没变,干的还是 -L 添目录、-l 按名字要库的老活。变的在链接器那头:同一句 -lmyutil,静态库那篇里它解开的是 libmyutil.a,抽了成员并进程序,这回目录里躺的是 .so,它干的活就换成登记了。多出来的 LD_LIBRARY_PATH,是往运行期找库的路径里添目录用的。为什么链接期一帆风顺,运行期还要它伺候?搜索的章法归库搜索那篇,本篇它只负责让实验目录里的 ./dyn_app 跑起来。42 还是那个熟悉的 42。登记写在了哪儿,readelf -d 带咱们看,它读的是动态段(dynamic section),ELF 里专供动态链接使用的一块,咱们的依赖清单就躺在里面:
 
-```text
+```terminal
 $ readelf -d dyn_app | head -5
  (输出顶上的空行笔者裁了)
 Dynamic section at offset 0x2dd0 contains 27 entries:
@@ -71,7 +71,7 @@ Dynamic section at offset 0x2dd0 contains 27 entries:
 
 登记与拷贝的分别,咱们拿三样东西来验,头一样看的是符号:
 
-```text
+```terminal
 $ nm dyn_app | grep -E "helper|shared_seed"
                  U helper
 0000000000004018 B shared_seed
@@ -81,7 +81,7 @@ helper 拿的还是 U。静态链接的那一头,静态库那篇里 lib_app 的 
 
 第二样看的是体积。咱们拿同一条 a.o,分别往静态、动态的两条路上链:
 
-```text
+```terminal
 $ gcc -c b.c -o b.o && ar rcs libmyutil.a b.o && gcc a.o ./libmyutil.a -o static_app
 $ size static_app dyn_app
    text	   data	    bss	    dec	    hex	filename
@@ -97,7 +97,7 @@ int helper(void) { return 32; }
 const int big_table[1024] = {1, 2, 3};   // b_fat.c:同一成员里的 4KB 常量表
 ```
 
-```text
+```terminal
 $ gcc -shared -fPIC -o libmyfat.so b_fat.c && gcc -c b_fat.c -o b_fat.o && ar rcs libmyfat.a b_fat.o
 $ gcc a.o ./libmyfat.a -o static_fat_app && gcc a.o -L. -lmyfat -o dyn_fat_app && size static_app static_fat_app dyn_app dyn_fat_app
    text	   data	    bss	    dec	    hex	filename
@@ -113,7 +113,7 @@ $ gcc a.o ./libmyfat.a -o static_fat_app && gcc a.o -L. -lmyfat -o dyn_fat_app &
 
 程序跑起来的时候,头一件办的事不是 main。开卷第一篇里 file 输出末尾的 interpreter,它的真身是动态链接器,一个住在 /lib64/ld-linux-x86-64.so.2 的程序。内核装载可执行文件的时候瞧见了它,就赶在前面把动态链接器也装了进来、从它开跑:它读的是 NEEDED 清单,把每一项找到、打开、映射进自己的地址空间,把该接的地址接上,再把控制权交给程序的 `_start`。这整套流程的细枝末节归程序启动那篇,咱们今天只看它的两头,清单本身咱们用 ldd 就能看:
 
-```text
+```terminal
 $ LD_LIBRARY_PATH=. ldd dyn_app
 	libmyutil.so => ./libmyutil.so (0x000076c91d16f000)
 	libc.so.6 => /usr/lib/libc.so.6 (0x000076c91ce00000)
@@ -124,7 +124,7 @@ $ LD_LIBRARY_PATH=. ldd dyn_app
 
 清单上有一项找不到会怎样?咱们把库挪走,真跑一回给您看:
 
-```text
+```terminal
 $ mkdir -p stash && mv libmyutil.so stash/ && LD_LIBRARY_PATH=. ./dyn_app; echo $?
 ./dyn_app: error while loading shared libraries: libmyutil.so: cannot open shared object file: No such file or directory
 127
@@ -136,7 +136,7 @@ $ mkdir -p stash && mv libmyutil.so stash/ && LD_LIBRARY_PATH=. ./dyn_app; echo 
 
 现在回到链接器那篇立下的主问题:数不清的程序,凭什么能共用?咱们的观察窗口是 /proc:每个进程在 /proc 底下都有自己的目录,PID 就是目录的名字,里面的 maps 文件把这个进程地址空间里的映射一行一行地列着。笔者备了个三行的调用方 d_hold.c,好把进程留住给咱们看:它声明了 helper,调一回就把返回值存进了局部变量,然后用 pause() 挂起了自己。咱们把它链上动态库、起两个实例,记下的两个进程号是 P1、P2。这对文件笔者挪到了磁盘的目录,又额外 sync 了一回,缘由您看到下面 smaps 的 Clean 一栏就明白了(smaps 是 maps 旁边的姊妹文件,它给每段映射多记了一组计数):
 
-```text
+```terminal
 $ cp libmyutil.so hold_app /var/tmp/dynlib_share/ && sync
 $ LD_LIBRARY_PATH=/var/tmp/dynlib_share /var/tmp/dynlib_share/hold_app & P1=$!
 $ LD_LIBRARY_PATH=/var/tmp/dynlib_share /var/tmp/dynlib_share/hold_app & P2=$!
@@ -152,7 +152,7 @@ $ grep libmyutil.so /proc/$P2/maps
 
 咱们要看的要点有两条。头一条说的是地址:两个进程把同一个库映射到了各自的地址上,虚拟地址是各用各的,每个进程的地址空间本来就各管各的,真正共用的,是物理内存的那一层。另一条说的是 inode:行里的 08:30 757322 那两列,记的是设备号和 inode 号,inode 是文件在文件系统里的编号,两个进程对出来的是同一个 757322,映射的原来是同一个文件。物理的那一层 maps 看不见,得请它旁边的 smaps 出面:同样的映射,每段的底下多记了一组计数,Shared 打头的几行,计的是这段里与别的进程共着的物理内存。咱们把两个进程的代码段(r-xp)各抽出来:
 
-```text
+```terminal
 $ awk '/r-xp.*libmyutil\.so/{p=1;print;next} p&&/^[0-9a-f]+-/{exit} p{print}' /proc/$P1/smaps | grep -E "^[0-9a-f]+-|^(Rss|Shared_Clean|Shared_Dirty|Private_Dirty):"
 7343e14be000-7343e14bf000 r-xp 00001000 08:30 757322                     /var/tmp/dynlib_share/libmyutil.so
 Rss:                   4 kB
@@ -168,7 +168,7 @@ Shared_Clean:          4 kB
 
 两个进程的这一页代码,都记着 Shared_Clean 的 4 kB:同一页的物理内存,数记在两个进程的头上。Clean 说的是页的内容与磁盘上的文件一致,咱们提前 sync 就是冲它去的。您若赶在文件刚写出的时候看,或者您的 /tmp 是内存盘,那一栏记下的会是 Dirty,不要紧的,认准 Shared 的字样就行。对照组用的是数据段(rw-p),咱们看 P1 的(P2 的三个数与之分毫不差):
 
-```text
+```terminal
 $ awk '/rw-p.*libmyutil\.so/{p=1;print;next} p&&/^[0-9a-f]+-/{exit} p{print}' /proc/$P1/smaps | grep -E "^[0-9a-f]+-|^(Rss|Shared_Clean|Private_Dirty):"
 7343e14c1000-7343e14c2000 rw-p 00003000 08:30 757322                     /var/tmp/dynlib_share/libmyutil.so
 Rss:                   4 kB
@@ -178,7 +178,7 @@ Private_Dirty:         4 kB
 
 数据页在两边都是私有的一份:它是要写的,加载的时候动态链接器就往里改过地址(改的是什么,咱们下一篇里见),往后程序对它的读写也不会停,各改各的。代码页是没人写它的,内核就让所有用它的进程都指到了同一份物理页上。链接器那篇的答案到这里就齐了:全机器的进程,映射 libc 的都是同一份文件,它的代码页在物理内存里只住一份。用到 libc 的程序到了一万个,内存里的页照旧只有一份,硬盘上的文件也只有一份。静态库落下的两个毛病,内存里的万份拷贝,升级的时候全得重链,前一个到这儿解了,后一个的解法马上看,只换 .so 的文件,可执行文件的字节一个都不用动:
 
-```text
+```terminal
 $ gcc -shared -fPIC -o libmyutil.so b_v2.c    # 同一接口,helper 改返回 52
 $ LD_LIBRARY_PATH=. ./dyn_app; echo $?
 62
@@ -201,14 +201,14 @@ target_link_libraries(app PRIVATE myutil)
 
 STATIC 换成了 SHARED。清单里只留了 b.c,本篇的演示用不着第二个成员,它还在静态库那篇的工程里。多的那行属性咱们一会儿看。CMake 替咱们带了什么,带上 --verbose 就看得清了:
 
-```text
+```terminal
 $ cmake --build build --verbose 2>&1 | grep -E "\-fPIC"
 /usr/sbin/cc -fPIC -shared -Wl,--dependency-file=CMakeFiles/myutil.dir/link.d -Wl,-soname,libmyutil.so.1 -o libmyutil.so.1.2.3 CMakeFiles/myutil.dir/b.c.o
 ```
 
 被笔者裁掉的编译那一行同样带着 -fPIC。留下来的链接行里 -fPIC 与 -shared 都在,咱们手敲的两样它全带了,还多干了一样:`-Wl,-soname,libmyutil.so.1`,给库把正式的名字登记了进去。产物落成了三件套,咱们用 ls 看一眼:
 
-```text
+```terminal
 $ ls -l build/libmyutil.so*
 lrwxrwxrwx 1 charliechen charliechen    14 Sep 30 15:53 build/libmyutil.so -> libmyutil.so.1
 lrwxrwxrwx 1 charliechen charliechen    18 Sep 30 15:53 build/libmyutil.so.1 -> libmyutil.so.1.2.3
@@ -217,7 +217,7 @@ lrwxrwxrwx 1 charliechen charliechen    18 Sep 30 15:53 build/libmyutil.so.1 -> 
 
 真身是带全版本号的 libmyutil.so.1.2.3,前面的两级是软链接,咱们挨个认过去。VERSION 1.2.3 记的是完整版本,SOVERSION 1 记的是接口代次,链接器把它拼进了 SONAME(soname 是 shared object name、共享对象名,也就是库给自己登记的正式名):
 
-```text
+```terminal
 $ readelf -d build/libmyutil.so.1.2.3 | grep SONAME
   0x000000000000000e (SONAME)             Library soname: [libmyutil.so.1]
 $ readelf -d build/app | grep -E "NEEDED|RUNPATH"
@@ -232,7 +232,7 @@ app 的 NEEDED 记的是 libmyutil.so.1:它不记开发期的 libmyutil.so,也�
 
 两阶段都走完了,咱们还剩最后一处没看:登记解决的是要哪个库,没解决的是地址是多少。a.o 里 main 调 helper 的那行 call,链接器那篇里咱们看着链接器在静态链接时把偏移当场填好了。眼下的 dyn_app 里,那个位置填上的会是什么?readelf -r 早把线索露给咱们了:
 
-```text
+```terminal
 $ readelf -r dyn_app | grep -E "COPY|JUMP"
 000000004018  000700000005 R_X86_64_COPY     0000000000004018 shared_seed + 0
 000000004000  000500000007 R_X86_64_JUMP_SLO 0000000000000000 helper + 0

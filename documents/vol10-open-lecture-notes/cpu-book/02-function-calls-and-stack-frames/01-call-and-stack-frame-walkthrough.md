@@ -27,7 +27,7 @@ current_status:
 
 咱们后面的每一份汇编、每一段 gdb 会话，都是在这样的环境里跑出来的。环境里的 gdb 是一个调试器，咱们用它把程序停在指定的指令上，看寄存器和内存里的值，后面那些带寄存器读数的会话全是它的输出。咱们把版本信息贴在下面：
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -60,7 +60,7 @@ int main() {
 
 咱们用 -O0 把它编译成汇编。-O0 的意思是编译器几乎不做优化，它把 C++ 的结构老老实实翻译成指令，最适合咱们看清调用本身长什么样。命令里那个 `-fno-asynchronous-unwind-tables` 是为了让汇编干净一点，不过 GCC 16 为了 C++ 异常展开仍然会发出 `.cfi_*` 伪指令，所以下面贴出来的汇编还经过了一道手工删除：
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S b1_add.cpp -o b1_add.s
 ```
 
@@ -118,7 +118,7 @@ call 说自己会把返回地址压进栈，落到机器动作上是三小步：
 
 空口说返回地址躺在栈顶，咱们不如直接看。做法是这样：用 gdb 把断点下在 add 的第一条机器码指令上（`break *add`，星号写法表示下在函数入口的指令地址，而不是某个源码行），此刻 add 的一条指令都还没执行，如果咱们的说法成立，$rsp 指着的内存里，就应该躺着 main 里 call 的下一条指令地址。咱们编译时带上了 -g，跑起来的会话如下（debuginfod 的提示横幅已删，--- [1] --- 一类的分隔行是咱们后加的注解，其余都是逐字的）：
 
-```text
+```terminal
 $ g++ -O0 -g b1_add.cpp -o b1_add
 $ gdb --batch -q b1_add -ex 'set debuginfod enabled off' -ex 'break *add' -ex 'run' ...
 ```
@@ -213,7 +213,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S b3b_locals_call.cpp -o b3b_locals_call.s
 ```
 

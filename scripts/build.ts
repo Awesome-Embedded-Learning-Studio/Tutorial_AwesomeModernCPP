@@ -159,6 +159,58 @@ function writeManifest(manifest: Manifest) {
   writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2))
 }
 
+// ── Legacy directory renames (URL redirects) ─────────────
+// documents/ 下的章节目录改名后，旧地址会 404。这里登记每条改名，构建时扫描
+// 新目录里的文章，在旧 URL 处生成 meta-refresh 跳转页指到新地址。目录再改
+// 名时追加一行，并把正文里的旧路径链接一并改掉。
+const LEGACY_DIR_RENAMES: Array<{ vol: string; old: string; now: string }> = [
+  { vol: 'vol7-engineering', old: 'engineering-intro', now: 'chapter00-engineering-intro' },
+  { vol: 'vol7-engineering', old: 'ch00-cmake-fundamentals', now: 'chapter01-cmake-fundamentals' },
+  { vol: 'vol7-engineering', old: 'ch02-dependencies', now: 'chapter02-dependencies' },
+  { vol: 'vol7-engineering', old: 'ch03-debugging', now: 'chapter03-debugging' },
+  { vol: 'vol7-engineering', old: 'ch04-testing', now: 'chapter04-testing' },
+  { vol: 'vol7-engineering', old: 'ch05-code-quality', now: 'chapter05-code-quality' },
+  { vol: 'vol7-engineering', old: 'ch06-ci-release', now: 'chapter06-ci-release' },
+]
+
+function redirectPageHtml(target: string): string {
+  return [
+    '<!DOCTYPE html>',
+    '<html lang="zh-CN">',
+    '<head>',
+    '<meta charset="utf-8">',
+    `<meta http-equiv="refresh" content="0;url=${target}">`,
+    `<link rel="canonical" href="${target}">`,
+    '<title>页面已迁移</title>',
+    '</head>',
+    '<body>',
+    `<p>该页面已迁移，正在跳转到 <a href="${target}">${target}</a>。</p>`,
+    '</body>',
+    '</html>',
+  ].join('\n')
+}
+
+function writeLegacyRedirects(distDir: string): void {
+  const base = '/Tutorial_AwesomeModernCPP/'
+  for (const { vol, old, now } of LEGACY_DIR_RENAMES) {
+    for (const lang of ['', 'en/'] as const) {
+      const srcDir = join(DOCUMENTS, lang, vol, now)
+      if (!existsSync(srcDir)) continue
+      const oldBase = join(distDir, lang, vol, old)
+      mkdirSync(oldBase, { recursive: true })
+      for (const f of readdirSync(srcDir).filter(f => f.endsWith('.md'))) {
+        if (f === 'index.md') {
+          writeFileSync(join(oldBase, 'index.html'), redirectPageHtml(`${base}${lang}${vol}/${now}/`))
+          writeFileSync(`${oldBase}.html`, redirectPageHtml(`${base}${lang}${vol}/${now}/`))
+        } else {
+          writeFileSync(join(oldBase, f.replace(/\.md$/, '.html')), redirectPageHtml(`${base}${lang}${vol}/${now}/${f.replace(/\.md$/, '')}`))
+        }
+      }
+      log(`  redirects: /${lang}${vol}/${old}/ -> ${now}`)
+    }
+  }
+}
+
 // ── Config Generators ───────────────────────────────────────
 
 function generateVolumeConfig(vol: Volume, lang: 'zh' | 'en', absSiteDir: string, absSrcDir: string): string {
@@ -776,6 +828,11 @@ async function main() {
     cpSync(volOutput, DIST_FINAL, { recursive: true })
     newManifest[task.id] = { hash: task.cacheKey, timestamp: new Date().toISOString() }
   }
+
+  // ── Step 2.5: Legacy URL redirects ──────────────────────
+  // 文档目录改名后，旧 URL 不应 404：按下方改名记录扫描新目录里的文章，
+  // 在旧地址处生成 meta-refresh 跳转页，指到新地址。
+  writeLegacyRedirects(DIST_FINAL)
 
   // ── Step 3: Merge search indexes ────────────────────────
   await mergeSearchIndexes(searchSources, DIST_FINAL)

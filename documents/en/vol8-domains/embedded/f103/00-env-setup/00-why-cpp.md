@@ -16,7 +16,7 @@ related:
   - "When to use C++"
 translation:
   source: documents/vol8-domains/embedded/f103/00-env-setup/00-why-cpp.md
-  source_hash: 0f897a3d3df376db708017989baaab397f0a94c0690616ee2be7c8fad16a9314
+  source_hash: fb820074cba8f323b149d50012f078bf04229748f4934f08812977a6bf4ee72c
   translated_at: '2026-11-22T16:41:26+00:00'
   engine: glm-5.3-refresh
   token_count: 13626
@@ -267,7 +267,7 @@ cmake --build build
 
 Our weighing instrument for size is `arm-none-eabi-size`. Run it against the linked artifact, and a single one's verbatim output looks like this:
 
-```text
+```terminal
 $ arm-none-eabi-size build/bare
    text    data     bss     dec     hex filename
    5492      12       4    5508    1584 build/bare

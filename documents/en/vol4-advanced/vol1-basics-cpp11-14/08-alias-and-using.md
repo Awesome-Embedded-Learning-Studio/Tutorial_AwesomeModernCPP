@@ -29,7 +29,7 @@ tags:
 title: 'Alias Templates and using Declarations: Short Names for Types'
 translation:
   source: documents/vol4-advanced/vol1-basics-cpp11-14/08-alias-and-using.md
-  source_hash: 2f192dbed15fa7d52b886d87725a22089fc0cf9b1240d26f83d3dff7135e575c
+  source_hash: fee567afe1a4ca6dbc75fa9d5bd98af0ffc2d186b38dd7e3ac62b0d4249efd7e
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 5040
@@ -73,7 +73,7 @@ Vec<int> v = {1, 2, 3};        // 等价 std::vector<int>
 
 Run it:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++17 alias.cpp -o alias && ./alias
 size = 3
 ```
@@ -112,7 +112,7 @@ The two are exactly equivalent: the `_t` version is just an alias template, defi
 
 Let's verify the equivalence of both spellings:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++17 alias.cpp -o alias && ./alias
 remove_reference_t<int&> is int?  true
 remove_reference<int&>::type is int? true
@@ -167,7 +167,7 @@ struct Derived : Base<T> {
 
 Run it:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 using_base.cpp -o using_base && ./using_base
 fetch = 42
 Base::greet

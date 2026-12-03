@@ -42,7 +42,7 @@ interop 环境能测什么、测不了什么,咱们也如实交代。测得了�
 
 咱们起手把一条 handler 链搭起来。咱们挑四个函数,名字就叫 Z、A、B、C 好了,按报出来的次序注册进去:注册得最早的是 Z,兜底返回 TRUE 的活交给它,最晚注册的则是 C。e1 的舞台是同一个进程,从链序、拦截、注销到忽略位的六幕连着演了下来,咱们一次看全:
 
-```text
+```terminal
 $ ./e1_handlers.exe
 [E1] pid=12420 main_tid=18328
 [1] 链 Z,A,B,C 全 FALSE(C 先 FALSE,Z 兜底 TRUE),发 CTRL_BREAK_EVENT
@@ -86,7 +86,7 @@ handler 里能安全做什么,咱们放在 Linux 的镜子前面看。控制台�
 
 W03 只证明了 handler 跑在**新线程**里,咱们还有两个问题没落地:每次事件是复用同一条线程,还是各起各的?handler 返回了之后,线程的下场是什么?e2 的 A 段就是冲着它们去的。主线程连发了两次 CTRL_C,咱们把每次 handler 的线程号记下来,咱们再用 `OpenThread` 挨个去开:
 
-```text
+```terminal
 $ ./e2_delivery.exe
 [E2] pid=26116 main_tid=26004
 [A1] 连发两次 CTRL_C:两次 handler 的 tid 各是多少?和主线程比?
@@ -122,7 +122,7 @@ $ ./e2_delivery.exe
 
 进程组(process group)这个词咱们在 Linux 里都熟:一组进程的集合,信号是能按组投递的。Windows 也有同名的概念,造它的法子是 CreateProcessW 带上 `CREATE_NEW_PROCESS_GROUP`,新进程的 pid 同时就是组号。e3 搭的是三个人的舞台:父进程 P,同组的子进程 A,开了新组的子进程 B。A 出生后自己把忽略位复位了,是正常收 Ctrl+C 的进程,B 什么都不动,把新组自带的属性原样留着。三个 handler 返回的都是 TRUE,免得默认的 handler 搅局,打印用跨进程的命名互斥体串行化,六幕的时序如下:
 
-```text
+```terminal
 $ ./e3_group.exe
 [E3] 父进程 pid=15788
 [1] 父发 CTRL_C(0):广播到共享本控制台者 —— 期望 P、A 响应,B 静默(免疫)
@@ -182,7 +182,7 @@ W03 那边的话,咱们还有一句要收回。它的收尾处,笔者写过“�
 
 排队与执行的这道时间差,咱们请 e4 用打点计时拍成了时序。worker 线程头一段睡的是 `SleepEx(600, FALSE)`,那是一段不可警告的睡眠,睡完紧接着进的是 `SleepEx(5000, TRUE)`,这一段则是可警告的。两条 APC 是主线程赶在它睡头一觉之前排进去的:
 
-```text
+```terminal
 $ ./e4_apc.exe
 [E4] main tid=8040
 [worker] tid=1320 就绪,先卡在 WaitForSingleObject(start)(不可警告)
@@ -203,7 +203,7 @@ $ ./e4_apc.exe
 
 APC 最正的用法,e5 给了正反两幕:把卡在等待里的线程温和地叫醒。w1 卡在 `WaitForSingleObjectEx` 的可警告等待上,等的句柄永远不会触发,main 400 毫秒后给它排了一条 APC。w2 当的是对照组,卡在不可警告的 `WaitForSingleObject` 上,咱们同样排一条:
 
-```text
+```terminal
 $ ./e5_apc_interrupt.exe
 [E5] main tid=30648
 [1] w1 卡在可警告等待;main 睡 400ms 后 QueueUserAPC(wake_w1, reason=42)
@@ -239,7 +239,7 @@ static BOOL WINAPI handler(DWORD) {
 // 主线程:WaitForSingleObject(g_wake, 5000) 上等,醒来后的活儿全在这边做
 ```
 
-```text
+```terminal
 $ ./e6_setevent_wake.exe
 [E6] main tid=17924
 [1] main 进 WaitForSingleObject(wake, 5000),然后自己给自己发 CTRL_C_EVENT

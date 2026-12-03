@@ -30,7 +30,7 @@ current_status:
 
 咱们照惯例把环境摆在前面：
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.

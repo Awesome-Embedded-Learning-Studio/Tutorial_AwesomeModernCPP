@@ -19,7 +19,7 @@ prerequisites:
   - 'Chapter 9: Smart Pointers and Ownership'
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/09-facade.md
-  source_hash: 2107ed9e6fff8b41bc6e5c042b9043655fba2b37cc8d37259a6758ed303f483f
+  source_hash: d0d601266096876e6d48b15c26202799fa11525065131063ff4fcb80b8d525ec
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 17251
@@ -273,7 +273,7 @@ int main() {
 
 Let's not take it on faith — compile and run this, and check whether `on()` and `off()` really happen in the order we pushed things in, and in what order destruction happens:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread HomeTheaterMain.cpp -o HomeTheater
 $ ./HomeTheater
 LightController created
@@ -318,7 +318,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 vec_dtor_order.cpp -o vec_dtor_order && ./vec_dtor_order
   Comp(1) ctor
   Comp(2) ctor
@@ -363,7 +363,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 sp_vs_up.cpp -o sp_vs_up && ./sp_vs_up
 === shared_ptr<Base> (base dtor non-virtual) ===
   Base()

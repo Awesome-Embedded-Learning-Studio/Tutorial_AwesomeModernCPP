@@ -198,7 +198,7 @@ Task task = TaskBuilder{}
 
 这里我们先验证一下,这串链式调用真的能跑通,缺必填项也真的会抛异常:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra builder_verify.cpp -o builder_verify
 $ ./builder_verify
 Task{desc=Finish Builder blog, prio=1, ddl=2025-9-25, title=Fluent Builder, details=return *this chains the calls}
@@ -266,7 +266,7 @@ int main() {
 
 为了排除「是优化器在 `-O2` 下变魔术」的怀疑,我们 `-O2` 和 `-O0` 各跑一次:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 rvo_verify.cpp -o rvo_verify && ./rvo_verify
 value=42 moves=0 copies=0
 $ g++ -std=c++23 -O0 rvo_verify.cpp -o rvo_verify_O0 && ./rvo_verify_O0
@@ -347,7 +347,7 @@ Task t = TaskBuilder::create()
 
 我们先验证一下正确用法能跑:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra staged_builder_verify.cpp -o staged_builder_verify
 $ ./staged_builder_verify
 Task{desc=Staged builder, title=Typed}
@@ -366,7 +366,7 @@ Task t = TaskBuilder::create()
 
 编译器的反应:
 
-```sh
+```terminal
 $ g++ -std=c++23 staged_missing.cpp -o staged_missing
 staged_missing.cpp:7:19: error: 'struct SetDescription' has no member named 'build'
 ```
@@ -382,7 +382,7 @@ auto x = TaskBuilder::create()
 
 编译器的反应:
 
-```sh
+```terminal
 $ g++ -std=c++23 staged_wrongorder.cpp -o staged_wrongorder
 staged_wrongorder.cpp:4:36: error: 'struct SetPriority' has no member named 'with_ddl'
 ```
@@ -474,7 +474,7 @@ Task t = base.main()
 
 同样验证一下,完整构造和漏填必填两种情况:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra composite_builder_verify.cpp -o composite_builder_verify
 $ ./composite_builder_verify
 Task{desc=Composite builder, title=Project Report, details=Check all data points}

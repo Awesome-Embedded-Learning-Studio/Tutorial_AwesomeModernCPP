@@ -85,7 +85,7 @@ template double add<double>(double, double);
 
 这一行告诉编译器:不管这个翻译单元里有没有真的用到 `add<double>`,都给我生成一份。编译运行没问题:
 
-```bash
+```terminal
 $ g++ -std=c++17 explicit_inst.cpp -o explicit_inst && ./explicit_inst
 add(1.0, 2.0) = 3
 add(1, 2) = 3
@@ -128,7 +128,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++17 tu_a.cpp tu_b.cpp main_ab.cpp -o main_ab && ./main_ab
 call_a=42 call_b=42
 ```

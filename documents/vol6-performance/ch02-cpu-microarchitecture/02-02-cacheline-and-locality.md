@@ -40,7 +40,7 @@ stride 从 8B 涨到 32B,吞吐几乎不动(16 GB/s 上下);可一旦跨过 **64
 
 含义是这样的:无论你访问一个 1 字节的 `char`、一个 8 字节的 `double`,还是一次只读 `int`,**只要这次访问 miss 了 cache,硬件就会把「那个地址所在的整条 64 字节缓存行」整块拉进来。** 你只想花 4 字节的成本,实际花了搬运 64 字节的时间(当然,这 64 字节里后续的部分如果你接下来访问,就免费了,这正是空间局部性的机制)。
 
-```bash
+```terminal
 $ cat /sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size
 64
 $ getconf LEVEL1_DCACHE_LINESIZE

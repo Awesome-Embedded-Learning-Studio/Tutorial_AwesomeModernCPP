@@ -17,7 +17,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol5-concurrency/chapter03-wait-and-coordinate/01-wait-for-a-condition.md
-  source_hash: 4584cc6b4a6b2bc02b9191033f020ec819821528c5df47d26e7ec0cb2fd5d368
+  source_hash: 1a9c6c37531a20916c280234c8aa5049e33a3b8c0361c94c8735702f78ac59be
   translated_at: '2026-11-22T13:29:16+00:00'
   engine: glm-5.3
   token_count: 11473
@@ -318,7 +318,7 @@ int main() {
 
 We let `worker` sleep a full 200 ms before getting up, while `main` changes `ready` and fires the notify at the 50 ms mark — the notify beats `worker`'s wake-up by 150 ms. Having fired it, `main` calls `join` and waits.
 
-```text
+```terminal
 $ timeout 2 ./lost
 main: 通知发完了
 $ echo $?

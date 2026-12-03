@@ -24,7 +24,7 @@ tags:
 title: 'Requires Expressions, In Depth: The Four Kinds of Requirements'
 translation:
   source: documents/vol4-advanced/vol3-metaprogramming-cpp20-23/03-requires-expressions.md
-  source_hash: 148e4f3fb9ed20c9cff89c289d697a4385c37c6d023dce4e7974478b2fcb5b91
+  source_hash: 9aceccc399d7ff9f751b8c69597dc8d2ca23d03e6252dccce1147f574d26ddc2
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 6640
@@ -187,7 +187,7 @@ static_assert(!HasNope<std::string>);   // string 没 nope -> false,这次优雅
 static_assert(!HasSize<int>);           // int 没 size -> false
 ```
 
-```bash
+```terminal
 $ g++ -std=c++20 -Wall -Wextra neg_via_concept.cpp -o nvc && echo "全部断言通过"
 全部断言通过
 ```

@@ -24,7 +24,7 @@ tags:
 title: 'constexpr Basics: Moving Computation into Compile Time'
 translation:
   source: documents/vol2-modern-features/ch02-constexpr/01-constexpr-basics.md
-  source_hash: 6bae87c7e58cdbb5d4b626943535193b22f01d3a93a0a8aeedffbbef63e5d3a0
+  source_hash: 9decf914bef005a48e9620f47888beaa2aea0c86aad90d252f8b02bad6a75f33
   translated_at: '2026-11-22T16:36:41+00:00'
   engine: glm-5.3-refresh
   token_count: 16107
@@ -175,7 +175,7 @@ Clang has no such per-function cache. Feed the same sequential test to Clang and
 
 What about `fibonacci(50)`? Do not worry about its depth—50 levels is nowhere near 512. The old version of this article said the limit "usually is not triggered" there, and that was only half true: the depth limit indeed is not, but the call tree grows exponentially, and the total-step limit intercepts it first—still a failed build. GCC compiles `fibonacci(30)`, about 2.7 million calls, without complaint; at 50 you get a different error:
 
-```text
+```terminal
 $ g++ -std=c++17 -O2 fib50.cpp
 fib50.cpp:3:12: error: 'constexpr' evaluation operation count exceeds limit of 33554432
     (use '-fconstexpr-ops-limit=' to increase the limit)

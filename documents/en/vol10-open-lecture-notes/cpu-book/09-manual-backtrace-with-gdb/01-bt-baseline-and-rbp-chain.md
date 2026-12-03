@@ -10,7 +10,7 @@ description: "Read bt and info frame output in the -O0 baseline, pin down the tw
 reading_time_minutes: 14
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/09-manual-backtrace-with-gdb/01-bt-baseline-and-rbp-chain.md
-  source_hash: cdb15bfea36c5429891a9d9f99d6fa8a847ec4e28baedc1c9a1b5f2728d323a7
+  source_hash: 51b0ecaefe1cef6e34c37833e9ec43925139fabd49698e33f1d4681a0a3552fd
   translated_at: '2026-11-22T16:44:08Z'
   engine: glm-5.3-refresh
   token_count: 8238
@@ -32,7 +32,7 @@ Every session and every line of output you see in this piece comes verbatim from
 
 As usual the environment comes first, so that every block of output below is something you can reproduce on a machine with the same configuration:
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -76,7 +76,7 @@ int main() { return f1(10); }
 
 We compile with -O0 plus -g, drop the breakpoint on f3, run, and watch what bt prints:
 
-```text
+```terminal
 $ g++ -O0 -g -o chain_O0 chain.cpp
 ```
 

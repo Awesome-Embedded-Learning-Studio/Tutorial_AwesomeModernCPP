@@ -23,7 +23,7 @@ related:
   - "The Move-Semantics Traps Hiding Inside Optional References"
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/06-evolution-of-std-optional/04-shallow-traps-const-value-or-dangling.md
-  source_hash: 97b67239bc67e0170fbb3a44f2788c20eee0307c0fe3f5acf13168c931d0c4f5
+  source_hash: 6b091eae418066f1347c6f01844f4548775d4f1b2bc3af337f9ba8bdd7599c3a
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 5641
@@ -57,7 +57,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++26 shallow_const.cpp -o shallow_const && ./shallow_const
 const optional<int&>: x=100
 optional<const int&>: y=7（不能通过 *opt2 改）
@@ -119,7 +119,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++26 value_or_type.cpp -o value_or_type && ./value_or_type
 engaged value_or=42 empty value_or=7（都是 int）
 ```

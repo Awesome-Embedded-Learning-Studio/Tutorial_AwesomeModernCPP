@@ -291,7 +291,7 @@ int main() {
 
 GCC 对这个写法倒是不会沉默，编译的时候它就会警告您“返回了局部变量的地址”。至于跑起来的输出是 42、是垃圾、还是干脆崩掉，它可什么都没承诺，咱们不猜，实测会给咱们答案的。您把上面的代码存成 `dangling.cpp`，咱们编一遍、跑一遍：
 
-```text
+```terminal
 $ g++ -O2 -std=c++17 dangling.cpp
 dangling.cpp: In function ‘const int* find_answer()’:
 dangling.cpp:5:12: warning: address of local variable ‘local’ returned [-Wreturn-local-addr]

@@ -16,7 +16,7 @@ related:
   - 'Singleton Pattern: From Comment-Only Constraints to Meyer''s Singleton'
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/12-strategy.md
-  source_hash: 207dbc9ad3f496f834bda87a1171c36b27b56c27ce10b0a01cbc17a78458a6ed
+  source_hash: 26ddf6ab1722554764f0e4814ef08f4810f10f3421358cd159da93c74cec5eb4
   translated_at: '2026-11-22T16:46:03+00:00'
   engine: glm-5.3-refresh
   token_count: 18838
@@ -131,7 +131,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 strategy_runtime.cpp -o strategy_runtime
 $ ./strategy_runtime
 HELLO
@@ -214,7 +214,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread strategy_verify.cpp -o strategy_verify
 $ ./strategy_verify
 virtual:       28.8597 ms
@@ -326,7 +326,7 @@ public:
 
 A good strategy (signature matches) works as usual:
 
-```sh
+```terminal
 $ g++ -std=c++20 -O2 strategy_concept.cpp -o strategy_concept
 $ ./strategy_concept
 HELLO
@@ -344,7 +344,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++20 -O2 strategy_concept_bad.cpp -o strategy_concept_bad
 strategy_concept_bad.cpp:22:31: error: template constraint failure for
   'template<class F>  requires  Formatter<F> class TextProcessor'
@@ -474,7 +474,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 strategy_func_runtime.cpp -o strategy_func_runtime
 $ ./strategy_func_runtime
 Wang!Wang!Wang!

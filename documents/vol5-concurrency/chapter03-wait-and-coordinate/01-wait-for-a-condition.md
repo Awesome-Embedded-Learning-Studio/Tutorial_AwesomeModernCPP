@@ -312,7 +312,7 @@ int main() {
 
 咱们让 `worker` 睡满 200 毫秒才起来，`main` 在第 50 毫秒就改掉 `ready`、发了通知，通知比 `worker` 起床早 150 毫秒。发完 `main` 就 `join`，等它。
 
-```text
+```terminal
 $ timeout 2 ./lost
 main: 通知发完了
 $ echo $?

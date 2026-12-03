@@ -15,7 +15,7 @@ description: "One -flto added at compiling, and optimization moves from inside t
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/15-lto-and-modern-linkers.md
-  source_hash: 634298c1f2954cb5b5fa950d29ee87037870d09bd8b9b436eca1e319cbbf80e0
+  source_hash: 0e6457e867e2eb2f0fa3adf512ff6e5e11515e26fe77c62345cbfc8362fc79ea
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 13699
@@ -47,7 +47,7 @@ int main() { std::printf("%d\n", scale(6)); }
 
 We go the old road: compile with -O2, link, then open main up for you with objdump:
 
-```text
+```terminal
 $ g++ -O2 -c util.cpp -o util_o2.o && g++ -O2 -c main.cpp -o main_o2.o
 $ g++ util_o2.o main_o2.o -o app_o2
 $ objdump -d app_o2
@@ -61,7 +61,7 @@ $ objdump -d app_o2
 
 (The few lines at the head and the tail I trimmed.) This is the world we have watched for a dozen-plus pieces: the argument 6 loaded into %edi, the call naming _Z5scalei point-blank, and the result handed over into printf's hands. However high -O2's dial goes, it cannot rescue this one, because at the moment main.cpp is compiled, scale's function body is out of its sight. Now we hang -flto on both the compiling and the linking:
 
-```text
+```terminal
 $ g++ -O2 -flto -c util.cpp -o util_lto.o && g++ -O2 -flto -c main.cpp -o main_lto.o
 $ g++ -O2 -flto util_lto.o main_lto.o -o app_lto
 $ objdump -d app_lto
@@ -79,7 +79,7 @@ Worth seeing clearly: neither of these two moves is one you meet for the first t
 
 You see, the precondition for that call being swallowed is that at the moment of linking, somebody can see the function body. We take util_lto.o, compiled with -flto, off to the dissecting table and look at what the compiler actually handed over:
 
-```text
+```terminal
 $ readelf -SW util_lto.o
   [ 1] .text             PROGBITS        0000000000000000 000040 000000 00  AX   0   0   1
   [12] .gnu.lto__Z5scalei.0.6703735e1136341f PROGBITS        0000000000000000 000122 0000f8 00   E  0   0   1
@@ -91,7 +91,7 @@ $ readelf -SW util_lto.o
 
 GNU ld on its own cannot read .gnu.lto_ sections; somebody has to do the translating in between, and the one stepping forward for the job is the plugin — not the same thing as the run-time plugins of the dlopen breed we handled in part 13. We open the link command up with -v, and the handover sits right before our eyes:
 
-```text
+```terminal
 $ g++ -O2 -flto util_lto.o main_lto.o -o app -v
  /usr/lib/gcc/x86_64-pc-linux-gnu/16/collect2 -plugin /usr/lib/gcc/x86_64-pc-linux-gnu/16/liblto_plugin.so \
    -plugin-opt=/usr/lib/gcc/x86_64-pc-linux-gnu/16/lto-wrapper ...(后面一长串,笔者裁了)
@@ -105,7 +105,7 @@ Object files carrying only IR have a name of their own: we call them slim object
 
 On the static-library end there is one more stretch of joining-up. We verified in part 06 that binutils 2.47's ar writes the symbol index into a fresh archive by default, even under bare rc. Once LTO objects enter an archive, who should write the index? GCC keeps a trio of its own: gcc-ar, gcc-nm, and gcc-ranlib, doing the same work as their original names; the difference is that they enter the archive carrying the plugin, so the symbols inside the IR get counted into the index too. We really built a pair of archives out of the slim object:
 
-```text
+```terminal
 $ ar rc libplain.a util_lto.o && gcc-ar rc libgccar.a util_lto.o
 $ nm -s libplain.a
 Archive index:
@@ -117,7 +117,7 @@ _Z5scalei in util_lto.o
 
 (The two lines listing members on each side I trimmed.) We compared the two sides, and the result is identical to the last character — no great surprise: the slim object's symbols are registered in the ELF symbol table at the same time, and the index bare ar wrote following the symbol table recorded everything that needed recording. The genuine surprise sits on the linking side: we take the archive bare ar built and link with it, with no -flto anywhere on the link command line:
 
-```text
+```terminal
 $ g++ -O2 main_o2.o libplain.a -o app_nolto && ./app_nolto
 43
 ```
@@ -142,7 +142,7 @@ struct Config {
 
 We compile one unit as usual and the other with -DFLIP carried along, and at the end we link the lot with -flto -Wall -Wextra:
 
-```text
+```terminal
 $ g++ -O2 -flto -Wall -Wextra old_cfg.o new_cfg.o cfg_main.o -o cfg_app
 config.h:2:8: warning: type 'struct Config' violates the C++ One Definition Rule [-Wodr]
     2 | struct Config {
@@ -161,7 +161,7 @@ config.h:7:10: note: the first difference of corresponding definitions is field 
 
 On the two-file specimen, the gain we can see is small: app_o2's text is 1505, app_lto's text is 1437. To see LTO's strength, we have to spread the cross-unit boundaries out. I generated a chained specimen: 40 files chain_i.cpp, each step_i doing a little loop and then calling the next unit's step_{i+1}, with main calling step_0 alone. Every function is called exactly once — conditions unusually friendly to inlining, and we say so up front: when you come back later to cross-examine with a real project's numbers, do not take it as the benchmark. The forty-one objects joined into one single chain; we set -O2 against -O2 -flto:
 
-```text
+```terminal
 $ size app_o2 app_lto
    text	   data	    bss	    dec	    hex	filename
    3377	    632	      8	   4017	    fb1	app_o2
@@ -184,7 +184,7 @@ The spot incremental builds cannot save is more specific still. We changed chain
 
 After all this talk of LTO, the linkers themselves get their turn. The ld we speak of every day — its real body is ld.bfd. bfd is the binutils family's library layer for reading ELF, and its full name is Binary File Descriptor. The same house holds one more linker born for speed, gold; outside the gate there is lld, of the LLVM house; and the newest, begun in 2020, is mold. The switch for changing linkers is -fuse-ld=name, and the driver's way of doing it is plain: look for the program under the altered name. One command verifies this for us:
 
-```text
+```terminal
 $ g++ -print-prog-name=ld
 ld
 $ g++ -fuse-ld=gold -print-prog-name=ld
@@ -214,7 +214,7 @@ add_executable(app main.cpp util.cpp)
 
 What check_ipo_supported does is a probe that really compiles and really links once: meet a compiler that does not acknowledge IPO, and what you get is FALSE in ipo_ok plus the reason inside ipo_out — not a build that fails halfway through. Policy CMP0069 governs the same set of behavior and arrived in the same year, 3.9; when an old project's upgrade coughs up its warning, the place to check is exactly this one. We build once, then open it up with --verbose:
 
-```text
+```terminal
 $ cmake -S . -B build && cmake --build build --verbose
 /usr/sbin/c++ -flto=auto -fno-fat-lto-objects -MD ... -c .../main.cpp
 /usr/sbin/c++ -flto=auto -fno-fat-lto-objects ... main.cpp.o util.cpp.o -o app
@@ -231,7 +231,7 @@ add_executable(app_gold main.cpp util.cpp)
 set_property(TARGET app_gold PROPERTY LINKER_TYPE GOLD)
 ```
 
-```text
+```terminal
 $ cmake -S . -B build && cmake --build build --verbose
 /usr/sbin/c++ -fuse-ld=bfd ... -o app_bfd
 /usr/sbin/c++ -fuse-ld=gold ... -o app_gold
@@ -239,7 +239,7 @@ $ cmake -S . -B build && cmake --build build --verbose
 
 The roster of values holds BFD, GOLD, LLD, MOLD, and the like, and where it lands on the link command line, it is still the -fuse-ld we just used. I really configured a project for the MOLD setting too, really ran the build, and the failure is pasted for you as it came:
 
-```text
+```terminal
 $ cmake --build build --verbose
 collect2: fatal error: cannot find 'ld'
 /usr/sbin/c++ -fuse-ld=mold ... -o app
@@ -247,7 +247,7 @@ collect2: fatal error: cannot find 'ld'
 
 The reason is not the least bit mysterious: mold is not installed on my machine; collect2 could not find a program named ld.mold and called it a day on the spot. But without installing, we can still feed it to CMake all the same: the way is to put the unpacked mold's bin at the very front of PATH for the moment — the build directory stays the one it was, the command stays the very same line — and we run it once more, and the link goes through; this way of feeding it never needs mold installed into the system:
 
-```text
+```terminal
 $ PATH=/tmp/mold-run/mold-2.42.1-x86_64-linux/bin:$PATH cmake --build build --verbose
 /usr/sbin/c++ -fuse-ld=mold -Wl,--dependency-file=CMakeFiles/app.dir/link.d CMakeFiles/app.dir/main.cpp.o CMakeFiles/app.dir/util.cpp.o -o app
 [100%] Built target app
@@ -261,7 +261,7 @@ For the off-in-debug, on-in-release toggling, CMake has a documented way too: th
 
 One more worry comes easy, and we press it down while we are here: with optimization now seeing through the whole program, will it touch the export side? By the old method from part 11, we mark helper hidden and scale_one default, then build a dynamic library with -flto -fvisibility=hidden:
 
-```text
+```terminal
 $ nm -D libvis.so
 00000000000010f0 T _Z9scale_onei
                  w __gmon_start__

@@ -15,7 +15,7 @@ description: "Leaf functions skip the sub rsp thanks to the red zone; addresses 
 reading_time_minutes: 8
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/02-function-calls-and-stack-frames/02-leaf-functions-stack-direction-and-o2.md
-  source_hash: d1478909649615f49df2fe991a6bc9eea2d4d5da59d4541b5d515956e65c70c0
+  source_hash: 2ef22cb8581fc4ad9a36843394412dbbbe7ec19e62964f1b0b86593dbefb9897
   translated_at: '2026-11-22T16:44:46Z'
   engine: glm-5.3-refresh
   token_count: 5891
@@ -47,7 +47,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S b3_locals.cpp -o b3_locals.s
 ```
 
@@ -102,7 +102,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 b4_nest.cpp -o b4_nest
 $ ./b4_nest
 $ ./b4_nest
@@ -136,7 +136,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O2 -fno-asynchronous-unwind-tables -S b5a_inline.cpp -o b5a_inline.s
 ```
 
@@ -193,7 +193,7 @@ int main() {
 
 One spot here is easy to get wrong, and it is worth stopping for: the volatile qualifies the pointer itself, and the correct spelling is `int (* volatile fp)(int, int)`. Write it as `volatile int (*fp)(int, int)` instead and the volatile migrates onto the return type, and GCC 16 reports a compile error outright. If you plan to run this one yourself, write the declaration exactly as above.
 
-```text
+```terminal
 $ g++ -O2 -fno-asynchronous-unwind-tables -S b5c_fptr.cpp -o b5c_fptr.s
 ```
 

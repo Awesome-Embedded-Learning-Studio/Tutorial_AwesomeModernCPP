@@ -10,7 +10,7 @@ description: "Push the out-of-bounds index up step by step: hitting the canary g
 reading_time_minutes: 7
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/04-stack-overflow-why-no-crash/02-hitting-canary-saved-rbp-and-return-address.md
-  source_hash: 66ec39a2f736a43b51ccac799d396f7978505bd58a609cc50868f6f4043e98fe
+  source_hash: 48c8ff6fe81823b83ad08b2427816189a105879532c89ce75eeb34613e109dfb
   translated_at: '2026-11-22T16:47:39Z'
   engine: glm-5.3-refresh
   token_count: 8012
@@ -50,7 +50,7 @@ int main(int argc, char** argv) {
 
 All of d3's progress printing goes to stderr, which is unbuffered, so lines already printed survive even when the process dies partway through. Here is f from each build (the fprintf argument-shuffling stretch is elided, and the build labels at the end of the function header lines are ours):
 
-```text
+```terminal
 $ g++ -O0 -g -o d3_default d3.cpp
 $ g++ -O0 -g -fno-stack-protector -o d3_noprot d3.cpp
 ```
@@ -105,7 +105,7 @@ The default build's f has the same shape as the f in the previous piece's d1: th
 
 ## Hitting the Canary: The Write Succeeds, the Return Is Intercepted
 
-```text
+```terminal
 $ ./d3_default 6
 store done (idx=6), now return
 *** stack smashing detected ***: terminated
@@ -116,7 +116,7 @@ The write succeeded and the progress line came out. Then glibc's `__stack_chk_fa
 
 ## Hitting the Return Address: Control Flow Hijacked on the Spot
 
-```text
+```terminal
 $ ./d3_noprot 6
 store done (idx=6), now return
 exit=139
@@ -124,7 +124,7 @@ exit=139
 
 One progress line printed, the exit code came back 139, and there was no other text in the shell, which is what a non-interactive shell should give you. This build has no canary, so the same k=6 write lands directly on the low 4 bytes of the return address slot. Let's have gdb gather evidence the whole way through:
 
-```text
+```terminal
 $ gdb -batch -q \
       -ex 'set debuginfod enabled off' \
       -ex 'break d3.cpp:13' -ex run \
@@ -185,7 +185,7 @@ In a real process this hijacking ends in SIGSEGV, and reproducing one is not che
 
 ## Hitting saved rbp: The Crash Moves to the Caller
 
-```text
+```terminal
 $ ./d3_noprot 4
 store done (idx=4), now return
 main: returned from f normally

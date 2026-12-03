@@ -55,7 +55,7 @@ g++ -E hello.cpp -o hello.i
 
 这一次的产物是 `hello.i`。它到底变成了什么样?咱们拿 `wc` 数一数行数:
 
-```text
+```terminal
 $ wc -l hello.cpp hello.i
  44971 hello.i
      6 hello.cpp
@@ -150,7 +150,7 @@ interpreter 的身份,咱们现在揭晓:它就是动态链接器。咱们的程
 
 链接到底往程序里塞了多少东西,咱们还有一个更直观的办法:`size` 命令。
 
-```text
+```terminal
 $ size hello.o hello_app
    text	   data	    bss	    dec	    hex	filename
     156	      0	      0	    156	     9c	hello.o

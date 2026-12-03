@@ -22,7 +22,7 @@ tags:
 title: Building Reusable C Code
 translation:
   source: documents/vol1-fundamentals/c_tutorials/advanced_feature/08-reusable-c-code.md
-  source_hash: a132b383095d133c8f6c52873c8e74b30dba00c45031338b2595a806282ab861
+  source_hash: 0be69cf287f5ab2fbbda65f1a51da6a68b201516277ffb48129930383a51e884
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 18606
@@ -268,7 +268,7 @@ bool ringbuf_is_full(const RingBuffer* rb) {
 
 With it written, let us verify:
 
-```text
+```terminal
 $ gcc -Wall -Wextra -std=c11 -c ring_buffer.c -o ring_buffer.o
 (无输出 = 编译成功，无警告无错误)
 ```
@@ -304,7 +304,7 @@ int main(void) {
 }
 ```
 
-```text
+```terminal
 $ gcc -Wall -std=c11 test_ringbuf.c ring_buffer.c -o test_ringbuf && ./test_ringbuf
 All tests passed!
 ```

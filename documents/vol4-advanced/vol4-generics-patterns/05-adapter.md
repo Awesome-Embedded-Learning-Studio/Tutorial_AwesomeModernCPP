@@ -150,7 +150,7 @@ int main() {
 
 我们来验证一下,编译跑一把:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra adapter_verify.cpp -o adapter_verify
 $ ./adapter_verify
 pixels_drawn = 8 (expect 8)
@@ -202,7 +202,7 @@ void greet(Printer& p) {
 
 `greet` 这个函数只认识 `Printer&`,它甚至不知道这个 `Printer` 背后藏着一个 `LegacyLogger`。这就是适配器模式把"接口不兼容"封装起来的直接收益——**业务侧依赖的是一个干净的抽象,适配细节被关在 `LoggerAdapter` 这一个类里**。我们编译验证一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra adapter_verify.cpp -o adapter_verify
 $ ./adapter_verify
 [legacy] hello from adapter
@@ -276,7 +276,7 @@ private:
 
 我们来验证一下双向适配器,用一个矩形(四条线、八个点):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra bidi_cache_verify.cpp -o bidi_cache_verify
 $ ./bidi_cache_verify
 bidi points = 8 (expect 8)
@@ -326,7 +326,7 @@ std::size_t CachedLineToPointsAdapter::expand_calls_ = 0;
 
 我们连画五帧,看看展开到底触发了几次:
 
-```sh
+```terminal
 $ ./bidi_cache_verify
 expand_calls = 1 (expect 1)
 ```

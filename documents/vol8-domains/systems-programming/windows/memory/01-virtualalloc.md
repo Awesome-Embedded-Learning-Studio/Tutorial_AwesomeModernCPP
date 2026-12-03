@@ -156,7 +156,7 @@ e1 的头一步就冲着两段式来:一次性保留 1 GiB,咱们用三段采样
 
 它存在的理由,咱们到栈上找。Creating Guard Pages 的文档自己招了:`"there are operating systems that use guard pages to implement automatic stack checking"`,Windows 正是这么干的。e3b 的 layout 模式给主线程的栈拍了一张全身像,咱们拿 VQ 从栈顶往下逐页采样:
 
-```text
+```terminal
 $ ./e3b_stack_guard.exe layout; echo "exit=$?"
 mode=layout  栈上取样点=00000073f2dff734(主线程,预约总量以 VQ 读数为准)
   -- 压栈前 --
@@ -179,7 +179,7 @@ exit=0
 
 预约总有见底的时候。overflow 模式开一个 256 KiB 栈的工作线程往深里无限递归,这里有两个口径请您留意:`CreateThread` 的 `dwStackSize` 给的是初始提交量,所以顶层 64 页直接是 COMMIT,而预约总量继承自 PE 头登记的 2 MiB(PE 是 Windows 可执行文件的格式,头部里存着链接器给的默认栈保留量,mingw 给的默认值就是 2 MiB),VQ 读出来的预约还是 2048 KiB。程序还调了 `SetThreadStackGuarantee` 给 VEH 留 64 KiB 的保底栈,溢出现场的 printf 才活得到输出:
 
-```text
+```terminal
 $ ./e3b_stack_guard.exe overflow; echo "exit=$?"
 mode=overflow
   工作线程开跑,先拍自己的栈布局:
@@ -202,7 +202,7 @@ exit=253
 
 咱们想看全景的话,就从地址 0 开始,每一步跳到下一区段的开头,一路问到用户态的上限。e4 跑出来的全景是这样的:
 
-```text
+```terminal
 $ ./e4_maps_scan.exe; echo "exit=$?"
 用户态上限 lpMaximumApplicationAddress=0x7ffffffeffff
 扫描步数(VirtualQuery 次数)=193,时间 <1 秒 —— FREE 段一跳就是一个大空洞

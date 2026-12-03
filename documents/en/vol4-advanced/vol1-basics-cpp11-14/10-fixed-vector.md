@@ -31,7 +31,7 @@ tags:
 title: 'Capstone Project: fixed_vector<T, N>'
 translation:
   source: documents/vol4-advanced/vol1-basics-cpp11-14/10-fixed-vector.md
-  source_hash: 834b81e850b6ea29c9d334c348fb5b96767cd5f1d887cfbd9c7f45fa0aa2b1d5
+  source_hash: 3b9328f52e925cb18222be9a71b8aed192ff0a4ca8d69ac537c08221aa20b55e
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 7025
@@ -151,7 +151,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 fixed_vector.cpp -o fixed_vector && ./fixed_vector
 size = 5 capacity = 8
 elements: 10 20 30 40 50

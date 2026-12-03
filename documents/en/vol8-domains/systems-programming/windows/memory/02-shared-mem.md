@@ -29,7 +29,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/windows/memory/02-shared-mem.md
-  source_hash: 5e310fb2805cc5ce09d0fcda89e385172108556cdec43e058da614ce82aac9ab
+  source_hash: ecb3612df33b3f49aff16fe62ece5c4464a6e50342d52bd4aa1f191f3d750358
   translated_at: '2026-11-22T15:35:34+00:00'
   engine: glm-5.3
   token_count: 25430
@@ -80,7 +80,7 @@ MEMORY_BASIC_INFORMATION mbi{};
 VirtualQuery(vbig, &mbi, sizeof mbi);   // RegionSize 作证:对象到底多大
 ```
 
-```text
+```terminal
 $ ./e1_lifecycle.exe; echo "exit=$?"
 [E1] 命名对象生命周期,pid=20084,名字=Local\SysProgShm_E1_20084
 
@@ -146,7 +146,7 @@ So can we write pointers into shared memory? e2 tried that move for us too. The 
 
 How views are sliced still follows the same requirements W02 covered: MapViewOfFile's offset must align to the allocation granularity, 64 KiB on this machine. We had e2 eat this twice, once in each process: with offset=4096, the page aligns but the granularity falls short, and what returns is straight NULL with err=1132 (ERROR_MAPPED_ALIGNMENT). Parent and child follow the same rulebook: offset=0x10000 with len=4096 succeeds, VirtualQuery measures RegionSize=0x1000 — the length rounds by pages only, while the base still lands on a 64 KB boundary. Granularity governs the offset and the base address, and has nothing to do with length. Over-long requests get equally no room for negotiation; the two err=5 entries in the output are both it.
 
-```text
+```terminal
 $ ./e2_cross_view.exe; echo "exit=$?"
 [E2] 跨进程视图,父 pid=13288,对象=Local\SysProgShm_E2_13288(256KB)
 [父] 全景视图 base=000001835f6f0000  dwAllocationGranularity=65536(0x10000)
@@ -186,7 +186,7 @@ for (int i = 0; i < 100000; ++i) {
 
 What guards it is exactly the named mutex we invited. Give CreateMutexW a name and it becomes a named object in the kernel; parent and child each take a handle by name, and what they wait on is the same lock. The second round runs with the lock on and the final value comes out exactly 200000, with zero losses. CreateMutexW's name-collision semantics are the same set as the mapping object's: Create again under an existing name and the handle is still valid, with err still 183. Here lies a structural fork with Linux: pthread mutexes govern within one process by default; going cross-process requires the PTHREAD_PROCESS_SHARED attribute, with the lock's body placed inside shared memory. Windows' locks do not live in shared memory — they live in the kernel, and the name is their channel.
 
-```text
+```terminal
 $ ./e3_named_sync.exe mutex; echo "exit=$?"
 [E3-mutex-无锁] 两进程各 10 万次共享计数自增
 [父] 终值=116589 / 期望 200000 -> 丢更新(差 83411 次)
@@ -213,7 +213,7 @@ The trio's third member is the semaphore, which governs quota. CreateSemaphoreW 
 
 This experiment also had a false negative in its first version, worth recording. In the first version, a waiter that arrived early returned its slot with ReleaseSemaphore on the way out, and the \wsl.localhost chain W01 described (formally a UNC path — Windows' \\server\share style network path) pulled processes up half a beat slow; by the time the third, late, one arrived, the slot had already been handed back, it passed the gate in one microsecond, never once tasting what blocking means — the experiment looked fully green while the state it meant to demonstrate never showed. The fixed version has waiters clutch their slots until the parent's closing command; only then does the blocked state appear stably. Timing design for multi-process experiments requires more than thinking about synchronization primitives — process startup latency matters too; the author took a fall on exactly this.
 
-```text
+```terminal
 $ ./e3_named_sync.exe event; echo "exit=$?"
 [手动复位事件] 两个等待进程就位,父进程只 SetEvent 一次
 [父] SetEvent 一次
@@ -309,7 +309,7 @@ Where do the threefold-extra nanoseconds go? Into the seq_cst fence after every 
 
 The burst round is precisely the verification we staged for the fallback channel. The producer's rhythm rests 5 milliseconds via Sleep after every ten thousand writes; the consumer truly fell asleep 197 times and was woken by the event 197 times, one million messages with zero losses, and SetEvent fired 15552 times in all. The fallback wakeup protocol was walked end to end.
 
-```text
+```terminal
 $ ./e4_spsc_ring.exe notify; echo "exit=$?"
 [E4] 模式=notify 消息数=1000000 槽数=4096(16B/槽) 对象=Local\SysProgShm_E4_21560
 [生产者 pid=21560 cpu2] 1000000 条,212.37 ms,吞吐 471 万条/s(212.37 ns/条),遇满自旋 244 次
@@ -332,7 +332,7 @@ We also ran into a Windows-specific discovery: Sleep(5) actually slept about 12.
 
 The Linux-side shared memory article is right next door; we ran the comparison's evidence ahead of time on the same machine — that is the fifth run, e5: the gear lives in the archive's 05-linux-compare, and linux_probe does the work. A few lines of output lay out the shm_open side's criteria in full: the name is a real file under /dev/shm, and stat finds it there. On a name collision, O_CREAT|O_EXCL gives EEXIST. Size comes explicitly from ftruncate. mmap's offset aligns by pages — a page plus 8 earns EINVAL. shm_unlink removes the name explicitly, regardless of how many mappings exist, and after removal the old mappings read and write as before.
 
-```text
+```terminal
 $ /tmp/linux_probe; echo "exit=$?"
 [Linux 侧] pid=77291 页大小=4096 名字=/sysprog_e5_77291(POSIX shm 名字空间)
   shm_open(O_CREAT|O_RDWR|O_EXCL) -> fd=3 errno=0(Success)
@@ -368,7 +368,7 @@ Of the eight rows, two deserve a few extra words. The name's life and death is w
 
 One parameter remains unaccounted for: lpSecurityAttributes. We pass NULL throughout for convenience — but NULL does not mean no access control. e6 used GetSecurityInfo to examine the DACL of an object created with NULL (DACL abbreviates Discretionary Access Control List, the roster recording who is allowed to open the object): the result came out present, with three ACEs (access control entries — each line of the DACL roster), one each for NT AUTHORITY\SYSTEM, the current user, and the logon session, all with mask 0xF001F, which together grant exactly SECTION_ALL_ACCESS. Another object created with an explicit SDDL (Security Descriptor Definition Language) string had its DACL equally queryable and matching. The default door is closed — it is only that the default admit list holds the three identities SYSTEM, current user, and logon session. The cross-user denial path is beyond what a single-machine, single-user setup can test; expanding on ACLs goes on our reserve list. Here we plant the flag on the claim: NULL gets you the default DACL; an object with no DACL at all must be requested explicitly.
 
-```text
+```terminal
 $ ./e6_acl.exe; echo "exit=$?"
 [E6] lpSecurityAttributes:NULL 的默认门禁 vs 显式 SDDL
   NULL 安全属性创建 -> h=00000000000000f8 err=0,查它的 DACL:

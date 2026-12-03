@@ -41,7 +41,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S e2.cc -o e2.s
 ```
 
@@ -154,7 +154,7 @@ int main(int argc, char**) {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S e3.cc -o e3.s
 $ g++ -O0 -fno-asynchronous-unwind-tables e3.cc -o e3
 $ ./e3; echo "exit=$?"
@@ -253,7 +253,7 @@ int main(int argc, char**) {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S e3b.cc -o e3b.s
 $ g++ -O0 -fno-asynchronous-unwind-tables e3b.cc -o e3b
 $ ./e3b; ./e3b 1

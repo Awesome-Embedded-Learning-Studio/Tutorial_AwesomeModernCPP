@@ -53,7 +53,7 @@ int b = a+++b;  // 这到底怎么解析的？
 
 编译运行后观察警告：
 
-```text
+```terminal
 $ gcc -Wall -std=c11 max_munch.c -o max_munch
 max_munch.c:2:14: warning: operation on 'a' may be undefined [-Wsequence-point]
 ```
@@ -142,7 +142,7 @@ if (x = y) {
 
 好在现代编译器会发出警告：
 
-```text
+```terminal
 $ gcc -Wall -std=c11 assign_vs_eq.c -o assign_vs_eq
 assign_vs_eq.c:3:9: warning: using the result of an assignment as a condition [-Wparentheses]
 ```

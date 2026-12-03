@@ -84,7 +84,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++17 refwrap_lookup.cpp -o refwrap_lookup && ./refwrap_lookup
 Alice=100
 Charlie not found, no exception
@@ -150,7 +150,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++26 rebind.cpp -o rebind && ./rebind
 a has_value=1 a->name=Finn
 b->name=Finn loki.name=Loki
@@ -204,7 +204,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++26 ctad_truth.cpp -o ctad_truth && ./ctad_truth
 make_optional 随 x 变？ 0 (0=拷贝)
 optional<int&> 随 x 变？ 1 (1=引用)

@@ -215,7 +215,7 @@ int main() {
 
 而在 main.cpp 里，`Widget w` 的析构被真实用到，那个头文件里的 `Impl` 在这一侧自始至终只是个名字。咱们按上一节的逻辑推，这儿该死定了？咱们把它编译、链接、运行了一遍，全都过了：
 
-```text
+```terminal
 $ g++ -std=c++17 -Wall -Wextra sh.cpp main.cpp -o app && ./app
 count = 2
 ```

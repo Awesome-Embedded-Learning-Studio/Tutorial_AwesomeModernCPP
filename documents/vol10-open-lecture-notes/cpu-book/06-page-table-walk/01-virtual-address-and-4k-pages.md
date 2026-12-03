@@ -22,7 +22,7 @@ current_status:
 
 咱们照惯例把环境摆在前面。这一篇的画风和前五篇的不同，汇编退了场，系统接口上了场，除了 g++ 与 gdb，主角换成了一批 /proc 文件。咱们把版本和几项与本篇直接相关的内核配置贴在下面：
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -41,22 +41,22 @@ charliechen
 
 咱们再看四条配置。头一条管的是地址随机化，第二条管的是透明大页，后两条管的是地址位宽：
 
-```text
+```terminal
 $ cat /proc/sys/kernel/randomize_va_space
 2
 ```
 
-```text
+```terminal
 $ cat /sys/kernel/mm/transparent_hugepage/enabled
 always [madvise] never
 ```
 
-```text
+```terminal
 $ grep -i 'address sizes' /proc/cpuinfo | sort | uniq -c
      16 address sizes	: 48 bits physical, 48 bits virtual
 ```
 
-```text
+```terminal
 $ grep -o 'la57' /proc/cpuinfo | sort -u      # 输出为空
 $ grep -m1 'model name' /proc/cpuinfo
 model name	: AMD Ryzen 7 9700X 8-Core Processor
@@ -84,7 +84,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f1_aslr f1_aslr.cpp
 $ ./f1_aslr     (x6)
 stack local : 0x7ffd89c0f6ac
@@ -117,7 +117,7 @@ code (main) : 0x60e1931e2169
 
 这套随机挪地址的机制叫 ASLR（地址空间布局随机化）。它存在的理由是安全：攻击者要是能提前知道栈、堆、代码的确切地址，很多攻击手法就能对着固定的地址下手。每次运行的地址都会变，固定的算盘就打不响了。咱们拿对照组验证一下，这回用 `setarch -R` 关掉了随机化，连着跑了六回：
 
-```text
+```terminal
 $ setarch $(uname -m) -R ./f1_aslr   (x6，每次输出一字不差)
 stack local : 0x7fffffffd0dc
 malloc      : 0x55555556b020
@@ -135,7 +135,7 @@ code (main) : 0x555555555169
 
 指针的值看着就是按字节编址的，但翻译的单位不是单个字节，咱们翻译的是整个页。物理内存和虚拟地址空间都被切成同样大小的页，翻译按页进行：虚拟地址的高位告诉咱们这是哪个页，低位告诉咱们页内偏了多少。咱们回过头确认一下页的大小：
 
-```text
+```terminal
 $ getconf PAGESIZE
 4096
 ```
@@ -165,7 +165,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ ./f2_pagesize     (run 1)
 sysconf(_SC_PAGESIZE) = 4096
 mmap #0 -> 0x7ab12c6d8000   low 12 bits = 0x000   page-aligned: yes

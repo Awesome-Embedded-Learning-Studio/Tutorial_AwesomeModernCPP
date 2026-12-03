@@ -18,7 +18,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/02-builder.md
-  source_hash: 71bd26712cc72b900d6681eaf4699d1a87dd71e0ab8609508ae2456b48c7dded
+  source_hash: 089252438d9c79335b5db970a4520b67e193c23752c7bf90e1fe873376ab602b
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 19761
@@ -203,7 +203,7 @@ Task task = TaskBuilder{}
 
 Here let us first verify that this chain of calls really runs through, and that a missing required field really throws:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra builder_verify.cpp -o builder_verify
 $ ./builder_verify
 Task{desc=Finish Builder blog, prio=1, ddl=2025-9-25, title=Fluent Builder, details=return *this chains the calls}
@@ -271,7 +271,7 @@ int main() {
 
 To rule out the suspicion that "the optimizer is doing magic under `-O2`", we run it once each at `-O2` and `-O0`:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 rvo_verify.cpp -o rvo_verify && ./rvo_verify
 value=42 moves=0 copies=0
 $ g++ -std=c++23 -O0 rvo_verify.cpp -o rvo_verify_O0 && ./rvo_verify_O0
@@ -352,7 +352,7 @@ Task t = TaskBuilder::create()
 
 First let us verify the correct usage runs:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra staged_builder_verify.cpp -o staged_builder_verify
 $ ./staged_builder_verify
 Task{desc=Staged builder, title=Typed}
@@ -371,7 +371,7 @@ Task t = TaskBuilder::create()
 
 The compiler's reaction:
 
-```sh
+```terminal
 $ g++ -std=c++23 staged_missing.cpp -o staged_missing
 staged_missing.cpp:7:19: error: 'struct SetDescription' has no member named 'build'
 ```
@@ -387,7 +387,7 @@ auto x = TaskBuilder::create()
 
 The compiler's reaction:
 
-```sh
+```terminal
 $ g++ -std=c++23 staged_wrongorder.cpp -o staged_wrongorder
 staged_wrongorder.cpp:4:36: error: 'struct SetPriority' has no member named 'with_ddl'
 ```
@@ -479,7 +479,7 @@ Task t = base.main()
 
 Let's verify this one too, both the fully constructed case and the missing-required case:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra composite_builder_verify.cpp -o composite_builder_verify
 $ ./composite_builder_verify
 Task{desc=Composite builder, title=Project Report, details=Check all data points}

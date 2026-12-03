@@ -10,7 +10,7 @@ description: "The compiler plants the constructor call right where the object is
 reading_time_minutes: 10
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/05-classes-in-assembly/02-constructor-and-destructor-calls.md
-  source_hash: 89979369827a3d29b7960c201594159a956dd875e8ef3f4093da6afb587825b4
+  source_hash: 56933453de4fd354d6adf11061a356f895ffd31a182668b47beed171dfd45381
   translated_at: '2026-11-22T16:44:07Z'
   engine: glm-5.3-refresh
   token_count: 9296
@@ -47,7 +47,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S e2.cc -o e2.s
 ```
 
@@ -160,7 +160,7 @@ int main(int argc, char**) {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S e3.cc -o e3.s
 $ g++ -O0 -fno-asynchronous-unwind-tables e3.cc -o e3
 $ ./e3; echo "exit=$?"
@@ -259,7 +259,7 @@ int main(int argc, char**) {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S e3b.cc -o e3b.s
 $ g++ -O0 -fno-asynchronous-unwind-tables e3b.cc -o e3b
 $ ./e3b; ./e3b 1

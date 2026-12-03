@@ -10,7 +10,7 @@ description: "new[] asks for 8 extra bytes of cookie at the head of the block to
 reading_time_minutes: 8
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/10-new-in-assembly/03-array-new-cookie-and-reverse-destruction.md
-  source_hash: 54db4c22181fe748aa385e7ea028c1164edff7b99bd678925ac04f07d9c575ae
+  source_hash: baaa02241e7a32e50e7327a9d9f822efafc2f972e425aece35214b30d47c2aa5
   translated_at: '2026-11-22T16:49:36Z'
   engine: glm-5.3-refresh
   token_count: 8722
@@ -66,7 +66,7 @@ n6.cpp:11:29: error: no matching function for call to 'Widget::Widget()'
 
 What new[] has to do is default-construct every element, and with the default constructor missing it simply doesn't compile. When you write your own example, don't leave out the default constructor version.
 
-```text
+```terminal
 $ g++ -O0 -o n6 n6.cpp && ./n6
 Widget() ctor
 Widget() ctor

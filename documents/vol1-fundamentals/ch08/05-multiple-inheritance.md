@@ -259,7 +259,7 @@ int main()
 
 编译并运行：
 
-```text
+```terminal
 $ g++ -Wall -Wextra -std=c++17 -o multi_inherit multi_inherit.cpp
 $ ./multi_inherit
 === Interface Multi-Inheritance ===

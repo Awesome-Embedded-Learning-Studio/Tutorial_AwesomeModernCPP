@@ -22,6 +22,7 @@ import HomePathExplorer from './components/HomePathExplorer.vue'
 import FontSizeSwitcher from './components/FontSizeSwitcher.vue'
 import ResizableSidebar from './components/ResizableSidebar.vue'
 import { setupMermaid } from './mermaid-client'
+import { setupTerminal } from './terminal-client'
 import MermaidLightbox from './components/MermaidLightbox.vue'
 import { setupDocImageZoom } from './image-client'
 import ImageLightbox from './components/ImageLightbox.vue'
@@ -79,6 +80,7 @@ export default {
   },
   setup() {
     setupMermaid()
+    setupTerminal()
     setupDocImageZoom()
     setupDevFakeLag()
     setupBookmarkRestore()

@@ -19,8 +19,8 @@ related:
   - "Debugging: from sampling through the glass to stopping to inspect the scene"
 translation:
   source: documents/vol8-domains/embedded/f103/00-env-setup/07-clangd.md
-  source_hash: 00d17c606903c61729c0cdbb19d3bc60ca9a4b006fcb9db73868356ae902e7fb
-  translated_at: '2026-11-23T01:12:08+00:00'
+  source_hash: dcd92588b79fe26e06e47b3f8243656f5c1a4b6e5ddd3ced8e370462d3424d7f
+  translated_at: '2026-12-03T14:27:18+00:00'
   engine: glm-5.3-fence-fix
   token_count: 9053
 ---
@@ -67,7 +67,7 @@ internal-isystem /usr/bin/../arm-none-eabi/include/c++/v1
 
 `c++/v1` is libc++'s directory layout (how the LLVM family arranges its C++ standard library). Let's go take a look at the real directory:
 
-```bash
+```terminal
 $ ls /usr/arm-none-eabi/include/c++/
 16.2.0
 ```
@@ -175,7 +175,7 @@ clangd --check=include/libestdx/gpio/gpio_base.hpp                            # 
 clangd --check=include/libestdx/gpio/gpio_base.hpp --query-driver='**/arm-none-eabi-g*'   # 0 errors
 ```
 
-Then over in VSCode, reopen the window or run `clangd: Restart language server` from the Command Palette, and open `examples/01_blinky/main.cpp`: the red squiggles should be gone; Ctrl-click `HAL_GPIO_WritePin` and you jump into the declaration in the HAL headers; type `HAL_` and a string of completions pops up. At this point the editor understands this cross-compiled codebase, on par with the host-project experience. If you still want to cover installing clangd itself on the host side, the getting-started volume's [article on installing clangd](/getting-started/05-vscode-clangd) is the prerequisite; to go one level deeper on cross-compilation from an engineering standpoint, continue with [vol7's cross-compilation and CMake](/vol7-engineering/01-cross-compilation-and-cmake).
+Then over in VSCode, reopen the window or run `clangd: Restart language server` from the Command Palette, and open `examples/01_blinky/main.cpp`: the red squiggles should be gone; Ctrl-click `HAL_GPIO_WritePin` and you jump into the declaration in the HAL headers; type `HAL_` and a string of completions pops up. At this point the editor understands this cross-compiled codebase, on par with the host-project experience. If you still want to cover installing clangd itself on the host side, the getting-started volume's [article on installing clangd](/getting-started/05-vscode-clangd) is the prerequisite.
 
 ## The getting-started stop is complete
 

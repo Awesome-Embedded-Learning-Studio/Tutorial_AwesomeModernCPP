@@ -21,7 +21,7 @@ related:
   - "The Compiler Lied to You: The #1 Microbenchmark Lie"
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/07-microbenchmarks-that-lie/05-correlation-and-discipline.md
-  source_hash: f8726d4e79e645a2fb08f593c489c3022d475e878c5c586c6dda5afeca2f3bde
+  source_hash: 4681028ac6cc6f886142e3ee256bfbcfefc5f5d666615aaaa8433032e977fb8b
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 5543
@@ -71,7 +71,7 @@ The lookup is about 37% faster. If this microbenchmark were all you could see, y
 
 Before we rush to celebrate, let's look down at what the compiler actually generated. Compile the `naive` version to assembly:
 
-```bash
+```terminal
 $ g++ -std=c++20 -O2 -S corr.cpp -o corr.s
 $ grep -E "imul|div|idiv|sar" corr.s | head -8
   imull  $-286331153, %edi, %eax

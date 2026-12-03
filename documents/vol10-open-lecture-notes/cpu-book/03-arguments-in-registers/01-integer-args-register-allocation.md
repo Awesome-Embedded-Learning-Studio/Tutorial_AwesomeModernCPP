@@ -26,7 +26,7 @@ current_status:
 
 照本站的惯例，咱们把环境摆在最前面。后面的每一块汇编、每一段 gdb 会话，都出自同样的配置：
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -58,7 +58,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S c1_two_int.cpp -o c1_two_int.s
 ```
 
@@ -116,7 +116,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S c2_six_int.cpp -o c2_six_int.s
 ```
 
@@ -168,7 +168,7 @@ main:
 
 只看汇编咱们还不放心，所以请 gdb 来验货。命令里的 `break _Z4sum6iiiiii` 是源码级断点，gdb 会自动越过函数开头的序言（prologue，上一个主题讲过的搭栈帧那几条），从而把程序停在第一条用户指令上，这时候寄存器里的参数还原封未动：
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break _Z4sum6iiiiii' -ex 'run' -ex 'info registers rdi rsi rdx rcx r8 r9' -ex 'p (int)$rdi' -ex 'p (int)$rsi' -ex 'p (int)$rdx' -ex 'p (int)$rcx' -ex 'p (int)$r8' -ex 'p (int)$r9' ./c2_six_int
 Breakpoint 1 at 0x1131: file c2_six_int.cpp, line 3.
 [Thread debugging using libthread_db enabled]

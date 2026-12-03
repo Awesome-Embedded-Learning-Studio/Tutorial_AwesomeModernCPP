@@ -24,7 +24,7 @@ tags:
 title: 'source_location: Compile-Time Code Location, a Type-Safe Alternative to __FILE__'
 translation:
   source: documents/vol3-standard-library/error-utils/68-source-location.md
-  source_hash: d74c82cc035e8645969768ee0c43af5d507e2d067815e3302d0b63b76fed5364
+  source_hash: 1f3235d4c73887d937675649dd589e46d05ce63cf6db8d78ac908a7d0d7981bf
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 11524
@@ -124,7 +124,7 @@ Two observations. First, the result of `line_of()` feeds straight into `static_a
 
 "Welded into the constant" is not a figure of speech — let's check the assembly. Compile the program above with `-O2` and grep for symbol calls related to `source_location`:
 
-```text
+```terminal
 $ g++ -std=c++20 -O2 -S -o constexpr.s constexpr.cpp
 $ grep -c "current" constexpr.s
 0
@@ -326,7 +326,7 @@ Written as `std::source_location loc = std::source_location::current()`, the def
 ::: warning The #line directive rewrites source_location too
 Like `__FILE__` and `__LINE__`, `source_location` is affected by the `#line` directive. Generated code (yacc/lex, template generators) is full of `#line` remapping, and the line numbers and file names `source_location` reports follow along. We verified this in practice:
 
-```text
+```terminal
 $ #line 100 "fake.cpp" 之后
 source_location line=100 file=fake.cpp
 ```

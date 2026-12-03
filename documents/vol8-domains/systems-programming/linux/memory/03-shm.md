@@ -57,7 +57,7 @@ auto* gen1 = static_cast<unsigned long long*>(p);
 gen1[0] = 0x1111ULL;    // 写入第一代标记
 ```
 
-```text
+```terminal
 $ ./e1_lifecycle
 $ ls -l /dev/shm
 total 0

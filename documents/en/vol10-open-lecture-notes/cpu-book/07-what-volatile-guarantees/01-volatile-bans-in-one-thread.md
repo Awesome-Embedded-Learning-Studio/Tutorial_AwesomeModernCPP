@@ -10,7 +10,7 @@ description: "Starts from a loop where ten reads get merged into a single load, 
 reading_time_minutes: 9
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/07-what-volatile-guarantees/01-volatile-bans-in-one-thread.md
-  source_hash: c9e29c229bc4b53a7521eb3c7c3c97ead774ade562cb8cbd09b4574fbdb9f4fe
+  source_hash: 2f528bcc0b3816bbaf9d26f0039eb285308c13b511437236aca1cec67793178f
   translated_at: '2026-11-22T16:44:07Z'
   engine: glm-5.3-refresh
   token_count: 7105
@@ -36,7 +36,7 @@ The series' main storyline wrapped up in the previous piece, where a pointer val
 
 Convention as usual, the environment goes first:
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.

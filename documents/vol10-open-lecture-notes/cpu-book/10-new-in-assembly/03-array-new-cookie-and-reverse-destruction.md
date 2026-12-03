@@ -60,7 +60,7 @@ n6.cpp:11:29: error: no matching function for call to 'Widget::Widget()'
 
 new[] 要做的就是把每个元素默认构造出来，缺了默认的构造函数就编不过。您自己写例子的时候，默认构造的版本别漏了。
 
-```text
+```terminal
 $ g++ -O0 -o n6 n6.cpp && ./n6
 Widget() ctor
 Widget() ctor

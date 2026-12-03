@@ -184,7 +184,7 @@ int main(void) {
 
 `gcc -O2 classic_server.c -o server` 编出来跑,再写个客户端连上去发两条消息:
 
-```text
+```terminal
 $ ./client "hello from classic client"
 echo <- 'hello from classic client'
 $ ./client "the quick brown fox"
@@ -193,7 +193,7 @@ echo <- 'the quick brown fox'
 
 echo 通了。现在做一件更有意思的事——趁 server 跑着,用 `ss` 命令把这个监听 socket 从内核里"拍"出来看看:
 
-```text
+```terminal
 $ ss -tlnp | grep 13013
 LISTEN 0      64           0.0.0.0:13013      0.0.0.0:*    users:(("server",pid=283539,fd=3))
 ```

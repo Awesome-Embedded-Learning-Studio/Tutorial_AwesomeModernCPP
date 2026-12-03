@@ -27,7 +27,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/linux/file-io/06-inotify.md
-  source_hash: 04e7b4eedbd92d3ac4aa1ad8667ab98ba4f82078308c2f5d4c6898a0f2863d42
+  source_hash: 5addec2a16ab3df4c2b9ecb06ce953dc67c792cc94320112d95e7081c6faf124
   translated_at: '2026-11-22T14:44:29+00:00'
   engine: qwen3:14b
   token_count: 25119
@@ -112,7 +112,7 @@ The first two control resource limits, and we will test them with 7 watches in E
 
 E1 proceeds as follows: we attach the watch to the test directory tree with a mask of `IN_ALL_EVENTS`, and the child process follows a ten-step script to gradually generate events. The parent process sends commands through a pipe, and the child process sends an ack (acknowledgment byte) after completing the steps. At this point, we read the events. We don't use sleep for synchronization, but use pipe handshaking, because the enqueueing of events occurs before the write-side syscall returns. When the ack arrives, the events are definitely in the queue. After the ten steps are completed, the event stream looks like this (the complete output is in the archive, with some deletions):
 
-```text
+```terminal
 $ ./e1
 watched: /home/charliechen/l06_scratch/e1/tree  mask: IN_ALL_EVENTS
 /proc/sys/fs/inotify/: max_user_watches=524288 max_user_instances=1024 max_queued_events=16384
@@ -180,7 +180,7 @@ We compile the commonly used event bits into a table, and the values are all mat
 
 E2's subject is two-level directories A/B and several files. We attach watches step by step and perform actions step by step. The first observation is aimed at our path intuition: we attach the watch only to A, and touch a grandchild file A/B/y:
 
-```text
+```terminal
 $ ./e2  (节选)
 /proc/sys/fs/inotify/: max_user_watches=524288 max_user_instances=1024 max_queued_events=16384
 wd_a=1 → A/(目录)
@@ -249,7 +249,7 @@ void add_tree(const fs::path& dir, bool announce)
 
 The easy-to-misunderstand part is the depth of the supplement. We need to be careful. The event-driven idea sounds like "new directory comes, attach it," but `mkdir -p a/b/c` creates three layers at once. When our program receives a from a, the grandchild a/b/c is already on the disk. Only attaching a would miss the subsequent activities of b and c. So the supplement is not add_one but add_tree, from the new directory down to the entire tree. The actual output clearly shows this race condition:
 
-```text
+```terminal
 $ ./e3  (节选)
 起手:walk 整棵树,每个目录挂一只 watch
   [watch] add_watch(wd=1) /home/charliechen/l06_scratch/e3/tree
@@ -370,7 +370,7 @@ while (!bye) {
 }
 ```
 
-```text
+```terminal
 $ ./e5  (节选)
 epoll_ctl(ADD) fd=3 (inotify), events=EPOLLIN(水平触发)
 epoll_ctl(ADD) fd=4 (timerfd ), events=EPOLLIN(水平触发)
@@ -396,7 +396,7 @@ The three types of events on the timeline are interleaved, and we use a single `
 
 Moving is the hardest action to recognize in the event stream, and we test it in two scenarios. Scenario one is moving across directories on the same device: the object file is f_samefs, A and B are both on ext4, and we have attached a watch to both sides. The move command is `mv A/f_samefs B/`:
 
-```text
+```terminal
 $ ./e6  (节选)
 statfs(/home/charliechen/l06_scratch/e6/A) = ext2/3/4 (f_type=0xef53)
 statfs(/dev/shm/l06_e6_C               ) = tmpfs (f_type=0x1021994)

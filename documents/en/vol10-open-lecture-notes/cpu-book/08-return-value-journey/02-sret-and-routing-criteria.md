@@ -10,7 +10,7 @@ description: "A 24-byte Big is written straight into the caller's stack slot thr
 reading_time_minutes: 16
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/08-return-value-journey/02-sret-and-routing-criteria.md
-  source_hash: 8b9276d6e98c343721594ffa67106391db482fea5d5a50824de26dbc64b21de2
+  source_hash: 645e447e531bca1487fe00ba2dd8fbd68f09c024d696c102485163ce84d6bc8c
   translated_at: '2026-11-22T16:44:08Z'
   engine: glm-5.3-refresh
   token_count: 8171
@@ -87,7 +87,7 @@ In main, the `.cfi_*` lines, the stack-protector check, and the tail that compar
 
 Does the route really work this way? Let's run it under gdb with breakpoints; the debug build command is `g++ -O0 -g r3_sret.cpp -o r3_sret_dbg`:
 
-```text
+```terminal
 $ gdb -q -batch \
     -ex 'break make_big' \
     -ex 'run' \

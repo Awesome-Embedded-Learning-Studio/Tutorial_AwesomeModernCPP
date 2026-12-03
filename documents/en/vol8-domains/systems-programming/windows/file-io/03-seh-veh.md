@@ -24,7 +24,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/windows/file-io/03-seh-veh.md
-  source_hash: b4d6189352eaf7748c6601c0356813412a40a51b128c5fd9978a867ec36a4643
+  source_hash: 72c346c0aecc832203c1ae6a87010666525c12f5a1447a72441022a9acb791bb
   translated_at: '2026-11-22T15:43:09+00:00'
   engine: glm-5.3
   token_count: 24931
@@ -41,7 +41,7 @@ The numbering convention, stated up front so you can match it against the archiv
 
 Before we can read an exception record hands-on, we need an SEH scope on the table, and the trouble lives precisely there. If you copy `__try { ... } __except (...) { ... }` over from an MSVC article, GCC shuts the door on the spot:
 
-```text
+```terminal
 $ g++ -std=c++20 ... m1_keywords.cpp(__try/__except 关键字)
 probe_try.cpp: In function 'int main()':
 probe_try.cpp:7:5: error: '__try' was not declared in this scope
@@ -87,7 +87,7 @@ __attribute__((noinline)) void probe(int round, volatile int* target, int* resul
 }
 ```
 
-```text
+```terminal
 $ ./e1.exe
 page=00000128a6bc0000 (PAGE_NOACCESS, size=0x1000)
 == round 0: read page
@@ -115,7 +115,7 @@ Round 2 reads the null pointer, and info[1] also gives 0 — nothing much to say
 
 Other origins sit on the exception-code table, and we look at them in passing (excerpted from the three shots of `e1_custom_codes.cpp`):
 
-```text
+```terminal
 $ ./e1c.exe
 == int3
   [filter] code=0x80000003 flags=0x00000000 STATUS_BREAKPOINT (int3)  fault/raise-at=00007ff7d9661600 nparams=1
@@ -153,7 +153,7 @@ The macro's constraints I ran down one by one, all collected into the table belo
 
 The most wounding is the table's fourth row. Inside one function's body we placed both `__try1` and an object with a destructor, and GCC does not utter a single complaint:
 
-```text
+```terminal
 $ g++ -std=c++20 -Wno-unused-parameter m2_mixed.cpp -o m2 && ./m2
 s=a string with dtor semantics
   [body] raising
@@ -164,7 +164,7 @@ Our filter never ran once, and the process wrapped up on its own, the closing co
 
 Among the `-O2` cells, the split-function-plus-`-O2` combination is a lottery and deserves its own look:
 
-```text
+```terminal
 $ ./m10 -O0(受保护区拆进 noinline 函数:外层带析构也活)
   [filter] code=0xC0000005
 guarded_probe -> -1 faulted=1 (expect -1/1)
@@ -212,7 +212,7 @@ __attribute__((noinline)) void scene_b(volatile int* p, int* result) {
 }
 ```
 
-```text
+```terminal
 $ ./e3_chain.exe
 == 场景 A:AV + SEH __try1 在场 ==
   #1 VEH-veh2(后注册,First=1,插到 veh1 前面)
@@ -260,7 +260,7 @@ VirtualProtect(page, si.dwPageSize, PAGE_READONLY, &old);   // 改成只读
 
 The script splits into two modes. In mode 0 the VEH recognizes this as the write it was waiting for, `VirtualProtect` flips the page back to writable, and what it returns is CONTINUE_EXECUTION. In mode 1 nothing is repaired, and what it returns is still CONTINUE_EXECUTION. Look at the two outputs:
 
-```text
+```terminal
 $ ./e3_continue.exe
 page=00000261d33f0000 当前 PAGE_READONLY
 == 模式 0:VEH 修好现场再 CONTINUE_EXECUTION ==
@@ -285,7 +285,7 @@ An observation owed from the exception-record section still awaits delivery: wit
 
 After UEH closes the show, one last stretch of story remains: the process's manner of death and the traces it leaves. We prepared three small programs — one bare crash, one with a UEH installed returning `EXCEPTION_EXECUTE_HANDLER`, and one with the error box suppressed — reading every exit code through cmd's ERRORLEVEL (`e4_exitcodes`' raw capture):
 
-```text
+```terminal
 $ cmd /v:on /c "e4_bare.exe < nul & echo ERRORLEVEL=!ERRORLEVEL!"
 bare: about to write to NULL
 ERRORLEVEL=-1073741819
@@ -308,7 +308,7 @@ Both tricks for reading exit codes, I have walked for you in advance. Inside cmd
 
 Now for the confrontation this chapter most wants to stage. The Linux chapter's most chilling experiment was SIGBUS: the mapping sits there in fine health, the file gets halved behind its back by `ftruncate`, and the moment we touch the out-of-range region the process is carried off by the signal on the spot. The Windows-side mirror exception is `EXCEPTION_IN_PAGE_ERROR` (0xC0000006), about which the documentation even gave us special instruction to protect mapped-view reads and writes with structured exceptions. Let us move the Linux script over wholesale and try (excerpted from `e2c_truncate_api.cpp`, each of the three truncation routes walked once):
 
-```text
+```terminal
 $ ./e2c.exe
 view=0000025519a70000 (3-page mapping active)
 SetEndToFile(4096)                 -> 0 gle=1224
@@ -322,7 +322,7 @@ final size=4096
 
 So let us flip the thinking and reverse the order: unmap, truncate, then lay a fresh mapping over the file, letting a 3-page mapping sit atop a 1-page file, and read the page that does not exist in the file (the second half of `e2_in_page_error.cpp`):
 
-```text
+```terminal
 $ ./e2.exe(前半场输出略,完整原文在存档)
 view=0000026a8fd20000(3 页映射盖在 1 页文件上)
 == 读 view[5](第 0 页,文件里有)
@@ -340,7 +340,7 @@ done
 
 The answer we saw is a row of zeros. Pages beyond the file's end but still inside the mapping read back zero fill — in fact not a single exception occurred, and the filter stood by the whole way without sounding once. Linux delivers SIGBUS at this very spot. Windows delivers zeros. The only entry that actually raised `0xC0000005` is the last one, an access across the mapping boundary itself, which belongs to access-violation territory and no longer concerns the file's end. We ran the write direction separately (excerpted from `e2b_write_direction.cpp`):
 
-```text
+```terminal
 $ ./e2b.exe
 file size = 4096(1 页,内容 0x5A)
 view=0000020432e40000(3 页映射盖在 1 页文件上)
@@ -376,7 +376,7 @@ try { throw std::runtime_error("from e5"); }
 catch (const std::exception& e) { printf("  caught: %s\n", e.what()); }
 ```
 
-```text
+```terminal
 $ ./e5_veh_throw.exe
 VEH in place. dispatch_count=0
 == throw std::runtime_error,外面有 catch ==
@@ -417,7 +417,7 @@ try {
 }
 ```
 
-```text
+```terminal
 $ ./e5_swallow.exe
 == SEH 吞 C++ throw ==
   [SEH filter] code=0x20474343 flags=0x00000080 nparams=1

@@ -17,7 +17,7 @@ tags:
 title: 'Three-Way Comparison: The C++20 Spaceship Operator'
 translation:
   source: documents/vol4-advanced/05-spaceship-operator.md
-  source_hash: f4544e78f166e54153f62bd70f8fdeacda50218595b1dbb442858b71b16fd0f8
+  source_hash: 5e21acea7d5b11d8306553f5cf1c1ba5618579b0ee14fc5b21db9cf2fcc77f88
   translated_at: '2026-11-22T16:44:22+00:00'
   engine: glm-5.3-refresh
   token_count: 29440
@@ -962,7 +962,7 @@ int main() {
 
 Verified in practice (Arch Linux WSL, `-std=c++20`; g++ 16.1.1 and clang++ 22.1.6 behave identically):
 
-```text
+```terminal
 $ g++ -std=c++20 gotcha.cpp -o gotcha && ./gotcha
 01
 0

@@ -172,7 +172,7 @@ int main() {
 
 GCC 直接报错:
 
-```text
+```terminal
 $ g++ -std=c++20 -fsanitize=memory msan.cpp -o msan
 g++: error: unrecognized argument to '-fsanitize=' option: 'memory'
 ```

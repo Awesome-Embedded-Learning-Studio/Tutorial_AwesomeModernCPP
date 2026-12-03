@@ -23,7 +23,7 @@ related:
   - "The Value-Semantics Foundation of std::optional"
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/06-evolution-of-std-optional/01-why-optional-reference-took-20-years.md
-  source_hash: 03a40fbf539f4961a6761a10fe44c80d0f88271983b6613f8668ba2750fb9700
+  source_hash: 17906b9ac2236a41549eef00a2965d6b79edc034771fbdc9db3b61cb94a56d06
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 5146
@@ -43,7 +43,7 @@ When I first touched C++ back in 2022, I naively assumed that whatever the stand
 
 I verified every runnable snippet later in this series on the same setup: Arch Linux WSL, GCC 16.1.1.
 
-```bash
+```terminal
 $ g++ --version
 g++ (GCC) 16.1.1 20260625
 ```
@@ -95,7 +95,7 @@ int main() {
 
 Compile and run — `-std=c++20` is enough:
 
-```bash
+```terminal
 $ g++ -std=c++20 ref_in_struct.cpp -o ref_in_struct && ./ref_in_struct
 HoldsValue default_ctor=1 copy_assign=1
 HoldsRef   default_ctor=0 copy_assign=0

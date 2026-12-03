@@ -75,7 +75,7 @@ MEMORY_BASIC_INFORMATION mbi{};
 VirtualQuery(vbig, &mbi, sizeof mbi);   // RegionSize 作证:对象到底多大
 ```
 
-```text
+```terminal
 $ ./e1_lifecycle.exe; echo "exit=$?"
 [E1] 命名对象生命周期,pid=20084,名字=Local\SysProgShm_E1_20084
 
@@ -141,7 +141,7 @@ SEC_RESERVE 在这里也归了位。W02 那边咱们拿真文件配 SEC_RESERVE,
 
 视图怎么切,要求还是 W02 讲过的同一套:MapViewOfFile 的 offset 必须按分配粒度对齐,本机给的是 64KiB。咱们让 e2 在两个进程里各吃了一回:offset=4096 的时候,页是对齐了但粒度不够,回的直接就是 NULL 配 err=1132(ERROR_MAPPED_ALIGNMENT),父子走的是同一套规则:offset=0x10000 配 len=4096,就成功了,VirtualQuery 量出的 RegionSize=0x1000,长度是只按页取整的,基址还是落在了 64KB 边界上。粒度管的是 offset 与基址,可不管什么长度。超长的请求也一样没商量的余地,输出里的两处 err=5 都是它。
 
-```text
+```terminal
 $ ./e2_cross_view.exe; echo "exit=$?"
 [E2] 跨进程视图,父 pid=13288,对象=Local\SysProgShm_E2_13288(256KB)
 [父] 全景视图 base=000001835f6f0000  dwAllocationGranularity=65536(0x10000)
@@ -181,7 +181,7 @@ for (int i = 0; i < 100000; ++i) {
 
 护住它的正是咱们请来的命名互斥体。CreateMutexW 配上了名字,它就是内核里的一个命名对象,父子两边按名各拿了一个句柄,等的是同一把锁。第二轮加了锁再跑,拿到的终值恰好是 200000,丢的次数是 0。CreateMutexW 的撞名语义与映射对象同一套:同名再 Create 的时候,句柄照样是有效的,err 给的还是 183。这里有个与 Linux 结构性的分岔:pthread 的互斥体默认只管进程内,想跨进程的时候,得带上 PTHREAD_PROCESS_SHARED 的属性,把锁的本体放进共享内存。Windows 的锁不住在共享内存里,它住的是内核,名字就是它的通道。
 
-```text
+```terminal
 $ ./e3_named_sync.exe mutex; echo "exit=$?"
 [E3-mutex-无锁] 两进程各 10 万次共享计数自增
 [父] 终值=116589 / 期望 200000 -> 丢更新(差 83411 次)
@@ -208,7 +208,7 @@ abandoned 一场是 Windows 给的独门戏,子进程拿到了互斥体,啥也�
 
 这场实验还有个初版的假阴性,值得咱们记一笔。头一版里早到的 waiter 出门就把名额 ReleaseSemaphore 还回去,而 W01 交代的 \wsl.localhost 链路(正式的叫法是 UNC 路径,也就是 Windows 的 \\服务器\共享 式网络路径)拉进程慢了半拍,迟到的第三个到场时名额已经被还回来了,它一微秒就过了闸,全程没体验过什么叫堵——实验看起来全都通过了,想示出来的状态根本没示出来。改成的版本是攥着名额等父进程的收工令,堵的状态才稳定出现。多进程实验的时序设计,光想同步原语是不够的,还得想进程启动的延迟,笔者在这上面栽过一回。
 
-```text
+```terminal
 $ ./e3_named_sync.exe event; echo "exit=$?"
 [手动复位事件] 两个等待进程就位,父进程只 SetEvent 一次
 [父] SetEvent 一次
@@ -304,7 +304,7 @@ if (!m_spin && !m_notify) {                              // hybrid 路线
 
 burst 这一轮正是咱们给兜底通道做的验证。生产者的节奏是每写一万条歇一个 5 毫秒的 Sleep,消费者 197 次真的睡着了,又被事件叫醒了 197 次,一百万条零丢失的战绩,SetEvent 总共发生了 15552 次。兜底的唤醒协议从头到尾真走了一遍。
 
-```text
+```terminal
 $ ./e4_spsc_ring.exe notify; echo "exit=$?"
 [E4] 模式=notify 消息数=1000000 槽数=4096(16B/槽) 对象=Local\SysProgShm_E4_21560
 [生产者 pid=21560 cpu2] 1000000 条,212.37 ms,吞吐 471 万条/s(212.37 ns/条),遇满自旋 244 次
@@ -327,7 +327,7 @@ exit=0
 
 Linux 侧的共享内存专篇就在隔壁,咱们提前把对照要的证据在同一台机器上跑齐了,这就是第五场 e5:家当在存档的 05-linux-compare 里,linux_probe 干的就是这个活。几行输出把 shm_open 一侧的判据全摆了出来:名字是 /dev/shm 下一个真文件,stat 查得到它的存在。撞名时 O_CREAT|O_EXCL 给的是 EEXIST。尺寸靠的是 ftruncate 显式给。mmap 的 offset 按页对齐、页加 8 就 EINVAL。shm_unlink 显式地摘名字,与映射的多少无关,摘完之后旧映射照常地读写。
 
-```text
+```terminal
 $ /tmp/linux_probe; echo "exit=$?"
 [Linux 侧] pid=77291 页大小=4096 名字=/sysprog_e5_77291(POSIX shm 名字空间)
   shm_open(O_CREAT|O_RDWR|O_EXCL) -> fd=3 errno=0(Success)
@@ -363,7 +363,7 @@ exit=0
 
 还有一个参数咱们没交代:lpSecurityAttributes。咱们全程传 NULL,图的是省事,不过 NULL 并不等于没有访问控制。e6 拿 GetSecurityInfo 查了 NULL 创建出来的对象的 DACL(自主访问控制列表的英文是 Discretionary Access Control List,记录的是谁有权打开这个对象),查出来的结果是 present、三条 ACE(访问控制条目、DACL 名册里的每一行),NT AUTHORITY\SYSTEM、当前用户与登录会话各占了一条,mask 给的都是 0xF001F,合起来给的正是 SECTION_ALL_ACCESS。显式给 SDDL(安全描述符定义语言)字符串创建的另一个对象,它的 DACL 同样是查得出、对得上的。默认的门是关着的,只是默认放行的名单,就是 SYSTEM、当前用户与登录会话的三个身份。跨用户的拒绝路径,单机单用户的咱们测不了,ACL 的展开咱们记在候补清单里,咱们在这里把口径立住:NULL 拿到的是默认 DACL,想要一个没有 DACL 的对象,得显式地另给。
 
-```text
+```terminal
 $ ./e6_acl.exe; echo "exit=$?"
 [E6] lpSecurityAttributes:NULL 的默认门禁 vs 显式 SDDL
   NULL 安全属性创建 -> h=00000000000000f8 err=0,查它的 DACL:

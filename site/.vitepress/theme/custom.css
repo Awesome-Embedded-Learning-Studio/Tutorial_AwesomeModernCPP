@@ -2075,3 +2075,17 @@ body.rs-resizing {
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
+
+/* ```terminal 代码块:挂载前的静态回退文本(挂载后由 TerminalDemo.vue 自己的样式接管) */
+.term-demo-fallback {
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: #1b1f27;
+  color: #e6e6e6;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow: auto;
+}

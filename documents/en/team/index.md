@@ -3,7 +3,7 @@ title: Contributors
 description: "Thanks to everyone who has contributed to this project"
 translation:
   source: documents/team/index.md
-  source_hash: eff1eccde5eaa2ae21dc5b3da61d67f824d7a9b0631c14bca16c05bf30bc7fbc
+  source_hash: 57d89b3d00a98c68c950ab0e225239a7e20812f383d05bfde21e45051d3545fe
   translated_at: '2026-10-14T00:00:00+00:00'
   engine: anthropic
   token_count: 2600

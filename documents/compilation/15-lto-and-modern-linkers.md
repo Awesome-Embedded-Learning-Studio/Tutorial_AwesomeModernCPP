@@ -41,7 +41,7 @@ int main() { std::printf("%d\n", scale(6)); }
 
 咱们按老路子来,-O2 编了再链,再拿 objdump 翻开 main 给您看:
 
-```text
+```terminal
 $ g++ -O2 -c util.cpp -o util_o2.o && g++ -O2 -c main.cpp -o main_o2.o
 $ g++ util_o2.o main_o2.o -o app_o2
 $ objdump -d app_o2
@@ -55,7 +55,7 @@ $ objdump -d app_o2
 
 (开头收尾的那几条,笔者裁了。)这就是咱们看了十几篇的世界:参数 6 装进了 %edi,call 指名道姓地叫 _Z5scalei,结果再交到 printf 的手里。-O2 的档位再高,也救不了它,因为编译 main.cpp 的时候,它看不见 scale 的函数体。咱们现在给编译和链接都挂上 -flto:
 
-```text
+```terminal
 $ g++ -O2 -flto -c util.cpp -o util_lto.o && g++ -O2 -flto -c main.cpp -o main_lto.o
 $ g++ -O2 -flto util_lto.o main_lto.o -o app_lto
 $ objdump -d app_lto
@@ -73,7 +73,7 @@ $ objdump -d app_lto
 
 您看,call 能被吃掉的前提,是链接的那一刻,有人看得见了函数体。咱们把 -flto 编出来的 util_lto.o 拿去解剖,看看编译器到底交了什么:
 
-```text
+```terminal
 $ readelf -SW util_lto.o
   [ 1] .text             PROGBITS        0000000000000000 000040 000000 00  AX   0   0   1
   [12] .gnu.lto__Z5scalei.0.6703735e1136341f PROGBITS        0000000000000000 000122 0000f8 00   E  0   0   1
@@ -85,7 +85,7 @@ $ readelf -SW util_lto.o
 
 GNU ld 自己是看不懂 .gnu.lto_ 节的,中间的翻译得有人做,出面干这活的就是插件(plugin),它跟运行时加载那篇里 dlopen 一类的运行期插件不是一回事。咱们拿 -v 翻开链接命令,交接的过程就摆在眼前:
 
-```text
+```terminal
 $ g++ -O2 -flto util_lto.o main_lto.o -o app -v
  /usr/lib/gcc/x86_64-pc-linux-gnu/16/collect2 -plugin /usr/lib/gcc/x86_64-pc-linux-gnu/16/liblto_plugin.so \
    -plugin-opt=/usr/lib/gcc/x86_64-pc-linux-gnu/16/lto-wrapper ...(后面一长串,笔者裁了)
@@ -99,7 +99,7 @@ $ g++ -O2 -flto util_lto.o main_lto.o -o app -v
 
 静态库的这一头还有一段衔接。静态库那篇里咱们验过,binutils 2.47 的 ar 打新档案,连 rc 都默认把符号的索引写上了。LTO 的对象进了档案,索引该谁写?GCC 备了自家的三兄弟:gcc-ar、gcc-nm、gcc-ranlib,干的活跟原名一样,不同的是它们带着插件进档案,把 IR 里的符号也点进了索引。咱们拿 slim 的对象真造了一对档案:
 
-```text
+```terminal
 $ ar rc libplain.a util_lto.o && gcc-ar rc libgccar.a util_lto.o
 $ nm -s libplain.a
 Archive index:
@@ -111,7 +111,7 @@ _Z5scalei in util_lto.o
 
 (两边成员列举的两行,笔者都裁了。)咱们对了两边,结果是一字不差,倒也不奇怪:slim 对象的符号同时登在了 ELF 符号表里,裸 ar 照着符号表写的索引,把该记的都记全了。真正的意外在链接这边,咱们拿裸 ar 打的库去链接,链接的命令行上不带 -flto:
 
-```text
+```terminal
 $ g++ -O2 main_o2.o libplain.a -o app_nolto && ./app_nolto
 43
 ```
@@ -136,7 +136,7 @@ struct Config {
 
 咱们把一个单元照旧编,另一个编的时候带上 -DFLIP,最后咱们拿 -flto -Wall -Wextra 链起来:
 
-```text
+```terminal
 $ g++ -O2 -flto -Wall -Wextra old_cfg.o new_cfg.o cfg_main.o -o cfg_app
 config.h:2:8: warning: type 'struct Config' violates the C++ One Definition Rule [-Wodr]
     2 | struct Config {
@@ -155,7 +155,7 @@ config.h:7:10: note: the first difference of corresponding definitions is field 
 
 两个文件的小标本上,咱们能看见的收益很小:app_o2 的 text 是 1505,app_lto 的 text 是 1437。想看 LTO 的力气,咱们得把跨单元的边界铺开。笔者生成了一个链式的标本:40 个 chain_i.cpp,每个 step_i 干的都是点小循环,然后调用下一个单元的 step_{i+1},main 只调了 step_0。每个函数都只被调用了一次,这样的条件对内联格外友好,咱们把话讲在前头,您回头拿真工程的数字来对质,就别拿它当基准了。四十一个目标连成的是同一条链,咱们让 -O2 对上 -O2 -flto:
 
-```text
+```terminal
 $ size app_o2 app_lto
    text	   data	    bss	    dec	    hex	filename
    3377	    632	      8	   4017	    fb1	app_o2
@@ -178,7 +178,7 @@ $ nm app_lto | grep -c "T _Z[0-9]*step"
 
 讲了半天 LTO,该轮到链接器本身了。咱们平时嘴里的 ld,它的真身是 ld.bfd。bfd 是 binutils 家那层读 ELF 的库,它的全称是 Binary File Descriptor。同一家还有个为提速而生的 gold,门外有 LLVM 家的 lld,最新的,是 2020 年动工的 mold。换链接器的开关是 -fuse-ld=名字,驱动的做法很直白:按改过的名字找程序。这个咱们一条命令就能验:
 
-```text
+```terminal
 $ g++ -print-prog-name=ld
 ld
 $ g++ -fuse-ld=gold -print-prog-name=ld
@@ -208,7 +208,7 @@ add_executable(app main.cpp util.cpp)
 
 check_ipo_supported 干的是真编真链一趟的探针,遇到不认 IPO 的编译器,您拿到的是 ipo_ok 的 FALSE 和 ipo_out 里的原因,而不是构建到一半才失败。策略 CMP0069 管的也是同一套行为,引入的年头也是 3.9,老工程升级要是冒出了它的警告,查的正是同一个地方。咱们构建一遍再拿 --verbose 翻开:
 
-```text
+```terminal
 $ cmake -S . -B build && cmake --build build --verbose
 /usr/sbin/c++ -flto=auto -fno-fat-lto-objects -MD ... -c .../main.cpp
 /usr/sbin/c++ -flto=auto -fno-fat-lto-objects ... main.cpp.o util.cpp.o -o app
@@ -225,7 +225,7 @@ add_executable(app_gold main.cpp util.cpp)
 set_property(TARGET app_gold PROPERTY LINKER_TYPE GOLD)
 ```
 
-```text
+```terminal
 $ cmake -S . -B build && cmake --build build --verbose
 /usr/sbin/c++ -fuse-ld=bfd ... -o app_bfd
 /usr/sbin/c++ -fuse-ld=gold ... -o app_gold
@@ -233,7 +233,7 @@ $ cmake -S . -B build && cmake --build build --verbose
 
 取值单上的成员有 BFD、GOLD、LLD、MOLD 这些,落到链接的命令行,还是咱们刚才用过的 -fuse-ld。MOLD 的一档笔者也真配了工程,构建真跑了,失败原样贴给您:
 
-```text
+```terminal
 $ cmake --build build --verbose
 collect2: fatal error: cannot find 'ld'
 /usr/sbin/c++ -fuse-ld=mold ... -o app
@@ -241,7 +241,7 @@ collect2: fatal error: cannot find 'ld'
 
 原因其实一点也不神秘:笔者的机器上没装 mold,collect2 找不着叫 ld.mold 的程序,当场就收了工。不过不装,咱们也照样能把它喂给 CMake,办法就是把解包出来的 mold 的 bin 临时加在 PATH 的最前头,构建目录还是原来的,命令也还是原来的那一行,咱们再跑一遍,链就通了,这样的喂法压根不用把 mold 装进系统:
 
-```text
+```terminal
 $ PATH=/tmp/mold-run/mold-2.42.1-x86_64-linux/bin:$PATH cmake --build build --verbose
 /usr/sbin/c++ -fuse-ld=mold -Wl,--dependency-file=CMakeFiles/app.dir/link.d CMakeFiles/app.dir/main.cpp.o CMakeFiles/app.dir/util.cpp.o -o app
 [100%] Built target app
@@ -255,7 +255,7 @@ $ ./build/app
 
 还有一件容易担心的事,咱们顺手按下:优化都看穿全程序了,导出的面会不会被它动?咱们按符号可见性那篇的老办法,给 helper 标了 hidden,给 scale_one 标了 default,再拿 -flto -fvisibility=hidden 编成了动态库:
 
-```text
+```terminal
 $ nm -D libvis.so
 00000000000010f0 T _Z9scale_onei
                  w __gmon_start__

@@ -15,7 +15,7 @@ tags:
 reading_time_minutes: 15
 translation:
   source: documents/getting-started/03-first-program.md
-  source_hash: 150d32ed94e90f49ac98918cc6497a9083b7dc585a4d24710739fb966c0dd558
+  source_hash: daaf115a18f0c9b06db03ca01dcc3197fb59c39c5b2bfad1299bc45bc005af4f
   translated_at: '2026-11-22T16:36:41+00:00'
   engine: glm-5.3-refresh
   token_count: 7095

@@ -28,7 +28,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/thinking/01-raii-paradigm.md
-  source_hash: f3adf0f9298496de50ea2a3ed3c33829274ba28ab87137ba664939cf60b24f89
+  source_hash: b98114d265b629a8ea91d9525db99f28cb9cf68996b1551d61ee442c1fceb88c
   translated_at: '2026-11-22T15:44:36+00:00'
   engine: glm-5.3
   token_count: 24251
@@ -62,7 +62,7 @@ for (int i = 0; i < n; ++i) {
 
 The program reads `/proc/self/fd` once before and once after (that directory spreads the process's currently open fds out as files; we used it in the overview), and subtracting one from the other yields the leak count. The numbers we actually measured:
 
-```text
+```terminal
 $ ./leak_raw 1000
 RLIMIT_NOFILE: soft=1048576 hard=1048576
 fds before (3): 0 1 2
@@ -76,7 +76,7 @@ Two environmental facts noted in passing. The first is about quota: `RLIMIT_NOFI
 
 The control group changes one word: the fd from open is handed to a `unique_fd` wrapper, everything else untouched. The output looks like this:
 
-```text
+```terminal
 $ ./leak_raii 1000
 RLIMIT_NOFILE: soft=1048576 hard=1048576
 fds before (3): 0 1 2
@@ -184,7 +184,7 @@ static bool early_return_demo()
 
 Then we bring in strace, tracing only openat and close. It records every syscall the process makes, one line each, and we count the pairings:
 
-```text
+```terminal
 $ strace -f -e trace=openat,close ./strace_demo
 openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
 close(3)                                = 0
@@ -300,7 +300,7 @@ The first spot of trouble is the failure value. A failed mmap returns `MAP_FAILE
 
 The second refinement is length padded to the page boundary. The kernel rounds length up to a page for us, and munmap wants exactly the rounded length, so the constructor computes and records it itself, and `size()` reports the rounded length too. The matter is visible at the syscall level — switch strace to tracing mmap and munmap:
 
-```text
+```terminal
 $ strace -f -e trace=mmap,munmap ./strace_demo
 ...（加载器把 libc 等映射进来的二十来行 mmap,略）...
 mmap(NULL, 16, PROT_READ, MAP_PRIVATE, 3, 0) = 0x78f3972c3000
@@ -359,7 +359,7 @@ The CreateFileW family returns -1 on failure, while CreateEventW returns NULL on
 
 unique_handle takes `INVALID_HANDLE_VALUE` as its null sentinel — so how does CloseHandle itself react to various strange inputs? A very small experiment: place a sentinel value into the last-error slot with `SetLastError(1234)`, then call CloseHandle once on each of five inputs, watching both the return value and the sentinel's movements:
 
-```text
+```terminal
 $ ./e1b_closehandle_sentinel
 CloseHandle(NULL                   =                0) -> ret=0 err=6
 CloseHandle(INVALID_HANDLE_VALUE   = ffffffffffffffff) -> ret=1 err=1234
@@ -403,7 +403,7 @@ Finally we step on the NULL trap on purpose. CreateEventW returns NULL on a name
 
 The skeleton covers half the problem — forgetting to return — and the other half goes to release, reset, and swap, governing the active dispatching of ownership. We use /dev/null as the test subject (open always succeeds and no disk is consumed), with strace recording alongside the whole time:
 
-```text
+```terminal
 $ ./release_reset_swap
 == 1) release(): give up ownership ==
 [open     ] a -> fd 3
@@ -462,7 +462,7 @@ private:
 
 `RAII_MOVE_NOEXCEPT` is the experiment's switch: built by default it is `noexcept`; compiled again with `-DRAII_MOVE_MAY_THROW`, it becomes a bare, potentially throwing move constructor. We ran both programs:
 
-```text
+```terminal
 $ ./vector_noexcept
 counted_fd: copy_constructible=0 nothrow_move_constructible=1 (RAII_MOVE_MAY_THROW not defined)
 == A) emplace_back x 8, no reserve ==
@@ -489,7 +489,7 @@ The B-versus-C contrast is the author's favorite. After shuffle the fd order is 
 
 Then there is the widely circulated claim: a move constructor without noexcept makes vector relocation fall back to copying. For copyable types the claim holds — the mechanism is `std::move_if_noexcept`: when moving might throw and copying is affordable, it copies, so a failed copy can be discarded wholesale while the original vector stays intact. But for our kind of type, with copying deleted, there is no fallback even if it wanted one: move_if_noexcept in the standard yields an lvalue reference only when the type is copyable; move-only types always receive an rvalue. The measurement agrees: apart from the first banner line, the throwing build's output matches the noexcept build field for field, and the 7/0/7/0 counts differ nowhere:
 
-```text
+```terminal
 $ ./vector_throwing
 counted_fd: copy_constructible=0 nothrow_move_constructible=0 (RAII_MOVE_MAY_THROW defined)
 （其余输出与 noexcept 版逐字段相同:moves 7 / 0 / 7 / 0）

@@ -115,7 +115,7 @@ g++ -O0 -g -fno-stack-protector -o d5_none d5.cpp
 
 三档的行为咱们从汇编里读出来了：strong 只给带数组一类局部变量的函数装金丝雀，纯标量的函数不装。-fstack-protector-all 连 scalar_only 这样的函数都装，哪怕它一条 lea 就能算完了。而 -fno-stack-protector 是一律不装的。本机的默认档等不等于 strong，咱们拿逐指令 diff 验，不背书上的说法：
 
-```text
+```terminal
 $ g++ -O0 -g -fstack-protector-strong -o d5_explicit d5.cpp
 $ objdump -d --no-show-raw-insn -C d5_strong > a.txt
 $ objdump -d --no-show-raw-insn -C d5_explicit > b.txt
@@ -154,7 +154,7 @@ int main() {
 
 布局勘察咱们照例用 objdump，f 的汇编与 d3 默认构建的同形，金丝雀装载、`mov %edx,-0x20(%rbp,%rax,4)` 的越界寻址、结尾比对三段都在，咱们略过不贴。咱们运行它：
 
-```text
+```terminal
 $ ./d5smash
 *** stack smashing detected ***: terminated
 exit=134
@@ -162,7 +162,7 @@ exit=134
 
 main 的进度行没打出来，abort 发生在 f 的尾声，控制权是没有回到 main 的。咱们看 gdb 把整条链完整地记了下来：
 
-```text
+```terminal
 $ gdb -batch -q -ex 'set debuginfod enabled off' -ex run -ex bt \
       --args ./d5smash 2>&1 | grep -v 'libthread_db\|Thread debugging'
 *** stack smashing detected ***: terminated
@@ -187,7 +187,7 @@ Program received signal SIGABRT, Aborted.
 
 布局与防线都说完了，咱们把第一篇用的 d1.cpp 原样用 -O2 再编一回。同一份源码里的同一次 `arr[g_index] = g_payload`，行为却换了一个剧本：
 
-```text
+```terminal
 $ g++ -O2 -g -o d1_o2 d1.cpp
 $ ./d1_o2
 before: scalar=111 arr={1,2,3,4}

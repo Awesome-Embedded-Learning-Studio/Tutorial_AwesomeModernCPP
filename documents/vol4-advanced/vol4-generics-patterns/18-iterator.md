@@ -225,7 +225,7 @@ int main() {
 
 编译跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra iterator_verify.cpp -o iterator_verify
 $ ./iterator_verify
 1 2 3 4 5 6 7
@@ -255,7 +255,7 @@ int main() {
 
 编译跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra concept_check.cpp -o concept_check
 $ ./concept_check
 input_iterator:    false
@@ -347,7 +347,7 @@ int main() {
 
 编译跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra iterator_full_verify.cpp -o iterator_full_verify
 $ ./iterator_full_verify
 input_iterator: true
@@ -366,7 +366,7 @@ C++20 的迭代器概念(`weakly_incrementable`、`input_iterator`、`forward_it
 
 你可能注意到了,我们一直说的是 `input_iterator`,没说 `forward_iterator`。这里有个值得专门点出来的事:**这个栈迭代器永远升不到 forward_iterator,不管你后缀 `++` 补得多勤**。我们验证一下:
 
-```sh
+```terminal
 $ # 接着上面的 concept_check 扩展
 forward_iterator: false
 forward_range:    false
@@ -528,7 +528,7 @@ int main() {
 
 编译跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra coro_generator_verify.cpp -o coro_generator_verify
 $ ./coro_generator_verify
 1 2 3 4 5 6 7

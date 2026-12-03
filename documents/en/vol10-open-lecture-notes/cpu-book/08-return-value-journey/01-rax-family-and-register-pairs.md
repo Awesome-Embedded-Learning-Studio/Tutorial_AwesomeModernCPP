@@ -10,7 +10,7 @@ description: "Measured live: the two register-sized return routes, with int, boo
 reading_time_minutes: 9
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/08-return-value-journey/01-rax-family-and-register-pairs.md
-  source_hash: 58477994aaa12bd37eb7f90cc8d826c90f32be928d2f1a67e2c0bfb13013a242
+  source_hash: 8bdb45d2d039ee3b40adc33107f9c4fe415851e1824a96c5388ce99b1a370aef
   translated_at: '2026-11-22T16:44:08Z'
   engine: glm-5.3-refresh
   token_count: 8483
@@ -36,7 +36,7 @@ Every block of assembly, every gdb session, and every line of output in this pie
 
 Following the series' convention, the environment comes first, so that every block of assembly below is something you can reproduce on a machine with the same setup:
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -230,7 +230,7 @@ make_mixed's assembly runs one stretch longer than Pair8's; let's go straight to
 
 The string of splicing instructions in make_mixed's middle section nearly had me announcing a discovery the first time I read it; the ones doing the work are `movabsq`, `andq`, and `orq`. They splice the old value sitting in rax at function entry into the first eightbyte's padding bits. What was that incoming old value? gdb tells us: 0x4012000000000000, exactly the bit pattern main left behind in rax when it loaded 4.5 into xmm0. At first glance it looks like garbage data has mixed into the return value and is about to flow out to the caller. Let's read the registers at both entry and exit with gdb; the compile command is `g++ -O0 -g r2_struct.cpp -o r2_dbg`:
 
-```text
+```terminal
 $ gdb -q -batch \
     -ex 'set debuginfod enabled off' \
     -ex 'break make_mixed' \

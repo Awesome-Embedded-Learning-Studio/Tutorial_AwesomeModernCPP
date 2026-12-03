@@ -46,7 +46,7 @@ OVERLAPPED 的这个结构,您在[文件锁:LockFileEx](../file-io/05-lockfileex
 
 [a] 段是同步句柄、lpOverlapped 给 nullptr 的用法,这是 W01 的正主,咱们只回放几行做基线:
 
-```text
+```terminal
 $ ./e1_forms.exe
 [     0 ms] == [a] 同步句柄 + lpOverlapped=NULL:file-io/01 的正主,回放三连读 ==
 [     0 ms] 第1次裸读: ret=1 got=8 值=0 (期望 0)
@@ -129,7 +129,7 @@ DWORD file_pointer(HANDLE h)
 
 咱们给 e2 布的场景是两根命名管道,写入方分别在放行后的 120 与 160 毫秒投喂数据,主线程投的是两个 ReadFileEx,等待分成了两段。头一段是 500 毫秒的不可警告等待:
 
-```text
+```terminal
 $ ./e2_readfileex_apc.exe
 [    16 ms] 阶段0: 投递两个 ReadFileEx(投递序 A→B),放行写入方(120/160 ms 后投喂)
 [    16 ms] ReadFileEx 返回: A=1 B=1;此刻例程执行数=0(投递不等于执行)
@@ -167,7 +167,7 @@ $ ./e2_readfileex_apc.exe
 
 咱们看头两组的输出:
 
-```text
+```terminal
 $ ./e3_cancel.exe
 [     0 ms] == [1] 定向撤单:CancelIoEx 指名道姓 ==
 [    16 ms] 投读: gle=997(ERROR_IO_PENDING) —— 无数据,在途
@@ -223,7 +223,7 @@ GOR 把 203 毫秒等满了,等到了数据。它等的东西,是句柄本身的
 
 实验的做法是开 130 枚手动重置的事件(设了信号就一直亮到有人亲手 ResetEvent 为止,为什么必须用它咱们引文档时再交代),全部都是无信号的,咱们只在索引 5 与 70 各点一枚信号,然后把 nCount 从 1 一路加到了 130:
 
-```text
+```terminal
 $ ./e4_wfmo_limit.exe
 [     0 ms] MAXIMUM_WAIT_OBJECTS 编译期常量 = 64
 [     0 ms] == WaitForMultipleObjects:nCount 从 63 加到 130 ==
@@ -256,7 +256,7 @@ $ ./e4_wfmo_limit.exe
 
 异步 I/O 最值钱的性质,笔者认为是投递序与完成序的分家。e5 搭的是六根管道:读端按 1 到 6 的次序投递,写端按 6 到 1 的次序反着投喂,每根的间隔是 60 毫秒,每一发 OVERLAPPED 配一枚手动重置的事件,收割用 WFMO 的任一模式:
 
-```text
+```terminal
 $ ./e5_scatter_events.exe
 [    15 ms] 六发在途读按投递序 1..6 发出(写端将按 6..1 投喂,间隔 60ms)
 [    15 ms]   投递#1: ret=0 gle=997(997=在途)

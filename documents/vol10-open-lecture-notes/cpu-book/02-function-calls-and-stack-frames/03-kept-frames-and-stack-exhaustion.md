@@ -50,7 +50,7 @@ int main() {
 
 `fib` 的两个递归调用 `fib(n-1)` 和 `fib(n-2)` 没法收成简单循环，每一次调用都需要独立的返回地址和帧，call 也就消不掉了，栈帧也就得老老实实地开了。实测的汇编是节选（中段的循环体已删，您拿上面的源码可以自行编译核对），咱们把编译命令和节选贴在下面：
 
-```text
+```terminal
 $ g++ -O2 -fno-asynchronous-unwind-tables -S b5b2_recur.cpp -o b5b2_recur.s
 ```
 
@@ -106,7 +106,7 @@ prologue 的头两步都在伺候 rbp，看到这里您可能会想：这个基�
 
 省掉之后的汇编变成什么样？咱们拿 fib 做对照，它在 -O2 下帧最大、栈上暂存的寄存器也最多，对比的效果最明显。同一份 fib 源码咱们编两回，一回用 -O2 的默认设置，一回加 -fno-omit-frame-pointer（要求保留帧指针的开关）：
 
-```text
+```terminal
 $ g++ -O2 -fno-asynchronous-unwind-tables -S b5b2_recur.cpp -o b7_fib_default.s
 $ g++ -O2 -fno-omit-frame-pointer -fno-asynchronous-unwind-tables -S b5b2_recur.cpp -o b7_fip_fip.s
 ```
@@ -178,7 +178,7 @@ int main() {
 
 栈限额与 core 的配置咱们原样贴在这里：
 
-```text
+```terminal
 $ ulimit -s
 8192
 $ ulimit -c
@@ -187,7 +187,7 @@ $ cat /proc/sys/kernel/core_pattern
 |/usr/lib/systemd/systemd-coredump %P %u %g %s %t %c %h %d %F %I
 ```
 
-```text
+```terminal
 $ g++ -O0 -g b6_countdown.cpp -o b6_countdown
 $ ulimit -c 0; ./b6_countdown; echo "=== exit status: $? ==="
 ```
@@ -198,7 +198,7 @@ $ ulimit -c 0; ./b6_countdown; echo "=== exit status: $? ==="
 
 程序死掉了，shell 层面的全部证据只有这一行退出码：139 里减去 128 得到的是 11，而 11 正是 SIGSEGV 的编号。本机是 WSL2 的环境，非交互 shell 下 bash 和 zsh 都不会打印 Segmentation fault 的那行字，所以您自己复现时看不到崩溃文本，请拿退出码当 shell 层的证据。core 文件也是没有的：本机的 ulimit -c 是 0，core_pattern 还指向 systemd-coredump 的管道，崩溃转储被 systemd 接管了。咱们想看崩溃现场，就请 gdb 出场（会话里 === 开头的分隔行是命令里 printf 打出来的，不属于 gdb 自己的输出）：
 
-```text
+```terminal
 $ gdb --batch -q b6_countdown -ex 'set debuginfod enabled off' -ex 'run' \
       -ex 'printf "=== program stopped by crash ===\n"' -ex 'info program' \
       -ex 'printf "=== registers around crash ===\n"' -ex 'info registers rsp rip' \
@@ -252,7 +252,7 @@ End of assembler dump.
 
 咱们换 AddressSanitizer 再跑一遍，诊断的判读会更容易。ASan 是编译期加 -fsanitize=address 接入的内存错误检测器，它给每层的帧都加了毒区，帧变大了，大约 247 层就触了顶，所以报告里只有两百多帧。报告的全长是 253 行，几乎全是重复的 countdown 帧，咱们保留头尾、删去中间 #3 到 #245 的重复帧（完整日志可自行复跑）：
 
-```text
+```terminal
 $ g++ -O0 -g -fsanitize=address b6_countdown.cpp -o b6_countdown_asan
 $ ./b6_countdown_asan
 ```

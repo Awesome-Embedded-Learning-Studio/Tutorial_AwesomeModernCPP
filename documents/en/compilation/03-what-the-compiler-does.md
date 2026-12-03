@@ -15,7 +15,7 @@ description: "Read the symbol table with nm and c++filt to see how name mangling
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/03-what-the-compiler-does.md
-  source_hash: c6ea0bb10e093aea9bb047ec8193f2eb31d519bfd5031b31d8de06a6ab904ec5
+  source_hash: dda8cb8253ee48afea94c8978a121a031b3263281c30f3d135366e781aa994f5
   translated_at: '2026-10-13T04:03:01+00:00'
   engine: anthropic
   token_count: 4420
@@ -54,7 +54,7 @@ The first rewrite lands on the names of functions. C++ lets us overload function
 
 Let's compile mangle.cpp into a .o and ask nm to pull out its symbol table. nm is one of the binutils tools, and its job is reading the symbols inside object files. We'll use grep to pick out just two kinds of symbols: T-marked ones are defined in this very file, and U-marked ones reference somewhere else:
 
-```text
+```terminal
 $ g++ -c mangle.cpp && nm mangle.o | grep -E " (T|U) "
                  U _Z7int_maxii
 0000000000000000 T _Z7use_allv
@@ -96,7 +96,7 @@ extern "C" int int_max(int a, int b);
 int use() { return int_max(1, 2); }
 ```
 
-```text
+```terminal
 $ g++ -c externc.cpp && nm externc.o | grep -E " (T|U) "
 0000000000000000 T _Z3usev
                  U int_max
@@ -112,7 +112,7 @@ The price of turning mangling off is that overloads can no longer survive. Think
 
 The second rewrite is the template's turn. In mangle.cpp we called bigger only twice: once with integers, which settled into bigger<int>, and once with decimals, which settled into bigger<double>. So what does bigger look like in the assembly? One copy of code that runs for every type, or one copy per type? Let's look directly. Inline takes one sentence to explain: no more function calls — the function body gets laid down right at the call site. bigger is so small that once optimization comes on, it's the likely candidate for inlining, and a standalone function body may no longer be there. So I added -fno-inline to the command, switching off ordinary inlining (functions marked with the always_inline attribute being the exception), so that we can count the code bigger produced:
 
-```text
+```terminal
 $ g++ -S -fno-inline mangle.cpp -o mangle_noInline.s && grep "^_Z6bigger" mangle_noInline.s
 _Z6biggerIiET_S0_S0_:
 _Z6biggerIdET_S0_S0_:

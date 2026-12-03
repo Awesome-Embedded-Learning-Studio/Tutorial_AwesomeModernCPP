@@ -38,7 +38,7 @@ current_status:
 
 `pipe()` 一次交回两个 fd:pfd[0] 是只读的,pfd[1] 是只写的,数据的走向固定死了:写端进、读端出,想双向的咱就开两根。真正的存储放在内核里,是一圈环形缓冲:write 把用户空间的字节拷进去,read 再把它们拷了回来,咱们一来一回,花的就是两次系统调用加两次拷贝。Lmem03 搬 1 MiB 的时候,pipe 只有 shm 的三分之一快,差价就是这两趟拷贝来的。那缓冲到底多大?man 7 pipe 的说法是 Linux 2.6.11 起默认 16 页,咱们不用背它、拿 fcntl 一问便知,顺便把调容量的路也试了一遍(E1a):
 
-```text
+```terminal
 $ ./e1_capacity
 新建管道:fd=3(读)、4(写),F_GETPIPE_SZ = 65536 字节(16 页 × 4096)
 F_SETPIPE_SZ(4096) 返回 4096 → 再探 F_GETPIPE_SZ = 4096 字节
@@ -67,7 +67,7 @@ for (int i = 1; i <= kChunks; ++i) {
 }
 ```
 
-```text
+```terminal
 $ ./e1_write_full
 [    0.2 ms] 写者:第 16 块写完,累计 65536 字节(== 容量,恰好填满)
 [    0.2 ms] 写者:已累计 65536 字节,即将写第 17 块
@@ -83,7 +83,7 @@ $ ./e1_write_full
 
 缓冲的两头还各有一个边界事件,出事的概率比容量还要高,咱们接着看(E1c)。读侧的等待有两种结局。管道空着而写者还活着的时候,read 干等到了 1000.3 ms 才拿到 4 个字节。写端的 fd 全关了,read 返回的就是 0,咱们管它叫文件尾(EOF),语义上和 [Win32 文件 I/O](../../windows/file-io/01-win32-file-io.md)(Windows 侧的第 1 篇,咱们叫它 W01)里 ReadFile 读到文件尾返回 0 是同一件事。写侧的事件更凶:读端全关之后,write 触发的就是 SIGPIPE,实验里咱们装了信号处理器,所以 write 还能活着回来交 errno:
 
-```text
+```terminal
 $ ./e1_sigpipe_eof
 [1000.3 ms] read#1 返回 4:「ping」——管道空但写者活着时,read 干等了约 1000 ms
 [1300.5 ms] read#2 返回 0——写端全关,这是 EOF(与 Windows 篇 W01 的 ReadFile 到文件尾返 0 同一语义)
@@ -99,7 +99,7 @@ SIGPIPE 设为 SIG_IGN 再来一次:write 返回 -1,errno=32 (Broken pipe)——
 
 管道真正的用法,几乎都要跨一次 exec:shell 的 `a | b`,就是把 a 的 stdout 接进管道、b 的 stdin 接出来,两头各自 exec 成了新程序。咱们在 [POSIX 文件 I/O](../file-io/01-posix-file-io.md)(咱们叫它 L01)里量过 fd 能不能穿 exec:没挂 FD_CLOEXEC 的 fd 会原样穿过去,挂了的会在 exec 那一刻被内核替您关掉。管道带的是两个 fd,而标志是逐 fd 的,E2b 把三种姿势摆上了同一台机器,咱们让子进程 exec 成 `ls -l /proc/self/fd` 自己作证:
 
-```text
+```terminal
 $ ./e2_cloexec
 == 姿势一:裸 pipe(fd=3 读、4 写) ==  子进程 exec 后的 fd 表:
 lr-x------ 1 charliechen charliechen 64 Oct  4 11:06 3 -> pipe:[353914]
@@ -115,7 +115,7 @@ lr-x------ 1 charliechen charliechen 64 Oct  4 11:06 4 -> /proc/23681/fd
 
 接好 fd 的下一步,咱们把标准流换过去,这就是 dup2 的活儿了。E2c 是一个完整的小工程:fork 之后,子进程把 `dup2(pipefd[1], STDOUT_FILENO)` 做在 exec 的前面、再 exec 成 `/bin/sh -c`,于是这个 shell 的一切 stdout 都流进了管道,而 stderr 原封不动落终端:
 
-```text
+```terminal
 $ ./e2_dup2_exec
 stderr-line:我还是落终端
 父进程:等子进程(pid=23683)的 stdout……(stderr 那行你应该已经直接在下面看到了)
@@ -126,14 +126,14 @@ waitpid:exit=0——这就是 popen 内部那套 fork+dup2+exec 的手工完整�
 
 `dup2(oldfd, newfd)` 做的事,是把 newfd 这个编号重新指到 oldfd 指的同一个地方,精确到了单个 fd,所以咱们能让 stdout 进管道、stderr 留在屏幕,各走各的路。咱们看完手工版,标准库的 popen 就好认了(E2a):popen 帮您建管道、fork、dup2、exec 一条龙,pclose 负责替咱们收割,连子进程的退出码都原样透传:
 
-```text
+```terminal
 $ ./e2_popen
 popen("exit 7") → pclose = 1792,WEXITSTATUS = 7:子进程退出状态原样透传
 ```
 
 1792 就是 7 左移 8 位的结果,是 waitpid 的状态编码,咱们核对过,popen 没有动过它的一个字节。真有意思的在 strace 里,咱们把系统调用全录了下来(E2a 附档):
 
-```text
+```terminal
 $ strace -f -e trace=pipe,pipe2,dup,dup2,dup3,close,execve,clone,clone3,wait4 -o e2_popen_strace.txt ./e2_popen
 23686 pipe2([3, 4], O_CLOEXEC)          = 0
 23686 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x77470d8e6000, stack_size=0x9000}, 88 <unfinished ...>
@@ -149,7 +149,7 @@ $ strace -f -e trace=pipe,pipe2,dup,dup2,dup3,close,execve,clone,clone3,wait4 -o
 
 管道的两端靠 fork 继承,不相干的两个进程没有这层关系,咱们走的第二条路,是给管道起名字:mkfifo 在目录里立的是一个特殊文件,它的类型位是 p,咱们谁都能按路径 open 它。E3a 让牵引脚本把两个进程分别拉了起来(两边毫无亲缘、存档输出里自称 orchestrator 的就是它),走了一遭:
 
-```text
+```terminal
 $ ./e3_fifo_meet
 mkfifo("/home/charliechen/lp03_scratch/e3_meet.fifo", 0666) 完成,st_mode=010644 → S_ISFIFO=true(类型位是 p)
   prw-r--r-- 1 charliechen charliechen 0 Oct  4 11:06 /home/charliechen/lp03_scratch/e3_meet.fifo
@@ -164,7 +164,7 @@ orchestrator:两个 exec 出来的进程(pid 23563 / 23564)完成了这次相会
 
 咱们在同一个 E3b 里还把 O_NONBLOCK 下的 open 语义量了出来,里面藏着一个反直觉的陷阱:
 
-```text
+```terminal
 $ ./e3_open_semantics
 == A. 读端先开:open(O_RDONLY) 阻塞直到写者出现 ==
 [ 500.3 ms] 父进程:睡满 500 ms 后才 open(O_WRONLY) fd=3——对面立刻放行
@@ -186,7 +186,7 @@ C 段的两行要放在一起看。写侧的表现很干脆,没有读者,open �
 
 咱们让两个写者同时往一条通道里灌记录,读者怎么知道一条消息没被别人写进来一半?衡量这件事的界线,是一个叫 PIPE_BUF 的常量:它在 linux/limits.h 里,Linux 取的是 4096 字节。man 7 pipe 给的保证分两截:单次 write 的字节数小于 PIPE_BUF,内核保证它不与别的写者交错。大于 PIPE_BUF 的写,内核的承诺就只剩下可以交错,而恰好等于 4096 的这一档 man 没有写死,咱们的实测把它补上了。E3c 搭的就是这个场景:两个并发的写者加一个读者,两种记录的尺寸,各测了阻塞与非阻塞两版,==4096 的两组咱们跑了多轮,撕裂的窗口全为零:
 
-```text
+```terminal
 $ ./e3_pipebuf_atomic
 PIPE_BUF = 4096(linux/limits.h):≤ 它的写入内核保证不与别的写者交错,> 它只是「可以」交错
 
@@ -209,7 +209,7 @@ PIPE_BUF = 4096(linux/limits.h):≤ 它的写入内核保证不与别的写者�
 
 字节流的边界要自己做,这是 pipe 和 FIFO 共同的脾气:发送方 write 三次,接收方的一次 read 可能拿到一条半,也可能拿到三条的拼团。POSIX 消息队列(下面简称 mq)把这个活儿收进了内核:一次 send 发的是一条,一次 receive 收的也是一条,长度就是发送时的长度。mq_open 的名字规则和 shm_open 是同款的:名字的开头是一个斜杠,中间的部分不许再有第二个斜杠,总长不超过 NAME_MAX(255) 的上限。那实体落在哪?咱们拿 ls 看(E4a):
 
-```text
+```terminal
 $ ./e4_mq_basics
 mq_open("/lp03_e4") → mqd=3;命名对象落在哪?看目录:
   [ls -l /dev/mqueue/]
@@ -251,7 +251,7 @@ ssize_t n = mq_receive(mq, buf, sizeof buf, &prio);
 
 发送的次序是 1、3、2,收到的次序却是 3、2、1:prio 大的排在前面出队,跳队的事只发生在 prio 不同的消息之间。prio 相同的两条,进出的次序是一致的。长度一栏是另一份主证据:您发出去多少,收回来的就是多少,这就是分毫不差的消息边界,是字节流给不了的东西。咱们再把同一批消息换 pipe 走一遍(E4b),对照是这样的:
 
-```text
+```terminal
 $ ./e4_mq_vs_pipe
 [mq] 连收三次,每次要 256 字节的空间,得到的却是发送时的长度:
   第1条:10 字节 → [1111111111]
@@ -271,7 +271,7 @@ pipe 的第一次 read,就把消息 1、消息 2 和消息 3 的开头拼成了�
 
 mq 还有一样 pipe 没有的本事:队列从空变非空的那一刻,内核能主动通知您,轮询都省了。注册靠的是 mq_notify,E4c 走的信号方式:
 
-```text
+```terminal
 $ ./e4_mq_notify
 mq_notify 已注册(SIGEV_SIGNAL/SIGUSR1,sigev_value=0xC0DE),fork 子进程 500 ms 后发消息……
 信号到了:si_code=-3(SI_MESGQ,消息队列专属来源),sigev_value 带回 0xc0de——注册时塞的私货原样返回
@@ -287,7 +287,7 @@ mq_notify 已注册(SIGEV_SIGNAL/SIGUSR1,sigev_value=0xC0DE),fork 子进程 500 
 
 白送的东西值多少钱?咱们让 E4d 沿用 Lmem03 的那套口径,负载是 1 MiB 的体量,逐块地校验,3 轮取的中位。
 
-```text
+```terminal
 $ bash run_e4.sh
 == E4d 同一 1 MiB 走 POSIX 消息队列(maxmsg=10,满仓阻塞),各 3 轮 ==
 == 参照 Lmem03 E5 同机数字:shm SPSC 环形中位 7304 MiB/s、pipe 1024B 块中位 2349 MiB/s ==
@@ -314,7 +314,7 @@ pipe   1 MiB(8192 B × 128 块):校验通过 耗时   0.161 ms →   6226 MiB/s
 
 信号量搬运的不是数据,它维护的只是一个计数,但配通道的时候少不了它:管道的深度、队列的名额、同时放几个进程进场,管事的都是它。命名版的 sem_open 和 mq 一样靠名字跨进程,匿名版的 sem_init 配上 pshared=1,贴着共享内存的映射走。E5a 是一个名额实验:咱们给的初值是 2,也就是两个名额的配置,三个 exec 出来的 worker 按 150 ms 的梯次进场:
 
-```text
+```terminal
 $ ./e5_sem_slots
 命名信号量 /lp03_sem 已建:初值=2(两个名额)。三个 exec 出来的 worker 进场:
 [worker0 pid=23751 @1854010.6] 尝试 sem_wait(此刻 sem_getvalue=2)
@@ -367,7 +367,7 @@ void send_fd(int sock, int fd)
 
 咱们在接收方一侧拿到的证据链,E6 的输出一气呵成,证人是 `/proc/self/fdinfo` 里的 pos 字段(内核记的文件偏移):
 
-```text
+```terminal
 $ ./e6_scm_rights
 == 路径三:SCM_RIGHTS 传递(socketpair + sendmsg 附属数据) ==
 [发送方] 读 16 字节:「LINE-0-012345678」→ fdinfo pos=16

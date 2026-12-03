@@ -15,7 +15,7 @@ description: 'Run g++ through its four stages one by one with -E, -S, -c, and -o
 cpp_standard: [11, 14, 17, 20]
 translation:
   source: documents/compilation/01-compilation-pipeline.md
-  source_hash: ff6ccfacd656f114219f79c80245313b33865f7f0db16ca6d9beebb20312cb47
+  source_hash: bd11d44f62ed7da4855bb6bef9ed08afed8d189b4bb246a9c03bd333b62e1228
   translated_at: '2026-10-13T03:40:32+00:00'
   engine: anthropic
   token_count: 3300
@@ -61,7 +61,7 @@ g++ -E hello.cpp -o hello.i
 
 The artifact this time is `hello.i`. What did it actually turn into? Let's count the lines with `wc`:
 
-```text
+```terminal
 $ wc -l hello.cpp hello.i
  44971 hello.i
      6 hello.cpp
@@ -156,7 +156,7 @@ Time to reveal the interpreter's identity: it's the dynamic linker. Our program 
 
 For a more tangible look at how much stuff linking stuffed into the program, there's the `size` command:
 
-```text
+```terminal
 $ size hello.o hello_app
    text	   data	    bss	    dec	    hex	filename
     156	      0	      0	    156	     9c	hello.o

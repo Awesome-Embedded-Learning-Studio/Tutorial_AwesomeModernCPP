@@ -27,7 +27,7 @@ tags:
 title: 'Templates, From Scratch: A Code Recipe with Placeholders'
 translation:
   source: documents/vol4-advanced/vol1-basics-cpp11-14/01-templates-introduction.md
-  source_hash: 9490d4a03a987e2b3c3a7ffa6e76091cfaef5bdfdcf4948a001276b4cb26d0c8
+  source_hash: 0c48862eee24eaf3e7aeaa8a84a9ddb9913074769b458115ff07393a7ee8e955
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 6737
@@ -161,7 +161,7 @@ constexpr unsigned factorial_v = Factorial<N>::value;  // C++14 变量模板,顺
 
 Run it, and every multiplication happens at compile time:
 
-```bash
+```terminal
 $ g++ -std=c++14 factorial.cpp -o factorial && ./factorial
 5! = 120
 10! = 3628800

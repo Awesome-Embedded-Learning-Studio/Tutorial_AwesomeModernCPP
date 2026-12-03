@@ -89,7 +89,7 @@ struct Constant {
 
 跑一下看它的灵活:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++17 ntp_auto.cpp -o ntp_auto && ./ntp_auto
 Constant<42>::value = 42
 Constant<true>::value = 1
@@ -111,7 +111,7 @@ struct CircleArea {
 };
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 ntp_float.cpp -o ntp_float && ./ntp_float
 area(2.0) = 12.5664
 ```
@@ -134,7 +134,7 @@ struct Pixel {
 };
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 ntp_struct.cpp -o ntp_struct && ./ntp_struct
 origin: (0,0)
 corner: (3,4)
@@ -160,7 +160,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 ntp_equiv.cpp -o ntp_equiv && ./ntp_equiv
 Tag<1+1> is Tag<2>? true
 Tag<2*3> is Tag<6>? true

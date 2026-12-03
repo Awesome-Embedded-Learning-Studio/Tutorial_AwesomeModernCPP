@@ -10,7 +10,7 @@ description: "Measured live: how the 7th integer argument lands on the stack and
 reading_time_minutes: 10
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/03-arguments-in-registers/02-stack-args-and-return-values.md
-  source_hash: e807aa588473aa92293d6f178fb871c95f87e339062b22b0cc0c54bfd37d2e19
+  source_hash: 950859296720b4f00d0d66f4b2a90202a39d0e96e7e7b0963bbb4577be8e7d2b
   translated_at: '2026-11-22T16:45:40Z'
   engine: glm-5.3-refresh
   token_count: 10217
@@ -43,7 +43,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S c3_seven_int.cpp -o c3_seven_int.s
 ```
 
@@ -122,7 +122,7 @@ Translated: once the registers are assigned, the arguments that travel through m
 
 We don't do take-my-word-for-it here; let's have gdb catch the one address the caller writes and the callee reads. In the first session we enter sum7 through a source-level breakpoint. By then the prologue is behind us and rbp already holds sum7's frame base, so we can measure the stack with it directly:
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break sum7' -ex 'run' -ex 'printf "=== prologue done (rbp is sum7 frame). stack layout: ===\n"' -ex 'printf "[rbp+0x00] saved rbp  = "' -ex 'x/1gx $rbp' -ex 'printf "[rbp+0x08] return addr = "' -ex 'x/1gx $rbp+8' -ex 'printf "[rbp+0x10] 7th arg g  = "' -ex 'x/1dw $rbp+16' -ex 'p g' ./c3_seven_int
 Breakpoint 1 at 0x1131: file c3_seven_int.cpp, line 3.
 [Thread debugging using libthread_db enabled]
@@ -153,7 +153,7 @@ The address rbp+16 is 0x7fffffffd0a8, and the value lying there is 7. In the sec
 
 As the listing shows, call sits at offset +42, the file offset 0x117e, so its runtime address is 0x555555554000 plus that:
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break *(0x555555554000+0x117e)' -ex 'run' -ex 'info registers rsp' -ex 'x/1dw $rsp' ./c3_seven_int
 Breakpoint 1 at 0x55555555517e
 [Thread debugging using libthread_db enabled]
@@ -227,7 +227,7 @@ int main() {
 
 The compile command in this section gains one more flag, `-fno-stack-protector`, so that the canary trio (a sentinel value the stack protector plants) stays out of the picture. Without it, the default configuration stuffs main with the `movq %fs:40, %rax` load and the end-of-function check. The core sequence under test stays the same either way; if you are curious, drop the flag and compile a comparison version yourself. What follows is the clean version:
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -fno-stack-protector -S c4b_ret_big.cpp -o c4b_ret_big_nosp.s
 ```
 
@@ -280,7 +280,7 @@ For the second handoff we step into the callee make_big. `movq %rdi, -8(%rbp)` s
 
 The third stage does the wrap-up. `movq -8(%rbp), %rax` puts the hidden pointer into rax unchanged, and ret carries that same address back. Let's use gdb to verify all three stages in one connected run: read rdi when the breakpoint brings us into the function, then catch rax at the point of return with a temporary breakpoint:
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break make_big' -ex 'run' -ex 'info registers rdi rsi' -ex 'set $buf = $rdi' -ex 'tbreak *_Z8make_bigl+92' -ex 'continue' -ex 'info registers rax' -ex 'printf "rax = 0x%x, equals hidden ptr? %d\n", $rax, ($rax == $buf)' -ex 'x/3dg $rax' ./c4b_ret_big
 Breakpoint 1 at 0x1125: file c4b_ret_big.cpp, line 6.
 [Thread debugging using libthread_db enabled]

@@ -267,7 +267,7 @@ int main() {
 
 我们先别急着信,把这段编译跑跑,看看 `on()` 和 `off()` 是不是真的按我们塞进去的顺序、析构又是按什么顺序:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread HomeTheaterMain.cpp -o HomeTheater
 $ ./HomeTheater
 LightController created
@@ -312,7 +312,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 vec_dtor_order.cpp -o vec_dtor_order && ./vec_dtor_order
   Comp(1) ctor
   Comp(2) ctor
@@ -357,7 +357,7 @@ int main() {
 }
 ```
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 sp_vs_up.cpp -o sp_vs_up && ./sp_vs_up
 === shared_ptr<Base> (base dtor non-virtual) ===
   Base()

@@ -74,7 +74,7 @@ static bool reset_is_noexcept() { return noexcept(std::declval<T&>().reset()); }
 
 detection idiom 探的是“成员存在不存在”,noexcept 的探测探的是“标注过没有”,咱们把两样合起来,接口面的差异就藏不住了。输出咱们全量贴上来,您逐行对:
 
-```text
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra -D_FORTIFY_SOURCE=2 e1_recon_trait_probe.cpp -o e1 && ./e1
 == A. 尺寸与移动语义(两侧同构) ==
   sizeof                             net:4  sysp:4
@@ -217,7 +217,7 @@ try {
 
 咱们两侧各编各跑,输出咱们全量贴上来:
 
-```text
+```terminal
 $ ./build-linux/smoke
 [smoke] platform=Linux
   [1] missing file: value=2 message="No such file or directory"

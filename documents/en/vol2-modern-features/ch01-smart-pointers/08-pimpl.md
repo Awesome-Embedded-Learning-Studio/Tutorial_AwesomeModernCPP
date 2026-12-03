@@ -26,7 +26,7 @@ tags:
 title: 'The PIMPL Idiom: unique_ptr, shared_ptr, and Incomplete Types'
 translation:
   source: documents/vol2-modern-features/ch01-smart-pointers/08-pimpl.md
-  source_hash: a921998a3bbbfdd72755d3f29f5fae6cef108be06deb04b38b123b6638dfcbbe
+  source_hash: b44050b3c8b155f7c34db4e8a280b24fbb60ce21625378f5747f950ac17b406e
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 15693
@@ -221,7 +221,7 @@ int main() {
 
 And in main.cpp, `Widget w`'s destructor is genuinely used, while the header's `Impl` remains nothing but a name on that side from start to finish. By the previous section's logic, this should be doomed, right? We compiled, linked, and ran it—everything passed:
 
-```text
+```terminal
 $ g++ -std=c++17 -Wall -Wextra sh.cpp main.cpp -o app && ./app
 count = 2
 ```

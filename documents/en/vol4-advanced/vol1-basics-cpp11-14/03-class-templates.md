@@ -24,7 +24,7 @@ tags:
 title: 'Class Templates: Members, Dependent Names, and Lazy Instantiation'
 translation:
   source: documents/vol4-advanced/vol1-basics-cpp11-14/03-class-templates.md
-  source_hash: ec2c5bfc897c70e1f138bd4f9083c207ef59727424cd593c680d13c7c1f1c481
+  source_hash: aebc8e6e6d6ebcf2edaf7942ff81aff170430992a168452850dbcdf43f4dff33
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 7273
@@ -87,7 +87,7 @@ int main() {
 
 The `value.nonexistent_field` inside `unused_broken` becomes `int::nonexistent_field` when `T=int`—pure nonsense. Yet this code compiles and runs fine:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 lazy_inst.cpp -o lazy_inst && ./lazy_inst
 value = 42
 ```
@@ -147,7 +147,7 @@ void print_first(const Container& c) {
 
 Here `Container::value_type` is used as a type (declaring a variable), so it must be preceded by `typename`. With it added, the code compiles and runs without complaint:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 typename_dis.cpp -o typename_dis && ./typename_dis
 first = 10
 ```
@@ -215,7 +215,7 @@ int main() {
 
 `this->` tells the compiler "this is a member of the current object; go look for it at instantiation time"—problem solved. It compiles and runs:
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 dep_base_ok.cpp -o dep_base_ok && ./dep_base_ok
 fetch() = 7
 ```

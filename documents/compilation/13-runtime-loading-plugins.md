@@ -33,7 +33,7 @@ std::printf("base=100 total=%d\n", total_tax());    // 当普通函数用
 dlclose(handle);                                    // 还句柄
 ```
 
-```text
+```terminal
 $ gcc -fPIC -shared libcalc.c -o libcalc.so
 $ g++ -std=c++17 four.cpp -o four
 $ ./four; echo $?
@@ -45,7 +45,7 @@ exit=0
 
 还有一处您心里可能犯嘀咕:dlsym 还回来的是 void*,也就是一个货真价实的对象指针,咱们硬把它转成了函数指针。ISO C++ 对这样的转换没有保证,C 标准干脆下了禁令,POSIX 却给了承诺:从 dlsym 得来的 void*,是可以转成函数指针用的。编译器站在哪一边?咱们把同一份源码存成 .c 与 .cpp 各编一次,-Wpedantic、-Wall、-Wextra 全都开到了位:
 
-```text
+```terminal
 $ g++ -std=c++17 -Wpedantic -Wall -Wextra -c ped_cast.cpp -o /dev/null; echo $?
 0
 $ gcc -std=c17 -Wpedantic -Wall -Wextra -c ped_cast.c -o /dev/null; echo $?
@@ -62,7 +62,7 @@ ped_cast.c:5:30: warning: ISO C forbids conversion of object pointer to function
 
 这一套的报错长什么样,咱们主动找三回麻烦。链接期的 undefined reference 您在链接器那篇就认识了,换到运行期加载的路上,找不到的东西会换上三种形态。
 
-```text
+```terminal
 $ ./miss 1
 handle=(nil)
 dlerror: ./libnope.so: cannot open shared object file: No such file or directory
@@ -73,7 +73,7 @@ dlerror: ./libcalc.so: undefined symbol: base_taxx
 
 头一场找的麻烦是库文件本身不存在,dlopen 交回了 NULL,dlerror 的文本您一眼就能读懂,报错的抬头正是咱们传进去的路径串。两场都是被程序接住的失败,退出码也是清一色的 0。这里咱们把一个流传很广的写法纠正掉:老教程常让您在运行以前 export LD_LIBRARY_PATH,再去 dlopen 一个带斜杠的全路径,这两件事其实是凑不到一起的。名字里带了斜杠,dlopen 就当成了普通路径直接打开,为搜索准备的那一整套机制根本不会发生,环境变量的帮忙也就无从谈起。名字里不带斜杠的时候才轮到搜索出场,从环境变量到系统缓存的那一串档位是库搜索那篇讲过的,咱们不在这儿展开。第二场的麻烦出在名字上:库还好好地待着,名字却取错了,咱们故意把 base_tax 多打了一个 x,dlsym 交回了 NULL,报错的抬头跟着手里握名字的一方走,这跟链接期 undefined reference 的抬头是目标文件,讲的是同一个道理。第三场最有意思:库自己引用了一个谁都没定义的函数。咱们写一个 gap.c,导出的 gap_call 调用了 missing_thing,全工程里没人给出它的定义,链接的时候咱们也不加管束:
 
-```text
+```terminal
 $ gcc -shared -fPIC gap.c -o libgap.so
 $ ./gap_host N; echo $?
 dlopen NULL, dlerror: ./libgap.so: undefined symbol: missing_thing
@@ -93,7 +93,7 @@ exit=127
 
 dlopen 的第二个参数是 flags,一根轴挑的是解析的时机,就是刚见过的 LAZY 与 NOW,另一根轴挑的是符号给谁用,手里可选的就是 RTLD_GLOBAL 与 RTLD_LOCAL。咱们拿两个会互相配合的插件当标本,A 导出了一个 plug_a_value,B 引用了它。宿主的用法是 ./matrix 加两串字母,头一串挑 A 的 flags,末一串挑 B 的:字母 G 代表的是 GLOBAL、L 懒、N 急,不写 G 的时候就是 LOCAL,四格咱们全跑了:
 
-```text
+```terminal
 $ ./matrix LN N; echo $?
 B dlopen NULL: ./libplugb.so: undefined symbol: plug_a_value
 exit=1
@@ -158,7 +158,7 @@ std::printf("base=%d total=%d\n", api->base_tax(backend), api->total_tax(backend
 api->destroy(backend); dlclose(handle);          // 收尾:还对象,还句柄
 ```
 
-```text
+```terminal
 $ g++ -std=c++17 host.cpp -o host
 $ ./host ./standard.so; echo $?
 base=100 total=120
@@ -170,7 +170,7 @@ exit=0
 
 两条同形的 -fPIC -shared 命令编出了 standard.so 与 discount.so,plugin_discount 跟标准版是一个模子里出来的,只是后端的两个数换成了 80 与 9,咱们不重贴了。要看的都跑了出来:同一个 host 二进制咱们没重编过一个字节,换一个 .so 就换了一副算法,base=100 total=120 稳稳接上了前面的基线。宿主的 NEEDED 里连一个插件的名字都没有,依赖变成了运行时的一条路径参数,插件的能力,说到底也就落在这里了。入口要是忘了挂 `extern "C"` 呢?咱们真做了一版没有它的,拿符号可见性那篇里认识的 nm -D 看一眼导出表、再让宿主按名去取:
 
-```text
+```terminal
 $ nm -D mangled.so | grep entry
 00000000000011f2 T _Z17calc_plugin_entryv
 $ ./host ./mangled.so; echo $?
@@ -184,7 +184,7 @@ _Z17calc_plugin_entryv 是它的新名字,编译器那篇教过解码的修饰�
 
 插件的好处就好在能卸,可卸载的机制细节,值得咱们亲眼看两回。头一回看引用计数:dlopen 对同一个路径的第二次调用不再真装载,只把计数加了一,dlclose 相应地只减一,减到了零才真卸。咱们给插件配了一个会打印装卸的全局对象,咱们让宿主 dlopen 两回、dlclose 两回,中间的空档还要接着用:
 
-```text
+```terminal
 $ ./refcount; echo $?
 [trace] 装进进程
 h1=0x5e1672763040 h2=0x5e1672763040 同一?yes
@@ -198,7 +198,7 @@ exit=0
 
 句柄的地址每次运行都不同,咱们留着本次的原样。证据全在顺序里:装进进程只打印了一回,两次 dlopen 拿回的是同一个句柄。第一次 dlclose 的结果只是减计数:total_tax 照样算出了 120,库还好好地活着。卸出进程的打印夹在第二次 dlclose 与 main 收尾之间,真卸发生在了第二回。这套计数的思路跟 shared_ptr 是一路的,拿了几个句柄,卸载的时候就得还上几个。第二回看反面:卸干净了,缓存下来的函数表还在手里,咱们偏要去调它:
 
-```text
+```terminal
 $ ./dangling; echo $?
 [trace] 装进进程
 [trace] 卸出进程
@@ -228,7 +228,7 @@ void* malloc(size_t n) {
 
 咱们让报告在析构里走 write 系统调用、绕开 printf,免得输出的动作本身又进了 malloc。咱们把它跑起来:
 
-```text
+```terminal
 $ gcc -shared -fPIC mwrap.c -o mwrap.so
 $ LD_PRELOAD=$PWD/mwrap.so ./host ./standard.so; echo $?
 mwrap: malloc 过 80766 字节, free 调用 11 次
@@ -242,7 +242,7 @@ exit=0
 
 老教程的构建命令里,链接的那一步总缀着一个 -ldl,咱们这一篇从头到尾没写过它,写出来的程序照样个个链得动。今天的 glibc 里 dl 系列住在哪儿?咱们直接查 libc 的导出表:
 
-```text
+```terminal
 $ nm -D /usr/lib/libc.so.6 | grep -E ' T (dlopen|dlsym|dlclose|dlerror)@@'
 0000000000093c90 T dlclose@@GLIBC_2.34
 0000000000093cd0 T dlerror@@GLIBC_2.34
@@ -250,7 +250,7 @@ $ nm -D /usr/lib/libc.so.6 | grep -E ' T (dlopen|dlsym|dlclose|dlerror)@@'
 00000000000945e0 T dlsym@@GLIBC_2.34
 ```
 
-```text
+```terminal
 $ ls -l /usr/lib/libdl.so 2>&1; echo $?
 ls: cannot access '/usr/lib/libdl.so': No such file or directory
 2
@@ -278,7 +278,7 @@ set_target_properties(standard PROPERTIES PREFIX "")   # discount 同形
 add_executable(host host.cpp)
 ```
 
-```text
+```terminal
 $ cmake -B build -S . && cmake --build build
 $ ./build/host ./build/standard.so
 base=100 total=120

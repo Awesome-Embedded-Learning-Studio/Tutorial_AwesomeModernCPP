@@ -209,7 +209,7 @@ syscall(SYS_clock_gettime): 168.9 ns/次(强制真陷入)
 
 证据三咱们请出 strace,它只拦得住真的陷入,拿它验有没有真陷入是最有说服力的。同一个程序的两百万次读取,咱们给两种走法各挂一次 `strace -c -e trace=clock_gettime`,输出咱们摆在下面。
 
-```text
+```terminal
 $ strace -c -e trace=clock_gettime ./t4_vdso_strace vdso
 done: 2000000 次读取,走法=clock_gettime(vDSO),最后一次=38681.365261548
 

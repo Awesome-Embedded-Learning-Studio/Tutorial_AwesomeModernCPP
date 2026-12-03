@@ -10,7 +10,7 @@ description: "A std::pair<int, int> return draws a single rax, the counting expe
 reading_time_minutes: 15
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/08-return-value-journey/04-multivalue-return-and-channel-recap.md
-  source_hash: 0374ce0c7e8693d50858d0453ba0ae05b867974e4cbee0188d281dc1e4c81bf2
+  source_hash: 68884b71c3fc7bca68e2e566fe177096eed1f9011597b0bea09a2dac9ac36e6a
   translated_at: '2026-11-22T16:44:08Z'
   engine: glm-5.3-refresh
   token_count: 8320
@@ -138,7 +138,7 @@ int main() {
 
 Here are all four compile-and-run rounds verbatim, with the structured-binding extension warning from the C++14 round kept exactly as printed:
 
-```text
+```terminal
 $ g++ -O0 r6b_binding.cpp -o r6b_O0 && ./r6b_O0
 member-copies = 2, x = 1, y = 2
 $ g++ -O0 -fno-elide-constructors r6b_binding.cpp -o r6b_O0_noelide && ./r6b_O0_noelide
@@ -155,7 +155,7 @@ member-copies = 4, x = 1, y = 2
 
 Is the 2 under the default settings the return path's fault? Let's pin the copy sites down with objdump, and then check whether either function's own body carries any copy calls:
 
-```text
+```terminal
 $ objdump -d r6b_O0 | grep -B4 'call.*_ZN7CounterC1ERKS_'
     133a:	48 89 55 f8          	mov    %rdx,-0x8(%rbp)
     133e:	48 8b 55 f8          	mov    -0x8(%rbp),%rdx

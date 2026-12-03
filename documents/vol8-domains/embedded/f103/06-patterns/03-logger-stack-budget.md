@@ -73,7 +73,7 @@ Sink::write(line.finish(kTruncateMark, kLineEnd));
 
 再用 GCC 的 `-fstack-usage` 交叉验证（它为每个函数生成 `.su` 文件报告静态栈用量）：
 
-```text
+```terminal
 $ cat emit_stack.su
 emit_stack.cpp:40:32:void call_it()	376	static
 ```

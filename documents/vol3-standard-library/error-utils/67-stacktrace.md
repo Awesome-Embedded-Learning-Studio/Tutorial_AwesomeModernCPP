@@ -132,7 +132,7 @@ depth = 6
 
 现在回头看那个 `-lstdc++exp`。这是新手第一道坎，几乎人人中招。如果你按平时习惯直接编译：
 
-```text
+```terminal
 $ g++ -std=c++23 -O2 -g st_members.cpp -o st_members
 /usr/bin/ld: .../stacktrace:209:(.text+0x4a):
   undefined reference to `std::__stacktrace_impl::_S_current(...)'

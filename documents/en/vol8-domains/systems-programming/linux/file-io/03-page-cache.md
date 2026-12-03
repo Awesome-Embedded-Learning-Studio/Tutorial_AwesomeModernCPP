@@ -26,7 +26,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/linux/file-io/03-page-cache.md
-  source_hash: 197dd00e06cef727d4082f657d99ba3b6738b2198523ab9d54547738d9ffa802
+  source_hash: 3442822eec925784e8894d20aa7470fa8f610d04baab8a2d8b0dc2f7dbc2268e
   translated_at: '2026-11-22T14:26:00+00:00'
   engine: qwen3:14b
   token_count: 18800
@@ -66,7 +66,7 @@ _exit(0);
 
 The comment on that line of fflush in the source code, please take a close look, it is a lesson the author personally learned, we will revisit it in E2. The current sampling looks like this (the header of the archived file has a few lines of environment and vm readings, which we omit):
 
-```text
+```terminal
 $ ./e1_run.sh
 # 压基线: sync,等 Dirty 落回低位
 # 基线 Dirty=112 kB Writeback=408 kB
@@ -95,7 +95,7 @@ Why didn't the flusher care for the first thirty seconds? Because there is anoth
 
 We still find the 2-second frame too coarse, and we ran it again with a 1-second frame density (the sampling script is modified according to e1_run.sh, only the interval is changed to 1 second, the variant is not included in the catalog):
 
-```text
+```terminal
 $ ./e1_dirty   # 第二轮,采样出自外层脚本的 1s 变体
 # 基线 Dirty=0 kB
 [e1_dirty] path=/home/charliechen/l03_scratch/e1.bin total=256MiB chunk=1024KiB writes=256 write_loop=145.1ms (1765 MiB/s)
@@ -135,7 +135,7 @@ _exit(0);   // 不 fclose、不 fflush;C2 只多一行 fflush(fp),其余一字�
 
 The parent process is responsible for killing, collecting the body, and reading back for verification, the output we get is only a few lines:
 
-```text
+```terminal
 $ ./e2_exit
 == 场景 A: write() 后立刻 _exit(0),不 fsync ==
   子进程 A 已退出 (waitpid status=0x0)。父进程现在 read 同一文件:
@@ -250,7 +250,7 @@ What do these numbers mean for us who are writing code? Most programs need somet
 
 We write here, the experiment we most want to do is the crash itself: write a piece of data, don't sync, then we unplug the power, see how many bytes are missing from the surviving file. We can't demonstrate it on this machine, the reasons are only two, both are given to you. One is that unplugging the power in WSL2 is equivalent to making the outer layer of Windows completely crash, the author can't find a safe way to create it, and it's not right to gamble with our work machine. The second is that to approximate the observation, you need to use root, /proc/sys/vm/drop_caches can throw away the entire page cache and force subsequent reads to go to the disk, its threshold is root, and the author's sudo requires a password, the experimental script probed with `sudo -n true`, and failed. In E5's output, it is recorded truthfully:
 
-```text
+```terminal
 $ ./e5_run.sh
 == 步骤 0: sudo / drop_caches 可用性 ==
 # sudo -n true: 不可用 —— 提示: sudo: a password is required
@@ -282,7 +282,7 @@ We hand the fd over to unique_fd to manage, the failure path also closes, the fo
 
 Finally, we invite dd to the stage, and see where the costs fall in three modes: the default mode goes through the page cache, `oflag=direct` bypasses the page cache and writes directly (the O_DIRECT relative mentioned in L01, it comes with a series of alignment requirements), and `conv=fsync` is to run and then add an fsync. The total for one round is 256 MiB, we look at three rounds:
 
-```text
+```terminal
 $ ./e6_run.sh 256
 # 口径: dd if=/dev/zero of=... bs=1M count=256,3 轮;吞吐取 dd 自报值
 

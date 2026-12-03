@@ -27,7 +27,7 @@ tags:
 title: 'The ASan tool family and memory safety: shadow memory, Heartbleed, and sanitizer selection'
 translation:
   source: documents/vol6-performance/ch00-performance-mindset/03-asan-family-and-memory-safety.md
-  source_hash: c161e7873c0cbe84c1da41fc1529ef69f1f0d88cdea6014da2767ede553c0d3f
+  source_hash: 38767e80e749701314243302567902560d40699e5028a29d3d468a3d1fb0c0e0
   translated_at: '2026-11-22T16:43:35+00:00'
   engine: glm-5.3-refresh
   token_count: 16090
@@ -185,7 +185,7 @@ Of the five siblings, ASan is the workhorse, all but mandatory in day-to-day dev
 
 These five tools don't combine arbitrarily. The most important constraint: **ASan and TSan cannot be enabled at the same time**. ASan wants its own shadow-memory layout, TSan wants its own, and the two mechanisms fight. The compiler rejects you outright at compile time:
 
-```text
+```terminal
 $ g++ -std=c++20 -fsanitize=address,thread -g conflict.cpp -o conflict
 cc1plus: error: '-fsanitize=thread' is incompatible with '-fsanitize=address'
 ```

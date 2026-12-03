@@ -10,7 +10,7 @@ description: "Starts from the same variable printing a different address on ever
 reading_time_minutes: 7
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/06-page-table-walk/01-virtual-address-and-4k-pages.md
-  source_hash: 48cf04c68cd6a11502db446c73b885a8c6d60110e797af25a0a48fb6459908d8
+  source_hash: bc4e01f8f2dc3ce310bc11dfd7815f254f5cab386869305ff0dc2baf4c4b4481
   translated_at: '2026-11-22T16:44:07Z'
   engine: glm-5.3-refresh
   token_count: 7196
@@ -28,7 +28,7 @@ Every example and experiment in this piece is original to this site. Every /proc
 
 As usual, the environment comes first. This piece looks different from the first five: no assembly this time, system interfaces in its place, and besides g++ and gdb the ones doing the work are a set of /proc files. Versions first, along with the settings that bear directly on this piece:
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -47,22 +47,22 @@ charliechen
 
 Then four settings. The first governs address randomization, the second transparent huge pages, and the last two the width of addresses:
 
-```text
+```terminal
 $ cat /proc/sys/kernel/randomize_va_space
 2
 ```
 
-```text
+```terminal
 $ cat /sys/kernel/mm/transparent_hugepage/enabled
 always [madvise] never
 ```
 
-```text
+```terminal
 $ grep -i 'address sizes' /proc/cpuinfo | sort | uniq -c
      16 address sizes	: 48 bits physical, 48 bits virtual
 ```
 
-```text
+```terminal
 $ grep -o 'la57' /proc/cpuinfo | sort -u      # 输出为空
 $ grep -m1 'model name' /proc/cpuinfo
 model name	: AMD Ryzen 7 9700X 8-Core Processor
@@ -90,7 +90,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f1_aslr f1_aslr.cpp
 $ ./f1_aslr     (x6)
 stack local : 0x7ffd89c0f6ac
@@ -123,7 +123,7 @@ Six runs, and all three addresses changed every time. Each kind of address has i
 
 This mechanism of shifting addresses at random is called ASLR (address space layout randomization), and it exists for security's sake: if an attacker could know the exact addresses of the stack, the heap, and the code ahead of time, plenty of attack techniques could aim straight at fixed targets. When the addresses move on every run, a plan aimed at fixed addresses finds nothing to aim at. Here is the control group to prove it: this time randomization is turned off with `setarch -R`, six runs in a row:
 
-```text
+```terminal
 $ setarch $(uname -m) -R ./f1_aslr   (x6，每次输出一字不差)
 stack local : 0x7fffffffd0dc
 malloc      : 0x55555556b020
@@ -141,7 +141,7 @@ So what address is `%p` actually printing? A virtual address. Every process gets
 
 The value of a pointer looks byte-addressed, but the unit of translation is not the single byte. What gets translated is a whole page. Physical memory and the virtual address space are both cut into pages of the same size, and translation happens page by page: the high bits of the virtual address say which page this is, and the low bits say how far into the page. Let's confirm the page size first:
 
-```text
+```terminal
 $ getconf PAGESIZE
 4096
 ```
@@ -171,7 +171,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ ./f2_pagesize     (run 1)
 sysconf(_SC_PAGESIZE) = 4096
 mmap #0 -> 0x7ab12c6d8000   low 12 bits = 0x000   page-aligned: yes

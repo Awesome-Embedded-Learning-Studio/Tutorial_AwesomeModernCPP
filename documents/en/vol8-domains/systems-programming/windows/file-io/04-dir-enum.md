@@ -26,7 +26,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/windows/file-io/04-dir-enum.md
-  source_hash: f8dfb859d1c46c4f89520ea54373b1285804489d6e50eebec03c7093022d7d60
+  source_hash: edfa5f741da2cafe7ea90352b0ccddf88e4a52f9368341d78cbd0cbdf127e726
   translated_at: '2026-11-22T15:46:37+00:00'
   engine: glm-5.3
   token_count: 25840
@@ -107,7 +107,7 @@ The fields of `WIN32_FIND_DATAW` deserve to be introduced one by one, because th
 
 Enumeration order is this chapter's first cross-check against L04, and we deliberately scrambled the names when building the tree:
 
-```text
+```terminal
 $ ./e1_trio.exe
 == [1] 测试树按乱序创建,FindFirstFileW 枚举序 ==
   创建顺序:zeta.txt, alpha.txt, Mike.TXT, 中文文件.txt, Beta.dat, noext, longname.html, 子目录/
@@ -147,7 +147,7 @@ The world of filter patterns is wider than glob intuition, and we lay out three 
 
 The same INVALID_HANDLE_VALUE hides three different worlds of error codes beneath it, and we let e1_errors line them up in one pass:
 
-```text
+```terminal
 $ ./e1_errors.exe
 == [1] 错误路径区分 ==
   不存在目录 \*           -> INVALID_HANDLE_VALUE, err=3
@@ -301,7 +301,7 @@ Finally we invite exFAT on stage as the negative control, moving the same family
 
 `FindFirstFileExW` is the trio's sibling entrance, offering a few extra flags, and the documentation's wording for `FIND_FIRST_EX_LARGE_FETCH` is remarkably restrained: `"Uses a larger buffer for directory queries, which can increase performance of the find operation"` — a larger buffer for directory queries, with performance that "can" increase. The "can increase" phrasing leaves room: its identity is a hint bit, not a promise bit. We had e4_bench's setup build a directory of 10000 files and timed three legs, warm-cache discipline, one warm-up round, 3 rounds per leg with the median taken:
 
-```text
+```terminal
 $ ./e4_bench.exe
 == 10000 文件目录遍历计时(暖缓存,预热后每腿 3 轮取中位)==
   目录:C:\Users\CharlieChen114514\AppData\Local\Temp\sysprog-direnum\e4lots

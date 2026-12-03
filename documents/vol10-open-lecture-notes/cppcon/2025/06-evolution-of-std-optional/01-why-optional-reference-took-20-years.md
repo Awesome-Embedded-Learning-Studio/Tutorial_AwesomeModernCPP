@@ -37,7 +37,7 @@ related:
 
 后面所有能跑的代码，笔者都用同一套环境验证过：Arch Linux WSL，GCC 16.1.1。
 
-```bash
+```terminal
 $ g++ --version
 g++ (GCC) 16.1.1 20260625
 ```
@@ -89,7 +89,7 @@ int main() {
 
 编译运行，`-std=c++20` 就够：
 
-```bash
+```terminal
 $ g++ -std=c++20 ref_in_struct.cpp -o ref_in_struct && ./ref_in_struct
 HoldsValue default_ctor=1 copy_assign=1
 HoldsRef   default_ctor=0 copy_assign=0

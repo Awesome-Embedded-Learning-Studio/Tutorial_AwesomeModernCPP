@@ -142,7 +142,7 @@ int main() {
 
 编译跑一下(GCC 16.1.1):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall chain_verify.cpp -o chain_verify
 $ ./chain_verify
 === pointer chain ===
@@ -221,7 +221,7 @@ int main() {
 
 跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall chain_trace.cpp -o chain_trace
 $ ./chain_trace
 [request: log]
@@ -258,7 +258,7 @@ auth->set_next(metric);     // auth 的 next 改指向 metrics
 
 跑出来(完整代码在配套工程):
 
-```sh
+```terminal
 $ ./chain_verify
 === inserting middle node into pointer chain: relink cost ===
 MetricsHandler handled
@@ -347,7 +347,7 @@ int main() {
 
 跑一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall chain_verify.cpp -o chain_verify
 $ ./chain_verify
 === vector dispatcher ===
@@ -445,7 +445,7 @@ int main() {
 
 编译跑一下(GCC 16.1.1):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall chain_proxy.cpp -o chain_proxy
 $ ./chain_proxy
 === proxy/middleware chain ===
@@ -537,7 +537,7 @@ private:
 
 我们在编译器里验证这个判断——两个 handler 各 sleep 300ms,如果真并发,总耗时应该接近 300ms;如果是串行(像上面这段代码),总耗时应该接近 600ms:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall chain_async.cpp -o chain_async
 $ ./chain_async
 Step 1 start

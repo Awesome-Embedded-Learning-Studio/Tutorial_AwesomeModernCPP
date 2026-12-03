@@ -98,7 +98,7 @@ template struct Heavy<int>;
 
 编译链接运行(`use_a.cpp` 结构和 `use_b.cpp` 一样,只是没有 extern 那行):
 
-```bash
+```terminal
 $ g++ -std=c++20 -Wall -Wextra -c use_a.cpp use_b.cpp explicit_inst.cpp main.cpp
 $ g++ use_a.o use_b.o explicit_inst.o main.o -o demo && ./demo
 use_a: 85974
@@ -121,7 +121,7 @@ undefined reference to `Heavy<int>::compute(int) const'
 
 讲到 extern template,几乎所有人都会说它「减少编译时间」。这话在原理上成立,但实际能省多少,值得跑跑看。GCC 有个 `-ftime-report` 标志,能在编译完输出各阶段耗时,里面有专门的 `template instantiation` 一项。先看一个小文件:
 
-```text
+```terminal
 $ g++ -std=c++20 -c -ftime-report use_b_noextern.cpp   # 隐式实例化版
  template instantiation             :   0.08 ( 26%)    14M ( 23%)
 ```

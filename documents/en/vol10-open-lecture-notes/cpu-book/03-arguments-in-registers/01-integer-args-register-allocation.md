@@ -10,7 +10,7 @@ description: "From two arguments to six, a hands-on table of where integer argum
 reading_time_minutes: 7
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/03-arguments-in-registers/01-integer-args-register-allocation.md
-  source_hash: 081055b7898fe32e56b849344c6380eac765f87159c91397cd98a2b2cd8aa600
+  source_hash: 84e97e0cfe52fbc49987108d0d542f2c7cc5670619190a970aa90c18eb8c8934
   translated_at: '2026-11-22T16:45:26Z'
   engine: glm-5.3-refresh
   token_count: 6569
@@ -32,7 +32,7 @@ Every example and experiment in this piece is original to this site. Every block
 
 Following this site's convention, the environment comes first. Every block of assembly and every gdb session below comes from this same setup:
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -64,7 +64,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S c1_two_int.cpp -o c1_two_int.s
 ```
 
@@ -122,7 +122,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S c2_six_int.cpp -o c2_six_int.s
 ```
 
@@ -174,7 +174,7 @@ One naming detail deserves a second look: r8 and r9 are registers that only arri
 
 Assembly alone doesn't quite settle it for us, so let's bring in gdb to check the registers one by one. The `break _Z4sum6iiiiii` in the command sets a source-level breakpoint; gdb automatically steps over the prologue at the top of the function (prologue, the stack-frame instructions the previous topic covered) and stops the program on the first instruction of the function body, while the arguments in the registers are still untouched:
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break _Z4sum6iiiiii' -ex 'run' -ex 'info registers rdi rsi rdx rcx r8 r9' -ex 'p (int)$rdi' -ex 'p (int)$rsi' -ex 'p (int)$rdx' -ex 'p (int)$rcx' -ex 'p (int)$r8' -ex 'p (int)$r9' ./c2_six_int
 Breakpoint 1 at 0x1131: file c2_six_int.cpp, line 3.
 [Thread debugging using libthread_db enabled]

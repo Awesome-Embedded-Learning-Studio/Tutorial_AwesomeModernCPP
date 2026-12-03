@@ -56,7 +56,7 @@ int main() {
 
 逻辑简单到不需要解释。咱们用三个优化等级各跑一次，本机环境见系列首页：GCC 16.1.1，`-std=c++20`。
 
-```bash
+```terminal
 $ g++ -std=c++20 -O0 opt_away.cpp -o opt_away_O0 && ./opt_away_O0
 sum=499999999500000000  per-iter=0.4567 ns
 $ g++ -std=c++20 -O2 opt_away.cpp -o opt_away_O2 && ./opt_away_O2
@@ -85,7 +85,7 @@ sum=499999999500000000  per-iter=0.0000 ns
 
 咱们可以用汇编验证这件事。`objdump` 看一下两个二进制里的符号表：
 
-```bash
+```terminal
 $ objdump -t opt_away_O0 | grep heavy_sum
 0000000000000000 l    F .text  00000000000000xx  heavy_sum(long)
 $ objdump -t opt_away_O2 | grep heavy_sum
@@ -94,7 +94,7 @@ $ objdump -t opt_away_O2 | grep heavy_sum
 
 `-O0` 下 `heavy_sum` 是一个独立的函数符号；`-O2` 下这个符号**整个消失了**——它被内联进 `main`，然后循环体被常量折叠消除，连函数自己都没了。再数一下两个二进制里条件跳转指令（`jne`/`je`/`jmp` 这些，循环必备）的数量：
 
-```bash
+```terminal
 $ objdump -d -M intel opt_away_O0 | grep -cE 'j(ne|e|mp|b|a|ge|le)\b'
 23
 $ objdump -d -M intel opt_away_O2 | grep -cE 'j(ne|e|mp|b|a|ge|le)\b'

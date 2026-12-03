@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
 
 d3 的进度打印全部走 stderr，它是不带缓冲的，崩在半路也不丢已打印的行。两套构建的 f 咱们各贴一份（fprintf 参数搬运段已删节，函数头行尾的档位标注是咱们加的）：
 
-```text
+```terminal
 $ g++ -O0 -g -o d3_default d3.cpp
 $ g++ -O0 -g -fno-stack-protector -o d3_noprot d3.cpp
 ```
@@ -99,7 +99,7 @@ $ g++ -O0 -g -fno-stack-protector -o d3_noprot d3.cpp
 
 ## 打到金丝雀：写入成功，返回被拦
 
-```text
+```terminal
 $ ./d3_default 6
 store done (idx=6), now return
 *** stack smashing detected ***: terminated
@@ -110,7 +110,7 @@ exit=134
 
 ## 打到返回地址：控制流当场被劫走
 
-```text
+```terminal
 $ ./d3_noprot 6
 store done (idx=6), now return
 exit=139
@@ -118,7 +118,7 @@ exit=139
 
 一行进度打完了，退出码报了 139，shell 里没有任何别的文本，这是非交互 shell 的预期。这一版里是没有金丝雀的，同一个 k=6 的写入直接落在返回地址槽的低 4 字节上。咱们请 gdb 全程取证：
 
-```text
+```terminal
 $ gdb -batch -q \
       -ex 'set debuginfod enabled off' \
       -ex 'break d3.cpp:13' -ex run \
@@ -179,7 +179,7 @@ Backtrace stopped: previous frame identical to this frame (corrupt stack?)
 
 ## 打到 saved rbp：崩在调用者身上
 
-```text
+```terminal
 $ ./d3_noprot 4
 store done (idx=4), now return
 main: returned from f normally

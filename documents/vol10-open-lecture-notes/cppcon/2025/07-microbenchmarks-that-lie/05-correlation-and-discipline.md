@@ -65,7 +65,7 @@ lookup 查表:  13001.0 us,  12595.0 us
 
 咱们先别急着庆祝,低头看看编译器到底生成了什么。把 `naive` 版本编译成汇编:
 
-```bash
+```terminal
 $ g++ -std=c++20 -O2 -S corr.cpp -o corr.s
 $ grep -E "imul|div|idiv|sar" corr.s | head -8
   imull  $-286331153, %edi, %eax

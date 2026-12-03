@@ -35,7 +35,7 @@ ODR 咱们不陌生了,今天轮到咱们把它正式展开。它管的事情,�
 
 您可能有个直觉的想法:既然多处定义带来了这么多麻烦,那就把模板的定义收进一个 .cpp,别的单元只给声明,全程序不就只剩一份定义了?咱们直接拿实验检验。笔者备了三份材料:一个只有声明的 bigger_decl.h,一个自带定义并显式实例化了 bigger<int> 的 provider.cpp,一个只包含声明头、调了 bigger(3, 4) 的 consumer.cpp,外加一个带 main 的 decl_main.cpp。等它们编成了 .o,咱们看两边的符号:
 
-```text
+```terminal
 $ nm consumer.o | grep bigger
                  U _Z6biggerIiET_S0_S0_
 $ nm provider.o | grep bigger
@@ -44,14 +44,14 @@ $ nm provider.o | grep bigger
 
 consumer 的眼里没有函数体,编译器那篇里咱们确认过,编译器对编不出来的模板实例无能为力,只好挂一个 U 了事,而 provider 手里握着的是一份 W。U 碰上了 W,居然也配成了,程序也真跑起来了:
 
-```text
+```terminal
 $ g++ provider.o consumer.o decl_main.o -o decl_app && ./decl_app
 2 4
 ```
 
 可这样的路子,咱们走不远。笔者又写了一个 consumer2.cpp,它只调 bigger 的 double 版本,而 provider 没替 double 实例化过:
 
-```text
+```terminal
 $ g++ -c consumer2.cpp && g++ provider.o consumer.o consumer2.o decl_main.o -o decl_app2
 /usr/bin/ld: consumer2.o: in function `consumer2_calc()':
 consumer2.cpp:(.text+0x1d): undefined reference to `double bigger<double>(double, double)'
@@ -72,7 +72,7 @@ T bigger(T a, T b) { return a > b ? a : b; }
 
 十个单元是同款的,tu1.cpp 里的 calc1 把 bigger 的 int 版和 double 版各调了一次,而 tu2.cpp 到 tu10.cpp 只有编号不同。main.cpp 把 calc1 到 calc10 各调了一遍,把返回值的合计打印出来。等全部编成了 .o,咱们看两家的符号表:
 
-```text
+```terminal
 $ nm tu1.o
 0000000000000000 T _Z5calc1v
 0000000000000000 W _Z6biggerIdET_S0_S0_
@@ -83,7 +83,7 @@ calc 是咱们手写的普通函数,拿的是强符号 T。bigger 的两个实�
 
 W 只是符号表里的身份,真正把合并落实的,是链接器那篇里说过同组同名只留一份的 COMDAT。咱们今天自己看一回它的样子:
 
-```text
+```terminal
 $ readelf -g tu1.o
 
 COMDAT group section [    1] `.group' [_Z6biggerIiET_S0_S0_] contains 1 sections:
@@ -97,14 +97,14 @@ COMDAT group section [    1] `.group' [_Z6biggerIiET_S0_S0_] contains 1 sections
 
 咱们把十个 .o 和 main 链到一起:
 
-```text
+```terminal
 $ g++ tu1.o tu2.o tu3.o tu4.o tu5.o tu6.o tu7.o tu8.o tu9.o tu10.o main.o -o ten_app && ./ten_app
 sum=55
 ```
 
 程序正常跑起来了,咱们把 calc1 到 calc10 的返回值加在一起,得出的数正是 55。再看可执行文件里的符号:
 
-```text
+```terminal
 $ nm ten_app | grep bigger
 00000000000011b3 W _Z6biggerIdET_S0_S0_
 0000000000001197 W _Z6biggerIiET_S0_S0_
@@ -112,7 +112,7 @@ $ nm ten_app | grep bigger
 
 进链接的是十份 bigger<int>,出来的只剩一份,bigger<double> 走的也是一样的路。留下的两行身份还是 W,活下来的一份是从弱定义里挑出来的,弱符号的性质跟着进了最终的程序。咱们再问一句,组呢?
 
-```text
+```terminal
 $ readelf -g ten_app
 
 There are no section groups in this file.
@@ -138,7 +138,7 @@ odr_main.cpp 把 from_a 和 from_b 都打印了出来。编译的时候,咱们�
 
 咱们把它链起来,两回一起跑给您看:一回用原样的顺序,一回用颠倒的顺序。
 
-```text
+```terminal
 $ g++ odr_main.o side_a.o side_b.o -o odr_app && ./odr_app
 from_a=10 from_b=10
 $ g++ odr_main.o side_b.o side_a.o -o odr_app2 && ./odr_app2
@@ -147,7 +147,7 @@ from_a=20 from_b=20
 
 咱们两轮都跑完了,事情就清楚了:程序安安稳稳地跑了起来,answer 处处返回的是几,全看链接命令里谁排在了前面。最值得多看一眼的,是头一轮的 from_b=10。side_b.cpp 的源码里,return 20 就写在 from_b 的旁边,跑出来的却是 10。咱们看 side_b.o 里的重定位,就能知道为什么:
 
-```text
+```terminal
 $ readelf -r side_b.o | grep answer
 000000000005  000400000004 R_X86_64_PLT32    0000000000000000 _Z6answerv - 4
 000000000020  000300000002 R_X86_64_PC32     0000000000000000 .text._Z6answerv + 0
@@ -170,7 +170,7 @@ inline void report(int v) { std::printf("bucket=%d\n", v); }
 
 咱们编 old_code.cpp 时一个宏都不带,而 new_code.cpp 的编译带上 -DNEW_STATS,链好了就跑:
 
-```text
+```terminal
 $ g++ old_code.o new_code.o face_main.o -o face_app && ./face_app
 bucket=4
 bucket=4
@@ -195,7 +195,7 @@ struct Box { int v; int get() const { return v; } };  // 类内定义,隐式 inl
 
 咱们在 -O0 下编一遍,三份定义全都老老实实落了符号:
 
-```text
+```terminal
 $ g++ -c use_inl.cpp && nm use_inl.o | grep -v U
 0000000000000000 T _Z3runi
 0000000000000000 W _Z5twicei
@@ -205,14 +205,14 @@ $ g++ -c use_inl.cpp && nm use_inl.o | grep -v U
 
 run 是咱们写的调用方。标了 inline 的 twice,在汇编里照样吃了一个 call:
 
-```text
+```terminal
 $ g++ -S use_inl.cpp -o use_inl.s && grep -E "call.*_Z5twicei" use_inl.s
 	call	_Z5twicei
 ```
 
 咱们换成 -O2 再编,三个 W 连影子都没有了:
 
-```text
+```terminal
 $ g++ -O2 -c use_inl.cpp -o use_inl_O2.o && nm use_inl_O2.o
 0000000000000000 T _Z3runi
 ```
@@ -225,7 +225,7 @@ $ g++ -O2 -c use_inl.cpp -o use_inl_O2.o && nm use_inl_O2.o
 
 咱们换个分量足一点的模板做对照。heavy_median<T> 的内部是 sort、unique、reverse 三件套,定义咱们照旧放在头文件里。变体一咱们什么都不动,十个翻译单元(TU)直接把它用了,编译出的目录就叫 noext。变体二则在头文件的末尾多加了一行 `extern template double heavy_median<double>(std::vector<double>);`,另立的一个 instantiate.cpp 写下显式实例化定义,编出的目录就叫 withext。两边的符号,咱们对拍:
 
-```text
+```terminal
 $ nm noext/tu1.o | grep heavy_median
 0000000000000000 W _Z12heavy_medianIdET_St6vectorIS0_SaIS0_EE
 $ nm withext/tu1.o | grep heavy_median
@@ -240,7 +240,7 @@ $ nm withext/instantiate.o | grep heavy_median
 
 代价咱们也得说全。extern template 转走的是生成的活,而不是把活取消:十个 TU 都声明了别处有,结果谁也没管生成,链接器照样报了错:
 
-```text
+```terminal
 $ g++ lonely.cpp -o lonely_app
 /usr/bin/ld: /tmp/ccGYaLA0.o: in function `main':
 lonely.cpp:(.text+0x49): undefined reference to `double heavy_median<double>(std::vector<double, std::allocator<double> >)'
@@ -264,7 +264,7 @@ target_link_libraries(app PRIVATE mathkit)
 
 类型咱们写的是 INTERFACE,它的意思说来简单:目标自己不产出任何构建的产物,它存在的意义,是把用法要求传给链接它的目标,CMake 的术语叫使用要求(usage requirements)。落到咱们眼前的要求就一条,把 mathkit/include 加进包含的路径。mathkit.h 里放的是一个 inline 函数加一个模板,app 包含了它,也链接了它,构建和运行的结果如下:
 
-```text
+```terminal
 $ cmake --build build
 [1/2] Building CXX object CMakeFiles/app.dir/main.cpp.o
 [2/2] Linking CXX executable app

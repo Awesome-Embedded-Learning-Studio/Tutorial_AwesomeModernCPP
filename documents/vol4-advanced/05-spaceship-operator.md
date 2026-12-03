@@ -956,7 +956,7 @@ int main() {
 
 实测（Arch Linux WSL，`-std=c++20`；g++ 16.1.1 与 clang++ 22.1.6 行为一致）：
 
-```text
+```terminal
 $ g++ -std=c++20 gotcha.cpp -o gotcha && ./gotcha
 01
 0

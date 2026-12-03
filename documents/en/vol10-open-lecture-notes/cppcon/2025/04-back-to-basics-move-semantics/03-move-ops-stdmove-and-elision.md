@@ -24,7 +24,7 @@ video_bilibili: https://www.bilibili.com/video/BV1X54y1P7uM
 video_youtube: https://www.youtube.com/watch?v=szU5b972F7E
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/04-back-to-basics-move-semantics/03-move-ops-stdmove-and-elision.md
-  source_hash: 8e320d1591af83418caf425b0fee585c6f2eccd120b36d73b7c37299fffff12f
+  source_hash: 9b6385e27d59ce0eee8073181733df7dc894cb64f080c8f0b3b991dbe1ba92f0
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 18307
@@ -420,7 +420,7 @@ int main()
 
 Compile and run, and you'll see output like this (GCC 16.1.1, `-std=c++20 -O2`):
 
-```bash
+```terminal
 $ g++ -std=c++20 -O2 test_noexcept.cpp && ./a.out
 === push 3 elements (triggers reallocation) ===
   ctor: AAA
@@ -440,7 +440,7 @@ StringNoNoexcept(StringNoNoexcept&& o) noexcept  // 加上 noexcept
 
 Recompile and run:
 
-```bash
+```terminal
 $ g++ -std=c++20 -O2 test_noexcept.cpp && ./a.out
 === push 3 elements (triggers reallocation) ===
   ctor: AAA

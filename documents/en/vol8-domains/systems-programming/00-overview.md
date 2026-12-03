@@ -23,7 +23,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/00-overview.md
-  source_hash: 58c49570403c4ef16f07eb1dd3963df31bfb8b661a1a331540d1707235456be6
+  source_hash: 6cf4e96e3ed9acf12537299133844a74fe24468ff766209b052a085b34bc0ab8
   translated_at: '2026-11-22T14:12:44+00:00'
   engine: qwen3:14b
   token_count: 15272
@@ -119,7 +119,7 @@ int main()
 
 Let's try to run it (environment: WSL2 Arch Linux, g++ 16.2.1, `-O2`, AMD Ryzen 7 9700X. WSL2 is a subsystem on Windows that runs a real Linux kernel. We'll formally introduce it in the next section on the dual laboratory):
 
-```text
+```terminal
 $ g++ -std=c++20 -O2 -Wall -Wextra bench.cpp -o bench && ./bench
 plain call :   0.19 ns/op
 getpid()   : 123.72 ns/op
@@ -177,7 +177,7 @@ int main(int argc, char** argv)
 
 After compiling, we'll run each mode once, tracking only the `write` calls:
 
-```text
+```terminal
 $ g++ -std=c++20 -Wall -Wextra stdio_vs_raw.cpp -o stdio_vs_raw
 $ strace -e trace=write ./stdio_vs_raw stdio
 write(3, "hello\nhello\nhello\nhello\nhello\n", 30) = 30
@@ -199,7 +199,7 @@ The results are clear at a glance. Let's count. The five `fwrite` calls in the s
 
 **fd (file descriptor, file descriptor) is the general currency on the POSIX side**: the kernel maintains a "file descriptor table" for each process, and fd is the index in the table, a simple small integer. This index is only the first level, and the table entry points to the system-level "open file description". The subtleties of dup (copying the descriptor) and fork (creating a child process) sharing the offset are hidden in that level. `open` gives you a new fd, and subsequent `read`/`write`/`close` all recognize it. There are also three that come with the start: 0 is standard input, 1 is standard output, and 2 is standard error. You don't need to memorize these, the kernel has directly mounted them in `/proc`. Let's take a look on-site:
 
-```text
+```terminal
 $ ls -l /proc/self/fd
 total 0
 lrwx------ 1 charliechen charliechen 64 Sep 27 21:37 0 -> /dev/pts/13
@@ -245,7 +245,7 @@ int main()
 
 In any terminal on the native side (MSYS2 UCRT64, g++ 16.1.0):
 
-```text
+```terminal
 $ g++ -std=c++20 -Wall -Wextra hello.cpp -o hello.exe
 $ ./hello.exe
 hello from Windows host (MinGW-w64 g++)
@@ -253,7 +253,7 @@ hello from Windows host (MinGW-w64 g++)
 
 On the WSL side, you can directly call it in the Windows terminal (g++ 16.2.1):
 
-```text
+```terminal
 $ wsl -e bash -lc 'cd /tmp/sysprog-overview && g++ -std=c++20 -Wall -Wextra hello.cpp -o hello && ./hello'
 hello from WSL Linux (g++)
 ```

@@ -10,7 +10,7 @@ description: "The named local p is constructed straight into the sret slot, the 
 reading_time_minutes: 8
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/08-return-value-journey/03-nrvo-copy-elision.md
-  source_hash: eeb55e2c8a23d1811f92297b149bcbc2053bd13f829489de1d702e06571c328a
+  source_hash: 564781ce6e2f5e4c2c737a23270040aeb5d42efd469aab569c82c95bcff41845
   translated_at: '2026-11-22T16:44:08Z'
   engine: glm-5.3-refresh
   token_count: 8490
@@ -102,7 +102,7 @@ copies = 0, q = (7, 14), sink = 21
 
 There is one more layer of corroboration: with zero calls to the copy constructor, the symbol does not even survive linking. The output of `nm` shows only `Point::Point(long,long)` and no copy-constructor name, and counting the copy-constructor calls in objdump comes out at 0:
 
-```text
+```terminal
 $ nm r4_nrvo | grep Point
 0000000000004028 B _ZN5Point6copiesE
 00000000000011f8 W _ZN5PointC1Ell

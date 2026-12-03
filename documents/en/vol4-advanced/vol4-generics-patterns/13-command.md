@@ -18,7 +18,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/13-command.md
-  source_hash: a188fc4959e344434c1f602a173343a066b544f1bc6428793b8a526867cb9536
+  source_hash: 8ee7714e90c5680f734b608fb852bc61554ca7078e1f42c2b1ff797046860b9a
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 12623
@@ -142,7 +142,7 @@ private:
 
 Run it: append two chunks, undo them one after another, and finally give the macro command a quick test:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 command_verify.cpp -o command_verify
 $ ./command_verify
 after 2 appends : 'Hello, World'
@@ -214,7 +214,7 @@ This style runs, and the companion project does write it this way, but it **reek
 
 The more practical problem: `dynamic_cast` depends on RTTI (runtime type information), and in embedded work and game engines RTTI is often switched off with `-fno-rtti`, to save whatever `.rodata` and binary size it can. Let's verify what happens when RTTI is turned off:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -fno-rtti command_cast.cpp
 command_cast.cpp:31:20: error: 'dynamic_cast' not permitted with '-fno-rtti'
    31 |         auto* ap = dynamic_cast<AppendCmd*>(c.get());
@@ -277,7 +277,7 @@ stack.execute(
 
 Let's verify this path as well, to confirm the closure route runs perfectly well:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 command_lambda.cpp -o command_lambda
 $ ./command_lambda
 after execute: 'World'
@@ -310,7 +310,7 @@ void simplify() {
 
 Let's run the companion project's input straight through: four commands, `ADD("Hello, World")`, `ADD("Hello, World")`, `ERASE`, `ADD("Hello, World")`. The simplifier's eye stays on the queue: the first two ADDs each get pushed onto the result; when the third command, ERASE, arrives, the top of the stack is exactly an ADD, so the top cancels (the second ADD is gone); the fourth ADD gets pushed again. The final queue holds two ADDs, and after execution the buffer contains two lines of `Hello, World`:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 TextEditorMain.cpp -o TextEditor
 $ ./TextEditor
 Hello, World

@@ -28,7 +28,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/windows/file-io/01-win32-file-io.md
-  source_hash: d77b1ece08838af1f3a4f13d5041ff7416732ebb4a133546c20e306c06e04f82
+  source_hash: f4fea67bcd6ef61083d239707b6efa76e2b6c6b46506d6131d211f4a5bcb0220
   translated_at: '2026-11-22T15:43:47+00:00'
   engine: glm-5.3
   token_count: 28989
@@ -285,7 +285,7 @@ And the pointer's behavior? e1d and e1e ran the same comparison pair on the two 
 
 Watch h3: it landed standing right at 6, where h1 had just stopped; the 4 bytes it read pushed h1 to 10, while h2's 4 was never touched from head to tail. e1e also ran the same comparison in WSL on the same machine:
 
-```text
+```terminal
 $ ./e1e_linux_side
 [1] open x2:fd1=3 fd2=4
     fd1 读 4 字节:"0123"  -> fd1 偏移=4 fd2 偏移=0

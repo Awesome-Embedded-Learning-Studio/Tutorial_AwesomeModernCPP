@@ -27,7 +27,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/linux/file-io/04-filesystem.md
-  source_hash: 2376db9c9f67f93b9377d72d6cd8adfaa965231d6e2d66dcf12a13bf78d98764
+  source_hash: e7c9fdfebb0c8a8bddc3001153d53ea272b690b12058d7ce79fb5ed786b92ad4
   translated_at: '2026-11-22T14:29:30+00:00'
   engine: qwen3:14b
   token_count: 24331
@@ -60,7 +60,7 @@ while (dirent* de = ::readdir(d.get()))                          // 原始序里
         order_c.push_back(de->d_name);
 ```
 
-```text
+```terminal
 $ ./e1_trio
 tree root: /home/charliechen/l04_scratch/e1_tree  (mid 先建、alpha.txt 最后建;readdir 吐的序两者都不像)
 
@@ -122,7 +122,7 @@ fs::directory_iterator it{kMissing, ec};          // ec 重载:不抛
 // 失败时 ec.value()==2,it 是收尾迭代器(空壳)
 ```
 
-```text
+```terminal
 $ ./e2_forms
 == [1] directory_iterator(不存在目录)—— 抛异常版 ==
   caught std::filesystem::filesystem_error
@@ -176,7 +176,7 @@ for (fs::directory_iterator end; it != end;) {
 }
 ```
 
-```text
+```terminal
 $ ./e2_vanish      # 另有 solo 基线一趟,文中已述
 [A] directory_iterator,迭代中外部删除
   step=1     name=f0888      attr_ec=0(Success)
@@ -222,7 +222,7 @@ fs::permissions(link, fs::perms::owner_write,
 fs::space_info sp = fs::space(dir, ec);   // capacity / free / available 三件
 ```
 
-```text
+```terminal
 $ ./e3
 == [1] fs::permissions 三步 ==
   初始            : rw-r--r-- (644)
@@ -341,7 +341,7 @@ Another unexpected incident I encountered was when using fs::relative to find th
 
 In E1, we said that the default option does not descend into directory links, so the loop cannot enter. Let's try to open follow_directory_symlink and see if libstdc++ itself detects loops. The tree in e1_loop is small: the root has the loop directory and the real file keep.txt, and inner in loop is a link pointing to `..`. We look at this `..` from loop, it falls back to the root, not loop itself, and we go in, back to the root, and the loop is formed. The result is:
 
-```text
+```terminal
 $ ./e1_loop
 == 默认选项:directory_options::none ==
   depth=0 loop (symlink=n)
@@ -399,7 +399,7 @@ This code ties together the things we've covered in this article: collecting the
 
 The two comparison trees we used are built with setup (setup is the mode run by e6_diff when building the tree), and the arrangement is deliberate: each side has a directory and file that only exists on the other side, a mod.txt that has actually changed content, a samesize.txt that has four bytes swapped with four bytes, a keep.txt that has only touched the timestamp, and a stable.txt that is exactly the same in all three aspects:
 
-```text
+```terminal
 $ ./e6_diff
 left 7 条 / right 7 条;判据 size+mtime,不读内容
 

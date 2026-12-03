@@ -21,8 +21,8 @@ video_bilibili: https://www.bilibili.com/video/BV1ptCCBKEwW?p=2
 video_youtube: https://www.youtube.com/watch?v=zoYT7R94S3c
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/02-some-assembly-required/02-reading-assembly-and-registers-abi.md
-  source_hash: 6ced5414af699993bbf643bbbe0d2f11aaca5bc7c94e42dc6172f2400685efb2
-  translated_at: '2026-11-23T01:11:40+00:00'
+  source_hash: f16864fd4ea7cedf52388ffa05efab82088bab2a3d194ba26cb0b100f50a49d4
+  translated_at: '2026-12-03T14:27:18+00:00'
   engine: glm-5.3-fence-fix
   token_count: 22289
 ---
@@ -678,5 +678,4 @@ At this point, RISC-V's register naming system is fully untangled. Looking back,
 
 ## Further Reading
 
-- To understand what assembly the compiler actually emits at different optimization levels (`-O0` / `-O2` / `-O3`), see [Volume 7: Compiler Options](../../../../vol7-engineering/02-compiler-options.md).
 - To dive deeper into how SIMD/AVX reshapes assembly output, see [Volume 6: AVX/AVX2 Deep Dive](../../../../vol6-performance/ch04-tuning-by-bottleneck/04-05-simd.md).

@@ -10,7 +10,7 @@ description: "Types go from 1 to 8 and text grows from 263 to 1108 bytes. Explic
 reading_time_minutes: 10
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/11-template-instantiation/02-size-explicit-and-class-templates.md
-  source_hash: 8272595bfd83c91d8e24091026ba37d9c4603bc12c31e1bf9c5e61c58f681fda
+  source_hash: 78ea489d022fb08540a8ccb411918bde21d694568642fa99119ee3989330aaa9
   translated_at: '2026-11-22T16:44:08Z'
   engine: glm-5.3-refresh
   token_count: 10527
@@ -76,7 +76,7 @@ int main() {
 
 The compile and measurement commands, with their output:
 
-```text
+```terminal
 $ for n in 1 2 4 8; do g++ -O0 -c m5_${n}.cpp -o m5_${n}.o; done
 $ size m5_1.o m5_2.o m5_4.o m5_8.o
    text	   data	    bss	    dec	    hex	filename
@@ -100,7 +100,7 @@ $ stat -c '%s  %n' m5_1.o m5_2.o m5_4.o m5_8.o
 
 Counting the symbols shows the tally tracking the type count strictly: instantiate for that many types and `nm` gives back exactly that many `W` lines, and the size climbs along. The code section's text grows from 263 to 1108 bytes, and the file as a whole grows from 1792 to 4760 bytes. The growth can even be pinned on the individual copies, so let's read the eight-type version section by section:
 
-```text
+```terminal
 $ size -A m5_8.o | grep -E 'section|\.text\._Z3max'
 section                    size   addr
 .text._Z3maxIiET_RS0_S1_     44      0
@@ -146,7 +146,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m6_def.cpp -o m6_def.o
 $ g++ -O0 -c m6_use.cpp -o m6_use.o
 $ g++ m6_def.o m6_use.o -o m6
@@ -191,7 +191,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m7.cpp -o m7.o
 $ nm m7.o
 0000000000000000 T main
@@ -212,7 +212,7 @@ $ nm -C m7.o
 
 The symbol for `twice()`, `_ZNK3BoxIiE6twiceEv`, is nowhere in sight. `main` built a `Box<int>` object and called `get()`, and the object file generated only the constructor and `get()`. The smallest unit of class template instantiation is the member function: needing the type does not mean needing every member it has. Swap the call site over to `twice()` and compile once more; `m7b.cpp` differs from the file above only in `b.get()` becoming `b.twice()`:
 
-```text
+```terminal
 $ g++ -O0 -c m7b.cpp -o m7b.o
 $ nm -C m7b.o
 0000000000000000 T main
@@ -227,7 +227,7 @@ The symbol switched to `twice()`, and this time `get()` is the one missing. Set 
 
 Those three constructor lines in the output deserve a moment, so they do not muddy the main thread. In topic 05 we met C1 and C2 as the two names the ABI gives one and the same constructor code, C1 handling complete-object construction and C2 base-subobject construction, and outside inheritance scenarios both names refer to the same instructions. Let's have `nm -S` measure the sizes:
 
-```text
+```terminal
 $ nm -S m7.o
 0000000000000000 000000000000004b T main
                  U __stack_chk_fail
@@ -286,7 +286,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m6c_def.cpp -o m6c_def.o
 $ g++ -O0 -c m6c_use.cpp -o m6c_use.o
 $ g++ m6c_def.o m6c_use.o -o m6c

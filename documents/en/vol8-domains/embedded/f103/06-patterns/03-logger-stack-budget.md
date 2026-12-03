@@ -20,7 +20,7 @@ related:
   - "From overload sets to Formatter specializations: choosing the dispatch mechanism for an embedded logger"
 translation:
   source: documents/vol8-domains/embedded/f103/06-patterns/03-logger-stack-budget.md
-  source_hash: 39958f001617b716ded78b73a9dffac237887901f4d373e1faddc64baa6937e9
+  source_hash: 7b21b4a451ca244bfc0298fcd65f970635796794b88a9d627bcaf32d7ff253b7
   translated_at: '2026-11-22T16:43:42+00:00'
   engine: glm-5.3-refresh
   token_count: 5478
@@ -79,7 +79,7 @@ With every input swapped for a `volatile`, the disassembly gave the answer:
 
 Cross-checking again with GCC's `-fstack-usage` (it generates a `.su` file per function, reporting static stack usage):
 
-```text
+```terminal
 $ cat emit_stack.su
 emit_stack.cpp:40:32:void call_it()	376	static
 ```

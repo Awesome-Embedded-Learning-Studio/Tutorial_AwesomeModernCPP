@@ -55,7 +55,7 @@ while (dirent* de = ::readdir(d.get()))                          // 原始序里
         order_c.push_back(de->d_name);
 ```
 
-```text
+```terminal
 $ ./e1_trio
 tree root: /home/charliechen/l04_scratch/e1_tree  (mid 先建、alpha.txt 最后建;readdir 吐的序两者都不像)
 
@@ -117,7 +117,7 @@ fs::directory_iterator it{kMissing, ec};          // ec 重载:不抛
 // 失败时 ec.value()==2,it 是收尾迭代器(空壳)
 ```
 
-```text
+```terminal
 $ ./e2_forms
 == [1] directory_iterator(不存在目录)—— 抛异常版 ==
   caught std::filesystem::filesystem_error
@@ -171,7 +171,7 @@ for (fs::directory_iterator end; it != end;) {
 }
 ```
 
-```text
+```terminal
 $ ./e2_vanish      # 另有 solo 基线一趟,文中已述
 [A] directory_iterator,迭代中外部删除
   step=1     name=f0888      attr_ec=0(Success)
@@ -217,7 +217,7 @@ fs::permissions(link, fs::perms::owner_write,
 fs::space_info sp = fs::space(dir, ec);   // capacity / free / available 三件
 ```
 
-```text
+```terminal
 $ ./e3
 == [1] fs::permissions 三步 ==
   初始            : rw-r--r-- (644)
@@ -336,7 +336,7 @@ c 与 b 的速度几乎没差,is_regular_file 白捡了 E1 里说过的 d_type �
 
 E1 里咱们说过,默认的选项不下降目录链接,环也就进不来了。咱们把 follow_directory_symlink 打开试试,libstdc++ 自己会不会检测环?e1_loop 的树很小:根上摆着 loop 目录和真文件 keep.txt,loop 里的 inner 本身是一根链接,链接的目标写着 `..`。咱们从 loop 里看这个 ..,它落到的却是树根,而不是 loop 自己,咱们跟着它进去,就回到了根,环也就这么成了。结果它转起来了:
 
-```text
+```terminal
 $ ./e1_loop
 == 默认选项:directory_options::none ==
   depth=0 loop (symlink=n)
@@ -394,7 +394,7 @@ static std::map<std::string, Info> walk(const char* root)
 
 两棵对照树咱们是拿 setup 建的(setup 是 e6_diff 建树时要跑的那个模式),排布上特意做了安排:左右各留一个只有对侧有的目录与文件,一个内容真变了的 mod.txt,一个四字节换四字节的 samesize.txt,一个只碰了时间戳的 keep.txt,再留一个三样全同的 stable.txt:
 
-```text
+```terminal
 $ ./e6_diff
 left 7 条 / right 7 条;判据 size+mtime,不读内容
 

@@ -143,7 +143,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -Wall -Wextra -std=c++20 fixed_vector.cpp -o fixed_vector && ./fixed_vector
 size = 5 capacity = 8
 elements: 10 20 30 40 50

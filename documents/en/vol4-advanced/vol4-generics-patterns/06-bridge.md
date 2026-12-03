@@ -18,7 +18,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/06-bridge.md
-  source_hash: 9e5a5119662fddcb5a6df642968e8463ed36e5addc43602b3188f01d6b07e55e
+  source_hash: 4db87d4123b2721bba454aa9c611393d375e2459b810f091f5faf00d871fbfe7
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 15611
@@ -125,7 +125,7 @@ See, `Circle` now has no idea which backend is drawing it — all it knows is "I
 
 Let's run it and verify that "the same circle, injected with different backends, really does behave differently":
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 bridge_shape.cpp -o bridge_shape
 $ ./bridge_shape
 a 用 OpenGL 后端:
@@ -268,7 +268,7 @@ private:
 
 Compile it once, and gcc's error is remarkably blunt:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 widget.cpp main.cpp -o wtest
 In file included from /usr/include/c++/16.1.1/memory:80,
                  from widget.h:2,
@@ -341,7 +341,7 @@ Some older notes write the friend `swap` as `friend void inline swap(...)`. That
 
 Let's put the whole package (deep copy + move) together and verify it — is the copied object really independent, and is the moved-from source really hollowed out:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread bridge_verify.cpp -o bridge_verify
 $ ./bridge_verify
 a.size after move = 0 (expect 0,被 move 走了)
@@ -359,7 +359,7 @@ Why is this one keyword so decisive? The reason: when `std::vector` reallocates 
 
 Your pImpl class's move really only shuffles one `unique_ptr` and can never throw — but **if you don't write `noexcept`, vector doesn't know that, and it will dutifully fall back to copying** — `clone()` one after another, and every one of those is a heap allocation. Let's verify directly; the gap is an order of magnitude:
 
-```sh
+```terminal
 $ ./bridge_verify
 [noexcept move]    copy=0 move=1020 (扩容应纯走 move,copy=0)
 [non-noexcept move] copy=1020 move=0 (无 noexcept,扩容走 copy,move=0)
@@ -398,7 +398,7 @@ The first is **a steep collapse in compile-time dependencies**. The header no lo
 
 The second is **a stable ABI**. Let's verify something very concrete — after pImpl, how big is the object, really:
 
-```sh
+```terminal
 $ ./bridge_verify2
 sizeof(Widget)           = 8
 sizeof(NaiveWidget)      = 56

@@ -30,7 +30,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/windows/async-io/01-overlapped.md
-  source_hash: 81c5d35882836193a2e7fd668acc43a1b44432778d81ab64164ffc225b0f5b7a
+  source_hash: 4f8b1684e54298ff4ffb8e31afb13b86a43fe922157bd4118486fe735c4178b0
   translated_at: '2026-11-22T15:34:52+00:00'
   engine: glm-5.3
   token_count: 20025
@@ -52,7 +52,7 @@ Our first important question: what do the return shape and the source of positio
 
 Segment [a] is the synchronous handle with lpOverlapped set to nullptr — W01's home turf. We replay a few lines as the baseline:
 
-```text
+```terminal
 $ ./e1_forms.exe
 [     0 ms] == [a] 同步句柄 + lpOverlapped=NULL:file-io/01 的正主,回放三连读 ==
 [     0 ms] 第1次裸读: ret=1 got=8 值=0 (期望 0)
@@ -135,7 +135,7 @@ Now the promise left at the end of [Console Events and APC](../process/02-consol
 
 The scene we laid out for e2 is two named pipes, with the writers feeding data 120 and 160 milliseconds after release, the main thread issuing two ReadFileEx calls, and the wait split into two stages. The first stage is a 500-millisecond non-alertable wait:
 
-```text
+```terminal
 $ ./e2_readfileex_apc.exe
 [    16 ms] 阶段0: 投递两个 ReadFileEx(投递序 A→B),放行写入方(120/160 ms 后投喂)
 [    16 ms] ReadFileEx 返回: A=1 B=1;此刻例程执行数=0(投递不等于执行)
@@ -173,7 +173,7 @@ When an in-flight request can no longer afford the wait, how do we take it down?
 
 Here are the first two groups:
 
-```text
+```terminal
 $ ./e3_cancel.exe
 [     0 ms] == [1] 定向撤单:CancelIoEx 指名道姓 ==
 [    16 ms] 投读: gle=997(ERROR_IO_PENDING) —— 无数据,在途
@@ -229,7 +229,7 @@ The main harvesting tool is WaitForMultipleObjects (WFMO for short — we used i
 
 The experiment opens 130 manual-reset events (once signaled, they stay lit until someone personally calls ResetEvent — why it must be these we explain when we quote the document), all initially unsignaled. We light one signal each at indexes 5 and 70, then walk nCount from 1 up to 130:
 
-```text
+```terminal
 $ ./e4_wfmo_limit.exe
 [     0 ms] MAXIMUM_WAIT_OBJECTS 编译期常量 = 64
 [     0 ms] == WaitForMultipleObjects:nCount 从 63 加到 130 ==
@@ -262,7 +262,7 @@ The engineering cost of this wall is recorded in e6 of the IOCP article next doo
 
 The most valuable property of asynchronous I/O, in this author's view, is the split between issue order and completion order. e5 builds six pipes: the read side issues in order 1 to 6, the write side feeds in reverse 6 to 1, spaced 60 milliseconds apart, each OVERLAPPED paired with one manual-reset event, harvested with WFMO in any-mode:
 
-```text
+```terminal
 $ ./e5_scatter_events.exe
 [    15 ms] 六发在途读按投递序 1..6 发出(写端将按 6..1 投喂,间隔 60ms)
 [    15 ms]   投递#1: ret=0 gle=997(997=在途)

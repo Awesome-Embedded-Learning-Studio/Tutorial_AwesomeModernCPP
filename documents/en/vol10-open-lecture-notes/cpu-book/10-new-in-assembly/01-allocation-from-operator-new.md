@@ -10,7 +10,7 @@ description: "Follow a single new down the library call chain into operator new,
 reading_time_minutes: 21
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/10-new-in-assembly/01-allocation-from-operator-new.md
-  source_hash: 0dcf5b8428f227a152a5430bba948a2c4d318e38e8e87a66580e754916a32aea
+  source_hash: 932dabef1d28e08631fa108929fd255a3e5222d2619e430bfb777b775c15dbb5
   translated_at: '2026-11-22T16:49:10Z'
   engine: glm-5.3-refresh
   token_count: 12289
@@ -30,7 +30,7 @@ The route is fixed. We set out from a single new in the source code: the first s
 
 As usual, the environment goes first. Every block of output below can be reproduced on a machine with the same setup:
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -86,7 +86,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S -o n1.s n1.cpp
 ```
 
@@ -161,7 +161,7 @@ quit
 
 Write the breakpoint with the full signature, exactly as shown: `break operator new(unsigned long)`. Write just operator new and gdb will give you a hard time. The raw session follows; the `== … ==` divider labels are waymarks we inserted while tidying up the transcript, there to help you keep your place, and every other line is gdb's own output:
 
-```text
+```terminal
 $ gdb -q -x n2b.gdb ./n2
 Reading symbols from ./n2...
 Breakpoint 1 at 0x1030
@@ -260,7 +260,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -o n3 n3.cpp && ./n3
 caught std::bad_alloc, what(): std::bad_alloc
 exit code: 1

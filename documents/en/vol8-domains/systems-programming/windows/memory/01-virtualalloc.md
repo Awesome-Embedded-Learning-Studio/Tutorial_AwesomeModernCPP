@@ -27,7 +27,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/windows/memory/01-virtualalloc.md
-  source_hash: c92b1a4ade7fbdefd7b8fcb00243654c5ad33956c66efb3195cfabb6a7a038a7
+  source_hash: e6fe363660ef5c47b078be585a91672490ffb8818c4c4ace0e36aab0ef04ccc6
   translated_at: '2026-11-22T15:32:49+00:00'
   engine: glm-5.3
   token_count: 22541
@@ -161,7 +161,7 @@ The contrast is `PAGE_NOACCESS`, a persistent roadblock by temperament: until yo
 
 For the reason it exists, we look to the stack. The Creating Guard Pages documentation confesses it itself: `"there are operating systems that use guard pages to implement automatic stack checking"` — and Windows does exactly this. The layout mode of e3b takes a full-body photograph of the main thread's stack; we sample page by page from the stack top downward with VQ:
 
-```text
+```terminal
 $ ./e3b_stack_guard.exe layout; echo "exit=$?"
 mode=layout  栈上取样点=00000073f2dff734(主线程,预约总量以 VQ 读数为准)
   -- 压栈前 --
@@ -184,7 +184,7 @@ The main thread's stack is, at its core, one 2 MiB reservation: the top 7 pages 
 
 Every reservation bottoms out eventually. The overflow mode starts a worker thread with a 256 KiB stack recursing without limit; two conventions deserve your attention here: `CreateThread`'s `dwStackSize` gives the initial commit, so the top 64 pages are COMMIT outright, while the total reservation is inherited from the 2 MiB recorded in the PE header (PE is the Windows executable format; the header stores the default stack reservation the linker chose, and mingw's default is 2 MiB) — VQ still reads a 2048 KiB reservation. The program also calls `SetThreadStackGuarantee` to leave VEH 64 KiB of guaranteed stack, so the printf at the overflow scene lives long enough to emit:
 
-```text
+```terminal
 $ ./e3b_stack_guard.exe overflow; echo "exit=$?"
 mode=overflow
   工作线程开跑,先拍自己的栈布局:
@@ -207,7 +207,7 @@ The last of the three entry points to take the stage governs observation. `Virtu
 
 To see the panorama, start from address 0, and with each step jump to the start of the next region, querying all the way up to the user-mode limit. Here is the panorama e4 produced:
 
-```text
+```terminal
 $ ./e4_maps_scan.exe; echo "exit=$?"
 用户态上限 lpMaximumApplicationAddress=0x7ffffffeffff
 扫描步数(VirtualQuery 次数)=193,时间 <1 秒 —— FREE 段一跳就是一个大空洞

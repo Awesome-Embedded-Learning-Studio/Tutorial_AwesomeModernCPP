@@ -19,7 +19,7 @@ prerequisites:
   - 'Chapter 9: Smart Pointers and Ownership'
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/20-interpreter.md
-  source_hash: 09eec0ea013589ea48491a6d0f95eb76279952dc43020f6b682783eedc45fae4
+  source_hash: 05985ecc421bab0b148fa154519b6ca82f9804ef169229db357c9f689e8e832c
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 16122
@@ -314,7 +314,7 @@ int main() {
 
 The real terminal output of compiling and running (`g++ 16.1.1` + `-std=c++23 -O2`):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra interpreter_verify.cpp -o interpreter_verify
 $ ./interpreter_verify
 "1+2*3" = 7
@@ -327,7 +327,7 @@ $ ./interpreter_verify
 
 Precedence and parentheses both follow mathematical convention: `1+2*3` computes `2*3` first, yielding `7`, rather than evaluating sequentially into `9`; the multi-level `2*(3+4)*5` yields `70`. Let's run the error paths too:
 
-```sh
+```terminal
 $ # 在程序里追加这两个用例
 [divzero] 1/0 -> ERROR: division by zero
 [syntax] (1+2 -> ERROR: missing )

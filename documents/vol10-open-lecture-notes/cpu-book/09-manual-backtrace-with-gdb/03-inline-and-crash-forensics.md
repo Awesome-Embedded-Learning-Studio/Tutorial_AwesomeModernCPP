@@ -27,7 +27,7 @@ int add_one(int x) { return x + 1; }
 int main(int argc, char **) { return add_one(argc); }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -o inline_O0 inline.cpp
 $ g++ -O2 -g -o inline_O2g inline.cpp
 $ g++ -O2    -o inline_O2  inline.cpp
@@ -45,7 +45,7 @@ Breakpoint 1, add_one (x=1) at inline.cpp:1
 
 bt 给了两帧，add_one 和 main 各占了一层，这就是咱们的正常基准。那 -O2 下发生了什么？咱们请机器码发言：
 
-```text
+```terminal
 $ objdump -d --no-show-raw-insn inline_O2g | sed -n '/<main>:/,/ret/p'
 0000000000001020 <main>:
     1020:	lea    0x1(%rdi),%eax
@@ -116,7 +116,7 @@ int main(int argc, char **) {
 
 咱们在 gdb 里跑，argc 的值是 1，左移 44 位就得到了 0x100000000000，这个值的揭晓得等运行期，编译器也就没法把这个写入删掉了。咱们编译、复制、strip，再用反汇编确认了 call 确实都在，而帧指针则不见了：
 
-```text
+```terminal
 $ g++ -O2 -g -o crash crash.cpp
 $ cp crash crash.stripped
 $ strip crash.stripped
@@ -189,7 +189,7 @@ Program received signal SIGSEGV, Segmentation fault.
 
 咱们对着含调试信息的 crash 查四个链接期地址：
 
-```text
+```terminal
 $ addr2line -e crash -f -C 0x1130 0x1145 0x1155 0x1029
 f3(long*)
 /tmp/cpu-book-09/crash.cpp:1
@@ -219,7 +219,7 @@ main
 
 第四步是 shell 层的佐证，咱们退出 gdb 到普通 shell 里跑一遍：
 
-```text
+```terminal
 $ ./crash.stripped; echo "exit=$?"
 exit=139
 ```

@@ -15,7 +15,7 @@ description: "Only tree recursion keeps its frame; the frame pointer is omitted 
 reading_time_minutes: 10
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/02-function-calls-and-stack-frames/03-kept-frames-and-stack-exhaustion.md
-  source_hash: 8f519abefcb258493141b3280881f4e795de4f5d898ac32c0a0c1f010db43976
+  source_hash: 88b54798a9071c8e2efd36e7f89b64d0007ea3588b98ecbadda2621a491d56da
   translated_at: '2026-11-22T16:45:00Z'
   engine: glm-5.3-refresh
   token_count: 9945
@@ -56,7 +56,7 @@ int main() {
 
 The two recursive calls `fib(n-1)` and `fib(n-2)` cannot be folded into a simple loop; every call needs a return address and a frame of its own, so the call cannot be eliminated and the stack frame has to be set up in earnest. The assembly below is an excerpt (the loop body in the middle is deleted; compile the source above yourself if you want to check). The compile command and the excerpt:
 
-```text
+```terminal
 $ g++ -O2 -fno-asynchronous-unwind-tables -S b5b2_recur.cpp -o b5b2_recur.s
 ```
 
@@ -112,7 +112,7 @@ The first two steps of every prologue exist to serve rbp. Reading this far you m
 
 What does the assembly look like once it is gone? We take fib as the comparison subject: at -O2 it has the biggest frame and the most registers stashed on the stack, so the contrast shows best. We compiled the same fib source twice, once with -O2's defaults and once with -fno-omit-frame-pointer added (the switch that asks for the frame pointer to be kept):
 
-```text
+```terminal
 $ g++ -O2 -fno-asynchronous-unwind-tables -S b5b2_recur.cpp -o b7_fib_default.s
 $ g++ -O2 -fno-omit-frame-pointer -fno-asynchronous-unwind-tables -S b5b2_recur.cpp -o b7_fip_fip.s
 ```
@@ -184,7 +184,7 @@ int main() {
 
 The stack limit and the core dump configuration, pasted here exactly as they read:
 
-```text
+```terminal
 $ ulimit -s
 8192
 $ ulimit -c
@@ -193,7 +193,7 @@ $ cat /proc/sys/kernel/core_pattern
 |/usr/lib/systemd/systemd-coredump %P %u %g %s %t %c %h %d %F %I
 ```
 
-```text
+```terminal
 $ g++ -O0 -g b6_countdown.cpp -o b6_countdown
 $ ulimit -c 0; ./b6_countdown; echo "=== exit status: $? ==="
 ```
@@ -204,7 +204,7 @@ $ ulimit -c 0; ./b6_countdown; echo "=== exit status: $? ==="
 
 The program died, and at the shell level the entire body of evidence is that one exit status line. 139 minus 128 gives 11, and 11 is the signal number of SIGSEGV. This machine runs WSL2, and under a non-interactive shell neither bash nor zsh prints the Segmentation fault line, so you will not see any crash text when you reproduce this; treat the exit status as your shell-level evidence. There is no core file either: ulimit -c is 0 on this machine, and core_pattern points into the systemd-coredump pipe, so crash dumps are handled by systemd. To see the crash site we call in gdb (the === separator lines in the session are printed by the printf commands; they are not gdb's own output):
 
-```text
+```terminal
 $ gdb --batch -q b6_countdown -ex 'set debuginfod enabled off' -ex 'run' \
       -ex 'printf "=== program stopped by crash ===\n"' -ex 'info program' \
       -ex 'printf "=== registers around crash ===\n"' -ex 'info registers rsp rip' \
@@ -258,7 +258,7 @@ The tail of the session holds one more piece of evidence worth a close look: `x/
 
 Running the same thing again under AddressSanitizer makes the diagnosis far easier to read. ASan is a memory-error detector wired in at compile time with -fsanitize=address; it adds poison zones to the frame of every level, the frames grow, and the ceiling arrives at about 247 levels, which is why the report holds only a couple hundred frames. The full report runs to 253 lines, nearly all of them repeated countdown frames; we keep the head and tail and cut the repeated frames #3 through #245 in between (rerun it yourself for the complete log):
 
-```text
+```terminal
 $ g++ -O0 -g -fsanitize=address b6_countdown.cpp -o b6_countdown_asan
 $ ./b6_countdown_asan
 ```

@@ -46,7 +46,7 @@ int main() {
 
 用 GCC 16.1.1 开 `-Wall -Wextra` 编，它**只给一个 warning**（`format '%s' expects ... but argument has type 'int'`），不是 error。然后真跑起来：
 
-```text
+```terminal
 $ ./printf_ub
 Segmentation fault (core dumped)   # exit code 139 = SIGSEGV
 ```

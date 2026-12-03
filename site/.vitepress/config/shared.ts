@@ -8,6 +8,7 @@ import { getGitTimestampMs } from './git-timestamp'
 import { kbdPlugin } from '../plugins/kbd-plugin'
 import { cppTemplateEscapePlugin } from '../plugins/escape-cpp-templates'
 import { mermaidPlugin } from '../plugins/mermaid-plugin'
+import { terminalPlugin } from '../plugins/terminal-plugin'
 import { codeFoldPlugin } from '../plugins/code-fold-plugin'
 import { codeLabelPlugin } from '../plugins/code-label-plugin'
 import { tableWrapPlugin } from '../plugins/table-wrap-plugin'
@@ -37,6 +38,7 @@ export const sharedMarkdown = {
     cppTemplateEscapePlugin(md)
     md.use(kbdPlugin)
     md.use(mermaidPlugin)
+    md.use(terminalPlugin)
     md.use(codeFoldPlugin)
     md.use(codeLabelPlugin)
     md.use(tableWrapPlugin)

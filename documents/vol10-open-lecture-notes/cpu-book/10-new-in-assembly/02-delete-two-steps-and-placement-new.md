@@ -41,7 +41,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -o n4 n4.cpp && ./n4
 Resource(7) ctor
 Resource(7) dtor
@@ -162,7 +162,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S -o n5.s n5.cpp
 ```
 

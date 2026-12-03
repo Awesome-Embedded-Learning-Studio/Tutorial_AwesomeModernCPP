@@ -440,7 +440,7 @@ int main(void) {
 
 编译运行：
 
-```text
+```terminal
 $ gcc -Wall -Wextra -std=c17 linked_list.c -o linked_list_test && ./linked_list_test
 [10 -> 20 -> 30] (size=3)
 [5 -> 10 -> 20 -> 30] (size=4)
@@ -451,7 +451,7 @@ Found 20 at index 2
 
 用 Valgrind 检查一下内存有没有泄漏：
 
-```text
+```terminal
 $ valgrind --leak-check=full ./linked_list_test
 ==12345== HEAP SUMMARY:
 ==12345==     in use at exit: 0 bytes in 0 blocks

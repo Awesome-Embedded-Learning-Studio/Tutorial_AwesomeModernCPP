@@ -205,7 +205,7 @@ _Z14unknown_targetv:
 
 咱们顺着指令读：vptr 照装、真实槽位照取，但是拿到地址后并没有直接 call 它，而是拿它跟两个候选挨个比：头一个比的是 D::f，命中的话就跳 `.L13` 走直接 call，第二个比的是 B::f，命中就落进紧挨着的直接 call，都不中的时候才跳 `.L11`，那里守着一条 `call *%rax` 的间接调用兜底。这套做法的名字叫投机去虚拟化，白话就是赌一把：编译器从本编译单元的类型继承图里看到，B 的 f 在眼前只有 B::f 和 D::f 两个候选，运行时大概率是这俩里的一个，所以它就比一比，赌中了就赚一条目标写死的直接 call。赌本倒是不大，比对失败的话就落回兜底，行为跟原来的分毫不差。运行输出的佐证就在下面，咱们谁都没受伤：
 
-```text
+```terminal
 $ g++ -O2 e7.cc -o e7 && ./e7 && ./e7 extra
 seen_through()   -> 222
 unknown_target() -> 222
@@ -219,7 +219,7 @@ unknown_target() -> 111
 
 想看不含投机的干净版，咱们加上 `-fno-devirtualize-speculatively`：
 
-```text
+```terminal
 $ g++ -O2 -fno-devirtualize-speculatively -S e7.cc -o e7-O2-nospec.s
 ```
 

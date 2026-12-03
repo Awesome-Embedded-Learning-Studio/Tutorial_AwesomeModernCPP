@@ -18,7 +18,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/07-decorator.md
-  source_hash: 490058de01c00d5a9eb22d89d79ad647a648fcdb3721f4b30bc437e1716d2bad
+  source_hash: 2d6719a2b90d6799115f53b046e08a34a1eca9abe8434a764ab29884c3d3f4ef
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 13563
@@ -158,7 +158,7 @@ When you write a "transform first, forward second" decorator like `UpperCaseDeco
 
 The compiler will not flag this bug (the types match perfectly), and at runtime the only symptom is "the output didn't change," so it is easy to write off as "something is misconfigured" and move on. **When writing a decorator, always confirm which one you are forwarding down: the transformed argument, or the original.** The companion project has since been fixed to forward `result`; let's verify:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra fixed_upper.cpp -o fixed_upper
 $ ./fixed_upper
 [HELLO, WORLD!]
@@ -195,7 +195,7 @@ Here is the point beginners mix up most easily: **whoever is outermost moves fir
 
 Let's run it ourselves in the terminal and confirm the chain's execution order:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra dynamic_chain.cpp -o dynamic_chain
 $ ./dynamic_chain
 ["***hi***"]
@@ -213,7 +213,7 @@ At this point we have a dynamic decorator that runs and composes freely. But I o
 
 Let's write a minimal program that runs the `Star -> Quote -> Plain` chain from above, then look at what the compiler actually generated under `-O2`:
 
-```sh
+```terminal
 $ objdump -d -C dynamic_chain | grep -E "call.*simple_print"
    169ab: call 16550 <QuoteDecorator::simple_print(...)>
    169eb: call 16ba0  <StarDecorator::simple_print(...)>
@@ -276,7 +276,7 @@ int main() {
 
 The output is identical to the dynamic version: `["***hi***"]`. But the cost is a different story. Look at the disassembly:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra mixin.cpp -o mixin
 $ objdump -d -C mixin | grep -iE "simple_print|QuoteMixin|StarMixin"
 (空)
@@ -284,7 +284,7 @@ $ objdump -d -C mixin | grep -iE "simple_print|QuoteMixin|StarMixin"
 
 Not **one single** `call` to `simple_print`, `QuoteMixin`, or `StarMixin` anywhere in `main`. The entire decoration chain—stars, quotes, raw output—was inlined away at compile time; at runtime the act of "decorating" simply does not exist. This is what **zero-overhead abstraction** truly means: you write it as elegantly as runtime composition, and the compiler turns it into a piece of hand-written inline code.
 
-```sh
+```terminal
 $ ./mixin
 ["***hi***"]
 ```
@@ -301,7 +301,7 @@ This assertion holds at compile time, proving at the language level that this ro
 ::: warning The cost of mixins: type explosion
 Static composition is not cost-free; the cost just moved—it **no longer lives at runtime but in the type system**. `StarMixin<QuoteMixin<PlainRaw>>` and `QuoteMixin<StarMixin<PlainRaw>>` are **two different types**, even though they are built from exactly the same components:
 
-```sh
+```terminal
 $ ./type_explosion
 T1 == T2 ? false
 ```
@@ -339,7 +339,7 @@ std::string read_current() {
 
 Let's verify first: 4 reader threads reading continuously while the main thread hot-swaps 1,000 times—no crash, correct output:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread -Wall -Wextra hotswap.cpp -o hotswap
 $ ./hotswap
 final describe = [[Circle]]

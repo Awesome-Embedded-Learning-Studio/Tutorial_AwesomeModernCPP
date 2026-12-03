@@ -10,7 +10,7 @@ description: "A disassembly walkthrough of one minimal function call: call pushi
 reading_time_minutes: 10
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/02-function-calls-and-stack-frames/01-call-and-stack-frame-walkthrough.md
-  source_hash: cc0db37bfedc8611818f16d555ab31e4c6dd9d1a0d4726e9ba12a98728b9f668
+  source_hash: ea05e7b073b7eff7175d2dcc10d872caf7dd902c8e3920219823854a19851f3e
   translated_at: '2026-11-22T16:44:07Z'
   engine: glm-5.3-refresh
   token_count: 10029
@@ -28,7 +28,7 @@ Every example and experiment in this piece is original to this site. The assembl
 
 Every listing of assembly and every gdb session below was produced in this environment. The gdb in it is a debugger: we use it to stop the program at a chosen instruction and read the values in the registers and in memory, and every session below that carries register readouts is its output. Here is the version information:
 
-```text
+```terminal
 $ g++ --version
 g++ (GCC) 16.2.1 20260810
 Copyright (C) 2026 Free Software Foundation, Inc.
@@ -61,7 +61,7 @@ int main() {
 
 We compile it to assembly with -O0. -O0 means the compiler does almost no optimization and translates the C++ structures into instructions exactly as written, which suits seeing what the call itself looks like best. The `-fno-asynchronous-unwind-tables` in the command is there to keep the assembly a little cleaner, but GCC 16 still emits the `.cfi_*` directives for C++ exception unwinding, so the listing below has also been through one manual deletion pass:
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S b1_add.cpp -o b1_add.s
 ```
 
@@ -119,7 +119,7 @@ call promises to push the return address onto the stack, and in machine terms th
 
 Saying the return address sits at the top of the stack is one thing; better to look directly. Here is how: use gdb to set a breakpoint on add's first machine-code instruction (`break *add`; the asterisk form breaks at the instruction address of the function's entry, not at some source line). At that moment not a single instruction of add has run, and if the claim holds, the memory $rsp points at should be holding the address of the instruction after main's call. We compiled with -g, and the session came out as follows (the debuginfod banner is removed; the `--- [1] ---`-style separator lines are annotations we added afterward; everything else is verbatim):
 
-```text
+```terminal
 $ g++ -O0 -g b1_add.cpp -o b1_add
 $ gdb --batch -q b1_add -ex 'set debuginfod enabled off' -ex 'break *add' -ex 'run' ...
 ```
@@ -214,7 +214,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S b3b_locals_call.cpp -o b3b_locals_call.s
 ```
 

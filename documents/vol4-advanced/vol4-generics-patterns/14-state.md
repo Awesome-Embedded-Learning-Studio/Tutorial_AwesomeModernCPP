@@ -120,7 +120,7 @@ private:
 
 我们先把这套代码跑起来,确认它行为是对的。下面这个驱动按 `play → pause → play → stop → pause` 的顺序推一遍状态机,正好走完三条有效转换和两条「该被忽略」的调用:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread state_switch_player.cpp -o state_switch_player
 $ ./state_switch_player
 [Stopped] start playing
@@ -252,7 +252,7 @@ player.pause();  // Stopped: pause() ignored
 
 这里我们先验证一下,这套代码真的能跑、转换顺序真的对:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread state_verify.cpp -o state_verify
 $ ./state_verify
 [Stopped] start playing
@@ -341,7 +341,7 @@ private:
 
 这里先验证一下,variant 版本和前面两版的转换链是一致的:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread state_variant_verify.cpp -o state_variant_verify
 $ ./state_variant_verify
 now: Stopped
@@ -359,7 +359,7 @@ now: Stopped
 
 同样的转换链,同样的语义。但请注意,**`variant + visit` 不是零成本抽象**。我们来做个对比,把 `variant` 版本和一个朴素 `switch` 版本各自跑五千万次转换计时:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread state_bench.cpp -o state_bench
 $ ./state_bench
 variant: 240 ms  (sink=0)
@@ -425,7 +425,7 @@ private:
 
 跑一下,看看表里的每一条规则是不是按预期被匹配:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread state_table_verify.cpp -o state_table_verify
 $ ./state_table_verify
   Red -> Green on Timer

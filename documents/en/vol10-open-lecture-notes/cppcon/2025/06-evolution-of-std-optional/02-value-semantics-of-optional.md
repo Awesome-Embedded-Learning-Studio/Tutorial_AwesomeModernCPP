@@ -23,7 +23,7 @@ related:
   - "Why the Optional Reference Took Twenty Years of Wrangling"
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/06-evolution-of-std-optional/02-value-semantics-of-optional.md
-  source_hash: 2e34f02c243194f5a8a769dd0963a76680d2068589a24d1cfa67af4facfc96a3
+  source_hash: 08d82a76ecfcce0adee23a6fdfd44b7c028a83ec982e72414c6d5f60faf06ed3
   translated_at: '2026-11-23T01:11:40+00:00'
   engine: glm-5.3-fence-fix
   token_count: 5495
@@ -71,7 +71,7 @@ int main() {
 
 `-std=c++17` is all you need, and here is what comes out:
 
-```bash
+```terminal
 $ g++ -std=c++17 tracer.cpp -o tracer && ./tracer
 a has_value=0
 Tracer()
@@ -133,7 +133,7 @@ int main() {
 }
 ```
 
-```bash
+```terminal
 $ g++ -std=c++26 opt_as_range.cpp -o opt_as_range && ./opt_as_range
 count=1 sum=42
 ```

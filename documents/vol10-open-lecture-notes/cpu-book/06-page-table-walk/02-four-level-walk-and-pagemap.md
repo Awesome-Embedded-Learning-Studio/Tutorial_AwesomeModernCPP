@@ -58,7 +58,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f4_split f4_split.cpp
 $ ./f4_split 0x7fffffffd0dc
 address            = 0x00007fffffffd0dc
@@ -172,7 +172,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f3_pagemap f3_pagemap.cpp
 $ ./f3_pagemap
 uid = 1000
@@ -203,7 +203,7 @@ stack-after  vaddr=0x7ffcce28160c
 
 咱们顺手做了两个对照，两个都值得咱们记下。头一个用 `unshare -Ur` 把程序放进新的用户命名空间里跑，程序眼里的 uid 是 0，自己看自己就是 root 了：
 
-```text
+```terminal
 $ unshare -Ur ./f3_pagemap 2>&1 | head -20
 uid = 0
 --- before touching dedicated mmap page ---
@@ -230,7 +230,7 @@ exit=0
 
 （`head -20` 把 after 段的最后几行裁掉了，截断处咱们如实保留。）uid 明明已经是 0 了，PFN 的字段却还是 0。原因在于内核查的是初始用户命名空间里的 CAP_SYS_ADMIN，您进程里看到的那个 uid 不在它的检查范围里，新命名空间里自封的 root 在它眼里不作数。打码看的是特权，不看 uid 的数字，咱们从这个对照里把边界看得很清楚。第二个对照咱们想上真正的特权，用 sudo 试了一把：
 
-```text
+```terminal
 $ sudo -n ./f3_pagemap
 sudo: a password is required
 exit=1
@@ -279,7 +279,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -g -Wall -Wextra -o f3b_present f3b_present.cpp
 $ ./f3b_present
 fresh anonymous page at 0x7ea607119000

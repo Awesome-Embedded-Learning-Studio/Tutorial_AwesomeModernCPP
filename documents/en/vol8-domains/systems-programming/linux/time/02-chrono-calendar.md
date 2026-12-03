@@ -26,7 +26,7 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol8-domains/systems-programming/linux/time/02-chrono-calendar.md
-  source_hash: fc604b97e29973df6e39ed8870b48829f9a43b0907e844404c7f40922d155432
+  source_hash: fc938e82b7a4e2c2d5bfbce21bb1fc023a09d0f6af9dcb9e1a6781e7412b742e
   translated_at: '2026-11-22T15:36:15+00:00'
   engine: glm-5.3
   token_count: 15798
@@ -264,7 +264,7 @@ The first call's 1.751 ms is the price of parsing the entire time-zone database;
 
 Where does its data actually come from? One strace gives the answer:
 
-```text
+```terminal
 $ strace -e trace=openat ./t4_tzdb_load 2>&1 | grep zoneinfo
 openat(AT_FDCWD, "/usr/share/zoneinfo/tzdata.zi", O_RDONLY) = 3
 openat(AT_FDCWD, "/usr/share/zoneinfo/leapseconds", O_RDONLY) = 4

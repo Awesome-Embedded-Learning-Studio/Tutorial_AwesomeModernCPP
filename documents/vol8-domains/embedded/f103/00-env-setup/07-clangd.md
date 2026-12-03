@@ -61,7 +61,7 @@ internal-isystem /usr/bin/../arm-none-eabi/include/c++/v1
 
 `c++/v1` 是 libc++ 的目录布局(LLVM 家 C++ 标准库的排法)。咱们去真的目录里看一眼:
 
-```bash
+```terminal
 $ ls /usr/arm-none-eabi/include/c++/
 16.2.0
 ```
@@ -169,7 +169,7 @@ clangd --check=include/libestdx/gpio/gpio_base.hpp                            # 
 clangd --check=include/libestdx/gpio/gpio_base.hpp --query-driver='**/arm-none-eabi-g*'   # 0 errors
 ```
 
-您再到 VSCode 里,重开窗口或 Command Palette 执行 `clangd: Restart language server`,然后打开 `examples/01_blinky/main.cpp`:红波浪线该没了;按住 Ctrl 点 `HAL_GPIO_WritePin`,跳进 HAL 头里的声明;敲 `HAL_` 出来一串补全。编辑器到这一步就看懂了这套交叉编译的代码,和 host 工程的体验持平。还想在 host 侧补 clangd 安装本身的,起步卷的[装 clangd 那篇](/getting-started/05-vscode-clangd)是前置;站在工程角度再深一层看交叉编译,接 [vol7 的交叉编译与 CMake](/vol7-engineering/01-cross-compilation-and-cmake)。
+您再到 VSCode 里,重开窗口或 Command Palette 执行 `clangd: Restart language server`,然后打开 `examples/01_blinky/main.cpp`:红波浪线该没了;按住 Ctrl 点 `HAL_GPIO_WritePin`,跳进 HAL 头里的声明;敲 `HAL_` 出来一串补全。编辑器到这一步就看懂了这套交叉编译的代码,和 host 工程的体验持平。还想在 host 侧补 clangd 安装本身的,起步卷的[装 clangd 那篇](/getting-started/05-vscode-clangd)是前置。
 
 ## 起步站,齐了
 

@@ -152,7 +152,7 @@ public:
 
 这种 bug 编译器不会报错(类型完全对得上),运行时也只是「输出没变化」,很容易被当成「我哪里配置错了」而忽略。**写装饰器的时候,务必确认「你转发下去的,到底是改造后的参数,还是原始参数」**。配套工程里这处已经修正为转发 `result`,我们先验证一下:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra fixed_upper.cpp -o fixed_upper
 $ ./fixed_upper
 [HELLO, WORLD!]
@@ -189,7 +189,7 @@ int main() {
 
 我们自己在终端里跑一下,确认链的执行顺序:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra dynamic_chain.cpp -o dynamic_chain
 $ ./dynamic_chain
 ["***hi***"]
@@ -207,7 +207,7 @@ $ ./dynamic_chain
 
 我们写一段最小代码,把上面那条 `Star -> Quote -> Plain` 的链跑一遍,然后看 `-O2` 优化下编译器到底生成了什么:
 
-```sh
+```terminal
 $ objdump -d -C dynamic_chain | grep -E "call.*simple_print"
    169ab: call 16550 <QuoteDecorator::simple_print(...)>
    169eb: call 16ba0  <StarDecorator::simple_print(...)>
@@ -270,7 +270,7 @@ int main() {
 
 输出和动态版本一模一样:`["***hi***"]`。但代价完全不同。我们看反汇编:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra mixin.cpp -o mixin
 $ objdump -d -C mixin | grep -iE "simple_print|QuoteMixin|StarMixin"
 (空)
@@ -278,7 +278,7 @@ $ objdump -d -C mixin | grep -iE "simple_print|QuoteMixin|StarMixin"
 
 `main` 里**没有任何一次**对 `simple_print`、`QuoteMixin`、`StarMixin` 的 `call`。整条装饰链——星号、引号、原始输出——在编译期就被内联掉了,运行时根本不存在「装饰」这个动作。这就是「零开销抽象」的真正含义:你写得像运行时组合一样优雅,编译器却把它优化成了一份手写内联代码。
 
-```sh
+```terminal
 $ ./mixin
 ["***hi***"]
 ```
@@ -295,7 +295,7 @@ static_assert(!std::is_polymorphic_v<StarMixin<QuoteMixin<PlainRaw>>>,
 ::: warning mixin 的代价:类型爆炸
 静态组合不是没有代价,只是代价换了个地方——它**不在运行时,而在类型系统里**。`StarMixin<QuoteMixin<PlainRaw>>` 和 `QuoteMixin<StarMixin<PlainRaw>>` 是**两个不同的类型**,即便它们用的组件完全一样:
 
-```sh
+```terminal
 $ ./type_explosion
 T1 == T2 ? false
 ```
@@ -333,7 +333,7 @@ std::string read_current() {
 
 这里先验证一下,4 个读者线程持续读、主线程热替换 1000 次,跑完不崩、输出正确:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread -Wall -Wextra hotswap.cpp -o hotswap
 $ ./hotswap
 final describe = [[Circle]]

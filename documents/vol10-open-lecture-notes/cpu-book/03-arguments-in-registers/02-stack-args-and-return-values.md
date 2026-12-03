@@ -37,7 +37,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -S c3_seven_int.cpp -o c3_seven_int.s
 ```
 
@@ -116,7 +116,7 @@ pushed on the stack in reversed (right-to-left) order.
 
 咱们不搞空口无凭这一套，让 gdb 把调用方写入与被调方读出的同一个地址抓出来。头一场咱们用源码级断点进 sum7，此时序言已经过去了，rbp 已经是 sum7 的帧基，咱们直接拿它量栈：
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break sum7' -ex 'run' -ex 'printf "=== prologue done (rbp is sum7 frame). stack layout: ===\n"' -ex 'printf "[rbp+0x00] saved rbp  = "' -ex 'x/1gx $rbp' -ex 'printf "[rbp+0x08] return addr = "' -ex 'x/1gx $rbp+8' -ex 'printf "[rbp+0x10] 7th arg g  = "' -ex 'x/1dw $rbp+16' -ex 'p g' ./c3_seven_int
 Breakpoint 1 at 0x1131: file c3_seven_int.cpp, line 3.
 [Thread debugging using libthread_db enabled]
@@ -147,7 +147,7 @@ rbp+16 的地址是 0x7fffffffd0a8，那里躺着的值是 7。第二场咱们�
 
 咱们看，call 落在 +42 的位置，也就是 0x117e 的文件偏移，运行时的地址就是 0x555555554000 加上它：
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break *(0x555555554000+0x117e)' -ex 'run' -ex 'info registers rsp' -ex 'x/1dw $rsp' ./c3_seven_int
 Breakpoint 1 at 0x55555555517e
 [Thread debugging using libthread_db enabled]
@@ -221,7 +221,7 @@ int main() {
 
 本节的编译命令多了个 `-fno-stack-protector`，为的是别让金丝雀三件套来搅局。不开它的话，默认配置会在 main 里塞进 `movq %fs:40, %rax` 相关的装填与结尾校验，被测的核心序列是不变的，您感兴趣可以去掉开关自己编一版对照。下面看的是干净版：
 
-```text
+```terminal
 $ g++ -O0 -fno-asynchronous-unwind-tables -fno-stack-protector -S c4b_ret_big.cpp -o c4b_ret_big_nosp.s
 ```
 
@@ -274,7 +274,7 @@ main:
 
 第 3 棒干的是收尾。`movq -8(%rbp), %rax` 把隐藏指针原样放进了 rax，ret 带回去的还是那个地址。咱们用 gdb 把三棒连起来验一遍：断点进函数的时候读 rdi，咱们再用临时断点卡在调用返回处读 rax：
 
-```text
+```terminal
 $ gdb -q -batch -ex 'set debuginfod enabled off' -ex 'break make_big' -ex 'run' -ex 'info registers rdi rsi' -ex 'set $buf = $rdi' -ex 'tbreak *_Z8make_bigl+92' -ex 'continue' -ex 'info registers rax' -ex 'printf "rax = 0x%x, equals hidden ptr? %d\n", $rax, ($rax == $buf)' -ex 'x/3dg $rax' ./c4b_ret_big
 Breakpoint 1 at 0x1125: file c4b_ret_big.cpp, line 6.
 [Thread debugging using libthread_db enabled]

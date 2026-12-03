@@ -70,7 +70,7 @@ int main() {
 
 咱们把编译和度量的命令与输出一起贴出来：
 
-```text
+```terminal
 $ for n in 1 2 4 8; do g++ -O0 -c m5_${n}.cpp -o m5_${n}.o; done
 $ size m5_1.o m5_2.o m5_4.o m5_8.o
    text	   data	    bss	    dec	    hex	filename
@@ -94,7 +94,7 @@ $ stat -c '%s  %n' m5_1.o m5_2.o m5_4.o m5_8.o
 
 咱们把符号数了一遍，个数是严格跟着类型数走的，实例化了几个类型，`nm` 里对应的就是那几行 `W`，体积也跟着涨了：代码段的 text 从 263 涨到 1108 字节，整个文件的字节从 1792 涨到 4760。增量还能落到每一份的头上，咱们把八类型版按节看一遍：
 
-```text
+```terminal
 $ size -A m5_8.o | grep -E 'section|\.text\._Z3max'
 section                    size   addr
 .text._Z3maxIiET_RS0_S1_     44      0
@@ -140,7 +140,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m6_def.cpp -o m6_def.o
 $ g++ -O0 -c m6_use.cpp -o m6_use.o
 $ g++ m6_def.o m6_use.o -o m6
@@ -185,7 +185,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m7.cpp -o m7.o
 $ nm m7.o
 0000000000000000 T main
@@ -206,7 +206,7 @@ $ nm -C m7.o
 
 `twice()` 的符号 `_ZNK3BoxIiE6twiceEv` 完全不在。`main` 造了 `Box<int>` 的对象、调了 `get()`，目标文件里就只生成了构造函数和 `get()`。类模板实例化的最小单位是成员函数：需要这个类型，不代表需要它的每一个成员。咱们把调用点换成 `twice()` 再编一回，`m7b.cpp` 与上面的差别只是 `b.get()` 换成了 `b.twice()`：
 
-```text
+```terminal
 $ g++ -O0 -c m7b.cpp -o m7b.o
 $ nm -C m7b.o
 0000000000000000 T main
@@ -221,7 +221,7 @@ $ nm -C m7b.o
 
 输出里的三行构造函数，咱们花两句把它认清楚，免得它干扰咱们的正题。05 里咱们认过 C1 和 C2 是 ABI 给同一份构造代码起的两个名字，C1 管完整对象的构造，C2 管基类子对象的构造，继承场景之外两者指的是同一份指令。咱们请 `nm -S` 把尺寸量出来看一眼：
 
-```text
+```terminal
 $ nm -S m7.o
 0000000000000000 000000000000004b T main
                  U __stack_chk_fail
@@ -280,7 +280,7 @@ int main() {
 }
 ```
 
-```text
+```terminal
 $ g++ -O0 -c m6c_def.cpp -o m6c_def.o
 $ g++ -O0 -c m6c_use.cpp -o m6c_use.o
 $ g++ m6c_def.o m6c_use.o -o m6c

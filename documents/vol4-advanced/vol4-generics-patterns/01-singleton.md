@@ -133,7 +133,7 @@ int main() {
 
 编译跑一下(`-O2` 优化也开着,故意让竞争更激烈):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -pthread singleton_verify.cpp -o singleton_verify
 $ for i in 1 2 3 4 5; do ./singleton_verify; done
 construct_count = 1 (expect 1)
@@ -197,7 +197,7 @@ private:
 
 acquire 保证读到非空指针时,它指向的对象已经完整构造好;release 保证写回指针时,对象的构造对其他线程可见。同样验证一下,两个线程并发抢,拿到的是不是同一个实例:
 
-```sh
+```terminal
 $ ./singleton_verify
 Meyers:  construct_count = 1 (expect 1)
 DCLP:    same instance = true (expect true)

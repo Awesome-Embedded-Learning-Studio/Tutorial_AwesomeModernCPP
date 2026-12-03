@@ -21,7 +21,7 @@ related:
   - "mini STL in Practice (Part 4): RingBuffer — the Shortest Introduction to Ring Buffers"
 translation:
   source: documents/vol8-domains/data-structure/03-vector-copy-move-and-concepts.md
-  source_hash: 15edbd9f2cd3c8dbdfc233e3cac699f1793b35ed9141b6f2b4d19bc241cb95aa
+  source_hash: e1241d554646e280144b5f109938bfe2fce58249f60c731bc6f1349d2f51acfb
   translated_at: '2026-11-23T01:12:08+00:00'
   engine: glm-5.3-fence-fix
   token_count: 6578
@@ -152,7 +152,7 @@ Which candidate, which constraint it got stuck on, and why — the error spells 
 
 In the second half of `tests/test_vector.cpp`, we verify each piece of this part: swap exchanges, deep copy (after copying, modify the copy — the original must not move), copy-and-swap together with aliased self-assignment, moved-from objects staying reusable, move-and-swap together with self-move, in-bounds reads and writes through visit_at, and the four resize scenarios. All these tests pass:
 
-```text
+```terminal
 $ ./build/tests/test_vector
 VECTOR ALL GREEN
 ```

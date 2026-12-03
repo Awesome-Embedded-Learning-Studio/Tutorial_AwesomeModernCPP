@@ -18,7 +18,7 @@ prerequisites:
   - Classes and Object-Oriented Programming
 translation:
   source: documents/vol4-advanced/vol4-generics-patterns/03-factory-method-abstract-factory.md
-  source_hash: 795e3cee99e366cfbb01b154001c32709243628fc8526e52fdc03f49181648d7
+  source_hash: 6580179b008db902310f095a7d71347c251772d88b6bb794105e9e2ffdae1a4e
   translated_at: '2026-11-23T01:12:36+00:00'
   engine: glm-5.3-fence-fix
   token_count: 21905
@@ -122,7 +122,7 @@ int main() {
 
 Compile and run it (GCC 16.1.1, C++23):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall simple_factory.cpp -o simple_factory
 $ ./simple_factory
 got BeefBurger, price=32
@@ -188,7 +188,7 @@ int main() {
 
 Run it:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall factory_method.cpp -o factory_method
 $ ./factory_method
 got CheeseBurger, price=25
@@ -211,7 +211,7 @@ The factory method above ships as a complete, runnable CMake project in this rep
 
 Here is an excerpt of its output. Notice how `McBurgerProvider` and `BurgerKingProvider`, despite having byte-for-byte identical interfaces, produce completely different things:
 
-```sh
+```terminal
 $ ./BurgerCreator
 Grilling McBurger...
 Preparing McBurger with lettuce, tomato, and special sauce...
@@ -280,7 +280,7 @@ int main() {
 
 Verify it:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall abstract_factory.cpp -o abstract_factory
 $ ./abstract_factory
 serving CheeseBurger + Cola
@@ -366,7 +366,7 @@ int main() {
 
 Run it:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall functional_factory.cpp -o functional_factory
 $ ./functional_factory
 'beef' -> BeefBurger
@@ -383,7 +383,7 @@ This repository contains a notification system built on the functional factory, 
 
 Its output is:
 
-```sh
+```terminal
 $ ./NotificationSystem
 [Email]: Welcome to our platform![SMS]: Welcome to our platform![Push]: Hey, New Message here!
 ```
@@ -428,7 +428,7 @@ int main() {
 
 Compile and run it:
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall ocp_check.cpp -o ocp_check
 $ ./ocp_check
 CheeseBurger

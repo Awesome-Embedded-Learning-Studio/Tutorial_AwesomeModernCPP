@@ -308,7 +308,7 @@ int main() {
 
 编译执行的真实终端输出(`g++ 16.1.1` + `-std=c++23 -O2`):
 
-```sh
+```terminal
 $ g++ -std=c++23 -O2 -Wall -Wextra interpreter_verify.cpp -o interpreter_verify
 $ ./interpreter_verify
 "1+2*3" = 7
@@ -321,7 +321,7 @@ $ ./interpreter_verify
 
 优先级和括号都按数学约定来:`1+2*3` 先算 `2*3` 得 `7` 而不是顺序算成 `9`;多层 `2*(3+4)*5` 得 `70`。我们再把错误路径也跑一遍:
 
-```sh
+```terminal
 $ # 在程序里追加这两个用例
 [divzero] 1/0 -> ERROR: division by zero
 [syntax] (1+2 -> ERROR: missing )
