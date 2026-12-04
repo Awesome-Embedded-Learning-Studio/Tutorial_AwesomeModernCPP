@@ -160,7 +160,7 @@ cmake -S code/examples/chapter05/06_array_vs_stdarray -B build && cmake --build 
 
 感谢这些朋友！👉 [CONTRIBUTORS.md](./CONTRIBUTORS.md)。
 
-> 贡献方式详见 [CONTRIBUTING.md](./CONTRIBUTING.md)~，不限于代码，包括界面设计、插画、问题反馈、内容建议~，都可以的！
+> 贡献方式详见 [CONTRIBUTING.md](./CONTRIBUTING.md)，不限于代码，包括界面设计、插画、问题反馈、内容建议~，都可以的！
 
 ## 致谢
 
