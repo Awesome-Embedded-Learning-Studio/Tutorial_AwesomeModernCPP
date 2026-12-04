@@ -190,8 +190,11 @@ def update_readme(data):
     total = data['overall']['source']
 
     color = 'green' if pct >= 80 else 'yellow' if pct >= 50 else 'red'
-    badge_url = f"https://img.shields.io/badge/en_coverage-{pct}%25-{color}.svg"
-    coverage_line = f"![English Coverage]({badge_url}) {translated}/{total} docs translated"
+    # shields.io static badge path is <label>-<message>-<color>, where "_"
+    # renders as a space. "/" is sent as %2F and the middle dot as %C2%B7.
+    badge_url = (f"https://img.shields.io/badge/"
+                 f"en_coverage-{pct}%25_%C2%B7_{translated}%2F{total}_docs-{color}.svg")
+    coverage_line = f"![English Coverage]({badge_url})"
 
     marker_start = '<!-- COVERAGE_START -->'
     marker_end = '<!-- COVERAGE_END -->'

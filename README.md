@@ -2,8 +2,11 @@
 
 [English](README.en.md) | 中文
 
-> 一个持续建设的，面向工程实践的现代 C++ 系统教程：从 C/C++ 基础、到现代C++语言特性，再到标准库、并发、性能、工程化、领域应用与开源项目研读。持续的进步中！
-> 试一试点一下下面的图片？
+> 一个正在持续建设，尝试面向工程实践的现代 C++ 教程！我们希望 C/C++ 可以从语法律条中解放出来，从基础的语言特性逐步走向工程实践。尝试涵盖包括但是不限于C++基础的和现代的语法，标准库应用和分析、并发编程、性能分析到C++的工程化、领域应用与开源项目研读。
+> 
+> 第一行代码属于 Hello World，往后，每一行都属于你自己的世界。
+
+> 好了别幻想了。试一试点一下下面的图片开始你的旅程！
 <p align="center">
   <a href="https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/">
     <img src="documents/images/screenshots/01-home.png" alt="在线文档站首页预览 · 点击进入" width="860">
@@ -16,10 +19,13 @@
 ![License](https://img.shields.io/github/license/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP)
 ![Build](https://img.shields.io/github/actions/workflow/status/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/deploy.yml?branch=main)
 ![AI agent ready](https://img.shields.io/badge/AI%20agent-ready-7C3AED)
+<!-- COVERAGE_START -->
+![English Coverage](https://img.shields.io/badge/en_coverage-100%25_%C2%B7_820%2F821_docs-green.svg)
+<!-- COVERAGE_END -->
 
 <p align="center">
   <a href="https://qm.qq.com/q/cD89HxtmUg">
-    <img src="documents/public/qq-group.svg" alt="QQ 交流群二维码 · 群号 1107100989 · 扫码进群" width="170">
+    <img src="documents/public/qq-group.svg" alt="有疑问？QQ 交流群二维码 · 群号 1107100989" width="170">
   </a>
   <br>
   <a href="https://qm.qq.com/q/cD89HxtmUg">
@@ -29,15 +35,13 @@
 
 ---
 
-<!-- COVERAGE_START -->
-![English Coverage](https://img.shields.io/badge/en_coverage-100%25-green.svg) 820/820 docs translated
-<!-- COVERAGE_END -->
+## 嘿！这里有啥呢？
 
-## 嘿！这是什么？
+目前为止，我们一共有10个标准卷，所做的事情是尝试从 C/C++ 基础一路讲到现代语法，并发编程、性能分析、工程实践，和C++现在在一些领域的实战。
 
-<p align="center"><em>这是一套正在持续进步的，系统化的现代 C++ 教程——从语法到芯片，把现代 C++ 写进桌面、STM32 嵌入式与工业级开源项目。</em></p>
+我们正在尝试让C++在您的指尖上即可触达，所以，我们正在争取每一篇文章都有可以直接运行的代码，并且将所有躺在屏幕上的概念联动起来，顺手，丢到CI机器验证
 
-10 卷、从 C/C++ 基础一路讲到并发、性能、工程与领域实战，我们尝试将每一个概念转化为具体的代码，丢到CI机器验证（孩子们真没出错）
+> 以此来尝试说明孩子们真没出错，写的代码没有手滑！
 
 <p align="center">
   <img src="https://img.shields.io/badge/articles-430%2B-blue" alt="articles">
@@ -46,34 +50,36 @@
   <img src="https://img.shields.io/badge/examples-CMake%20%7C%20CI%20verified-3F51B5" alt="examples">
 </p>
 
-## 谁可以来？
+## 那谁可以来？
 
-正在打算系统的学 C/C++ 的 bro 们 · 有 C 或嵌入式经验的 bro 们 · 已会 C++ 想补齐工程能力的 bro 们
+> 前情提要一下，这个仓库超级年轻，很多内容还在持续开发，甚至还有一些 LLM 的草稿等待打磨。可以的话点个小⭐观望一下~
+
+正在打算系统的学 C/C++ 的 bro 们 · 有 C 或嵌入式经验的 bro 们 · 已会 C++ 想补齐工程能力的 bro 们 · 想看看对应领域下C++咋写的佬们
 
 ## 特色亮点
 
 <table>
   <tr>
-    <td width="50%" align="center"><h4>🔧 从语法到芯片</h4>深入 STM32F1 嵌入式——寄存器访问、中断安全、零开销抽象、交叉编译与链接脚本，打通裸机。</td>
-    <td width="50%" align="center"><h4>🧪 崩溃实验室</h4>故意写崩的代码、修好的版本、一步步排查的实录——空指针、释放后使用，先崩给您看，再带您破案。</td>
+    <td width="50%" align="center"><h4>🔧 从语法到芯片</h4>我们正在把现代 C++ 写进 STM32F103 裸机。寄存器、中断、零开销抽象、交叉编译与链接脚本，一站一站打通，主角是 C++，芯片是道具。</td>
+    <td width="50%" align="center"><h4>🎬 让概念动起来</h4>移动语义里指针怎么交接、find_if 停在哪一格，都做成了能播放、暂停、逐步点的动画。还有 800 多个终端动画卡片，命令一个字一个字敲进去，输出一行一行冒出来。</td>
   </tr>
   <tr>
-    <td align="center"><h4>💻 不买板子，先点灯</h4>嵌入式线以 Renode 模拟器为主验证环境：一条命令让固件在虚拟 Blue Pill 上跑起来，寄存器采样证明 LED 真的在闪。</td>
-    <td align="center"><h4>📇 C++ 特性参考卡</h4>C++98→23 一特性一卡，忘了语法随手查，不用翻回整章教程。</td>
+    <td align="center"><h4>💻 不买板子，照样点灯</h4>拿 Renode 模拟器当验证环境，固件在虚拟 Blue Pill 上跑起来，寄存器和串口的输出就是证据。没板子也能跟着 26 个 commit，把 C++23 裸机 RTOS ZerOS 从空仓库写到 v0.1.0。</td>
+    <td align="center"><h4>📇 C++ 特性参考卡</h4>42 张卡覆盖 C++98 到 C++23 的主要特性，每张带核心 API 签名、最小可编译示例、嵌入式适用性和编译器支持。忘了语法随手查，不用翻回整章教程。</td>
   </tr>
   <tr>
-    <td align="center"><h4>🔍 读真源码 · 读真会议</h4>卷九研读 Chromium（如 OnceCallback），卷十是 CppCon 等会议演讲的读书笔记。</td>
-    <td align="center"><h4>🌐 工程化 + 双语</h4>VitePress（搜索 / 暗色 / GitHub Pages 自动部署）+ 中文主线 + 英文翻译。</td>
+    <td align="center"><h4>🔍 读真源码 · 读真会议</h4>卷九把 Chromium 的 OnceCallback、WeakPtr、flat_map、NoDestructor 四个组件逐个读过，前后 55 篇。卷十收 CppCon 的 7 场演讲笔记，加上《CPU 眼里的 C/C++》11 站。</td>
+    <td align="center"><h4>🌐 工程化 + 双语</h4>VitePress 站点带搜索、暗色主题，推一下就自动部署到 GitHub Pages。中文主线加英文翻译，800 多篇文档两种语言对照着读。</td>
   </tr>
 </table>
 
 ## 马上开始
 
-最快的方式是直接阅读在线文档：
+坐好了！点击下面的链接，这就是你最快的方式梭哈C++。
 
 - [在线文档站](https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/)
 
-本地预览文档站：
+本地派？不要怕孩子们，单走一个克隆：
 
 ```bash
 git clone https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP.git
@@ -96,7 +102,7 @@ pnpm preview
 # 访问 http://localhost:4173/Tutorial_AwesomeModernCPP/
 ```
 
-每个示例都是独立 CMake 工程、CI 编译验证过——不是文章里跑不起来的伪代码。任选一个目录即可构建：
+想要跑起来代码？我们把每个示例做成了独立 CMake 工程、CI 编译验证过！任选一个目录即可构建：
 
 ```bash
 cmake -S code/examples/chapter05/06_array_vs_stdarray -B build && cmake --build build -j${nproc}
@@ -104,30 +110,9 @@ cmake -S code/examples/chapter05/06_array_vs_stdarray -B build && cmake --build 
 
 ## 内容导览
 
-可视化路线图（十卷内容地图 + 按背景选择学习路径）已整合进在线文档站首页的「项目路线图」区：
+想知道如何开始？
 
-→ [在线查看可视化路线图](https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/#roadmap)
-
-### 各卷一览
-
-主线卷已成型，进阶卷持续补充——不藏进度：
-
-| 卷   | 主题                                          | 成熟度     |
-| ---- | --------------------------------------------- | ---------- |
-| 卷一 | 基础入门（含 C 速通）                         | ✅ 成型     |
-| 卷二 | 现代特性（RAII / 智能指针 / 移动 / lambda）   | ✅ 成型     |
-| 卷三 | 标准库深入                                    | ✅ 成型     |
-| 卷四 | 高级主题（concepts / 协程 / 模板 / 设计模式） | 🔨 在建     |
-| 卷五 | 并发编程                                      | ✅ 成型     |
-| 卷六 | 性能优化                                      | ✅ 成型     |
-| 卷七 | 工程实践（CMake / 工具链 / 调试）             | 🔨 在建     |
-| 卷八 | 领域应用（嵌入式 / TinyML / 网络等）          | 🔨 在建     |
-| 卷九 | 开源项目研读（Chromium 等）                   | 📚 持续更新 |
-| 卷十 | 课程与演讲笔记（CppCon 等）                   | 📚 持续更新 |
-
-> 另含新手起步、「编译与链接」专题、崩溃实验室、社区文章与 C++ 特性参考卡。
->
-> 📋 版本变更见 [changelogs/](changelogs/)。
+→ [我想知道我从哪里开始呢](https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/roadmap/)
 
 ## 本地开发与质量检查
 
@@ -151,25 +136,6 @@ cmake -S code/examples/chapter05/06_array_vs_stdarray -B build && cmake --build 
 
 </details>
 
-<details>
-<summary>项目结构、版本与分支</summary>
-
-**项目结构**
-
-- `documents/` — 10 卷教程内容（中英双语），含 community / cpp-reference / compilation / projects 等区
-- `code/` — 示例代码、STM32F1 工程与可复用模板
-- `site/` — VitePress 站点配置、主题与插件
-- `scripts/` — 构建、检查、覆盖率与内容工具
-- `todo/`、`changelogs/` — 内容路线图与版本变更记录
-
-> 完整目录与站点导航见[在线文档站](https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/)侧边栏。
-
-**版本历史**
-
-完整变更记录见 [changelogs/](changelogs/)。
-
-</details>
-
 ## 如果你是维新派。。。可以使用 AI Agent 辅助！
 
 本项目对 AI coding agent 开箱即用，也欢迎用 Agent 辅助学习与贡献！
@@ -180,21 +146,27 @@ cmake -S code/examples/chapter05/06_array_vs_stdarray -B build && cmake --build 
 
 ## 贡献
 
-欢迎修正文档、改进示例、补充章节、校对翻译、提交问题、提出内容建议，或向 [社区文章](https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/community/) 投稿。请先阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+我们！热烈！欢迎！所有的朋友！修正文档！改进示例！补充章节！校对翻译！提交问题！
 
-快速流程：Fork --> 特性分支 --> 提交 --> Push --> Pull Request
+甚至哪怕是提出内容建议随手吐个槽！都是对我们的工作极大的帮助！
+
+> 如果您有想法！欢迎向 [社区文章](https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/community/) 投稿。当然，请先阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)~
 
 如有问题，欢迎在 [GitHub Issues](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/issues) 中提交。
 
 ## 贡献者
 
-这里感谢所有为本项目做出贡献的人！详见 [CONTRIBUTORS.md](./CONTRIBUTORS.md)。
+我们认为，不管您是提出问题，还是帮忙贡献的朋友，都值得我们深鞠躬！这里感谢所有为本项目做出贡献的人！
 
-> 贡献方式不限于代码，包括界面设计、插画、问题反馈、内容建议等。详见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+感谢这些朋友！👉 [CONTRIBUTORS.md](./CONTRIBUTORS.md)。
+
+> 贡献方式详见 [CONTRIBUTING.md](./CONTRIBUTING.md)~，不限于代码，包括界面设计、插画、问题反馈、内容建议~，都可以的！
 
 ## 致谢
 
-这个项目极大的受到下面这些项目和网站的启发，致敬前辈！
+我们相信软件工程是站在前人的肩膀上不断前进。这个项目也是。我们自己也是极大的受到下面这些项目和网站的启发。
+
+致敬前辈！
 
 - [modern-cpp-tutorial](https://github.com/changkun/modern-cpp-tutorial)
 - [CPlusPlusThings](https://github.com/Light-City/CPlusPlusThings)
@@ -203,8 +175,8 @@ cmake -S code/examples/chapter05/06_array_vs_stdarray -B build && cmake --build 
 
 ## 许可证与联系方式
 
-- **许可证**：[MIT License](./LICENSE)，随便改，fork，分发
-- **Issues**：[提交问题](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/issues)，遇到任何疑问，或者发现代码存在显著问题，随意提，第一时间响应。
-- **Email**：<725610365@qq.com>
+- **许可证**：[MIT License](./LICENSE)，你懂的，随便改，随意fork，随便部署和分发。让知识传播的更远~
+- **Issues**：[提交问题](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/issues)，遇到任何疑问，或者发现代码存在显著问题，随意提，我们第一时间响应。
+- **Email**：有啥问题欢迎向这个邮箱轰炸，看到了第一时间反馈：<725610365@qq.com>
 - **QQ 群**：TAMCPP 交流群（群号 `1107100989`），[点这里一键加群](https://qm.qq.com/q/cD89HxtmUg)
-- **组织**：隶属于[Awesome-Embedded-Learning-Studio](https://github.com/Awesome-Embedded-Learning-Studio)
+- **组织**：这个项目隶属于[Awesome-Embedded-Learning-Studio](https://github.com/Awesome-Embedded-Learning-Studio)！
