@@ -34,6 +34,8 @@ cd Tutorial_AwesomeModernCPP
 # npm -v
 # 然后安装pnpm, 完事后新开一个终端pnpm -v检查
 pnpm install
+python3 -m venv .venv                    # 提交前检查用 .venv 里的 python,要装 PyYAML
+.venv/bin/python -m pip install pyyaml
 pnpm hooks:install
 
 # 3. 基于最新 main 开分支
@@ -58,27 +60,29 @@ git push -u origin feat/your-feature
 
 | 检查项 | 本地 pre-commit 拦 | CI 兜底 | 本机想提前跑 |
 |---|---|---|---|
-| markdownlint | 是 | Lint | `pre-commit run --all-files` |
+| markdownlint | 是 | Lint | `pre-commit run --files documents/<路径>.md` |
 | clang-format(C/C++) | 是 | — | 同上 |
-| frontmatter 校验 | 是 | Lint | pre-commit 已覆盖(手动跑 `python3 scripts/validate_frontmatter.py`) |
-| 链接、tag、代码引用、图片 | 否 | Content Quality | `python3 scripts/check_quality.py documents/`(只查链接用 `pnpm check:links`) |
-| `code/` 下示例编译 | 否 | Build Examples | `python3 scripts/build_examples.py --host` |
+| frontmatter 校验 | 是 | Lint | pre-commit 已覆盖(手动跑 `.venv/bin/python scripts/validate_frontmatter.py`) |
+| 链接、tag、代码引用、图片 | 否 | Content Quality | `.venv/bin/python scripts/check_quality.py documents/`(只查链接用 `pnpm check:links`) |
+| `code/` 下示例编译 | 否 | Build Examples | `.venv/bin/python scripts/build_examples.py --host` |
 | VitePress 构建 | 否 | Build Check | `pnpm build` |
 
-frontmatter 校验现在是本地和 CI 双重把关:pre-commit 接了 `validate_frontmatter.py`(改 `documents/` 下的 `.md` 时触发),CI 的 Lint workflow 会再跑一遍兜底。一个前提是 python3 要装了 PyYAML,否则脚本会自动降级,只查 frontmatter 边界、不校验字段内容(等于放行)。`setup_precommit.sh` 会检测 PyYAML 并提示安装。
+frontmatter 校验现在是本地和 CI 双重把关:pre-commit 接了 `validate_frontmatter.py`(改 `documents/` 下的 `.md` 时触发),CI 的 Lint workflow 会再跑一遍兜底。一个前提是项目 `.venv` 里装了 PyYAML,否则 `validate_frontmatter.py` 读不到字段,会把每篇文档都报成缺少字段,提交被拦下。`setup_precommit.sh` 发现缺 `.venv` 或缺 PyYAML 时会直接停下,并给出要敲的命令。
 
 ::: tip
-指望 CI 帮您发现问题是可行的,但每次往返一次 GitHub 要等几分钟。改文章时顺手在本地跑一次 `python3 scripts/check_quality.py documents/`,frontmatter、链接、tag、代码引用一次性查完,能省掉大多数 CI 往返。
+指望 CI 帮您发现问题是可行的,但每次往返一次 GitHub 要等几分钟。改文章时顺手在本地跑一次 `.venv/bin/python scripts/check_quality.py documents/`,frontmatter、链接、tag、代码引用一次性查完,能省掉大多数 CI 往返。
 :::
 
 ### 装本地门禁
 
 ```bash
+python3 -m venv .venv                    # 提交前检查用 .venv 里的 python
+.venv/bin/python -m pip install pyyaml
 pnpm install        # 装前端依赖(VitePress 等)
 pnpm hooks:install  # 装 pre-commit 钩子,等价于 scripts/setup_precommit.sh
 ```
 
-门禁依赖三个本机工具:`pre-commit`、`python3`、`clang-format`。缺哪个 `pnpm hooks:install` 都会提示。`pre-commit` 一般用 `pipx install pre-commit` 装。
+提交前检查依赖三样本机环境:`pre-commit`、项目根目录的 `.venv`(里面装 PyYAML)、`clang-format`。缺 `.venv`、缺 PyYAML 或缺 `pre-commit` 时 `pnpm hooks:install` 会直接停下并给出安装命令,缺 `clang-format` 只在提交 C/C++ 文件时才会用到。`pre-commit` 用发行版的包管理器装(`pacman -S pre-commit`、`apt install pre-commit`、`dnf install pre-commit`),或者 `pipx install pre-commit`。
 
 装完之后,每次 `git commit` 前会自动跑:markdownlint、clang-format(对暂存的 C/C++ 文件)、翻译覆盖率更新、大文件和空白检查。如果钩子改了您的文件,pre-commit 会中断本次提交,提示您重新 `git add` 再提交一次。这是正常现象,不是出错。
 
@@ -152,8 +156,8 @@ add_executable(move_semantics_demo move_semantics_demo.cpp)
 
 ```bash
 # 没python3, 自己 python -V 瞄一眼是不是python 3.x版本
-python3 scripts/build_examples.py --host    # 编所有 host 示例
-python3 scripts/build_examples.py --stm32   # 编 STM32 示例(需 arm-none-eabi 工具链)
+.venv/bin/python scripts/build_examples.py --host    # 编所有 host 示例
+.venv/bin/python scripts/build_examples.py --stm32   # 编 STM32 示例(需 arm-none-eabi 工具链)
 ```
 
 新增示例后,本地跑一次 `--host` 确认编得过,比等 CI 红了再改快得多。
@@ -171,9 +175,9 @@ CI 主要由这几个 workflow 组成,对应不同的检查:
 
 定位思路是"哪一项红,就用对应的本地命令复现":
 
-- **frontmatter / tag 红**:本地 `python3 scripts/validate_frontmatter.py`,它会指出具体哪个文件、哪个字段。tag 必须来自 `scripts/tags.py` 的白名单(这是单一数据源,改 tag 只改这一处)。
-- **链接红**:本地 `pnpm check:links`。不少断链能 `python3 scripts/check_links.py --fix` 自动修。
-- **示例编译红**:本地 `python3 scripts/build_examples.py --host` 复现,看是哪个工程的编译错误。
+- **frontmatter / tag 红**:本地 `.venv/bin/python scripts/validate_frontmatter.py`,它会指出具体哪个文件、哪个字段。tag 必须来自 `scripts/tags.py` 的白名单(这是单一数据源,改 tag 只改这一处)。
+- **链接红**:本地 `pnpm check:links`。不少断链能 `.venv/bin/python scripts/check_links.py --fix` 自动修。
+- **示例编译红**:本地 `.venv/bin/python scripts/build_examples.py --host` 复现,看是哪个工程的编译错误。
 - **VitePress 构建红**:本地 `pnpm build`(并行构建)或 `pnpm build:single`(单体构建)复现。本机内存吃紧时单体构建可能 OOM,用 `pnpm build` 更稳。
 
 一个高频坑:文章标题或小标题末尾带了花括号(`{...}`),会被 markdown-it 当成属性语法处理,导致构建报错或渲染异常。标题里别留裸花括号。

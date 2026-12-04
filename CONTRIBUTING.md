@@ -19,13 +19,15 @@
 
 - Markdown lint、frontmatter 校验、大文件和基础空白检查
 - 对已暂存的 C/C++ 源文件和头文件运行 `clang-format -i`
-- 运行 `python3 scripts/coverage.py --update` 检查英文翻译覆盖率并更新 `README.md`
+- 通过 `.venv/bin/python` 运行 `scripts/coverage.py --update`，检查英文翻译覆盖率并更新 `README.md`
 
 如果 hook 修改了文件，pre-commit 会停止本次提交并提示重新暂存。请检查变更后重新执行 `git add` 和 `git commit`。
 
-首次克隆仓库后运行：
+克隆仓库之后运行。提交前检查通过根目录的 `.venv/bin/python` 运行 Python 脚本，所以得提前建好 `.venv` 并装上 PyYAML（Windows 下解释器在 `.venv\Scripts\python.exe`）：
 
 ```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install pyyaml
 pnpm install
 pnpm hooks:install
 ```
@@ -36,10 +38,10 @@ pnpm hooks:install
 scripts/setup_precommit.sh
 ```
 
-hook 依赖本机已安装：
+hook 依赖以下环境：
 
-- `pre-commit`：用于运行提交前检查，可通过 `pipx install pre-commit` 安装
-- `python3`：用于翻译覆盖率统计
+- `pre-commit`：用于运行提交前检查。用发行版的包管理器安装（Arch 的 `pacman -S pre-commit`、Debian 12 起的 `apt install pre-commit`、Fedora 的 `dnf install pre-commit`），或者 `pipx install pre-commit`。Arch、Fedora、Debian 12 及之后的系统 Python 遵循 PEP 668，`pip install --user` 会被拒绝
+- 根目录的 `.venv`，并装有 PyYAML：`validate_frontmatter.py` 和 `coverage.py` 都通过它运行，`scripts/setup_precommit.sh` 发现缺 `.venv` 或缺 PyYAML 时会停下并给出修复命令
 - `clang-format`：用于 C/C++ 代码格式化
 
 pre-commit 会在运行检查前临时隔离未暂存改动，避免把未准备提交的内容混入本次提交。确实需要临时跳过 hook 时，可以使用 `git commit --no-verify`，但不建议在 PR 提交中长期绕过。
