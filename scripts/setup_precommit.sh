@@ -4,7 +4,12 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-VENV_PYTHON="$PROJECT_ROOT/.venv/bin/python"
+# 和 .pre-commit-config.yaml 里的 hook 走同一个入口找 .venv 里的 python。
+# run_python.mjs 在 Windows 上找 .venv/Scripts/python.exe，其他系统找 .venv/bin/python，
+# 两边共用一份查找逻辑，路径以后变了也不会出现"脚本查一个、hook 用另一个"。
+venv_python() {
+    node "$PROJECT_ROOT/scripts/run_python.mjs" "$@"
+}
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -21,16 +26,35 @@ if ! git -C "$PROJECT_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
     exit 1
 fi
 
+if ! command -v node >/dev/null 2>&1; then
+    echo -e "${RED}ERROR: 未找到 node。hook 通过 node scripts/run_python.mjs 调用 python，请安装 Node.js 之后再运行本脚本。${NC}"
+    exit 1
+fi
+
 # update-translation-coverage 与 validate-frontmatter 两个 hook 都通过
-# scripts/run_python.mjs 调用 .venv/bin/python，缺了它每次 git commit 都会失败，
-# 所以先挡住，避免"安装成功但提交永远失败"。
-if [ ! -x "$VENV_PYTHON" ]; then
-    echo -e "${RED}ERROR: 未找到项目虚拟环境 .venv/bin/python${NC}"
+# scripts/run_python.mjs 调用 .venv 里的 python，缺了它每次 git commit 都会失败，
+# 所以在这里停下，避免"安装成功但提交永远失败"。
+if ! venv_python -c 'import sys' >/dev/null 2>&1; then
+    echo -e "${RED}ERROR: 未找到项目虚拟环境 .venv 里的 python${NC}"
     echo ""
     echo "hooks 里的 update-translation-coverage 与 validate-frontmatter 依赖它，"
-    echo "缺失的话 hook 装上后每次 git commit 都会失败。先创建："
+    echo "缺失的话 hook 装上后每次 git commit 都会失败。创建办法："
     echo ""
     echo "  python3 -m venv .venv"
+    echo "  .venv/bin/python -m pip install pyyaml"
+    echo "  (Windows 上是 .venv\Scripts\python.exe)"
+    echo ""
+    exit 1
+fi
+
+# 缺 PyYAML 时 validate_frontmatter.py 读不到字段，会把每篇文档都报成
+# Missing required fields，改到 documents/ 下 .md 的提交都会被 validate-frontmatter 拦下。
+if ! venv_python -c 'import yaml' >/dev/null 2>&1; then
+    echo -e "${RED}ERROR: .venv 里缺少 PyYAML${NC}"
+    echo ""
+    echo "缺它时 validate_frontmatter.py 会把每篇文档都报成缺少字段，"
+    echo "改到 documents/ 下 .md 的提交都会被 validate-frontmatter 拦下。修复："
+    echo ""
     echo "  .venv/bin/python -m pip install pyyaml"
     echo ""
     exit 1
@@ -40,8 +64,10 @@ if ! command -v pre-commit >/dev/null 2>&1; then
     echo -e "${RED}ERROR: pre-commit is required.${NC}"
     echo ""
     echo "Install it first, for example:"
-    echo "  # Arch Linux:   sudo pacman -S pre-commit"
-    echo "  # 其他发行版:    pipx install pre-commit"
+    echo "  Arch Linux:        sudo pacman -S pre-commit"
+    echo "  Debian 12+:        sudo apt install pre-commit"
+    echo "  Fedora:            sudo dnf install pre-commit"
+    echo "  装了 pipx 的话:    pipx install pre-commit"
     echo ""
     echo "不要用 'python3 -m pip install --user'：Arch / Fedora / Debian 12+ 等"
     echo "启用 PEP 668 的系统会直接报 externally-managed-environment。"
@@ -74,28 +100,23 @@ if [ "${#missing_tools[@]}" -gt 0 ]; then
     echo "Install them before committing C/C++ files that need the corresponding checks."
 else
     echo -e "${GREEN}Hook tools detected:${NC}"
-    echo "  - python: $("$VENV_PYTHON" --version 2>&1) (项目 .venv)"
+    echo "  - python: $(venv_python --version 2>&1) (项目 .venv)"
     echo "  - clang-format: $(clang-format --version 2>&1)"
 fi
 
-# PyYAML: frontmatter 校验需要(缺失时 validate_frontmatter.py 会降级,只查边界不查字段内容)
-if "$VENV_PYTHON" -c "import yaml" >/dev/null 2>&1; then
-    echo -e "${GREEN}PyYAML detected:${NC} frontmatter 校验完整可用"
-else
-    echo -e "${RED}.venv 中缺少 PyYAML — frontmatter 校验将降级(不查字段内容)。${NC}"
-    echo "  修复:  .venv/bin/python -m pip install pyyaml"
-fi
+echo -e "${GREEN}PyYAML detected:${NC} frontmatter 校验完整可用"
 
 echo ""
 echo "What runs before each commit:"
 echo "  - markdownlint/frontmatter/basic file checks from .pre-commit-config.yaml"
 echo "  - clang-format on staged C/C++ source and header files"
-echo "  - .venv/bin/python scripts/coverage.py --update"
+echo "  - scripts/coverage.py --update，用 .venv 里的 python 跑，更新 README.md 的翻译覆盖率"
 echo ""
-echo "Run manually (只检查改动过的文件):"
-echo "  pre-commit run --files <改动过的文件>"
+echo "Run manually (和提交时是同一套 hook，会就地改写文件):"
+echo "  pre-commit run                      # 只查已暂存文件"
+echo "  pre-commit run --files <文件...>     # 查指定文件"
 echo ""
-echo -e "${YELLOW}注意: 'pre-commit run --all-files' 会对全仓 C/C++ 跑 clang-format -i，\n而 clang-format hook 不锁版本，不同版本会重排大量文件，别拿它「顺便检查一下」。${NC}"
+echo -e "${YELLOW}注意: 'pre-commit run --all-files' 会对全仓 C/C++ 跑 clang-format -i，\n而 clang-format hook 用的是本机版本(language: system)，版本不同就会重排大量文件，别拿它当日常检查。${NC}"
 echo ""
 echo "Bypass only when necessary:"
 echo "  git commit --no-verify -m 'message'"

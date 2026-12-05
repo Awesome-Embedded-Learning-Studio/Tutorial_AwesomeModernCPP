@@ -42,6 +42,8 @@ cd Tutorial_AwesomeModernCPP
 # npm -v
 # 然后安装pnpm, 完事后新开一个终端pnpm -v检查
 pnpm install
+python3 -m venv .venv                    # 提交前检查用 .venv 里的 python,要装 PyYAML
+.venv/bin/python -m pip install pyyaml
 pnpm hooks:install
 
 # 3. 基于最新 main 开分支
@@ -66,27 +68,29 @@ The repo has two layers of checks: **local pre-commit** (runs before each commit
 
 | Check | Caught by local pre-commit | CI backstop | Run locally in advance |
 |---|---|---|---|
-| markdownlint | Yes | Lint | `pre-commit run --all-files` |
+| markdownlint | Yes | Lint | `pre-commit run --files documents/<path>.md` |
 | clang-format (C/C++) | Yes | — | Same as above |
-| Frontmatter validation | Yes | Lint | Already covered by pre-commit (run manually with `python3 scripts/validate_frontmatter.py`) |
-| Links, tags, code references, images | No | Content Quality | `python3 scripts/check_quality.py documents/` (for links only, use `pnpm check:links`) |
-| Compiling examples under `code/` | No | Build Examples | `python3 scripts/build_examples.py --host` |
+| Frontmatter validation | Yes | Lint | Already covered by pre-commit (run manually with `.venv/bin/python scripts/validate_frontmatter.py`) |
+| Links, tags, code references, images | No | Content Quality | `.venv/bin/python scripts/check_quality.py documents/` (for links only, use `pnpm check:links`) |
+| Compiling examples under `code/` | No | Build Examples | `.venv/bin/python scripts/build_examples.py --host` |
 | VitePress build | No | Build Check | `pnpm build` |
 
-Frontmatter validation is now double-guarded, locally and in CI: pre-commit wires in `validate_frontmatter.py` (triggered when `.md` files under `documents/` change), and CI's Lint workflow runs it again as a backstop. One precondition: your python3 must have PyYAML installed; otherwise the script automatically degrades to checking only the frontmatter boundaries without validating field contents (which amounts to letting everything through). `setup_precommit.sh` detects PyYAML and prompts you to install it.
+Frontmatter validation is now double-guarded, locally and in CI: pre-commit wires in `validate_frontmatter.py` (triggered when `.md` files under `documents/` change), and CI's Lint workflow runs it again as a backstop. One precondition: the project `.venv` must have PyYAML installed. Without it, `validate_frontmatter.py` cannot read any fields, reports every document as missing fields, and the commit is blocked. When `.venv` or PyYAML is missing, `setup_precommit.sh` stops and prints the command to run.
 
 ::: tip
-Counting on CI to catch your problems is workable, but every round trip to GitHub costs a few minutes of waiting. When editing an article, run `python3 scripts/check_quality.py documents/` locally while you're at it — frontmatter, links, tags, and code references get checked in one pass, sparing you most CI round trips.
+Counting on CI to catch your problems is workable, but every round trip to GitHub costs a few minutes of waiting. When editing an article, run `.venv/bin/python scripts/check_quality.py documents/` locally while you're at it — frontmatter, links, tags, and code references get checked in one pass, sparing you most CI round trips.
 :::
 
 ### Installing the Local Gates
 
 ```bash
+python3 -m venv .venv                    # 提交前检查用 .venv 里的 python
+.venv/bin/python -m pip install pyyaml
 pnpm install        # 装前端依赖(VitePress 等)
 pnpm hooks:install  # 装 pre-commit 钩子,等价于 scripts/setup_precommit.sh
 ```
 
-The gates depend on three local tools: `pre-commit`, `python3`, and `clang-format`. Whichever one is missing, `pnpm hooks:install` will tell you. `pre-commit` is usually installed with `pipx install pre-commit`.
+The pre-commit checks depend on three local pieces: `pre-commit`, the `.venv` in the repository root (with PyYAML installed), and `clang-format`. When `.venv`, PyYAML, or `pre-commit` is missing, `pnpm hooks:install` stops and prints the install command. `clang-format` is only needed when you commit C/C++ files. Install `pre-commit` from your distribution's package manager (`pacman -S pre-commit`, `apt install pre-commit`, `dnf install pre-commit`) or with `pipx install pre-commit`.
 
 Once installed, every `git commit` automatically runs: markdownlint, clang-format (on staged C/C++ files), translation-coverage updates, and large-file and whitespace checks. If a hook modifies your files, pre-commit aborts that commit and asks you to `git add` again and commit once more. That's normal behavior, not an error.
 
@@ -160,8 +164,8 @@ The repo still has an old `code/examples/` directory holding loose single `.cpp`
 
 ```bash
 # 没python3, 自己 python -V 瞄一眼是不是python 3.x版本
-python3 scripts/build_examples.py --host    # 编所有 host 示例
-python3 scripts/build_examples.py --stm32   # 编 STM32 示例(需 arm-none-eabi 工具链)
+.venv/bin/python scripts/build_examples.py --host    # 编所有 host 示例
+.venv/bin/python scripts/build_examples.py --stm32   # 编 STM32 示例(需 arm-none-eabi 工具链)
 ```
 
 After adding an example, run `--host` locally once to confirm it compiles — far faster than waiting for CI to go red and fixing it after the fact.
@@ -179,9 +183,9 @@ CI consists mainly of these workflows, each covering different checks:
 
 The debugging principle: whichever item goes red, reproduce it locally with the matching command:
 
-- **frontmatter / tag failures**: run `python3 scripts/validate_frontmatter.py` locally; it points out the exact file and field. Tags must come from the whitelist in `scripts/tags.py` (the single source of truth — change tags only there).
-- **Link failures**: run `pnpm check:links` locally. Quite a few broken links can be auto-fixed with `python3 scripts/check_links.py --fix`.
-- **Example-compilation failures**: reproduce locally with `python3 scripts/build_examples.py --host` and see which project's build errors out.
+- **frontmatter / tag failures**: run `.venv/bin/python scripts/validate_frontmatter.py` locally; it points out the exact file and field. Tags must come from the whitelist in `scripts/tags.py` (the single source of truth — change tags only there).
+- **Link failures**: run `pnpm check:links` locally. Quite a few broken links can be auto-fixed with `.venv/bin/python scripts/check_links.py --fix`.
+- **Example-compilation failures**: reproduce locally with `.venv/bin/python scripts/build_examples.py --host` and see which project's build errors out.
 - **VitePress build failures**: reproduce locally with `pnpm build` (parallel build) or `pnpm build:single` (single-process build). On a memory-tight machine the single-process build can OOM; `pnpm build` is the steadier choice.
 
 One high-frequency trap: a heading ending in curly braces (`{...}`) gets parsed by markdown-it as attribute syntax, breaking the build or garbling the rendering. Don't leave bare curly braces in headings.

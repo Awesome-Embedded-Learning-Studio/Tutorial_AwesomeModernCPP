@@ -41,7 +41,6 @@ An estimated 80 to 100 articles.
   <ChapterLink href="embedded/">Embedded Development</ChapterLink>
   <ChapterLink href="networking/">Networking</ChapterLink>
   <ChapterLink href="systems-programming/">Systems Programming</ChapterLink>
-  <ChapterLink href="operating-system/">Hand-Rolling an Operating System</ChapterLink>
   <ChapterLink href="ai/">AI & TinyML</ChapterLink>
   <ChapterLink href="gui-graphics/">GUI and Graphics</ChapterLink>
   <ChapterLink href="data-storage/">Data Storage — Planned</ChapterLink>
