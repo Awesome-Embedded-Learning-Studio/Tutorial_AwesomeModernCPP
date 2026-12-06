@@ -23,3 +23,9 @@ platform: host
   <ChapterLink href="chrome/03_flat_map/">flat_map：从 Chromium 学到的有序容器设计</ChapterLink>
   <ChapterLink href="chrome/04_no_destructor/">NoDestructor：从 Chromium 学到的静态生命周期管理</ChapterLink>
 </ChapterNav>
+
+### Nlohmann JSON
+
+<ChapterNav variant="sub">
+  <ChapterLink href="nlohmann_json/">Nlohmann JSON</ChapterLink>
+</ChapterNav>
