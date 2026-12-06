@@ -190,6 +190,27 @@ function redirectPageHtml(target: string): string {
   ].join('\n')
 }
 
+// ── Legacy file renames (URL redirects) ─────────────
+// 同一目录里的文章改了文件名，旧地址会 404。登记每条改名，构建时在旧地址
+// 生成 meta-refresh 跳转页。文件再改名时追加一行，并把正文里的旧链接一并改掉。
+const LEGACY_FILE_RENAMES: Array<{ vol: string; dir: string; old: string; now: string }> = [
+  { vol: 'vol7-engineering', dir: 'chapter00-engineering-intro', old: '02-from-code-to-delivery', now: '03-from-code-to-delivery' },
+]
+
+function writeLegacyFileRedirects(distDir: string): void {
+  const base = '/Tutorial_AwesomeModernCPP/'
+  for (const { vol, dir, old, now } of LEGACY_FILE_RENAMES) {
+    for (const lang of ['', 'en/'] as const) {
+      const srcFile = join(DOCUMENTS, lang, vol, dir, `${now}.md`)
+      if (!existsSync(srcFile)) continue
+      const oldHtml = join(distDir, lang, vol, dir, `${old}.html`)
+      mkdirSync(dirname(oldHtml), { recursive: true })
+      writeFileSync(oldHtml, redirectPageHtml(`${base}${lang}${vol}/${dir}/${now}`))
+      log(`  redirects: /${lang}${vol}/${dir}/${old} -> ${now}`)
+    }
+  }
+}
+
 function writeLegacyRedirects(distDir: string): void {
   const base = '/Tutorial_AwesomeModernCPP/'
   for (const { vol, old, now } of LEGACY_DIR_RENAMES) {
@@ -833,6 +854,7 @@ async function main() {
   // 文档目录改名后，旧 URL 不应 404：按下方改名记录扫描新目录里的文章，
   // 在旧地址处生成 meta-refresh 跳转页，指到新地址。
   writeLegacyRedirects(DIST_FINAL)
+  writeLegacyFileRedirects(DIST_FINAL)
 
   // ── Step 3: Merge search indexes ────────────────────────
   await mergeSearchIndexes(searchSources, DIST_FINAL)

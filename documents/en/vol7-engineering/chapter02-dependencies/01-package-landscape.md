@@ -341,7 +341,7 @@ If you want to do more, change `GIT_TAG 12.2.1` to 12.2.0, delete the build dire
 - [semver.org, Semantic Versioning 2.0.0][semver]. The three original lines on what each segment means are quoted from rules 6, 7, and 8.
 
 [intro-one]: ../chapter00-engineering-intro/01-from-one-file-to-a-project.md
-[intro-two]: ../chapter00-engineering-intro/02-from-code-to-delivery.md
+[intro-two]: ../chapter00-engineering-intro/03-from-code-to-delivery.md
 [find-package]: ../chapter01-cmake-fundamentals/03-find-package-and-cxx-standard.md
 [target-model]: ../chapter01-cmake-fundamentals/02-target-and-usage-requirements.md
 [project-structure]: ../chapter01-cmake-fundamentals/05-modern-project-structure.md

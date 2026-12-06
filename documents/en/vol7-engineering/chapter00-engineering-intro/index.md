@@ -26,5 +26,5 @@ Article two lines them up into one sequence, from build to release. We start fro
 
 <ChapterNav variant="sub">
   <ChapterLink href="01-from-one-file-to-a-project">From one file to a project</ChapterLink>
-  <ChapterLink href="02-from-code-to-delivery">A C++ project from finished code to delivery</ChapterLink>
+  <ChapterLink href="03-from-code-to-delivery">A C++ project from finished code to delivery</ChapterLink>
 </ChapterNav>

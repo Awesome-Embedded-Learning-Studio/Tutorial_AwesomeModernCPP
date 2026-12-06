@@ -1,0 +1,11 @@
+# greet 的配置：问候语、重复次数、默认问候名单、输出开关
+greeting: 你好
+repeat: 2
+
+default_recipients:
+  - 小明
+  - 小红
+  - 小刚
+
+output:
+  color: true

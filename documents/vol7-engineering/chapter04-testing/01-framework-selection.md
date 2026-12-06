@@ -28,9 +28,9 @@ current_status:
 
 # 测试框架选型
 
-上一章管程序出错和跑得慢。调试器让咱们停在出问题的那一行，[性能分析入门][profiling] 告诉咱们时间花在哪。这一篇换一个问题：程序跑得通，改完一处，别处有没有被改坏。导论篇二 [一个 C++ 项目从写完到交付][intro-two] 把调试和测试放在同一条线上，调试管程序不对，测试管改完以后原来对的地方还对不对。
+上一章管程序出错和跑得慢。调试器让咱们停在出问题的那一行，[性能分析入门][profiling] 告诉咱们时间花在哪。这一篇换一个问题：程序跑得通，改完一处，别处有没有被改坏。导论 [一个 C++ 项目从写完到交付][intro-two] 把调试和测试放在同一条线上，调试管程序不对，测试管改完以后原来对的地方还对不对。
 
-咱们拿导论篇一的 `test_greet.cpp` 起步，那一篇叫[《从一个文件到一个工程》][intro-one]。它一个 `main`，一次检查，不对就以 1 退出。把 `add` 和 `join` 的三个检查也塞进同一个 `main`，写成三行 `assert`，一个最小规模的测试集就有了。这一篇从这三行 `assert` 缺什么讲起，再看三个框架各自把缺的部分补成什么样。
+咱们拿导论里的 `test_greet.cpp` 起步，它出自[《从换一台电脑到交给用的人》][intro-one]。它一个 `main`，一次检查，不对就以 1 退出。把 `add` 和 `join` 的三个检查也塞进同一个 `main`，写成三行 `assert`，一个最小规模的测试集就有了。这一篇从这三行 `assert` 缺什么讲起，再看三个框架各自把缺的部分补成什么样。
 
 ## 手写 main 加 assert，五个缺口
 
@@ -407,8 +407,8 @@ TEST CASE:  add positive
 
 [fetch-cpm]: ../chapter02-dependencies/02-fetchcontent-and-cpm.md
 [profiling]: ../chapter03-debugging/03-profiling-basics.md
-[intro-two]: ../chapter00-engineering-intro/02-from-code-to-delivery.md
-[intro-one]: ../chapter00-engineering-intro/01-from-one-file-to-a-project.md
+[intro-two]: ../chapter00-engineering-intro/03-from-code-to-delivery.md
+[intro-one]: ../chapter00-engineering-intro/02-from-another-machine-to-delivery.md
 [ch04-index]: index.md
 [gtest-guide]: https://google.github.io/googletest/
 [gtest-repo]: https://github.com/google/googletest

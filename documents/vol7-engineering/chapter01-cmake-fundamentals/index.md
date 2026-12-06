@@ -13,7 +13,11 @@ sidebar_order: 10
 
 # CMake 基础
 
-本子卷从「CMake 到底是什么」讲起，落到 target 心智模型、依赖管理、可复现配置。目标是让读者不再照抄 `CMakeLists.txt`，而是理解每一条命令背后的设计意图。
+我本来想了想，是不计划讲最简单的CMake的，但是后来发现这是不可能的。
+
+C++不管如何，已经成为了事实上的C++构建系统标准，大家基本上五花八门的程序和项目，基本都是使用 CMake 来组织自己的项目，所以，为了可以继续下去我们的讲解，我认为掌握最基本最基本的CMake势在必得。总结了一下这五篇是不错的。
+
+> PS: preset 笔者不喜欢用，因为堆一个文件在根上把工程结构搞得很复杂。
 
 <ChapterNav variant="sub">
   <ChapterLink href="01-what-is-cmake">CMake 是什么——构建系统生成器的两段式流水线</ChapterLink>

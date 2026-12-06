@@ -19,7 +19,7 @@ related:
   - "From one file to a project"
   - "What is CMake — the two-stage pipeline of a build system generator"
 translation:
-  source: documents/vol7-engineering/chapter00-engineering-intro/02-from-code-to-delivery.md
+  source: documents/vol7-engineering/chapter00-engineering-intro/03-from-code-to-delivery.md
   source_hash: f8d4a23121e23d382dce1fe95388bf4e6b06381f07f8863bf5053d8a835f1eac
   translated_at: '2026-12-03T16:12:44+00:00'
   engine: deepseek-flash

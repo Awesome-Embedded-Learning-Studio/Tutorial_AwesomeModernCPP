@@ -1,6 +1,6 @@
 ---
 title: "卷七：软件工程实践"
-description: "从一个文件到一个工程：CMake、依赖与包管理、调试、测试、代码质量、持续集成与发布，各占一章，最后拿真库练一遍"
+description: "把一个 .cpp 长成能交付的工程：CMake、依赖与包管理、调试、测试、代码质量、持续集成与发布，各占一章，最后拿真库练一遍"
 platform: host
 tags:
   - cpp-modern
@@ -17,13 +17,14 @@ tags:
 ## 章节导航
 
 <ChapterNav>
-  <ChapterLink num="0" href="chapter00-engineering-intro/" desc="从一个文件到一个工程，从写完到交付">开篇 · 工程导论</ChapterLink>
+  <ChapterLink num="0" href="chapter00-engineering-intro/" desc="跟着 greet 长成工程，再摊开交付的地图">开篇 · 工程导论</ChapterLink>
   <ChapterLink num="1" href="chapter01-cmake-fundamentals/" desc="怎么把一组源文件变成能重复构建的工程">构建 · CMake</ChapterLink>
   <ChapterLink num="2" href="chapter02-dependencies/" desc="别人的库怎么引进自己的工程">依赖与包管理</ChapterLink>
   <ChapterLink num="3" href="chapter03-debugging/" desc="程序跑起来不对，怎么找到原因">调试</ChapterLink>
   <ChapterLink num="4" href="chapter04-testing/" desc="改了代码，怎么保证没有改坏">测试 · Catch2</ChapterLink>
   <ChapterLink num="5" href="chapter05-code-quality/" desc="交给别人之前，怎么自动查一遍">代码质量</ChapterLink>
   <ChapterLink num="6" href="chapter06-ci-release/" desc="怎么让前面的检查每次提交自动跑">持续集成与发布</ChapterLink>
+  <ChapterLink href="practical01-bootstrap-with-config-file/" desc="程序里会变的值为什么放到代码外面，配置文件长什么样">实践话题 · 配置文件处理</ChapterLink>
 </ChapterNav>
 
 想拿这些工具从零做一个完整的项目，去姊妹仓库 engineering_cpp：<https://github.com/Awesome-Embedded-Learning-Studio/engineering_cpp>。

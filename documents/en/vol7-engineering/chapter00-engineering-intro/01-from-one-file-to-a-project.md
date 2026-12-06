@@ -645,7 +645,7 @@ The accompanying examples are under `code/examples/vol7/engineering-intro/`; let
 - Sources for those 9 files in fmt's root directory: [.gitignore][git-ignore], [CONTRIBUTING.md][contributing-file], [CMakeLists.txt][cmake-language], [.clang-format][clang-format-doc], [.clang-tidy][clang-tidy-doc], [.cmake-format][cmake-format-doc], [ChangeLog.md][keep-a-changelog]. I didn't get original sentences for `README.md` and `LICENSE`, so I used the plainest wording.
 
 [what-is-cmake]: ../chapter01-cmake-fundamentals/01-what-is-cmake.md
-[to-delivery]: 02-from-code-to-delivery.md
+[to-delivery]: 03-from-code-to-delivery.md
 [gcc16-changes]: https://gcc.gnu.org/gcc-16/changes.html
 [cpp-search-path]: https://gcc.gnu.org/onlinedocs/cpp/Search-Path.html
 [gcc-warnings]: https://gcc.gnu.org/onlinedocs/gcc/Warning-Options.html
