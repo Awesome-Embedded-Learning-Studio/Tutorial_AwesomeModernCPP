@@ -149,7 +149,7 @@ json 不仅仅指的是 json 文本，也更多地指的是 json 保存的规范
 以下的内容是工程基础设施，我们可能会在一个单独的章节进行解释。
 
 - **tools**：辅助工具，`single_include` 里的单头文件由 `amalgamate` 拼出来
-- **src**：C++20 模块接口（`src/modules/json.cppm`）
+- **src**：C++20 模块接口（`src/modules/json.cppm`），只在 `develop` 分支上有，v3.12.0 的发布包里没有这个目录
 - **FILES.md**：官方用它解释仓库里那些不属于库本身的辅助文件
 - **docs**：文档，不用多解释
 - **cmake**：CMake 配置相关

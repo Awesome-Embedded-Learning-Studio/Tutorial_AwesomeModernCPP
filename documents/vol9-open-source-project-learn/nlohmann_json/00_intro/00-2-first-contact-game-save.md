@@ -289,13 +289,36 @@ Inventory:
 
 以上输出在 GCC 16.2.1 + nlohmann/json 3.12.0 上编译实跑得到，零 warning。`save.json` 里的键按字母序写出，`position.y` 仍然是 `48.0`。
 
-代码在仓库里的位置是 `code/volumn_codes/vol9/nlohmann_json_design/00_intro/game_save.cpp`。配套 CMake 用 `FetchContent` 拉取官方 v3.12.0：
+代码在仓库里的位置是 `code/volumn_codes/vol9/nlohmann_json_design/00_intro/game_save.cpp`。
+
+如果不想手动指定头文件路径，可以用 CMake 把这个库拉下来。根目录 `CMakeLists.txt` 里跟引入它有关的部分是这样：
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(
+    nlohmann_json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG v3.12.0
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(nlohmann_json)
+```
+
+子目录里把可执行文件连到这个目标上就可以了：
+
+```cmake
+add_executable(game_save game_save.cpp)
+target_link_libraries(game_save PRIVATE nlohmann_json::nlohmann_json)
+```
+
+然后在 `code/volumn_codes/vol9/nlohmann_json_design` 下构建：
 
 ```bash
-cd code/volumn_codes/vol9/nlohmann_json_design
 cmake -B build && cmake --build build
 ./build/00_intro/game_save
 ```
+
+*FetchContent* 详细的内容在卷七的 [FetchContent 与 CPM](/vol7-engineering/chapter02-dependencies/02-fetchcontent-and-cpm) 里。
 
 ## 参考资源
 
