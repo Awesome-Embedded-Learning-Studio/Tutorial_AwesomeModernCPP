@@ -20,7 +20,7 @@
 ![Build](https://img.shields.io/github/actions/workflow/status/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/deploy.yml?branch=main)
 ![AI agent ready](https://img.shields.io/badge/AI%20agent-ready-7C3AED)
 <!-- COVERAGE_START -->
-![English Coverage](https://img.shields.io/badge/en_coverage-99%25_%C2%B7_820%2F827_docs-green.svg)
+![English Coverage](https://img.shields.io/badge/en_coverage-99%25_%C2%B7_820%2F828_docs-green.svg)
 <!-- COVERAGE_END -->
 
 <p align="center">

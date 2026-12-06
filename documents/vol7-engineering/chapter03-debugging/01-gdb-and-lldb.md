@@ -14,7 +14,7 @@ cpp_standard: [20]
 reading_time_minutes: 20
 prerequisites:
   - "vol7 ch02 02: FetchContent 与 CPM.cmake"
-  - "vol7 engineering-intro 01: 从一个文件到一个工程"
+  - "vol7 engineering-intro 01: 从一个文件到用上一个库"
   - "vol7 engineering-intro 02: 一个 C++ 项目从写完到交付"
   - "vol7 ch00 04: CMakePresets.json——从 cmake -D 老式到 --preset 可复现"
   - "vol7 ch00 05: Modern CMake 项目结构：目录怎么摆，CMakeLists 怎么分"
@@ -29,13 +29,13 @@ current_status:
 
 # GDB 与 LLDB
 
-第 2 章咱们把别人的库接进了工程，fmt 用 FetchContent 拉下来，跟自己的代码一起编（[FetchContent 与 CPM.cmake][fetch-cpm]）。章号在这里交代一下：这一卷的章从 0 编起，第 0 章是两篇导论，第 1 章讲构建与 CMake，第 2 章讲依赖与包管理，第 3 章就是本篇所在的章，管调试。程序的行为和您想的不一样，或者干脆崩了，原因藏在跑着的程序里，这一章的工具负责把它翻出来。
+第 2 章咱们把别人的库接进了工程，fmt 用 FetchContent 拉下来，跟自己的代码一起编（[FetchContent 与 CPM.cmake][fetch-cpm]）。章号在这里交代一下：这一卷的章从 0 编起，第 0 章是三篇导论，第 1 章讲构建与 CMake，第 2 章讲依赖与包管理，第 3 章就是本篇所在的章，管调试。程序的行为和您想的不一样，或者干脆崩了，原因藏在跑着的程序里，这一章的工具负责把它翻出来。
 
 本篇是这一章的起步。咱们用两个有病的小程序把 GDB 从头用一遍：程序编成什么样子调试器才吃得下，断点怎么设，变量怎么看，函数的返回值怎么抓，崩溃了怎么把调用栈翻出来。GDB 之外还有一件同类的工具 LLDB，咱们把它的定位和命令对应交代清楚。您读完这一篇，手上就有一套能对单线程程序下手的调试动作了。
 
 ## print 报得出不对，答不出为什么
 
-调试器要对付的毛病，导论里咱们见过一回（[从一个文件到一个工程][intro-one]）。greet.cpp 里的“你好，”被换成“你好 ”，全角逗号换成了空格，接口没变，`-Wall -Wextra` 全开着，编译一声不吭，程序照常跑。test_greet 报了不对，它的输出是这样的：
+调试器要对付的毛病，导论里咱们见过一回（[从换一台电脑到交给用的人][intro-one]）。greet.cpp 里的“你好，”被换成“你好 ”，全角逗号换成了空格，接口没变，`-Wall -Wextra` 全开着，编译一声不吭，程序照常跑。test_greet 报了不对，它的输出是这样的：
 
 ```terminal
 $ ./test_greet
@@ -304,7 +304,7 @@ bash: line 9: lldb: command not found
 
 > LLDB is a next generation, high-performance debugger.
 
-翻成中文：LLDB 是一个新一代的高性能调试器。LLDB 出自 LLVM 这个工程。导论里咱们跟 `g++` 对比过 `clang++`（[从一个文件到一个工程][intro-one]），第 1 章 [CMakePresets.json][presets] 那篇里也提过 clangd，两个都是这个工程里的工具，LLDB 是它管调试的那一件。它的官网和文档都住在 lldb.llvm.org，域名里的 llvm 正是工程的名字，参考资料里有入口。
+翻成中文：LLDB 是一个新一代的高性能调试器。LLDB 出自 LLVM 这个工程。导论里咱们跟 `g++` 对比过 `clang++`（[从换一台电脑到交给用的人][intro-one]），第 1 章 [CMakePresets.json][presets] 那篇里也提过 clangd，两个都是这个工程里的工具，LLDB 是它管调试的那一件。它的官网和文档都住在 lldb.llvm.org，域名里的 llvm 正是工程的名字，参考资料里有入口。
 
 命令怎么对应，咱们去 LLDB 的文档里找，那里有一页专门列，叫 GDB to LLDB command map，那页开头的一句是：
 
@@ -350,7 +350,7 @@ run 在 LLDB 里也有缩写 `r`，两边通用。`print`、`frame` 这几个命
 - [GDB 手册，Startup][gdb-startup]，.gdbinit 是 GDB 启动时读的初始化文件，这句出自这里。
 
 [fetch-cpm]: ../chapter02-dependencies/02-fetchcontent-and-cpm.md
-[intro-one]: ../chapter00-engineering-intro/01-from-one-file-to-a-project.md
+[intro-one]: ../chapter00-engineering-intro/02-from-another-machine-to-delivery.md
 [intro-two]: ../chapter00-engineering-intro/02-from-code-to-delivery.md
 [presets]: ../chapter01-cmake-fundamentals/04-cmake-presets.md
 [ch03-index]: index.md

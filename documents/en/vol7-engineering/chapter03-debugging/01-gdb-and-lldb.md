@@ -357,7 +357,7 @@ If you want more hands-on work, both directions are worth a try. Add u to the co
 
 [fetch-cpm]: ../chapter02-dependencies/02-fetchcontent-and-cpm.md
 [intro-one]: ../chapter00-engineering-intro/01-from-one-file-to-a-project.md
-[intro-two]: ../chapter00-engineering-intro/02-from-code-to-delivery.md
+[intro-two]: ../chapter00-engineering-intro/03-from-code-to-delivery.md
 [presets]: ../chapter01-cmake-fundamentals/04-cmake-presets.md
 [ch03-index]: index.md
 [structure]: ../chapter01-cmake-fundamentals/05-modern-project-structure.md

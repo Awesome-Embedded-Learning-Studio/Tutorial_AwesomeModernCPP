@@ -435,7 +435,7 @@ We put the accompanying programs under `code/examples/vol7/profiling/`: `slow.cp
 
 [advanced]: 02-advanced-debugging.md
 [gdb]: 01-gdb-and-lldb.md
-[intro-two]: ../chapter00-engineering-intro/02-from-code-to-delivery.md
+[intro-two]: ../chapter00-engineering-intro/03-from-code-to-delivery.md
 [vol6-mindset]: ../../vol6-performance/ch00-performance-mindset/index.md
 [perf-stat]: https://man7.org/linux/man-pages/man1/perf-stat.1.html
 [perf-record]: https://man7.org/linux/man-pages/man1/perf-record.1.html

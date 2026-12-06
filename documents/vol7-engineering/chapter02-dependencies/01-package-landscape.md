@@ -13,7 +13,7 @@ platform: host
 cpp_standard: [20]
 reading_time_minutes: 17
 prerequisites:
-  - "vol7 engineering-intro 01: 从一个文件到一个工程"
+  - "vol7 engineering-intro 01: 从一个文件到用上一个库"
   - "vol7 ch00 03: 依赖与 C++ 标准——find_package 和 cxx_std_NN 的现代写法"
   - "vol7 ch00 05: Modern CMake 项目结构：目录怎么摆，CMakeLists 怎么分"
 related:
@@ -27,15 +27,15 @@ current_status:
 
 # 包管理全景
 
-第 1 章走完，您手里有了一个多目录的骨架工程：greet 是库，greet_app 链接它，测试挂在 ctest 上，四份 CMakeLists.txt 各管各的目录。骨架里所有的代码都是咱们自己写的。真实的工程不是这样，打日志、读写配置、做字符串格式化，常用的库多半是别人写的。别人的库怎么进自己的工程，归第 2 章管。章号在这里交代一下：这一卷的章从 0 编起，第 0 章是两篇导论，第 1 章讲构建与 CMake（站点目录里那一组叫 CMake 基础），第 2 章就是本篇所在的章，站点目录里这一组叫依赖与包管理，往下一章一章排。
+第 1 章走完，您手里有了一个多目录的骨架工程：greet 是库，greet_app 链接它，测试挂在 ctest 上，四份 CMakeLists.txt 各管各的目录。骨架里所有的代码都是咱们自己写的。真实的工程不是这样，打日志、读写配置、做字符串格式化，常用的库多半是别人写的。别人的库怎么进自己的工程，归第 2 章管。章号在这里交代一下：这一卷的章从 0 编起，第 0 章是三篇导论，第 1 章讲构建与 CMake（站点目录里那一组叫 CMake 基础），第 2 章就是本篇所在的章，站点目录里这一组叫依赖与包管理，往下一章一章排。
 
 这一篇是地图。它回答一个问题：别人的库引进自己的工程，有哪几条路，每条路长什么样，选的时候要问什么。每条路咱们给定位和一小眼实物，任何一条的完整用法都不教。示例还是 fmt，导论和第 1 章一直是它，咱们接着用。
 
 ## 麻烦从哪来
 
-底子在[从一个文件到一个工程][intro-one]里已经打过。库是分开的两半，头文件交给编译器，二进制交给链接器。那篇里咱们亲手造过一次两半不配套的事故：greet-new 的头文件里多了一个两参数的重载，库还是旧源码编的，编译那一段一声不吭，到链接才报 undefined reference。库的两半要是不同步，报错会等到最后一环才出现。
+底子在[从一个文件到用上一个库][intro-one]里已经打过。库是分开的两半，头文件交给编译器，二进制交给链接器。那篇里咱们亲手造过一次两半不配套的事故：greet-new 的头文件里多了一个两参数的重载，库还是旧源码编的，编译那一段一声不吭，到链接才报 undefined reference。库的两半要是不同步，报错会等到最后一环才出现。
 
-fmt 那边，导论里咱们用的时候库是系统里装好的，咱们没问过它是谁装的。头文件里的 FMT_VERSION 是 120200，库文件叫 libfmt.so.12.2.0，两半对得上，是因为装包的人把两半一起装的。换一台电脑，这个库可能根本没装，也可能装的是别的版本。[一个 C++ 项目从写完到交付][intro-two]把这些事归进依赖这一环，说它们本身是一件要管的事。
+fmt 那边，导论里咱们用的时候库是系统里装好的，咱们没问过它是谁装的。头文件里的 FMT_VERSION 是 120200，库文件叫 libfmt.so.12.2.0，两半对得上，是因为装包的人把两半一起装的。换一台电脑，这个库可能根本没装，也可能装的是别的版本。[一个 C++ 项目从写完到交付][to-delivery]把这些事归进依赖这一环，说它们本身是一件要管的事。
 
 落到咱们自己动手接库，要管的事收成三个问题：库从哪来，是什么版本，两半谁来保证配套。第 2 章就沿着三个问题走。本篇把头一个问题的答案铺开成一张地图，第二个问题认一认版本号的读法，第三个问题看它在几条路里各有解法。三个问题在手，您选路的时候就知道该问什么。
 
@@ -58,7 +58,7 @@ fmt 那边，导论里咱们用的时候库是系统里装好的，咱们没问�
 
 系统路还有一句要交代。有些发行版把运行库和开发用的头文件分成两个包，开发的那半带 -dev 或 -devel 后缀，只装了运行库的话，头文件不在机器上，`find_package` 也找不到。咱们哪天找不着包，头一条该查的就是装没装、装全没装全，[依赖与 C++ 标准][find-package]里列过排查路径。
 
-再一条，源码进树。把库的源码拷进自己的仓库，跟自己的代码一起编。它最小的样子咱们早就用过：`greet.cpp` 和 `main.cpp` 一起交给 `g++`，[从一个文件到一个工程][intro-one]里就是这么跑起来的，区别只是两个文件都出自咱们自己之手。第 1 章的[Target 心智模型][target-model]里那个示例工程也做过同款的事，工程里的 fmt/ 目录放着一份模拟第三方库的极简实现，当库用、跟着工程一起编。两半配套在这一路里是天然的：两半都是同一份源码编出来的。代价也直白，仓库背着库的全部源码，升级要自己去取新版换掉旧的，换完还得自己验一遍。
+再一条，源码进树。把库的源码拷进自己的仓库，跟自己的代码一起编。它最小的样子咱们早就用过：`greet.cpp` 和 `main.cpp` 一起交给 `g++`，[从一个文件到用上一个库][intro-one]里就是这么跑起来的，区别只是两个文件都出自咱们自己之手。第 1 章的[Target 心智模型][target-model]里那个示例工程也做过同款的事，工程里的 fmt/ 目录放着一份模拟第三方库的极简实现，当库用、跟着工程一起编。两半配套在这一路里是天然的：两半都是同一份源码编出来的。代价也直白，仓库背着库的全部源码，升级要自己去取新版换掉旧的，换完还得自己验一遍。
 
 另一条，构建时拉取。CMake 自带一个模块，叫 FetchContent，咱们来看手册给它的定位原句：
 
@@ -187,7 +187,7 @@ README.md
 src
 ```
 
-CMakeLists.txt、include、src、doc，这是 fmt 仓库的完整样子。导论[从一个文件到一个工程][intro-one]末尾数过它，默认分支上 148 个文件。fmt-build 是 fmt 的构建树，咱们回头看构建输出，那些路径的前缀 `_deps/fmt-build` 指的就是它。fmt-subbuild 是一个子构建，专门驱动拉取这件事，拉完了它就歇着。三个目录都在 build/ 下面，[Modern CMake 项目结构][project-structure]里讲过的 out-of-source 构建没有被破坏，fmt 拉来的源码和产物都留在构建树里。
+CMakeLists.txt、include、src、doc，这是 fmt 仓库的完整样子。导论[从换一台电脑到交给用的人][intro-two]末尾数过它，默认分支上 148 个文件。fmt-build 是 fmt 的构建树，咱们回头看构建输出，那些路径的前缀 `_deps/fmt-build` 指的就是它。fmt-subbuild 是一个子构建，专门驱动拉取这件事，拉完了它就歇着。三个目录都在 build/ 下面，[Modern CMake 项目结构][project-structure]里讲过的 out-of-source 构建没有被破坏，fmt 拉来的源码和产物都留在构建树里。
 
 咱们不动任何东西，再 configure 一遍：
 
@@ -335,7 +335,8 @@ CPM 那行照旧打印，耗时回到 0.1 秒，fmt 没有再拉。咱们把表�
 - [semver.org，语义化版本 2.0.0][semver]。三段各自含义的三句原话，引自规范第 6、7、8 条。
 
 [intro-one]: ../chapter00-engineering-intro/01-from-one-file-to-a-project.md
-[intro-two]: ../chapter00-engineering-intro/02-from-code-to-delivery.md
+[intro-two]: ../chapter00-engineering-intro/02-from-another-machine-to-delivery.md
+[to-delivery]: ../chapter00-engineering-intro/03-from-code-to-delivery.md
 [find-package]: ../chapter01-cmake-fundamentals/03-find-package-and-cxx-standard.md
 [target-model]: ../chapter01-cmake-fundamentals/02-target-and-usage-requirements.md
 [project-structure]: ../chapter01-cmake-fundamentals/05-modern-project-structure.md

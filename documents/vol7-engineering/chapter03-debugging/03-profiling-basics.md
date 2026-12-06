@@ -32,7 +32,7 @@ current_status:
 
 ## 程序跑得对，只是慢
 
-可有些程序每一行都做对了，就是慢。停在哪一行，那一行本身都没毛病，断点打下去，除了多按几回 continue，问不出什么。导论篇二 [一个 C++ 项目从写完到交付][intro-two] 把调试和剖析放在同一环里：程序跑得不对，或者跑得慢。前两篇 [GDB 与 LLDB][gdb] 和 [高级调试][advanced] 管前半句，这一篇咱们接后半句。
+可有些程序每一行都做对了，就是慢。停在哪一行，那一行本身都没毛病，断点打下去，除了多按几回 continue，问不出什么。导论 [一个 C++ 项目从写完到交付][intro-two] 把调试和剖析放在同一环里：程序跑得不对，或者跑得慢。前两篇 [GDB 与 LLDB][gdb] 和 [高级调试][advanced] 管前半句，这一篇咱们接后半句。
 
 慢不能靠眼睛猜。一段代码里真正花时间的地方，和咱们读代码时觉得可疑的地方常常对不上。照着猜改一版，可能白改一次，还把本来对的地方改出毛病。量出来的数才是下一步的依据。拿工具把时间花在哪儿量出来，这件事叫剖析，这一篇做的就是它。剖析和调试最不一样的地方也在这儿：调试让你看状态，剖析让你看时间和事件。
 
@@ -429,7 +429,7 @@ gprof 的样本落在程序自己的代码上，time 里 sys 的 0.199 秒它记
 
 [advanced]: 02-advanced-debugging.md
 [gdb]: 01-gdb-and-lldb.md
-[intro-two]: ../chapter00-engineering-intro/02-from-code-to-delivery.md
+[intro-two]: ../chapter00-engineering-intro/03-from-code-to-delivery.md
 [vol6-mindset]: ../../vol6-performance/ch00-performance-mindset/index.md
 [perf-stat]: https://man7.org/linux/man-pages/man1/perf-stat.1.html
 [perf-record]: https://man7.org/linux/man-pages/man1/perf-record.1.html

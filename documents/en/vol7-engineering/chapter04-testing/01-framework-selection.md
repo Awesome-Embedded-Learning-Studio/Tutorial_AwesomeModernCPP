@@ -413,7 +413,7 @@ If you want to redo the failure group yourself, change the expected value 5 to 6
 
 [fetch-cpm]: ../chapter02-dependencies/02-fetchcontent-and-cpm.md
 [profiling]: ../chapter03-debugging/03-profiling-basics.md
-[intro-two]: ../chapter00-engineering-intro/02-from-code-to-delivery.md
+[intro-two]: ../chapter00-engineering-intro/03-from-code-to-delivery.md
 [intro-one]: ../chapter00-engineering-intro/01-from-one-file-to-a-project.md
 [ch04-index]: index.md
 [gtest-guide]: https://google.github.io/googletest/

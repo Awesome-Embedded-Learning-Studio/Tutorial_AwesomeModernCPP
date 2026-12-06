@@ -27,13 +27,13 @@ current_status:
 
 上一篇咱们跑通了一个最小工程，`CMakeLists.txt` 里就一行真正干活的 `add_executable(hello main.cpp)`。当时它那一行命令制造出来的东西，笔者一直没给名字。这一篇就把这个名字交出来：**target**。
 
-target 这个词，在 CMake 官方文档里反复出现，在所有「现代 CMake」教程里被奉为头号概念，社区还有句口头禅叫 think in targets not variables（围绕 target 想，别围绕变量想）。凭什么现代 CMake 把它捧这么高，又为什么您照着老教程抄的 `include_directories()` 已经是反模式，这篇就把它讲透。这是现代 CMake 和老式 CMake 的分水岭，跨过去，后面看任何 `CMakeLists.txt` 都不会觉得是在背咒语。
+target 这个词，在 CMake 官方文档里反复出现，在所有“现代 CMake”教程里被奉为头号概念，社区还有句口头禅叫 think in targets not variables（围绕 target 想，别围绕变量想）。凭什么现代 CMake 把它捧这么高，又为什么您照着老教程抄的 `include_directories()` 已经是反模式，这篇就把它讲透。这是现代 CMake 和老式 CMake 的分水岭，跨过去，后面看任何 `CMakeLists.txt` 都不会觉得是在背咒语。
 
 ## 把 target 当一个对象
 
 target 不是一个抽象比喻，它就是 CMake 内部的一个数据结构。理解它最快的方式，是把它想成一个 C++ 对象。
 
-`add_executable(app main.cpp)` 和 `add_library(mylib STATIC src/mylib.cpp)` 这两行命令，是**构造函数**。它们造出一个 target 对象，给它起名 `app` 或 `mylib`，记下它由哪些源文件构成、要编成可执行还是库。从这一行开始，`app` 和 `mylib` 这两个名字就在 CMake 的世界里「活」了，您后面所有配置都拿这个名字当 handle（句柄）去操作。
+`add_executable(app main.cpp)` 和 `add_library(mylib STATIC src/mylib.cpp)` 这两行命令，是**构造函数**。它们造出一个 target 对象，给它起名 `app` 或 `mylib`，记下它由哪些源文件构成、要编成可执行还是库。从这一行开始，`app` 和 `mylib` 这两个名字就在 CMake 的世界里“活”了，您后面所有配置都拿这个名字当 handle（句柄）去操作。
 
 造出来之后呢？您要给它加头文件搜索路径、告诉它链接哪个库、开哪些编译选项。这些操作对应的就是一堆 `target_*` 开头的命令：
 
@@ -44,7 +44,7 @@ target_compile_options(mylib PRIVATE -Wall -Wextra)
 target_compile_features(mylib PUBLIC cxx_std_17)
 ```
 
-这些 `target_*` 命令是**成员方法**。它们干的事情本质都一样：拿着 target 的名字，往这个 target 对象上挂属性。`target_include_directories(mylib PUBLIC include)` 翻译过来就是「给 `mylib` 这个对象，往它的 include 路径属性里塞一个 `include`」。
+这些 `target_*` 命令是**成员方法**。它们干的事情本质都一样：拿着 target 的名字，往这个 target 对象上挂属性。`target_include_directories(mylib PUBLIC include)` 翻译过来就是“给 `mylib` 这个对象，往它的 include 路径属性里塞一个 `include`”。
 
 而 target 身上挂的那些东西（include 路径、链接库列表、编译选项、C++ 标准要求），就是它的**成员变量**。每个 target 各自管各自的，互不打扰。
 
@@ -52,19 +52,19 @@ target_compile_features(mylib PUBLIC cxx_std_17)
 严格说，target 是 CMake 维护的一组属性的集合。它身上挂的属性可以在 configure 阶段用 `get_target_property(v mylib INCLUDE_DIRECTORIES)` 取出来看。下面实战那一节就会拿这个命令扒给咱们看，target 在内部不是黑盒。
 :::
 
-为什么这套「对象思维」重要？因为它把配置的范围限定死了。`target_include_directories(mylib PUBLIC include)` 只动 `mylib` 一个 target 的属性，不影响工程里其他任何 target。这正是接下来要讲的核心区别：老式 CMake 是「全局污染」，现代 CMake 是「target 私有」。
+为什么这套“对象思维”重要？因为它把配置的范围限定死了。`target_include_directories(mylib PUBLIC include)` 只动 `mylib` 一个 target 的属性，不影响工程里其他任何 target。这正是接下来要讲的核心区别：老式 CMake 是“全局污染”，现代 CMake 是“target 私有”。
 
 ## 使用需求：PUBLIC/PRIVATE/INTERFACE 三态
 
 光有 target 这个对象还不够。真正让现代 CMake 脱胎换骨的，是它对**使用需求（usage requirements）**的建模。这个词听着玄，其实就一句话：一个 target 在被自己编译时、和被别人链接时，要求的配置可能不一样。CMake 用三个关键字把这两种情况区分开。
 
-PRIVATE 表示「我自己编译要用，但别人链接我不需要」。比如 `mylib` 内部实现里调用了第三方库 `fmt` 做字符串格式化，但 `mylib` 的公开头文件里完全看不到 `fmt` 的痕迹，下游链接 `mylib` 的人根本不知道 `fmt` 存在，自然也不需要 `fmt` 的头文件路径。这时候 `fmt` 对 `mylib` 就是 PRIVATE。
+PRIVATE 表示“我自己编译要用，但别人链接我不需要”。比如 `mylib` 内部实现里调用了第三方库 `fmt` 做字符串格式化，但 `mylib` 的公开头文件里完全看不到 `fmt` 的痕迹，下游链接 `mylib` 的人根本不知道 `fmt` 存在，自然也不需要 `fmt` 的头文件路径。这时候 `fmt` 对 `mylib` 就是 PRIVATE。
 
-INTERFACE 表示「我自己不用，但别人链接我需要」。一个典型场景是 header-only 库（纯头文件库），它自己没有 `.cpp` 要编译，所以「自己用」这条是空的；但下游只要包含它的头文件就得有对应的 include 路径和 C++ 标准要求。这时候所有配置都进 INTERFACE。
+INTERFACE 表示“我自己不用，但别人链接我需要”。一个典型场景是 header-only 库（纯头文件库），它自己没有 `.cpp` 要编译，所以“自己用”这条是空的；但下游只要包含它的头文件就得有对应的 include 路径和 C++ 标准要求。这时候所有配置都进 INTERFACE。
 
-PUBLIC 表示「两者都要，自己用加上别人也需要」。最常见的就是公开头文件里直接出现的类型。比如 `mylib.h` 的返回类型是 `std::string`，那下游链接 `mylib` 之后，编译器为了解析这个返回类型，必须能找到 `<string>` 所在的 include 路径。这条路径 `mylib` 自己编 `.cpp` 时要用，下游链接 `mylib` 时也要用，这就是 PUBLIC。
+PUBLIC 表示“两者都要，自己用加上别人也需要”。最常见的就是公开头文件里直接出现的类型。比如 `mylib.h` 的返回类型是 `std::string`，那下游链接 `mylib` 之后，编译器为了解析这个返回类型，必须能找到 `<string>` 所在的 include 路径。这条路径 `mylib` 自己编 `.cpp` 时要用，下游链接 `mylib` 时也要用，这就是 PUBLIC。
 
-把这三态的「自己用 / 别人用」拆开来，背后是一个简单的事实表：
+把这三态的“自己用 / 别人用”拆开来，背后是一个简单的事实表：
 
 | 关键字 | 自己编译时用 | 别人链接时也用 |
 |--------|:---:|:---:|
@@ -125,7 +125,7 @@ target_link_libraries(mylib PRIVATE fmt)
 
 `fmt` 写成 PRIVATE：`mylib.cpp` 内部要调 `fmt::format`（自己用），但 `mylib.h` 里没有 `fmt` 的任何符号，下游根本不需要看到 `fmt.h`（别人不用），所以是 PRIVATE。
 
-### 改 PRIVATE 成 PUBLIC，看下游怎么被「传染」
+### 改 PRIVATE 成 PUBLIC，看下游怎么被“传染”
 
 讲概念最怕空对空。咱们直接动手把 `fmt` 从 PRIVATE 改成 PUBLIC，看下游 `app` 会发生什么。
 
@@ -180,7 +180,7 @@ CXX_INCLUDES = -I/tmp/cmake-target-demo/include -I/tmp/cmake-target-demo/fmt
 
 `app` 什么都没改，只因为上游 `mylib` 把 `fmt` 从 PRIVATE 改成 PUBLIC，`app` 就凭空多出了一条 `-I.../fmt`。现在 `app` 不用自己 `find_package(fmt)`、不用自己写 `target_link_libraries(app PRIVATE fmt)`，直接 `#include "fmt.h"` 就能编过。
 
-这就是使用需求的**传播**：PUBLIC 把配置沿链接图向下游渗透，PRIVATE 把配置封锁在 target 内部。这种「自动传播」是现代 CMake 能把复杂依赖关系写得这么干净的根因。您只要正确标注每个依赖的公私有，下游链接一次就自动拿到该拿的全部配置。
+这就是使用需求的**传播**：PUBLIC 把配置沿链接图向下游渗透，PRIVATE 把配置封锁在 target 内部。这种“自动传播”是现代 CMake 能把复杂依赖关系写得这么干净的根因。您只要正确标注每个依赖的公私有，下游链接一次就自动拿到该拿的全部配置。
 
 ::: warning 别用 PUBLIC 当万能补丁
 看到这里您可能心动了：既然 PUBLIC 能让下游自动拿到配置，那把所有依赖都写 PUBLIC 不就省事了？千万别。PUBLIC 等于把内部实现细节泄露给下游，下游一旦依赖了您暴露出去的 `fmt` 路径，您哪天想把 `fmt` 换成 `std::format`、或者升级版本改路径，下游就跟着炸。封装是给未来留余地，PUBLIC 用得越多，重构空间越小。原则是：能 PRIVATE 就别 PUBLIC。
@@ -197,9 +197,9 @@ mylib.LINK_LIBRARIES              = fmt
 mylib.INTERFACE_LINK_LIBRARIES    = $<LINK_ONLY:fmt>
 ```
 
-注意最后一行。PRIVATE 不是「下游完全不知道 fmt 存在」吗，怎么 `INTERFACE_LINK_LIBRARIES` 里又出现了 `fmt`？
+注意最后一行。PRIVATE 不是“下游完全不知道 fmt 存在”吗，怎么 `INTERFACE_LINK_LIBRARIES` 里又出现了 `fmt`？
 
-这里有个微妙但合理的区分：PRIVATE 封装的是 **include 路径**（下游编译时不需要 `fmt.h`），但**链接关系**是封不住的。`mylib` 是静态库，它的 `.o` 文件里引用了 `fmt::format` 的符号，链接器在最终把 `app` 链成可执行时，必须能找到 `libfmt.a` 把这些符号补上，不然链接器报 `undefined reference`。所以 CMake 用一个生成器表达式 `$<LINK_ONLY:fmt>` 表示「fmt 对下游仅参与链接、不参与编译」。这就解释了为什么您在 `app` 的 `flags.make` 里看不到 `-I.../fmt`（include 没传过来），但 `app` 还是能正常链接出可执行文件（链接关系传过来了）。PUBLIC/PRIVATE 控制的是配置的传播，不是链接图本身。
+这里有个微妙但合理的区分：PRIVATE 封装的是 **include 路径**（下游编译时不需要 `fmt.h`），但**链接关系**是封不住的。`mylib` 是静态库，它的 `.o` 文件里引用了 `fmt::format` 的符号，链接器在最终把 `app` 链成可执行时，必须能找到 `libfmt.a` 把这些符号补上，不然链接器报 `undefined reference`。所以 CMake 用一个生成器表达式 `$<LINK_ONLY:fmt>` 表示“fmt 对下游仅参与链接、不参与编译”。这就解释了为什么您在 `app` 的 `flags.make` 里看不到 `-I.../fmt`（include 没传过来），但 `app` 还是能正常链接出可执行文件（链接关系传过来了）。PUBLIC/PRIVATE 控制的是配置的传播，不是链接图本身。
 
 ## 为什么目录级命令是反模式
 
@@ -215,7 +215,7 @@ add_definitions(-DUSE_FMT)
 add_compile_options(-Wall)
 ```
 
-`include_directories(include)` 的语义是「当前 `CMakeLists.txt` 目录及子目录里**所有** target，统统加上 `-Iinclude`」。`add_definitions(-DUSE_FMT)` 同理，所有 target 都会被定义 `-DUSE_FMT` 宏。
+`include_directories(include)` 的语义是“当前 `CMakeLists.txt` 目录及子目录里**所有** target，统统加上 `-Iinclude`”。`add_definitions(-DUSE_FMT)` 同理，所有 target 都会被定义 `-DUSE_FMT` 宏。
 
 这种写法在小工程里看不出毛病，工程一大就崩。想象一个项目里有 `mylib`、`tests`、`benchmarks`、`tools` 四五个 target，您在顶层 `CMakeLists.txt` 写了一行 `add_compile_options(-Wall -Wextra -Werror)`，本意是给主库开严格警告，结果 `tests` 子目录下用 Catch2 写测试的那堆第三方代码也继承了 `-Werror`，编译一片红。您再去 `tests/CMakeLists.txt` 里想办法把 `-Werror` 关掉，又得记一堆绕过的写法。
 
@@ -238,7 +238,7 @@ target_compile_definitions(mylib PRIVATE MYLIB_EXPORTS)
 迁移规则也直白：把所有 `include_directories()` 换成 `target_include_directories()`、`add_definitions()` 换成 `target_compile_definitions()`、`add_compile_options()` 换成 `target_compile_options()`，每个命令前面都加上具体 target 的名字。这是把老工程拉进现代 CMake 最低成本的一步。
 
 ::: details 顶层还能不能用变量设 C++ 标准
-您会看到很多 `CMakeLists.txt` 顶层写 `set(CMAKE_CXX_STANDARD 17)`。这其实也是一种目录级（全局）设置，它把 `CXX_STANDARD` 属性赋给当前目录下所有 target。这种用法目前还能接受，因为 C++ 标准对绝大多数工程而言就是「全工程统一」的全局属性。但更现代、更精确的写法是 `target_compile_features(mylib PUBLIC cxx_std_17)`，把 C++ 标准也变成 target 的使用需求，下游链接 `mylib` 自动继承 C++17 要求。下一篇讲 `find_package` 时会再回来对比这两种写法。
+您会看到很多 `CMakeLists.txt` 顶层写 `set(CMAKE_CXX_STANDARD 17)`。这其实也是一种目录级（全局）设置，它把 `CXX_STANDARD` 属性赋给当前目录下所有 target。这种用法目前还能接受，因为 C++ 标准对绝大多数工程而言就是“全工程统一”的全局属性。但更现代、更精确的写法是 `target_compile_features(mylib PUBLIC cxx_std_17)`，把 C++ 标准也变成 target 的使用需求，下游链接 `mylib` 自动继承 C++17 要求。下一篇讲 `find_package` 时会再回来对比这两种写法。
 :::
 
 ## 实战：拆一个双 target 工程
@@ -284,7 +284,7 @@ add_executable(app main.cpp)
 target_link_libraries(app PRIVATE mylib)
 ```
 
-读这份配置，从下往上看更清楚思路。`app` 只声明「我链接 `mylib`」，其它什么都没说。`mylib` 把自己的 `include` 目录 PUBLIC 出去，下游链接我时自动拿到这条路径；把 `fmt` 锁在 PRIVATE，下游别想知道我用 `fmt`。`fmt` 自己作为一个 STATIC 库存在，`include` 是它自己的 PUBLIC（这样 `mylib` 链接它时能拿到 `fmt.h` 路径）。
+读这份配置，从下往上看更清楚思路。`app` 只声明“我链接 `mylib`”，其它什么都没说。`mylib` 把自己的 `include` 目录 PUBLIC 出去，下游链接我时自动拿到这条路径；把 `fmt` 锁在 PRIVATE，下游别想知道我用 `fmt`。`fmt` 自己作为一个 STATIC 库存在，`include` 是它自己的 PUBLIC（这样 `mylib` 链接它时能拿到 `fmt.h` 路径）。
 
 三步命令把工程跑通：
 

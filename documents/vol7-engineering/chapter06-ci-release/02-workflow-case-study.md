@@ -138,7 +138,7 @@ build-examples.yml 是验证类的重头，deploy.yml 是发布类的样本，82
 name: Deploy VitePress
 
 # 推到 main 即自动构建,产物作为一次性 artifact 部署到 GitHub Pages(不提交进任何分支)。
-# 首次使用前:仓库 Settings → Pages → Source 必须选「GitHub Actions」(非 Deploy from a branch)。
+# 首次使用前:仓库 Settings → Pages → Source 必须选“GitHub Actions”(非 Deploy from a branch)。
 on:
   push:
     branches:

@@ -53,9 +53,9 @@ string(APPEND CMAKE_CXX_FLAGS " -std=c++20")   # 反模式,别抄
 
 前两种 CMake 官方都认，第三种是反模式。下面用实测数据说清楚为什么。
 
-### `target_compile_features` 是「最低要求」语义
+### `target_compile_features` 是“最低要求”语义
 
-`target_compile_features(app PRIVATE cxx_std_20)` 这一行翻译成人话：app 这个 target 编译时，C++ 标准不能低于 C++20。注意措辞，是「不能低于」，不是「必须正好等于」。
+`target_compile_features(app PRIVATE cxx_std_20)` 这一行翻译成人话：app 这个 target 编译时，C++ 标准不能低于 C++20。注意措辞，是“不能低于”，不是“必须正好等于”。
 
 这个语义很关键，CMake 拿到这条要求后会拿编译器的默认标准去做对比，根据对比结果决定要不要往编译命令里塞 `-std` 标志。咱们用 GCC 16.1.1 实测一遍，它默认标准是 `gnu++20`（用 `g++ -dM -E -x c++ /dev/null | grep __cplusplus` 能看到 `202002L`，对应 C++20）。下面这份 `CMakeLists.txt` 造了三个 target，分别要求 17、20、23：
 
@@ -87,10 +87,10 @@ $ cmake --build build --target app_cxx23 2>&1 | grep "/c++"
 
 逐字读。要求 17 的 target，编译命令里没有 `-std`：因为编译器默认已经是 20，比 17 高，CMake 判定要求满足，不再加标志。要求 20 的也没有：默认就是 20，正中下怀。要求 23 的才冒出一条 `-std=gnu++23`：默认 20 不够，CMake 主动给升到 23。
 
-这就是「最低要求」语义的妙处。您写 `cxx_std_20` 是在声明「这份代码用了 C++20 特性，低于 20 编不过」，CMake 会按需补标志，绝不会把默认的 20 偷偷降到 17。换台默认是 `gnu++17` 的老编译器（比如 GCC 11），同样一份 `CMakeLists.txt`，CMake 就会自动给加 `-std=gnu++20`。一份配置，跨编译器版本都能拿到正确的标准。
+这就是“最低要求”语义的妙处。您写 `cxx_std_20` 是在声明“这份代码用了 C++20 特性，低于 20 编不过”，CMake 会按需补标志，绝不会把默认的 20 偷偷降到 17。换台默认是 `gnu++17` 的老编译器（比如 GCC 11），同样一份 `CMakeLists.txt`，CMake 就会自动给加 `-std=gnu++20`。一份配置，跨编译器版本都能拿到正确的标准。
 
 ::: details 那个 gnu++ 是什么，能去掉吗
-`gnu++20` 是 GCC 的「C++20 加 GNU 扩展」方言，对应纯标准的写法是 `c++20`。两者区别是前者允许用 `typeof`、零长数组这些 GCC 私货，写出来的代码可移植性差。CMake 默认走 `gnu++NN` 是为了兼容老代码，您可以在 target 上设 `CXX_EXTENSIONS OFF` 把它逼回纯 `c++NN`：
+`gnu++20` 是 GCC 的“C++20 加 GNU 扩展”方言，对应纯标准的写法是 `c++20`。两者区别是前者允许用 `typeof`、零长数组这些 GCC 私货，写出来的代码可移植性差。CMake 默认走 `gnu++NN` 是为了兼容老代码，您可以在 target 上设 `CXX_EXTENSIONS OFF` 把它逼回纯 `c++NN`：
 
 ```cmake
 add_executable(app main.cpp)
@@ -126,19 +126,19 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 ```
 
-这三行的作用域是「当前 `CMakeLists.txt` 及其子目录里的所有 target」，本质上是给目录下所有 target 的 `CXX_STANDARD` 属性赋默认值。`CMAKE_CXX_STANDARD_REQUIRED ON` 是必须的，它告诉 CMake「编译器达不到这个标准就报错」，否则编译器太老时 CMake 会偷偷降级编过去，编过了但行为不对，调试半天才发现根因在这。
+这三行的作用域是“当前 `CMakeLists.txt` 及其子目录里的所有 target”，本质上是给目录下所有 target 的 `CXX_STANDARD` 属性赋默认值。`CMAKE_CXX_STANDARD_REQUIRED ON` 是必须的，它告诉 CMake“编译器达不到这个标准就报错”，否则编译器太老时 CMake 会偷偷降级编过去，编过了但行为不对，调试半天才发现根因在这。
 
 ::: warning 漏写 `CMAKE_CXX_STANDARD_REQUIRED ON` 会偷偷降级
-CMake 默认 `CMAKE_CXX_STANDARD_REQUIRED` 是 `OFF`，意思是「编译器不支持这个标准也尽量编」。结果是您写 `set(CMAKE_CXX_STANDARD 20)`，编译器最高只到 17 时，CMake 不报错，默默拿 17 编下去。您用了 C++20 的 `concept`、模板 lambda，编不过才报错，但报错信息不会指向「标准被降级」，而是指向具体的语法行，绕一大圈才查到根因。所以 `CMAKE_CXX_STANDARD` 和 `CMAKE_CXX_STANDARD_REQUIRED ON` 必须配套写。
+CMake 默认 `CMAKE_CXX_STANDARD_REQUIRED` 是 `OFF`，意思是“编译器不支持这个标准也尽量编”。结果是您写 `set(CMAKE_CXX_STANDARD 20)`，编译器最高只到 17 时，CMake 不报错，默默拿 17 编下去。您用了 C++20 的 `concept`、模板 lambda，编不过才报错，但报错信息不会指向“标准被降级”，而是指向具体的语法行，绕一大圈才查到根因。所以 `CMAKE_CXX_STANDARD` 和 `CMAKE_CXX_STANDARD_REQUIRED ON` 必须配套写。
 :::
 
-这种写法目前还能接受，因为绝大多数工程的 C++ 标准就是「全工程统一」一个值。但它有两处不如 target 级写法：一是它不会随 target 传播，下游链接您的库，标准要求不会自动过去；二是它的作用域是目录级，本质上跟上一篇讲的 `include_directories()` 一样属于全局设置，工程一复杂就不够精确。
+这种写法目前还能接受，因为绝大多数工程的 C++ 标准就是“全工程统一”一个值。但它有两处不如 target 级写法：一是它不会随 target 传播，下游链接您的库，标准要求不会自动过去；二是它的作用域是目录级，本质上跟上一篇讲的 `include_directories()` 一样属于全局设置，工程一复杂就不够精确。
 
 迁移建议：新工程优先用 `target_compile_features(mylib PUBLIC cxx_std_NN)`，把标准也变成 target 的使用需求；老工程继续用 `set(CMAKE_CXX_STANDARD)` 不影响功能，等下次重构再换。
 
 ### 手动塞 `-std=c++20`：反模式，别这么写
 
-第三种写法看着最「直接」，网上老教程里随处可见：
+第三种写法看着最“直接”，网上老教程里随处可见：
 
 ```cmake
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++20")
@@ -155,7 +155,7 @@ $ cmake --build build --target app 2>&1 | grep "/c++"
 /usr/sbin/c++   -std=c++20 -MD -MT ... -c .../main.cpp
 ```
 
-看着没问题，问题全在背后。首先这一行绕过了 CMake 的标准管理。CMake 内部维护着一份「编译器认识哪些标准、每个标准对应哪个标志」的对照表，`target_compile_features` 和 `set(CMAKE_CXX_STANDARD)` 都走这张表。您手动塞 `-std=c++20`，CMake 不知道您设了标准，于是 `CMAKE_CXX_STANDARD` 这个变量还是空，下游想读它来做判断就拿到空值，依赖图里的标准传播整条链断掉。
+看着没问题，问题全在背后。首先这一行绕过了 CMake 的标准管理。CMake 内部维护着一份“编译器认识哪些标准、每个标准对应哪个标志”的对照表，`target_compile_features` 和 `set(CMAKE_CXX_STANDARD)` 都走这张表。您手动塞 `-std=c++20`，CMake 不知道您设了标准，于是 `CMAKE_CXX_STANDARD` 这个变量还是空，下游想读它来做判断就拿到空值，依赖图里的标准传播整条链断掉。
 
 其次它跨平台不一致。GCC 和 Clang 用 `-std=c++20`，MSVC 用 `/std:c++20`， flags 写死了 GCC 风格，换个 MSVC 工程这套就编译报错。CMake 的标准管理替您抹平了这个差异，您只要写 `cxx_std_20`，CMake 自己挑对应平台的标志。
 
@@ -223,9 +223,9 @@ $ cmake -S . -B build -G Ninja > /dev/null && cmake --build build -v 2>&1 | grep
 [2/2] : && /usr/sbin/c++ ... CMakeFiles/app.dir/main.cpp.o -o app  /usr/lib/libfmt.so.12.2.0  && :
 ```
 
-`/usr/lib/libfmt.so.12.2.0` 是 `fmt::fmt` 的 `IMPORTED_LOCATION` 解析出来的真实库文件路径。CMake 全程替您把「找头文件、传编译宏、找库文件」这套脏活干完，您只管写一个 `fmt::fmt` 的名字。
+`/usr/lib/libfmt.so.12.2.0` 是 `fmt::fmt` 的 `IMPORTED_LOCATION` 解析出来的真实库文件路径。CMake 全程替您把“找头文件、传编译宏、找库文件”这套脏活干完，您只管写一个 `fmt::fmt` 的名字。
 
-这就是导入 target 相对老式写法的根本优势：它把库的「使用需求」打包成一个对象，您链接一次，所有该带的配置自动到位，库升级换路径您也不用改一行代码。
+这就是导入 target 相对老式写法的根本优势：它把库的“使用需求”打包成一个对象，您链接一次，所有该带的配置自动到位，库升级换路径您也不用改一行代码。
 
 ### 老式写法：`${fmt_INCLUDE_DIRS}` 变量风格
 
@@ -290,7 +290,7 @@ CMake Error at CMakeLists.txt:4 (find_package):
 -- Configuring incomplete, errors occurred!
 ```
 
-这段报错信息量大，咱们拆开看。第一段说「您没在 `CMAKE_MODULE_PATH` 里提供 `FindNonExistentPkg.cmake`」，意思是 CMake 先按「Module 模式」找了一遍自己内置的或您提供的 `FindX.cmake` 文件，没找到。第二段说「`NonExistentPkg` 提供的包配置文件也没找到」，列了它要找的几个文件名，其中 `.cps` 是 CMake 3.29 引入的 CPS（CMake Package Specification）新格式，`.cmake` 是经典格式。第三段给的是排查路径。
+这段报错信息量大，咱们拆开看。第一段说“您没在 `CMAKE_MODULE_PATH` 里提供 `FindNonExistentPkg.cmake`”，意思是 CMake 先按“Module 模式”找了一遍自己内置的或您提供的 `FindX.cmake` 文件，没找到。第二段说“`NonExistentPkg` 提供的包配置文件也没找到”，列了它要找的几个文件名，其中 `.cps` 是 CMake 3.29 引入的 CPS（CMake Package Specification）新格式，`.cmake` 是经典格式。第三段给的是排查路径。
 
 按报错提示，`find_package` 找不到包的常见原因有这么几个，按出现频率排：
 
@@ -350,7 +350,7 @@ $ cmake -S . -B build -G Ninja && cmake --build build && ./build/app
 ab
 ```
 
-`main.cpp` 里用了一个 C++20 才有的模板 lambda（`[]<typename T>(T a, T b) { return a + b; }`），用来证明 `cxx_std_20` 真的把标准要求传到了编译命令里。想动手验证「最低要求」语义，把 `cxx_std_20` 改成 `cxx_std_23`，重新 configure，再用 `cmake --build build -v` 看编译命令，您会看到 CMake 自动加了一条 `-std=c++23`。
+`main.cpp` 里用了一个 C++20 才有的模板 lambda（`[]<typename T>(T a, T b) { return a + b; }`），用来证明 `cxx_std_20` 真的把标准要求传到了编译命令里。想动手验证“最低要求”语义，把 `cxx_std_20` 改成 `cxx_std_23`，重新 configure，再用 `cmake --build build -v` 看编译命令，您会看到 CMake 自动加了一条 `-std=c++23`。
 
 ## 接下来
 

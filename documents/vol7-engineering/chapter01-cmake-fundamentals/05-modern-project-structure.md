@@ -429,7 +429,7 @@ target 在子目录里定义。greet 在 src/CMakeLists.txt 里，greet_app 在 
 
 preset 文件放根目录。第 4 篇的 [CMakePresets.json][presets] 也住在工程根，跟根 CMakeLists.txt 平级。这个骨架要是用 preset，咱们 configure 时就敲 `cmake --preset` 而不是 `cmake -B build -G Ninja`，命令照旧从工程根出发。preset 描述的是整个工程怎么 configure，这是全局层面的事，所以它放根上，跟根 CMakeLists 的层级正好对得上。
 
-骨架里的 greet 是咱们自己写的库，头文件和实现都在自己手里。真实工程还要接别人的库，fmt、spdlog 这些从包管理器来的依赖怎么进工程、装在哪、版本怎么锁，是第 2 章依赖与包管理的事。第 2 章这个章号是本篇正文里头一回出现，交代一下：这一卷的章从 0 编起，第 0 章是两篇导论，第 1 章讲构建与 CMake，就是您正在读的这一组（站点目录里这组文章叫 CMake 基础，是同一个章），往后一章一章排下去。您带着这个骨架进第 2 章，接别人的库跟接 greet 是同一种动作，03 里写过的 `target_link_libraries(app PRIVATE fmt::fmt)`，在链接关系上换一个 target。[依赖与 C++ 标准][find-package] 讲过的 `find_package` 怎么把别人的库找进来，PUBLIC 链怎么继续传，就是那一章要展开的。
+骨架里的 greet 是咱们自己写的库，头文件和实现都在自己手里。真实工程还要接别人的库，fmt、spdlog 这些从包管理器来的依赖怎么进工程、装在哪、版本怎么锁，是第 2 章依赖与包管理的事。第 2 章这个章号是本篇正文里头一回出现，交代一下：这一卷的章从 0 编起，第 0 章是三篇导论，第 1 章讲构建与 CMake，就是您正在读的这一组（站点目录里这组文章叫 CMake 基础，是同一个章），往后一章一章排下去。您带着这个骨架进第 2 章，接别人的库跟接 greet 是同一种动作，03 里写过的 `target_link_libraries(app PRIVATE fmt::fmt)`，在链接关系上换一个 target。[依赖与 C++ 标准][find-package] 讲过的 `find_package` 怎么把别人的库找进来，PUBLIC 链怎么继续传，就是那一章要展开的。
 
 ## 配套示例
 

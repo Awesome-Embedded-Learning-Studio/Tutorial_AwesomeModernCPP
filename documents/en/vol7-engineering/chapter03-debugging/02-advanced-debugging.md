@@ -502,7 +502,7 @@ We build all five programs with `-g -O0`, and the commands are in the README. Th
 [cpp-assert]: https://en.cppreference.com/w/cpp/error/assert
 [ch03-index]: index.md
 [presets]: ../chapter01-cmake-fundamentals/04-cmake-presets.md
-[intro-two]: ../chapter00-engineering-intro/02-from-code-to-delivery.md
+[intro-two]: ../chapter00-engineering-intro/03-from-code-to-delivery.md
 [gdb-core]: https://sourceware.org/gdb/current/onlinedocs/gdb.html/Core-File-Generation.html
 [gdb-watch]: https://sourceware.org/gdb/current/onlinedocs/gdb.html/Set-Watchpoints.html
 [gdb-reverse]: https://sourceware.org/gdb/current/onlinedocs/gdb.html/Reverse-Execution.html

@@ -61,7 +61,7 @@ current_status:
 
 ```yaml
 # 推到 main 即自动构建,产物作为一次性 artifact 部署到 GitHub Pages(不提交进任何分支)。
-# 首次使用前:仓库 Settings → Pages → Source 必须选「GitHub Actions」(非 Deploy from a branch)。
+# 首次使用前:仓库 Settings → Pages → Source 必须选“GitHub Actions”(非 Deploy from a branch)。
 ```
 
 咱们把这两行注释念一遍。头一行说产物的去处：构建出来的站点文件打成一份一次性的 artifact 交给 Pages 部署，不提交进任何分支。git 的历史里因此找不到站点产物，主干保持干净，代价是您想在 git 里翻某一天站点的产物文件，翻不到，Pages 那边只存着当前上线的版本。

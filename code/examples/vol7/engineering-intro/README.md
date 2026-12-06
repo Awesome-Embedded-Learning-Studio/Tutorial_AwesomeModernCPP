@@ -9,7 +9,7 @@
 | `01-single-file/` | 一个源文件 | `g++ main.cpp -o hello` |
 | `02-many-files/` | 头文件进了 `include/`，函数挪到另一个源文件 | `g++ -Iinclude main.cpp greet.cpp -o hello` |
 | `03-using-a-library/` | 用库：自己打包的 `libgreet.a`，以及系统里的 fmt | 见下文 |
-| `04-another-machine/` | 构建命令写进了 `Makefile` | `make` |
+| `04-another-machine/` | 三个源文件，与 02 相同，另有一份 `Makefile` 供篇二讲构建用 | `make` |
 | `05-more-people/` | 一个手写的检查程序 `test_greet.cpp` | 见下文 |
 | `06-delivery/` | 可执行文件带着对外部库的依赖 | 见下文 |
 
