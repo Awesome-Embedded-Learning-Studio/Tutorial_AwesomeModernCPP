@@ -111,7 +111,7 @@ class Foo {
 
 这是目前最安全、最有价值的 Modules 用法。现在咱们彻底解决了标准库头文件（如 `<vector>`, `<string>`, `<iostream>`）带来的**编译速度灾难**和**宏污染**问题。
 
-而且只用一个`import std;`，咱们就不用费劲心思写一大堆include了，编译器只需要处理一次预编译的 Standard Library Module 接口，极大提升编译速度。标准库内部的宏也不会污染您的代码。
+而且只用一个`import std;`，咱们就不用费劲心思写一大堆include了，编译器只需要处理一次预编译的 Standard Library Module 接口，极大提升编译速度。标准库内部的宏也不会污染您的代码。顺带一说，上面这些是 Visual Studio 工程里的直连路径；CMake 项目从 4.5 版起，`import std;` 不再需要任何实验配置，边界条件和背后的构建机制，可以接着读 [CMake 4.5 与标准库模块](./06-cmake-import-std)。
 
 #### 2. 新项目内部的模块化（业务模块隔离）
 
