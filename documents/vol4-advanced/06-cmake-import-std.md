@@ -13,7 +13,7 @@ order: 6
 platform: host
 prerequisites:
 - '一文读懂 MSVC C++ Modules：原理、动机与工程实践'
-reading_time_minutes: 15
+reading_time_minutes: 8
 tags:
 - cpp-modern
 - host

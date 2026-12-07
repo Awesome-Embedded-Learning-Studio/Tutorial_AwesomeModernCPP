@@ -15,7 +15,7 @@ order: 6
 platform: host
 prerequisites:
 - 'A Complete Guide to MSVC C++ Modules: Principles, Motivation, and Practice'
-reading_time_minutes: 15
+reading_time_minutes: 8
 tags:
 - cpp-modern
 - host
