@@ -46,4 +46,5 @@ This volume covers advanced C++20/23/26 features.
   <ChapterLink href="05-spaceship-operator">Three-Way Comparison Operator</ChapterLink>
   <ChapterLink href="03-empty-base-optimization">Empty Base Optimization (EBO)</ChapterLink>
   <ChapterLink href="msvc-cpp-modules">C++ Modules (MSVC)</ChapterLink>
+  <ChapterLink href="06-cmake-import-std">CMake 4.5 and Standard Library Modules (import std)</ChapterLink>
 </ChapterNav>

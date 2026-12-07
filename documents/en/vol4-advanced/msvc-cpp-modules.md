@@ -12,8 +12,8 @@ title: 'MSVC C++ Modules, Explained: Principles, Motivation, and Engineering Pra
 description: ''
 translation:
   source: documents/vol4-advanced/msvc-cpp-modules.md
-  source_hash: 4efdca4eaf31afea8ec4da7800c07953160c59720910100dbc7fabd73bb8dc1a
-  translated_at: '2026-11-23T01:12:36+00:00'
+  source_hash: 9df9506a935ff823d5661c28e8b818693930f23613bf699ad615be5eafaa903e
+  translated_at: '2026-12-07T04:34:32+00:00'
   engine: glm-5.3-fence-fix
   token_count: 4737
 ---
@@ -117,7 +117,7 @@ As we said above, C++ Modules are a structural solution to the traditional heade
 
 This is currently the safest and most valuable way to use Modules. Here we thoroughly solve the **compile-speed disaster** and **macro pollution** caused by standard library headers (such as `<vector>`, `<string>`, `<iostream>`).
 
-And with a single `import std;`, we no longer have to rack our brains writing out a huge pile of includes. The compiler only has to process the precompiled Standard Library Module interface once, which massively improves compilation speed. And the macros internal to the standard library will not pollute your code either.
+And with a single `import std;`, we no longer have to rack our brains writing out a huge pile of includes. The compiler only has to process the precompiled Standard Library Module interface once, which massively improves compilation speed. And the macros internal to the standard library will not pollute your code either. As a side note, everything above describes the direct path inside a Visual Studio project; in CMake projects, as of version 4.5, `import std;` needs no experimental configuration anymore. For the boundary conditions and the build mechanics behind them, continue with [CMake 4.5 and the Standard Library Modules](./06-cmake-import-std).
 
 #### 2. Modularizing a New Project's Internals (Business Module Isolation)
 
