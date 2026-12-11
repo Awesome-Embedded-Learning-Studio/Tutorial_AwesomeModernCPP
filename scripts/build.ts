@@ -7,6 +7,7 @@ import {
 import { join, resolve, relative, basename, dirname, extname } from 'path'
 import { createRequire } from 'module'
 import { hashBuildInputs, hashVolumeInputs } from './build-cache'
+import { isTodoDraft } from '../site/.vitepress/config/todo-drafts'
 const require = createRequire(import.meta.url)
 
 // ── CLI Flags ───────────────────────────────────────────────
@@ -43,6 +44,7 @@ const VOLUMES: Volume[] = [
   { name: 'roadmap', srcDir: 'roadmap', urlPrefix: '/roadmap' },
   { name: 'appendix', srcDir: 'appendix', urlPrefix: '/appendix' },
   { name: 'team', srcDir: 'team', urlPrefix: '/team' },
+  { name: 'todo', srcDir: 'todo', urlPrefix: '/todo' },
 ]
 
 const PROJECT_ROOT = resolve(import.meta.dirname, '..')
@@ -284,9 +286,9 @@ export default withDrawio(defineConfig({
   outDir: '${relOut.replace(/\\/g, '/')}',
   // 根站 srcDir 只有 index/tags/bookmarks(中英),首页正文链向各卷的入口物理不存在,
   // 只忽略各卷挂载前缀(含 /en 侧);根站页面之间的链接(/tags /bookmarks /en/tags...)仍被死链检查覆盖。
-  ignoreDeadLinks: ${JSON.stringify([
-    ...VOLUMES.flatMap(v => [v.urlPrefix, `${v.urlPrefix}/**`, `/en${v.urlPrefix}`, `/en${v.urlPrefix}/**`]),
-  ])},
+  ignoreDeadLinks: [(url: string) => ${JSON.stringify(
+    VOLUMES.flatMap(v => [v.urlPrefix, `/en${v.urlPrefix}`]),
+  )}.some(prefix => url === prefix || url.startsWith(prefix + '/'))],
   transformPageData(pageData) { applyTagsPageData(pageData); applyArticleContributors(pageData) },
   title: '现代 C++ 教程',
   description: '系统化的现代 C++ 教程 — 从基础入门到领域实战',
@@ -379,7 +381,10 @@ async function buildVolume(task: BuildTask): Promise<string> {
     copyZhAssets(vol.srcDir, join(volSrcDir, 'en', vol.srcDir))
   } else {
     mkdirSync(volSrcDir, { recursive: true })
-    cpSync(volDocDir, join(volSrcDir, vol.srcDir), { recursive: true })
+    cpSync(volDocDir, join(volSrcDir, vol.srcDir), {
+      recursive: true,
+      filter: vol.srcDir === 'todo' ? source => !isTodoDraft(relative(DOCUMENTS, source)) : undefined,
+    })
   }
 
   // Prepare site

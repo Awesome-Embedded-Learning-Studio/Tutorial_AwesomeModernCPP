@@ -12,6 +12,7 @@ import { terminalPlugin } from '../plugins/terminal-plugin'
 import { codeFoldPlugin } from '../plugins/code-fold-plugin'
 import { codeLabelPlugin } from '../plugins/code-label-plugin'
 import { tableWrapPlugin } from '../plugins/table-wrap-plugin'
+import { todoCheckboxPlugin } from '../plugins/todo-checkbox-plugin'
 import { articleCodeThemes } from './article-code-theme'
 import { getBuildInfo } from './build-info'
 import { applyWeeklyPageData } from './weekly-manifest'
@@ -42,6 +43,7 @@ export const sharedMarkdown = {
     md.use(codeFoldPlugin)
     md.use(codeLabelPlugin)
     md.use(tableWrapPlugin)
+    md.use(todoCheckboxPlugin)
   },
 }
 

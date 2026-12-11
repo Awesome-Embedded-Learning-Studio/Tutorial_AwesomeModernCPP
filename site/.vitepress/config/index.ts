@@ -6,6 +6,7 @@ import { applyTagsPageData } from './tags-manifest'
 import { applyArticleContributors } from './article-contributors'
 import { applyCommunityPageData } from './community-manifest'
 import { buildSidebar } from './sidebar'
+import { todoDraftGlobs } from './todo-drafts'
 import { sharedThemeConfig, sharedMarkdown, makeSocialLinks, localSearchBoxAlias } from './shared'
 import { createReadStream, existsSync } from 'node:fs'
 import { join, normalize } from 'node:path'
@@ -76,6 +77,7 @@ export default withDrawio(defineConfig({
   },
 
   srcDir: '../documents',
+  srcExclude: todoDraftGlobs,
   transformPageData(pageData) {
     applyWeeklyPageData(pageData, PROJECT_ROOT)
     applyTagsPageData(pageData)

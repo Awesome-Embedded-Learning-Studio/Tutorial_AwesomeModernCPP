@@ -224,14 +224,15 @@ class FrontmatterValidator:
         """Run validation on all markdown files in tutorial directory."""
         md_files = list(self.tutorial_dir.rglob('*.md'))
 
-        # Skip index.md files and tags.md/bookmarks.md (site tool pages, not chapter articles)
-        # Also skip non-article files (e.g. images/ directory)
+        # Planning pages are not course articles; check_links.py still checks them.
         skip_names = {'index.md', 'tags.md', 'bookmarks.md', 'README.md'}
         skip_dir_parts = {'images'}
+        planning_dir = self.tutorial_dir / 'todo'
         md_files = [
             f for f in md_files
             if f.name not in skip_names
             and not any(part in skip_dir_parts for part in f.parts)
+            and not f.is_relative_to(planning_dir)
         ]
 
         print(f"Validating {len(md_files)} markdown files...")

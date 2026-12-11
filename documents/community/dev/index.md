@@ -7,9 +7,9 @@ description: "社区协作下的项目维护节奏、开发日志、发布治理
 
 这里记录 Tutorial_AwesomeModernCPP 自身的开发、维护和发布节奏。它挂靠在社区区下，因为这些流程直接服务于内容协作、PR/Issue 处理和站点长期维护。
 
-本区不替代 `todo/`、`changelogs/` 或 `CONTRIBUTING.md`：
+本区不替代项目待办、版本记录或投稿指南：
 
-- `todo/` 记录内容路线和卷级规划。
+- [项目待办](/todo/)记录年度目标、分卷规划与专题清单。
 - `changelogs/` 记录已经发布的版本变化。
 - `CONTRIBUTING.md` 记录投稿、审阅和质量规则。
 - `community/dev/` 记录维护者如何推进网站和内容迭代。

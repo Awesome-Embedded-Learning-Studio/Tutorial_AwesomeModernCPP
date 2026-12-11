@@ -20,9 +20,11 @@ jobs:
         uses: DavidAnson/markdownlint-cli2-action@v17
         with:
           config: '.markdownlint.json'
+          # Planning pages are checked by the site's link checker, not the article linter.
           globs: |
             documents/**/*.md
             !documents/**/index.md
+            !documents/todo/**/*.md
 
   validate-frontmatter:
     name: Validate Frontmatter
