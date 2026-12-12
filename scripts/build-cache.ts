@@ -38,7 +38,7 @@ export function hashBuildInputs(projectRoot: string): string {
   }
   // ScreenshotCarousel imports these images into the shared theme bundle.
   h.update(`screenshots:${hashDir(join(projectRoot, 'documents', 'images', 'screenshots'))}\n`)
-  for (const file of ['package.json', 'pnpm-lock.yaml', 'scripts/build.ts', 'scripts/build-cache.ts', 'scripts/build_asm_playground.ts', 'scripts/tags.json']) {
+  for (const file of ['package.json', 'pnpm-lock.yaml', 'scripts/build.ts', 'scripts/build-cache.ts', 'scripts/build_asm_playground.ts', 'scripts/build_theme_tokens.ts', 'scripts/tags.json']) {
     h.update(`${file}:${hashFile(join(projectRoot, file))}\n`)
   }
   return h.digest('hex').substring(0, 16)

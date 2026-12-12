@@ -49,6 +49,12 @@ const steps = computed<Step[]>(() => {
   return list
 })
 
+// 真实物理行数(反斜杠续行按换行符折算;原实现误用了 st.cmd.length 字符数,
+// 导致任意一条超过 60 字符的命令都会被误判为超长脚本而跳过动画/重播失效)
+const totalLineCount = computed(() =>
+  steps.value.reduce((n, st) => n + (st.cmd ? st.cmd.split('\n').length : 0) + st.out.length, 0),
+)
+
 const commandsOnly = computed(() => steps.value.map((s) => s.cmd).filter(Boolean).join('\n'))
 
 // 当前已经显示到第几步、这一步的命令敲了几个字、输出显示了几行
@@ -60,72 +66,113 @@ const playing = ref(false)
 const done = ref(false)
 const copied = ref(false)
 const bodyRef = ref<HTMLElement | null>(null)
+const liveRef = ref<HTMLElement | null>(null)
 
-let cancelled = false
+let runId = 0
 let timers: number[] = []
+
+function clearTimers() {
+  timers.forEach((id) => window.clearTimeout(id))
+  timers = []
+}
+
+function disconnectObserver() {
+  if (io) {
+    io.disconnect()
+    io = null
+  }
+}
+
 const sleep = (ms: number) => new Promise<void>((resolve) => {
-  const id = window.setTimeout(resolve, ms)
+  const id = window.setTimeout(() => {
+    timers = timers.filter((t) => t !== id)
+    resolve()
+  }, ms)
   timers.push(id)
 })
+
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function scrollToEnd() {
+function scrollToLiveEnd() {
   nextTick(() => {
-    const el = bodyRef.value
-    if (el) el.scrollTop = el.scrollHeight
+    const body = bodyRef.value
+    const live = liveRef.value
+    if (!body || !live) return
+    // 卡片本体已通过隐藏占位层固定到最终高度,滚动跟随应以当前可见输出底边为准,
+    // 避免长脚本刚播第一行就直接滚到最底部空白区。
+    const contentBottom = live.offsetTop + live.offsetHeight + 12
+    const targetTop = Math.max(0, contentBottom - body.clientHeight)
+    body.scrollTop = targetTop
   })
 }
 
-async function play() {
-  cancelled = false
+async function play(manual = false) {
+  disconnectObserver()
+  clearTimers()
+  const myRun = ++runId
+
   playing.value = true
   done.value = false
   shown.value = []
   typingCmd.value = ''
   typingOut.value = []
-  // 输出很长的会话(编译器警告、测试报告)逐行放要十几秒,直接整段显示。
-  const totalLines = steps.value.reduce((n, st) => n + st.cmd.length + st.out.length, 0)
-  if (prefersReducedMotion() || totalLines > LONG_SCRIPT_LINES) {
+  if (bodyRef.value) bodyRef.value.scrollTop = 0
+
+  // 自动播放时尊重减弱动效并对超过 60 行的长会话(如整段构建日志)直接整段显示;
+  // 读者主动点击「重播」按钮时始终执行回放(长会话自动加速),确保按钮一定有响应。
+  const isLong = totalLineCount.value > LONG_SCRIPT_LINES
+  if (!manual && (prefersReducedMotion() || isLong)) {
     shown.value = steps.value.slice()
     playing.value = false
     done.value = true
     return
   }
+
+  const charMs = isLong ? Math.min(12, TYPE_MS) : TYPE_MS
+  const outLineMs = isLong ? Math.min(20, OUT_LINE_MS) : OUT_LINE_MS
+  const stepGapMs = isLong ? Math.min(160, STEP_GAP_MS) : STEP_GAP_MS
+
   for (let i = 0; i < steps.value.length; i++) {
-    if (cancelled) return
+    if (runId !== myRun) return
     const step = steps.value[i]
     for (let c = 1; c <= step.cmd.length; c++) {
-      if (cancelled) return
+      if (runId !== myRun) return
       typingCmd.value = step.cmd.slice(0, c)
-      scrollToEnd()
-      await sleep(TYPE_MS)
+      scrollToLiveEnd()
+      await sleep(charMs)
     }
-    await sleep(120)
+    if (runId !== myRun) return
+    if (step.cmd) await sleep(isLong ? 50 : 120)
     for (let l = 1; l <= step.out.length; l++) {
-      if (cancelled) return
+      if (runId !== myRun) return
       typingOut.value = step.out.slice(0, l)
-      scrollToEnd()
-      await sleep(OUT_LINE_MS)
+      scrollToLiveEnd()
+      await sleep(outLineMs)
     }
+    if (runId !== myRun) return
     shown.value = [...shown.value, { cmd: step.cmd, out: step.out.slice() }]
     typingCmd.value = ''
     typingOut.value = []
-    scrollToEnd()
-    if (i < steps.value.length - 1) await sleep(STEP_GAP_MS)
+    scrollToLiveEnd()
+    if (i < steps.value.length - 1) await sleep(stepGapMs)
   }
-  if (cancelled) return
+  if (runId !== myRun) return
   playing.value = false
   done.value = true
+  scrollToLiveEnd()
 }
 
 function skip() {
-  cancelled = true
+  disconnectObserver()
+  clearTimers()
+  runId++
   shown.value = steps.value.slice()
   typingCmd.value = ''
   typingOut.value = []
   playing.value = false
   done.value = true
+  scrollToLiveEnd()
 }
 
 async function copyCommands() {
@@ -138,20 +185,19 @@ async function copyCommands() {
 
 let io: IntersectionObserver | null = null
 onMounted(() => {
+  // 卡片未进入视口前仍保持占位高度;进入视口时自动播放一次。
   io = new IntersectionObserver((entries) => {
     if (entries.some((e) => e.isIntersecting)) {
-      io?.disconnect()
-      io = null
-      void play()
+      disconnectObserver()
+      void play(false)
     }
   }, { threshold: 0.35 })
   if (bodyRef.value?.parentElement) io.observe(bodyRef.value.parentElement)
 })
 onBeforeUnmount(() => {
-  cancelled = true
-  io?.disconnect()
-  timers.forEach((id) => window.clearTimeout(id))
-  timers = []
+  runId++
+  disconnectObserver()
+  clearTimers()
 })
 </script>
 
@@ -175,7 +221,7 @@ onBeforeUnmount(() => {
           type="button"
           class="term-btn"
           :title="isEn ? 'Replay' : '重播'"
-          @click="play"
+          @click="play(true)"
         >
           ↻ {{ isEn ? 'Replay' : '重播' }}
         </button>
@@ -190,18 +236,34 @@ onBeforeUnmount(() => {
       </span>
     </div>
     <div ref="bodyRef" class="term-body" :aria-busy="playing">
-      <template v-for="(step, i) in shown" :key="i">
-        <div v-if="step.cmd" class="term-line">
-          <span class="term-prompt">$</span><span class="term-cmd">{{ step.cmd }}</span>
+      <div class="term-stage">
+        <!-- 隐形最终态占位层:挂载首帧即锁定卡片最终高度(封顶 max-height: 420px),
+             避免动画逐行追加时不断向下撑高并推挤下方正文。 -->
+        <div class="term-sizer" aria-hidden="true">
+          <template v-for="(step, i) in steps" :key="`s-${i}`">
+            <div v-if="step.cmd" class="term-line">
+              <span class="term-prompt">$</span><span class="term-cmd">{{ step.cmd }}</span>
+            </div>
+            <div v-for="(line, j) in step.out" :key="`s-${i}-${j}`" class="term-line term-out">{{ line }}</div>
+          </template>
+          <div class="term-line"><span class="term-prompt">$</span></div>
         </div>
-        <div v-for="(line, j) in step.out" :key="`${i}-${j}`" class="term-line term-out">{{ line }}</div>
-      </template>
-      <div v-if="typingCmd" class="term-line">
-        <span class="term-prompt">$</span><span class="term-cmd">{{ typingCmd }}</span><span class="term-caret" />
-      </div>
-      <div v-for="(line, j) in typingOut" :key="`t-${j}`" class="term-line term-out">{{ line }}</div>
-      <div v-if="!playing" class="term-line">
-        <span class="term-prompt">$</span><span class="term-caret" />
+
+        <div ref="liveRef" class="term-live">
+          <template v-for="(step, i) in shown" :key="i">
+            <div v-if="step.cmd" class="term-line">
+              <span class="term-prompt">$</span><span class="term-cmd">{{ step.cmd }}</span>
+            </div>
+            <div v-for="(line, j) in step.out" :key="`${i}-${j}`" class="term-line term-out">{{ line }}</div>
+          </template>
+          <div v-if="typingCmd" class="term-line">
+            <span class="term-prompt">$</span><span class="term-cmd">{{ typingCmd }}</span><span class="term-caret" />
+          </div>
+          <div v-for="(line, j) in typingOut" :key="`t-${j}`" class="term-line term-out">{{ line }}</div>
+          <div v-if="!playing" class="term-line">
+            <span class="term-prompt">$</span><span class="term-caret" />
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -212,8 +274,8 @@ onBeforeUnmount(() => {
   margin: 16px 0;
   border: 1px solid var(--vp-c-divider);
   border-radius: 10px;
-  background: #1b1f27;
-  color: #e6e6e6;
+  background: var(--term-demo-bg, #1b1f27);
+  color: var(--term-demo-text, #e6e6e6);
   overflow: hidden;
   font-family: var(--vp-font-family-mono);
   font-size: 0.875rem;
@@ -224,21 +286,21 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 10px;
   padding: 6px 10px 6px 12px;
-  background: #262b35;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--term-demo-bar-bg, #262b35);
+  border-bottom: 1px solid var(--term-demo-bar-border, rgba(255, 255, 255, 0.06));
   user-select: none;
 }
 .term-dots { display: inline-flex; gap: 6px; }
 .term-dots i {
   width: 11px; height: 11px; border-radius: 50%;
-  background: #ff5f57;
+  background: var(--term-demo-dot-red, #ff5f57);
 }
-.term-dots i:nth-child(2) { background: #febc2e; }
-.term-dots i:nth-child(3) { background: #28c840; }
+.term-dots i:nth-child(2) { background: var(--term-demo-dot-yellow, #febc2e); }
+.term-dots i:nth-child(3) { background: var(--term-demo-dot-green, #28c840); }
 .term-title {
   flex: 1;
   font-size: 0.75rem;
-  color: #aab2c0;
+  color: var(--term-demo-title, #aab2c0);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -250,30 +312,47 @@ onBeforeUnmount(() => {
   line-height: 1;
   padding: 5px 8px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: #cdd3de;
+  border: 1px solid var(--term-demo-btn-border, rgba(255, 255, 255, 0.12));
+  background: var(--term-demo-btn-bg, rgba(255, 255, 255, 0.04));
+  color: var(--term-demo-btn-text, #cdd3de);
   cursor: pointer;
 }
-.term-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.term-btn:hover { background: var(--term-demo-btn-hover-bg, rgba(255, 255, 255, 0.1)); color: #fff; }
 .term-body {
+  position: relative;
   padding: 12px 14px;
   max-height: 420px;
   overflow: auto;
   white-space: pre;
   tab-size: 4;
 }
+.term-stage {
+  display: grid;
+}
+.term-sizer,
+.term-live {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.term-sizer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.term-live {
+  align-self: start;
+}
 .term-line { min-height: 1.6em; }
-.term-prompt { color: #7ee787; margin-right: 0.5em; user-select: none; }
-.term-cmd { color: #e6e6e6; }
-.term-out { color: #c9d1d9; }
+.term-prompt { color: var(--term-demo-prompt, #7ee787); margin-right: 0.5em; user-select: none; }
+.term-cmd { color: var(--term-demo-text, #e6e6e6); }
+.term-out { color: var(--term-demo-out, #c9d1d9); }
 .term-caret {
   display: inline-block;
   width: 0.55em;
   height: 1.1em;
   margin-left: 1px;
   vertical-align: text-bottom;
-  background: #e6e6e6;
+  background: var(--term-demo-text, #e6e6e6);
   animation: term-blink 1s steps(1) infinite;
 }
 .term--playing .term-caret { animation: none; }

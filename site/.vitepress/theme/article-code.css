@@ -13,9 +13,6 @@
   --article-output-ink: #36534b;
   --article-output-label: #54766a;
   --article-output-hover-shadow: 0 5px 14px rgb(33 70 53 / 9%);
-  --article-code-font: 'Cascadia Code', 'Cascadia Mono', 'SFMono-Regular', Consolas,
-    'Liberation Mono', 'Noto Sans Mono CJK SC', 'Noto Sans CJK SC',
-    'PingFang SC', 'Microsoft YaHei', monospace;
 }
 
 .dark {

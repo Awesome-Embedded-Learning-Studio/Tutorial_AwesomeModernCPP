@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 文章状态提示框:frontmatter 里带 current_status 的文章,进入页面时
-// 右下角滑入一个 MC 成就风格的提示。每次进入(含刷新)都会再弹一次,
-// 悬停暂停倒计时,超时或点 × 滑出。
+// 右下角滑入一个成就风格的提示。每次进入(含刷新)都会再弹一次,
+// 悬停暂停倒计时,超时或点 × 滑出。配色走 --status-toast-* CSS 变量。
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vitepress'
 
@@ -16,10 +16,10 @@ interface StatusConfig {
   icon: string
 }
 
-const VARIANT_META: Record<StatusVariant, { border: string; glow: string; icon: string; label: string }> = {
-  polishing: { border: '#ffaa00', glow: 'rgba(255, 170, 0, 0.35)', icon: '🔨', label: '状态更新' },
-  draft: { border: '#7aa2c4', glow: 'rgba(122, 162, 196, 0.30)', icon: '✏️', label: '草稿' },
-  verified: { border: '#55c07a', glow: 'rgba(85, 192, 122, 0.30)', icon: '✅', label: '已验证' },
+const VARIANT_META: Record<StatusVariant, { icon: string; label: string }> = {
+  polishing: { icon: '🔨', label: '状态更新' },
+  draft: { icon: '✏️', label: '草稿' },
+  verified: { icon: '✅', label: '已验证' },
 }
 
 // frontmatter 的 current_status 接受一行字符串或 { title, detail, variant, icon }
@@ -116,7 +116,7 @@ onBeforeUnmount(clearTimers)
       v-if="visible && config && meta"
       class="status-toast"
       :class="{ 'status-toast--leaving': leaving }"
-      :style="{ '--st-border': meta.border, '--st-glow': meta.glow }"
+      :data-variant="config.variant"
       role="status"
       aria-live="polite"
       @mouseenter="pauseHide"
@@ -134,6 +134,8 @@ onBeforeUnmount(clearTimers)
 
 <style scoped>
 .status-toast {
+  --st-border: var(--status-toast-polishing, #ffaa00);
+  --st-glow: var(--status-toast-polishing-glow, rgba(255, 170, 0, 0.35));
   position: fixed;
   bottom: 1.25rem;
   right: 1rem;
@@ -143,17 +145,27 @@ onBeforeUnmount(clearTimers)
   gap: 0.7rem;
   max-width: min(22rem, calc(100vw - 2rem));
   padding: 0.65rem 0.9rem 0.65rem 0.65rem;
-  background: rgba(24, 24, 27, 0.96);
-  border: 2px solid var(--st-border, #ffaa00);
+  background: var(--status-toast-bg, rgba(24, 24, 27, 0.96));
+  border: 2px solid var(--st-border);
   border-radius: 4px;
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.08),
     0 6px 24px rgba(0, 0, 0, 0.35),
-    0 0 18px var(--st-glow, rgba(255, 170, 0, 0.3));
-  color: #e4e4e7;
+    0 0 18px var(--st-glow);
+  color: var(--status-toast-text, #e4e4e7);
   font-size: 0.82rem;
   line-height: 1.45;
   animation: status-toast-in 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.status-toast[data-variant='draft'] {
+  --st-border: var(--status-toast-draft, #7aa2c4);
+  --st-glow: var(--status-toast-draft-glow, rgba(122, 162, 196, 0.30));
+}
+
+.status-toast[data-variant='verified'] {
+  --st-border: var(--status-toast-verified, #55c07a);
+  --st-glow: var(--status-toast-verified-glow, rgba(85, 192, 122, 0.30));
 }
 
 .status-toast--leaving {
@@ -167,8 +179,8 @@ onBeforeUnmount(clearTimers)
   width: 2.4rem;
   height: 2.4rem;
   flex: none;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--status-toast-icon-bg, rgba(0, 0, 0, 0.45));
+  border: 1px solid var(--status-toast-icon-border, rgba(255, 255, 255, 0.14));
   border-radius: 3px;
   font-size: 1.15rem;
 }
@@ -178,7 +190,7 @@ onBeforeUnmount(clearTimers)
 }
 
 .status-toast__title {
-  color: var(--st-border, #ffaa00);
+  color: var(--st-border);
   font-weight: 700;
   font-size: 0.86rem;
   letter-spacing: 0.02em;
@@ -186,7 +198,7 @@ onBeforeUnmount(clearTimers)
 
 .status-toast__detail {
   margin-top: 0.15rem;
-  color: #a1a1aa;
+  color: var(--status-toast-detail, #a1a1aa);
   overflow-wrap: anywhere;
 }
 
@@ -196,14 +208,14 @@ onBeforeUnmount(clearTimers)
   padding: 0 0.3rem;
   background: none;
   border: none;
-  color: #71717a;
+  color: var(--status-toast-close, #71717a);
   font-size: 1.05rem;
   line-height: 1;
   cursor: pointer;
 }
 
 .status-toast__close:hover {
-  color: #d4d4d8;
+  color: var(--status-toast-close-hover, #d4d4d8);
 }
 
 @keyframes status-toast-in {

@@ -243,7 +243,12 @@ export default withDrawio(defineConfig({
   srcDir: '${relSrc.replace(/\\/g, '/')}',
   outDir: '${relOut.replace(/\\/g, '/')}',
   ignoreDeadLinks: true,
-  transformPageData(pageData) { applyTagsPageData(pageData); applyArticleContributors(pageData); applyCommunityPageData(pageData) },
+  async transformPageData(pageData) {
+    await sharedBase.transformPageData(pageData)
+    applyTagsPageData(pageData)
+    applyArticleContributors(pageData)
+    applyCommunityPageData(pageData)
+  },
   title: '${lang === 'en' ? 'Modern C++ Tutorial' : '现代 C++ 教程'}',
   lang: '${lang === 'en' ? 'en-US' : 'zh-CN'}',
   ${locale}
@@ -289,7 +294,11 @@ export default withDrawio(defineConfig({
   ignoreDeadLinks: [(url: string) => ${JSON.stringify(
     VOLUMES.flatMap(v => [v.urlPrefix, `/en${v.urlPrefix}`]),
   )}.some(prefix => url === prefix || url.startsWith(prefix + '/'))],
-  transformPageData(pageData) { applyTagsPageData(pageData); applyArticleContributors(pageData) },
+  async transformPageData(pageData) {
+    await sharedBase.transformPageData(pageData)
+    applyTagsPageData(pageData)
+    applyArticleContributors(pageData)
+  },
   title: '现代 C++ 教程',
   description: '系统化的现代 C++ 教程 — 从基础入门到领域实战',
   lang: 'zh-CN',

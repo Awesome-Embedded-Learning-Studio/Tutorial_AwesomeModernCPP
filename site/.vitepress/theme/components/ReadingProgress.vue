@@ -1,12 +1,21 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { subscribeAfterRouteChange } from '../router-hooks'
+import { useThemeComponentConfig, useThemeComponentOverride } from '../theme-runtime'
+import type { ReadingProgressVariant } from '../theme-schema'
 
+// 具名主题组件：reading-progress。
 // 顶部阅读进度条：滚动时按 scrollTop / (scrollHeight - clientHeight) 算百分比。
-// brand 渐变 + 钢蓝微光，固定在视口顶部。路由切换 rAF+300ms 双重重算（短页归零坑）。
-// scroll/resize 用 rAF 合并，一帧最多算一次（比 anatomy 原版无节流更省，审计点名的性能债）。
+// 支持主题通过 theme.json 切换变体（line / segments）或通过 main.js 整组件替换。
+const SEGMENT_COUNT = 20
+
 const progress = ref(0)
 let raf: number | null = null
+
+const overrideComp = useThemeComponentOverride('reading-progress')
+const config = useThemeComponentConfig('reading-progress')
+const variant = computed<ReadingProgressVariant>(() => config.value?.variant ?? 'line')
+const filledSegments = computed(() => Math.round((progress.value / 100) * SEGMENT_COUNT))
 
 function update() {
   raf = null
@@ -41,8 +50,28 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="reading-progress" aria-hidden="true">
-    <div class="reading-progress__bar" :style="{ width: progress + '%' }" />
+  <component
+    :is="overrideComp"
+    v-if="overrideComp"
+    class="tp-reading-progress reading-progress"
+    :progress="progress"
+    :variant="variant"
+  />
+  <div
+    v-else
+    class="tp-reading-progress reading-progress"
+    :class="`tp-reading-progress--${variant}`"
+    aria-hidden="true"
+  >
+    <div v-if="variant === 'segments'" class="reading-progress__segments">
+      <span
+        v-for="idx in SEGMENT_COUNT"
+        :key="idx"
+        class="reading-progress__seg"
+        :class="{ 'is-filled': idx <= filledSegments }"
+      />
+    </div>
+    <div v-else class="reading-progress__bar" :style="{ width: progress + '%' }" />
   </div>
 </template>
 
@@ -61,8 +90,25 @@ onBeforeUnmount(() => {
 .reading-progress__bar {
   height: 100%;
   background: linear-gradient(90deg, var(--vp-c-brand-1), var(--vp-c-brand-3));
-  box-shadow: 0 0 8px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 0 8px var(--tp-reading-progress-glow, rgba(37, 99, 235, 0.35));
   transition: width 0.12s ease-out;
+}
+
+.reading-progress__segments {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 3px;
+  height: 100%;
+}
+
+.reading-progress__seg {
+  height: 100%;
+  background: transparent;
+  transition: background-color 0.12s ease-out;
+}
+
+.reading-progress__seg.is-filled {
+  background: var(--vp-c-brand-1);
 }
 
 @media print {

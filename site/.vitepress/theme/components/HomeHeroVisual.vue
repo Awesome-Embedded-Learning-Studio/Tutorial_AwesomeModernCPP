@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useData } from 'vitepress'
+import { useThemeComponentConfig, useThemeComponentOverride, useThemeRuntime } from '../theme-runtime'
 
+// 具名主题组件：hero-visual。
+// 默认展示首页代码终端动画（9 处原写死色全部收敛为 --term-* 变量）；
+// 外部主题可通过 theme.json 的 components['hero-visual'].image 替换亮暗配图，
+// 或通过 main.js 的 ctx.override('hero-visual', Component) 整个替换实现。
 const { lang } = useData()
 const isEn = computed(() => lang.value.startsWith('en'))
+
+const { isDark } = useThemeRuntime()
+const overrideComp = useThemeComponentOverride('hero-visual')
+const config = useThemeComponentConfig('hero-visual')
+const customImage = computed(() => config.value?.image ?? '')
 
 // 一段"剧本":逐字打出 写代码 → 保存 → 编译 → 运行 的完整流程
 type LineType = 'code' | 'cmd' | 'ok' | 'save' | 'out'
@@ -105,7 +115,19 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="hero-visual">
+  <component
+    :is="overrideComp"
+    v-if="overrideComp"
+    class="tp-hero-visual hero-visual"
+    :is-dark="isDark"
+    :is-en="isEn"
+  />
+
+  <div v-else-if="customImage" class="tp-hero-visual hero-visual tp-hero-visual--image">
+    <img class="tp-hero-visual__image" :src="customImage" :alt="isEn ? 'Hero visual' : '首页视觉'" />
+  </div>
+
+  <div v-else class="tp-hero-visual hero-visual">
     <div class="terminal">
       <div class="terminal__bar">
         <span class="dot dot--red" />
@@ -144,6 +166,13 @@ onBeforeUnmount(() => {
   animation: hero-fade-up 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
 }
 
+.tp-hero-visual__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--tp-card-radius, 12px);
+}
+
 /* ── Terminal frame ────────────────────────────────────────── */
 .terminal {
   position: relative;
@@ -154,7 +183,7 @@ onBeforeUnmount(() => {
   background: linear-gradient(135deg, var(--term-bg-from) 0%, var(--term-bg-to) 100%);
   box-shadow:
     0 22px 56px var(--term-shadow),
-    0 6px 14px rgba(0, 0, 0, 0.16);
+    0 6px 14px var(--term-shadow-soft, rgba(0, 0, 0, 0.16));
   animation: terminal-glow 4s ease-in-out infinite;
 }
 
@@ -163,8 +192,8 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 13px 16px;
-  background: rgba(0, 0, 0, 0.22);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--term-bar-bg, rgba(0, 0, 0, 0.22));
+  border-bottom: 1px solid var(--term-bar-border, rgba(255, 255, 255, 0.06));
 }
 
 .dot {
@@ -173,9 +202,9 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   flex-shrink: 0;
 }
-.dot--red { background: #ff5f56; }
-.dot--yellow { background: #ffbd2e; }
-.dot--green { background: #27c93f; }
+.dot--red { background: var(--term-dot-red, #ff5f56); }
+.dot--yellow { background: var(--term-dot-yellow, #ffbd2e); }
+.dot--green { background: var(--term-dot-green, #27c93f); }
 
 .terminal__title {
   margin-left: 10px;
@@ -224,13 +253,13 @@ onBeforeUnmount(() => {
   0%, 100% {
     box-shadow:
       0 22px 56px var(--term-shadow),
-      0 6px 14px rgba(0, 0, 0, 0.22),
-      0 0 0 0 rgba(96, 165, 250, 0);
+      0 6px 14px var(--term-shadow-pulse-a, rgba(0, 0, 0, 0.22)),
+      0 0 0 0 var(--term-glow-transparent, rgba(96, 165, 250, 0));
   }
   50% {
     box-shadow:
       0 22px 56px var(--term-shadow),
-      0 6px 14px rgba(0, 0, 0, 0.20),
+      0 6px 14px var(--term-shadow-pulse-b, rgba(0, 0, 0, 0.20)),
       0 0 26px 3px var(--term-glow);
   }
 }

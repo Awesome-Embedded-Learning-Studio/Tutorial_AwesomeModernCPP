@@ -1,91 +1,9 @@
 /* ================================================================
    品牌色系统 · 钢蓝(Steel Blue) + 暖中性底
-   强调色:钢蓝 brand-1 #2563EB(亮)/ #60A5FA(暗提亮)——现代/类型安全/性能/工程
-   中性底:骨白 #FCFAF6(亮)/ 暖炭 #17120E(暗),暖偏黄底调利长篇中文+代码阅读
-   钢蓝只作强调(边/进度/hover/link),不通篇蓝底。暖中性底+字体栈 1:1 镜像 C-Journey。
+   变量定义由 site/.vitepress/theme/tamcpp.theme.json 经 pnpm build:theme
+   生成到 generated/tamcpp-tokens.css，并在 theme/index.ts 中最先引入。
+   本文件仅保留全站基础样式、排版、字号档与布局规则。
    ================================================================ */
-:root {
-  /* ── 品牌色 · 钢蓝(亮)── */
-  --vp-c-brand-1: #2563EB;
-  --vp-c-brand-2: #1E40AF;
-  --vp-c-brand-3: #3B82F6;
-  --vp-c-brand-soft:   rgba(37, 99, 235, 0.10);
-  --vp-c-brand-soft-2: rgba(37, 99, 235, 0.16);
-  --vp-c-brand: var(--vp-c-brand-1);
-
-  /* ── 背景 · 骨白(与 C-Journey 一致,品牌色无关;2026-09 反馈偏暗,整体提亮一档)── */
-  --vp-c-bg: #FCFAF6;
-  --vp-c-bg-soft: #F4F0E9;
-  --vp-c-bg-soft-up: #FEFCF9;
-  --vp-c-bg-elv: #FFFDF9;
-
-  /* ── 文字 · 深炭 ── */
-  --vp-c-text-1: #2A2420;
-  --vp-c-text-2: #5C524A;
-  --vp-c-text-3: #8A7E72;
-
-  /* ── 分隔 / 边框 ── */
-  --vp-c-divider: #E0D8CC;
-  --vp-c-border: #D6CDBF;
-
-  /* ── CJK 字体栈 ── */
-  --vp-font-family: system-ui, -apple-system, 'Segoe UI', Roboto,
-    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', '微软雅黑',
-    'Source Han Sans SC', 'Noto Sans CJK SC', sans-serif;
-
-  /* ── HomeTipBanner(原 Material 蓝 #3f51b5,统一到品牌色)── */
-  --vp-tip-bg: rgba(37, 99, 235, 0.08);
-  --vp-tip-border: rgba(37, 99, 235, 0.22);
-  --vp-tip-text: var(--vp-c-text-2);
-  --vp-tip-accent: var(--vp-c-brand-1);
-  --vp-tip-accent-hover: var(--vp-c-brand-2);
-
-  /* ── 终端调色板(终端始终深色,不随站点明暗切换;与钢蓝同系)── */
-  --term-bg-from: #0f172a;     /* slate-900 */
-  --term-bg-to:   #1e3a5f;     /* 深钢蓝(替代原紫蓝 #0f3460) */
-  --term-border: rgba(96, 165, 250, 0.30);  /* brand-3,替代 indigo */
-  --term-shadow: rgba(15, 23, 42, 0.36);
-  --term-glow:   rgba(96, 165, 250, 0.26);  /* brand-3 光晕,替代 indigo */
-  --term-title:  rgba(226, 232, 240, 0.55);
-  --term-code:   #cbd5e1;
-  --term-cmd:    var(--vp-c-brand-3);  /* 与品牌统一(原 #42a5f5) */
-  --term-ok:     #34D399;              /* 成功绿(语义,与 brand 区分) */
-  --term-save:   #fbbf24;              /* 保存琥珀(状态语义) */
-  --term-out:    #e2e8f0;
-}
-
-.dark {
-  /* ── 品牌色 · 钢蓝(暗色提亮)── */
-  --vp-c-brand-1: #60A5FA;
-  --vp-c-brand-2: #93C5FD;
-  --vp-c-brand-3: #BFDBFE;
-  --vp-c-brand-soft:   rgba(96, 165, 250, 0.16);
-  --vp-c-brand-soft-2: rgba(96, 165, 250, 0.22);
-
-  /* ── 背景 · 暖炭 ── */
-  --vp-c-bg: #17120E;
-  --vp-c-bg-soft: #1F1812;
-  --vp-c-bg-soft-up: #241C15;
-  --vp-c-bg-elv: #241C15;
-
-  /* ── 文字 · 暖灰 ── */
-  --vp-c-text-1: #E8D8CA;
-  --vp-c-text-2: #B5A89E;
-  --vp-c-text-3: #7F756C;
-
-  /* ── 分隔 / 边框 ── */
-  --vp-c-divider: #33291F;
-  --vp-c-border: #3D3225;
-
-  /* ── HomeTipBanner(暗色)── */
-  --vp-tip-bg: rgba(96, 165, 250, 0.10);
-  --vp-tip-border: rgba(96, 165, 250, 0.24);
-  --vp-tip-text: var(--vp-c-text-2);
-  --vp-tip-accent: var(--vp-c-brand-1);
-  --vp-tip-accent-hover: var(--vp-c-brand-2);
-
-  /* 终端调色板不随暗色变(终端本就深色) */
-}
 
 /* ── 选区配色(soft tint,明暗双模式都可读)── */
 ::selection {

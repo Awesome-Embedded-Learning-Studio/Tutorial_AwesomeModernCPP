@@ -6,6 +6,7 @@ import { tags } from '@lezer/highlight'
 import { cpp } from '@codemirror/lang-cpp'
 import { acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, snippetCompletion, type CompletionContext } from '@codemirror/autocomplete'
 import { setDiagnostics, linter, lintGutter, type Diagnostic } from '@codemirror/lint'
+import { subscribeThemeChange } from '../theme-runtime'
 import type { CodeDiagnostic } from './cpp-check'
 
 const keywords = 'alignas alignof auto bool break case catch char class co_await co_return co_yield concept const consteval constexpr constinit continue decltype default delete do double else enum explicit export extern false float for friend if inline int long mutable namespace new noexcept nullptr operator private protected public requires return short signed sizeof static static_assert struct switch template this thread_local throw true try typedef typename union unsigned using virtual void volatile while'.split(' ')
@@ -49,6 +50,54 @@ const completionCompartment = new Compartment()
 
 function completionExtension(autoPopup: boolean) {
   return autocompletion({ override: [completions], activateOnTyping: autoPopup })
+}
+
+function readCssVar(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value || fallback
+}
+
+function buildEditorVisualExtensions() {
+  const tokKeyword = readCssVar('--weekly-editor-tok-keyword', '#ff9da9')
+  const tokString = readCssVar('--weekly-editor-tok-string', '#b9daff')
+  const tokNumber = readCssVar('--weekly-editor-tok-number', '#c6b7ff')
+  const tokComment = readCssVar('--weekly-editor-tok-comment', '#899bb1')
+  const tokType = readCssVar('--weekly-editor-tok-type', '#82d8ca')
+  const tokFn = readCssVar('--weekly-editor-tok-fn', '#e9c588')
+
+  const fg = readCssVar('--weekly-editor-fg', '#d7e3f2')
+  const bg = readCssVar('--weekly-editor-bg', '#101d30')
+  const gutter = readCssVar('--weekly-editor-gutter', '#8296b0')
+  const border = readCssVar('--weekly-editor-border', '#31415a')
+  const activeLine = readCssVar('--weekly-editor-active-line', '#ffffff08')
+  const selection = readCssVar('--weekly-editor-selection', '#315781')
+  const tooltipBg = readCssVar('--weekly-editor-tooltip-bg', '#1c2e46')
+  const tooltipFg = readCssVar('--weekly-editor-tooltip-fg', '#e1eaf5')
+  const tooltipBorder = readCssVar('--weekly-editor-tooltip-border', '#47617f')
+
+  return [
+    syntaxHighlighting(HighlightStyle.define([
+      { tag: tags.keyword, color: tokKeyword },
+      { tag: [tags.string, tags.character], color: tokString },
+      { tag: [tags.number, tags.bool], color: tokNumber },
+      { tag: tags.comment, color: tokComment },
+      { tag: [tags.typeName, tags.className], color: tokType },
+      { tag: tags.function(tags.variableName), color: tokFn },
+    ])),
+    EditorView.theme({
+      '&': { height: '100%', color: fg, backgroundColor: bg, fontSize: '14px' },
+      '.cm-scroller': { overflow: 'auto', fontFamily: 'var(--vp-font-family-mono)', lineHeight: '23px' },
+      '.cm-content': { padding: '16px 0', caretColor: fg },
+      '.cm-line': { padding: '0 14px' },
+      '.cm-gutters': { backgroundColor: bg, color: gutter, borderRight: `1px solid ${border}` },
+      '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: activeLine },
+      '.cm-cursor': { borderLeftColor: fg },
+      '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': { backgroundColor: selection },
+      '.cm-tooltip': { backgroundColor: tooltipBg, color: tooltipFg, border: `1px solid ${tooltipBorder}`, fontFamily: 'var(--vp-font-family-mono)' },
+      '.cm-tooltip-autocomplete ul': { fontFamily: 'inherit', maxWidth: 'min(400px, 80vw)' },
+    }, { dark: true }),
+  ]
 }
 
 function rootZoom(): number {
@@ -96,6 +145,8 @@ function insertIndentUnit(view: EditorView): boolean {
 export function createCppEditor(parent: HTMLElement, source: string, label: string, onChange: (source: string) => void) {
   let compilerDiagnostics: CodeDiagnostic[] = []
   let replacing = false
+  const themeCompartment = new Compartment()
+
   function collectDiagnostics(editor: EditorView): Diagnostic[] {
     const diagnostics: Diagnostic[] = []
     const positions = new Set<number>()
@@ -122,14 +173,7 @@ export function createCppEditor(parent: HTMLElement, source: string, label: stri
       extensions: [
         cpp(), lineNumbers(), highlightActiveLine(), drawSelection(), history(), bracketMatching(), closeBrackets(),
         indentUnit.of('    '), EditorState.tabSize.of(4),
-        syntaxHighlighting(HighlightStyle.define([
-          { tag: tags.keyword, color: '#ff9da9' },
-          { tag: [tags.string, tags.character], color: '#b9daff' },
-          { tag: [tags.number, tags.bool], color: '#c6b7ff' },
-          { tag: tags.comment, color: '#899bb1' },
-          { tag: [tags.typeName, tags.className], color: '#82d8ca' },
-          { tag: tags.function(tags.variableName), color: '#e9c588' },
-        ])),
+        themeCompartment.of(buildEditorVisualExtensions()),
         completionCompartment.of(completionExtension(true)),
         tooltips({ position: 'fixed' }),
         // 弹窗开着:Tab = 接受候选(与 Enter 同义);没弹窗:Tab = 插入缩进单元
@@ -142,20 +186,11 @@ export function createCppEditor(parent: HTMLElement, source: string, label: stri
         }),
         lintGutter(),
         linter(collectDiagnostics, { delay: 600, needsRefresh: update => syntaxTree(update.startState) !== syntaxTree(update.state) }),
-        EditorView.theme({
-          '&': { height: '100%', color: '#d7e3f2', backgroundColor: '#101d30', fontSize: '14px' },
-          '.cm-scroller': { overflow: 'auto', fontFamily: 'var(--vp-font-family-mono)', lineHeight: '23px' },
-          '.cm-content': { padding: '16px 0', caretColor: '#d7e3f2' },
-          '.cm-line': { padding: '0 14px' },
-          '.cm-gutters': { backgroundColor: '#101d30', color: '#8296b0', borderRight: '1px solid #31415a' },
-          '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: '#ffffff08' },
-          '.cm-cursor': { borderLeftColor: '#d7e3f2' },
-          '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': { backgroundColor: '#315781' },
-          '.cm-tooltip': { backgroundColor: '#1c2e46', color: '#e1eaf5', border: '1px solid #47617f', fontFamily: 'var(--vp-font-family-mono)' },
-          '.cm-tooltip-autocomplete ul': { fontFamily: 'inherit', maxWidth: 'min(400px, 80vw)' },
-        }, { dark: true }),
       ],
     }),
+  })
+  const unsubscribeTheme = subscribeThemeChange(() => {
+    view.dispatch({ effects: themeCompartment.reconfigure(buildEditorVisualExtensions()) })
   })
   return {
     setSource(value: string) {
@@ -173,6 +208,6 @@ export function createCppEditor(parent: HTMLElement, source: string, label: stri
       view.dispatch({ effects: completionCompartment.reconfigure(completionExtension(autoPopup)) })
     },
     focus() { view.focus() },
-    destroy() { tooltipGuard.destroy(); view.destroy() },
+    destroy() { unsubscribeTheme(); tooltipGuard.destroy(); view.destroy() },
   }
 }

@@ -50,7 +50,7 @@ description: TAMCPP 年度目标、分卷规划与专题待办清单
 | 编译与链接卷、参考卡 | [todo/compilation/README.md](compilation/README.md) | 16 篇已完成，只接受勘误。参考卡的 C++26 段落过时 |
 | 阅读与选路 | [todo/reading/README.md](reading/README.md) | 富组件大纲 draft，路线表未写 |
 | 验证与发布 | [todo/verification-release/README.md](verification-release/README.md) | PDF 打磨大纲 draft，持续集成未接 Renode 检查 |
-| 站点外观 | [todo/site/README.md](site/README.md) | 主题包大纲 draft。年度规划没列这一块，是否纳入今年待定 |
+| 站点外观 | [todo/site/README.md](site/README.md) | 2026-12 默认主题架构等效、四项顺手修复与 `TerminalDemo` 体验修复已验收，剩余外部主题模板、浏览器导入与 MC 示例待后续推进 |
 
 ## 不做什么
 

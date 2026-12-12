@@ -20,7 +20,10 @@ import HomeHeroVisual from './components/HomeHeroVisual.vue'
 import ProofStrip from './components/ProofStrip.vue'
 import HomePathExplorer from './components/HomePathExplorer.vue'
 import FontSizeSwitcher from './components/FontSizeSwitcher.vue'
+import ThemeSwitcher from './components/ThemeSwitcher.vue'
 import ResizableSidebar from './components/ResizableSidebar.vue'
+import { setupThemeRuntime } from './theme-runtime'
+import { subscribeAfterRouteChange } from './router-hooks'
 import { setupMermaid } from './mermaid-client'
 import { setupTerminal } from './terminal-client'
 import MermaidLightbox from './components/MermaidLightbox.vue'
@@ -49,6 +52,7 @@ import { IssueBoard } from '@aels/loupe-ui'
 import { setupDevFakeLag } from './dev-fake-lag'
 import { withBase } from 'vitepress'
 import { AsmExecutorPlugin } from './vendor/asm-playground/index.js'
+import './generated/tamcpp-tokens.css'
 import './vendor/asm-playground/asm-playground.css'
 import './custom.css'
 import './article-code.css'
@@ -74,11 +78,12 @@ export default {
       'home-features-before': () =>
         h('div', { class: 'home-pre-features' }, [h(ScreenshotCarousel)]),
       'home-features-after': () => [h(HomePathExplorer), h(HomeIssueBoard)],
-      'nav-bar-content-after': () => [h(FontSizeSwitcher), h(BookmarkButton)],
-      'nav-screen-content-after': () => [h(FontSizeSwitcher), h(BookmarkButton)],
+      'nav-bar-content-after': () => [h(ThemeSwitcher), h(FontSizeSwitcher), h(BookmarkButton)],
+      'nav-screen-content-after': () => [h(ThemeSwitcher), h(FontSizeSwitcher), h(BookmarkButton)],
     }) })
   },
   setup() {
+    setupThemeRuntime(subscribeAfterRouteChange)
     setupMermaid()
     setupTerminal()
     setupDocImageZoom()

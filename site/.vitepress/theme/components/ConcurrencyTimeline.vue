@@ -199,20 +199,20 @@ function kindLabel(k: string): string {
 }
 /* kind 色板：半透明底加同色边框，明暗主题下都读得清 */
 .ct-k-download {
-  background: rgba(94, 106, 210, 0.16);
-  border: 1px solid rgba(94, 106, 210, 0.55);
+  background: var(--ct-kind-download-bg, rgba(94, 106, 210, 0.16));
+  border: 1px solid var(--ct-kind-download-border, rgba(94, 106, 210, 0.55));
 }
 .ct-k-ui {
-  background: rgba(56, 161, 105, 0.14);
-  border: 1px solid rgba(56, 161, 105, 0.5);
+  background: var(--ct-kind-ui-bg, rgba(56, 161, 105, 0.14));
+  border: 1px solid var(--ct-kind-ui-border, rgba(56, 161, 105, 0.5));
 }
 .ct-k-wait {
-  background: rgba(213, 160, 63, 0.14);
-  border: 1px solid rgba(213, 160, 63, 0.5);
+  background: var(--ct-kind-wait-bg, rgba(213, 160, 63, 0.14));
+  border: 1px solid var(--ct-kind-wait-border, rgba(213, 160, 63, 0.5));
 }
 .ct-k-switch {
-  background: rgba(130, 140, 150, 0.16);
-  border: 1px solid rgba(130, 140, 150, 0.5);
+  background: var(--ct-kind-switch-bg, rgba(130, 140, 150, 0.16));
+  border: 1px solid var(--ct-kind-switch-border, rgba(130, 140, 150, 0.5));
 }
 .ct-k-generic {
   background: var(--vp-c-default-soft);
