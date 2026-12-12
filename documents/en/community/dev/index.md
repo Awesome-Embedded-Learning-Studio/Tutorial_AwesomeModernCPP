@@ -3,7 +3,7 @@ title: "Project Development"
 description: "Project maintenance cadence, development logs, release governance, and site evolution records under community collaboration"
 translation:
   source: documents/community/dev/index.md
-  source_hash: 05995561b06504eca93dcae2380cb1d844058f92c4ac7b7e17dfa09dd4f8c880
+  source_hash: 3f7b352c40de256b8f445fc7ce4ac6a62e74b4380de2e4c4eae0844865aa673b
   translated_at: '2026-09-26T16:58:36+00:00'
   engine: anthropic
   token_count: 500
@@ -13,9 +13,9 @@ translation:
 
 This section tracks the development, maintenance, and release cadence of Tutorial_AwesomeModernCPP itself. It lives under the community section because these processes directly serve content collaboration, PR/Issue handling, and the site's long-term maintenance.
 
-This section does not replace `todo/`, `changelogs/`, or `CONTRIBUTING.md`:
+This section does not replace the project TODOs, changelogs, or contribution guide:
 
-- `todo/` records the content roadmap and volume-level planning.
+- The [project TODOs](/todo/) cover annual goals, volume plans, and work checklists. The TODO pages are currently in Chinese.
 - `changelogs/` records the changes of already released versions.
 - `CONTRIBUTING.md` records submission, review, and quality rules.
 - `community/dev/` records how maintainers drive the site and its content forward.

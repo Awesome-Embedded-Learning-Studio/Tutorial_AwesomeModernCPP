@@ -1,6 +1,7 @@
 import { nextTick, onMounted } from 'vue'
 import { subscribeAfterRouteChange } from './router-hooks'
 import { openMermaidLightbox } from './mermaid-lightbox'
+import { subscribeThemeChange } from './theme-runtime'
 
 // mermaid 的 API 形状(只取我们用到的两个方法),避免依赖整包类型
 type MermaidApi = {
@@ -8,8 +9,79 @@ type MermaidApi = {
   render: (id: string, text: string) => Promise<{ svg: string; bindFunctions?: (el: Element) => void }>
 }
 
-// 模块级缓存:整个应用生命周期只 initialize 一次。
+// 模块级加载缓存：只动态 import 一次；每次切换亮暗或主题时按最新 CSS 变量重新 initialize。
 let mermaidPromise: Promise<MermaidApi> | null = null
+let lastThemeSignature = ''
+
+function readCssVar(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback
+  const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return val || fallback
+}
+
+function buildMermaidConfig() {
+  const darkMode = typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  const bg = readCssVar('--vp-c-bg', darkMode ? '#17120E' : '#FCFAF6')
+  const bgSoft = readCssVar('--vp-c-bg-soft', darkMode ? '#1F1812' : '#F4F0E9')
+  const bgElv = readCssVar('--vp-c-bg-elv', darkMode ? '#241C15' : '#FFFDF9')
+  const text1 = readCssVar('--vp-c-text-1', darkMode ? '#E8D8CA' : '#2A2420')
+  const text2 = readCssVar('--vp-c-text-2', darkMode ? '#B5A89E' : '#5C524A')
+  const border = readCssVar('--vp-c-border', darkMode ? '#3D3225' : '#D6CDBF')
+  const divider = readCssVar('--vp-c-divider', darkMode ? '#33291F' : '#E0D8CC')
+  const brand = readCssVar('--vp-c-brand-1', darkMode ? '#60A5FA' : '#2563EB')
+
+  const themeVariables = {
+    darkMode,
+    fontSize: '15px',
+    fontFamily: readCssVar('--vp-font-family', 'sans-serif'),
+    background: bg,
+    mainBkg: bgElv,
+    primaryColor: bgSoft,
+    primaryTextColor: text1,
+    primaryBorderColor: brand,
+    secondaryColor: bgElv,
+    secondaryTextColor: text1,
+    secondaryBorderColor: border,
+    tertiaryColor: bgSoft,
+    tertiaryTextColor: text2,
+    tertiaryBorderColor: divider,
+    lineColor: text2,
+    textColor: text1,
+    nodeBkg: bgElv,
+    nodeBorder: border,
+    clusterBkg: bgSoft,
+    clusterBorder: divider,
+    edgeLabelBackground: bg,
+    actorBkg: bgElv,
+    actorBorder: brand,
+    actorTextColor: text1,
+    signalColor: text2,
+    signalTextColor: text1,
+    labelBoxBkgColor: bgSoft,
+    labelBoxBorderColor: border,
+    labelTextColor: text1,
+    noteBkgColor: bgSoft,
+    noteBorderColor: border,
+    noteTextColor: text1,
+  }
+
+  return {
+    signature: `${darkMode ? 'dark' : 'light'}|${bg}|${bgSoft}|${text1}|${border}|${brand}`,
+    config: {
+      startOnLoad: false,
+      securityLevel: 'loose',
+      theme: 'base',
+      darkMode,
+      flowchart: {
+        htmlLabels: true,
+        nodeSpacing: 50,
+        rankSpacing: 50,
+        padding: 15,
+      },
+      themeVariables,
+    },
+  }
+}
 
 function loadMermaid(): Promise<MermaidApi> {
   if (typeof window === 'undefined') return Promise.reject(new Error('SSR 环境不加载 mermaid'))
@@ -17,29 +89,24 @@ function loadMermaid(): Promise<MermaidApi> {
     // 动态 import → Vite 把 mermaid 打进客户端异步 chunk(同源 + hash 缓存,离线/被墙都能渲染);
     // config 里的 ssr.external: ['mermaid'] 让 SSR build 不求值 mermaid,运行时 onMounted 才取。
     mermaidPromise = import('mermaid').then((mod) => {
-      const mermaid = ((mod as { default?: MermaidApi }).default ?? (mod as unknown as MermaidApi))
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: 'loose',
-        theme: 'default',
-        flowchart: {
-          htmlLabels: true,
-          nodeSpacing: 50,
-          rankSpacing: 50,
-          padding: 15,
-        },
-        themeVariables: {
-          fontSize: '15px',
-        },
-      })
-      return mermaid
+      return (mod as { default?: MermaidApi }).default ?? (mod as unknown as MermaidApi)
     })
   }
   return mermaidPromise
 }
 
-async function renderMermaidDiagrams() {
+async function renderMermaidDiagrams(forceRerender = false) {
   if (typeof window === 'undefined') return
+
+  const selector = forceRerender
+    ? '.mermaid-diagram[data-mermaid]'
+    : '.mermaid-diagram[data-rendered="false"]'
+
+  await nextTick()
+  await new Promise<void>((r) => requestAnimationFrame(() => r()))
+
+  const nodes = Array.from(document.querySelectorAll<HTMLElement>(selector))
+  if (nodes.length === 0) return
 
   let mermaid: MermaidApi
   try {
@@ -48,17 +115,18 @@ async function renderMermaidDiagrams() {
     console.error('[mermaid] 运行时加载失败', e)
     return
   }
-  await nextTick()
-  await new Promise<void>((r) => requestAnimationFrame(() => r()))
 
-  const nodes = Array.from(
-    document.querySelectorAll<HTMLElement>('.mermaid-diagram[data-rendered="false"]')
-  )
+  const { signature, config } = buildMermaidConfig()
+  if (forceRerender || signature !== lastThemeSignature) {
+    mermaid.initialize(config)
+    lastThemeSignature = signature
+  }
 
   for (let i = 0; i < nodes.length; i++) {
     const el = nodes[i]
     const raw = el.dataset.mermaid
     if (!raw) continue
+    if (!forceRerender && el.dataset.rendered !== 'false') continue
 
     const source = decodeURIComponent(raw)
     const id = `mermaid-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}`
@@ -112,4 +180,7 @@ export function setupMermaid() {
   // .catch 治「静默失败」:之前 onMounted 调用没接住 reject,加载失败时图直接消失无痕。
   onMounted(() => renderMermaidDiagrams().catch((e) => console.error('[mermaid] onMounted 渲染失败', e)))
   subscribeAfterRouteChange(() => renderMermaidDiagrams().catch((e) => console.error('[mermaid] 路由切换渲染失败', e)))
+  subscribeThemeChange(() => {
+    renderMermaidDiagrams(true).catch((e) => console.error('[mermaid] 主题切换重绘失败', e))
+  })
 }

@@ -91,6 +91,10 @@ def is_article(filepath: Path) -> bool:
         return False
     if any(part in SKIP_DIR_PARTS for part in filepath.parts):
         return False
+    # TODO checklists have headings and repository links, not course-article metadata.
+    parts = filepath.parts
+    if any(parent == 'documents' and child == 'todo' for parent, child in zip(parts, parts[1:])):
+        return False
     return True
 
 

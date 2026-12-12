@@ -15,21 +15,20 @@ const props = withDefaults(defineProps<{
   slidesUrl: '',
 })
 
-interface ConferenceMeta {
-  label: string
-  color: string
-  bg: string
-}
+const CONFERENCE_LABELS = {
+  cppcon: 'CppCon',
+  cppnow: 'CppNow',
+  meetingpp: 'Meeting C++',
+  course: 'Course',
+  blog: 'Blog',
+} as const
 
-const conferences: Record<string, ConferenceMeta> = {
-  cppcon: { label: 'CppCon', color: '#6366f1', bg: 'rgba(99,102,241,0.10)' },
-  cppnow: { label: 'CppNow', color: '#22c55e', bg: 'rgba(34,197,94,0.10)' },
-  meetingpp: { label: 'Meeting C++', color: '#a855f7', bg: 'rgba(168,85,247,0.10)' },
-  course: { label: 'Course', color: '#f59e0b', bg: 'rgba(245,158,11,0.10)' },
-  blog: { label: 'Blog', color: '#06b6d4', bg: 'rgba(6,182,212,0.10)' },
-}
+type ConferenceKey = keyof typeof CONFERENCE_LABELS
 
-const meta = computed(() => conferences[props.conference] ?? conferences.blog)
+const conferenceKey = computed<ConferenceKey>(() =>
+  props.conference in CONFERENCE_LABELS ? (props.conference as ConferenceKey) : 'blog',
+)
+const conferenceLabel = computed(() => CONFERENCE_LABELS[conferenceKey.value])
 
 const hasLinks = computed(() =>
   props.videoBilibili || props.videoYoutube || props.slidesUrl,
@@ -39,8 +38,8 @@ const hasLinks = computed(() =>
 <template>
   <div class="talk-info-card">
     <div class="talk-header">
-      <span class="talk-badge" :style="{ color: meta.color, backgroundColor: meta.bg }">
-        {{ meta.label }}
+      <span class="talk-badge" :data-conference="conferenceKey">
+        {{ conferenceLabel }}
       </span>
       <span class="talk-year">{{ year }}</span>
     </div>
@@ -113,6 +112,28 @@ const hasLinks = computed(() =>
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.03em;
+  color: var(--talk-badge-blog, #06b6d4);
+  background-color: var(--talk-badge-blog-bg, rgba(6, 182, 212, 0.10));
+}
+
+.talk-badge[data-conference='cppcon'] {
+  color: var(--talk-badge-cppcon, #6366f1);
+  background-color: var(--talk-badge-cppcon-bg, rgba(99, 102, 241, 0.10));
+}
+
+.talk-badge[data-conference='cppnow'] {
+  color: var(--talk-badge-cppnow, #22c55e);
+  background-color: var(--talk-badge-cppnow-bg, rgba(34, 197, 94, 0.10));
+}
+
+.talk-badge[data-conference='meetingpp'] {
+  color: var(--talk-badge-meetingpp, #a855f7);
+  background-color: var(--talk-badge-meetingpp-bg, rgba(168, 85, 247, 0.10));
+}
+
+.talk-badge[data-conference='course'] {
+  color: var(--talk-badge-course, #f59e0b);
+  background-color: var(--talk-badge-course-bg, rgba(245, 158, 11, 0.10));
 }
 
 .talk-year {

@@ -1,6 +1,7 @@
 import type { DefaultTheme } from 'vitepress'
 import { readdirSync, statSync, readFileSync, existsSync } from 'fs'
-import { join, relative } from 'path'
+import { join } from 'path'
+import { isTodoDraft } from './todo-drafts'
 
 type SidebarItem = DefaultTheme.SidebarItem
 
@@ -47,9 +48,16 @@ function sortEntries(a: string, b: string): number {
   return a.localeCompare(b, 'zh-CN')
 }
 
-function scanDir(dir: string, urlPrefix: string, depth = 0): SidebarItem[] {
+function overviewFile(dir: string, allowReadme: boolean): string {
+  return allowReadme && !existsSync(join(dir, 'index.md')) && existsSync(join(dir, 'README.md'))
+    ? 'README.md'
+    : 'index.md'
+}
+
+function scanDir(dir: string, urlPrefix: string, depth = 0, overview = 'index.md'): SidebarItem[] {
   if (depth > 5) return []
 
+  const isTodo = urlPrefix === '/todo' || urlPrefix.startsWith('/todo/')
   let entries: string[]
   try {
     entries = readdirSync(dir).filter(e =>
@@ -61,13 +69,13 @@ function scanDir(dir: string, urlPrefix: string, depth = 0): SidebarItem[] {
     )
   } catch { return [] }
 
-  // 子目录优先按其 index.md 的 sidebar_order 排序;文件按文件名开头数字;否则字母序
+  // 子目录优先按入口页的 sidebar_order 排序，文件按文件名开头数字，否则按字母序。
   const ordered = entries.map(name => {
     const full = join(dir, name)
     let order: number | undefined
     try {
       if (statSync(full).isDirectory()) {
-        order = extractSidebarOrder(join(full, 'index.md'))
+        order = extractSidebarOrder(join(full, overviewFile(full, isTodo)))
       } else if (/^\d+/.test(name)) {
         order = parseInt(name.match(/^(\d+)/)![1], 10)
       }
@@ -85,26 +93,25 @@ function scanDir(dir: string, urlPrefix: string, depth = 0): SidebarItem[] {
 
   for (const name of entries) {
     const fullPath = join(dir, name)
-    if (!statSync(fullPath).isDirectory() && !name.endsWith('.md')) continue
+    const entryUrl = `${urlPrefix}/${name}`
 
     if (statSync(fullPath).isDirectory()) {
-      const subItems = scanDir(fullPath, `${urlPrefix}/${name}`, depth + 1)
-      const indexPath = join(fullPath, 'index.md')
+      const subOverview = overviewFile(fullPath, isTodo)
+      const subItems = scanDir(fullPath, entryUrl, depth + 1, subOverview)
+      const indexPath = join(fullPath, subOverview)
       const title = extractTitle(indexPath) || humanize(name)
+      const link = existsSync(indexPath)
+        ? `${entryUrl}/${subOverview === 'README.md' ? 'README' : ''}`
+        : undefined
 
       if (subItems.length > 0) {
-        items.push({
-          text: title,
-          link: existsSync(indexPath) ? `${urlPrefix}/${name}/` : undefined,
-          items: subItems,
-          collapsed: depth > 0,
-        })
-      } else if (existsSync(indexPath)) {
-        items.push({ text: title, link: `${urlPrefix}/${name}/` })
+        items.push({ text: title, link, items: subItems, collapsed: depth > 0 })
+      } else if (link) {
+        items.push({ text: title, link })
       }
-    } else if (name !== 'index.md' && name !== 'tags.md') {
+    } else if (name.endsWith('.md') && name !== overview && name !== 'tags.md' && !(isTodo && isTodoDraft(entryUrl.slice(1)))) {
       const title = extractTitle(fullPath) || humanize(name.replace(/\.md$/, ''))
-      items.push({ text: title, link: `${urlPrefix}/${name.replace(/\.md$/, '')}` })
+      items.push({ text: title, link: entryUrl.replace(/\.md$/, '') })
     }
   }
 
@@ -151,6 +158,7 @@ export function buildSidebar(): DefaultTheme.Sidebar {
     '/cpp-reference/': volumeSidebar('cpp-reference', '/cpp-reference'),
     '/projects/': volumeSidebar('projects', '/projects'),
     '/community/': volumeSidebar('community', '/community'),
+    '/todo/': volumeSidebar('todo', '/todo'),
     '/appendix/': [
       { text: '附录', link: '/appendix/' },
       { text: '术语表', link: '/appendix/terminology' },

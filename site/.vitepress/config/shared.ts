@@ -12,8 +12,10 @@ import { terminalPlugin } from '../plugins/terminal-plugin'
 import { codeFoldPlugin } from '../plugins/code-fold-plugin'
 import { codeLabelPlugin } from '../plugins/code-label-plugin'
 import { tableWrapPlugin } from '../plugins/table-wrap-plugin'
+import { todoCheckboxPlugin } from '../plugins/todo-checkbox-plugin'
 import { articleCodeThemes } from './article-code-theme'
 import { getBuildInfo } from './build-info'
+import { createSharedHead } from './head'
 import { applyWeeklyPageData } from './weekly-manifest'
 
 // 模块加载时算一次,两个 themeConfig 函数共用;同一构建进程内一致。
@@ -42,6 +44,7 @@ export const sharedMarkdown = {
     md.use(codeFoldPlugin)
     md.use(codeLabelPlugin)
     md.use(tableWrapPlugin)
+    md.use(todoCheckboxPlugin)
   },
 }
 
@@ -94,25 +97,7 @@ export const sharedBase = {
     },
   },
 
-  head: [
-    ['link', { rel: 'icon', href: '/Tutorial_AwesomeModernCPP/favicon.ico' }],
-    // 浏览器地址栏/壁纸融合(明暗双值,与站点暖中性底一致)
-    ['meta', { name: 'theme-color', content: '#F7F3EC' }],
-    ['meta', { name: 'theme-color', content: '#17120E', media: '(prefers-color-scheme: dark)' }],
-    // 首屏立即应用字号档(从 localStorage 读,默认 medium),防刷新闪烁。
-    // 与 FontSizeSwitcher.vue 的 STORAGE_KEY('vp-font-size')保持一致。
-    [
-      'script',
-      {},
-      `(function(){try{var s=localStorage.getItem('vp-font-size')||'normal';if(s!=='xxsmall'&&s!=='small'&&s!=='normal'&&s!=='large'&&s!=='xxlarge'){s='normal';}document.documentElement.dataset.fontSize=s;}catch(e){}})()`,
-    ],
-    // 首屏立即应用侧栏宽度(左导航 + 右大纲),防刷新闪烁。key 与 ResizableSidebar.vue 一致。
-    [
-      'script',
-      {},
-      `(function(){try{var w=parseInt(localStorage.getItem('vp-sidebar-width'));if(!w||w<280||w>480||w===320){w=420;}document.documentElement.style.setProperty('--vp-sidebar-width',w+'px');var a=parseInt(localStorage.getItem('vp-aside-width'));if(!a||a<180||a>360){a=256;}document.documentElement.style.setProperty('--vp-aside-width',a+'px');}catch(e){}})()`,
-    ],
-  ],
+  head: createSharedHead(),
 
   markdown: sharedMarkdown,
 }

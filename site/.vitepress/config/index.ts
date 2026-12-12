@@ -6,7 +6,9 @@ import { applyTagsPageData } from './tags-manifest'
 import { applyArticleContributors } from './article-contributors'
 import { applyCommunityPageData } from './community-manifest'
 import { buildSidebar } from './sidebar'
+import { todoDraftGlobs } from './todo-drafts'
 import { sharedThemeConfig, sharedMarkdown, makeSocialLinks, localSearchBoxAlias } from './shared'
+import { createSharedHead } from './head'
 import { createReadStream, existsSync } from 'node:fs'
 import { join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -76,6 +78,7 @@ export default withDrawio(defineConfig({
   },
 
   srcDir: '../documents',
+  srcExclude: todoDraftGlobs,
   transformPageData(pageData) {
     applyWeeklyPageData(pageData, PROJECT_ROOT)
     applyTagsPageData(pageData)
@@ -124,22 +127,7 @@ export default withDrawio(defineConfig({
     },
   },
 
-  head: [
-    ['link', { rel: 'icon', href: '/Tutorial_AwesomeModernCPP/favicon.ico' }],
-    // 首屏立即应用字号档(从 localStorage 读,默认 medium),防刷新闪烁。
-    // 与 FontSizeSwitcher.vue 的 STORAGE_KEY('vp-font-size')保持一致。
-    [
-      'script',
-      {},
-      `(function(){try{var s=localStorage.getItem('vp-font-size')||'normal';if(s!=='xxsmall'&&s!=='small'&&s!=='normal'&&s!=='large'&&s!=='xxlarge'){s='normal';}document.documentElement.dataset.fontSize=s;}catch(e){}})()`,
-    ],
-    // 首屏立即应用侧栏宽度(左导航 + 右大纲),防刷新闪烁。key 与 ResizableSidebar.vue 一致。
-    [
-      'script',
-      {},
-      `(function(){try{var w=parseInt(localStorage.getItem('vp-sidebar-width'));if(!w||w<280||w>480||w===320){w=420;}document.documentElement.style.setProperty('--vp-sidebar-width',w+'px');var a=parseInt(localStorage.getItem('vp-aside-width'));if(!a||a<180||a>360){a=256;}document.documentElement.style.setProperty('--vp-aside-width',a+'px');}catch(e){}})()`,
-    ],
-  ],
+  head: createSharedHead(),
 
   markdown: sharedMarkdown,
 

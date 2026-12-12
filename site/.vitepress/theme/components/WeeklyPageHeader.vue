@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useData, withBase } from 'vitepress'
 import WeeklyCoverArt from './WeeklyCoverArt.vue'
 import WeeklyAcknowledgements from './WeeklyAcknowledgements.vue'
+import ThemeProgressSegments, { type ProgressSegmentItem } from './theme-slots/ThemeProgressSegments.vue'
 import { useWeeklyOverview } from '../composables/useWeeklyOverview'
 import { useWeeklyPractice } from '../composables/useWeeklyPractice'
 import { issueNumber, issueTitle, problemAnchor, quizStatusLabel, quizStatusMark, resumeProblem, type Week } from '../utils/weekly'
@@ -13,6 +14,16 @@ const weeks = computed(() => week.value ? [week.value] : [])
 const { records, drafts, displayOf, doneCount, skippedCount, started } = useWeeklyOverview(weeks)
 const target = computed(() => week.value && resumeProblem(week.value, records.value, drafts.value))
 const complete = computed(() => !!week.value?.problems.length && doneCount(week.value) === week.value.problems.length)
+const progressItems = computed<ProgressSegmentItem[]>(() =>
+  (week.value?.problems ?? []).map(p => ({
+    key: p.src,
+    status: records.value[p.src]?.status === 'passed'
+      ? 'done'
+      : records.value[p.src]?.skipped
+        ? 'skipped'
+        : 'todo',
+  })),
+)
 const action = computed(() => complete.value ? '回顾本期' : week.value && started(week.value) ? `继续：${target.value?.title ?? '本期练习'}` : '开始本期练习')
 const practice = useWeeklyPractice()
 const active = computed(() => practice?.active.value ?? '')
@@ -76,7 +87,7 @@ function onTabKey(event: KeyboardEvent) {
         <span class="weekly-cover__progress" aria-live="polite">
           <span v-if="complete" class="weekly-complete-stamp">✓ 本期完成</span>
           <span>已通过 <b>{{ doneCount(week) }}</b> / {{ week.problems.length }}<template v-if="skippedCount(week)"> · 跳过 {{ skippedCount(week) }}</template></span>
-          <span class="weekly-progress-track" aria-hidden="true"><i :style="{ width: `${week.problems.length ? doneCount(week) / week.problems.length * 100 : 0}%` }"></i></span>
+          <ThemeProgressSegments :items="progressItems" default-variant="bar" />
         </span>
       </div>
     </header>
