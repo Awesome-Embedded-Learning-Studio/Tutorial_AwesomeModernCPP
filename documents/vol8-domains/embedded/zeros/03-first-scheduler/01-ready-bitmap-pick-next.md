@@ -1,6 +1,6 @@
 ---
 title: "谁最急,谁上场:就绪位图、任务三态与选人仲裁"
-description: "咱们在 host 上复现 0bf9461 的真实编译破:commit message 写着 Sched OK,测试桩却缺 lock/unlock,Switchable 概念当场把 static_assert 判死;照概念亲手补两个空函数,ctest 全绿。正文写仲裁面:TaskState 三态、32 级就绪位图加每级 FIFO、pick_next 与 yield 的不对称入队(被抢占者回队头、让出者去队尾)、RBIT+CLZ 单周期选人,选人的机制在 objdump 反汇编里当面对质"
+description: "在 host 上补齐测试桩缺失的 lock/unlock,让 Switchable 概念的 static_assert 通过并跑绿 ctest。正文写仲裁面:TaskState 三态、32 级就绪位图加每级 FIFO、pick_next 与 yield 的不对称入队(被抢占者回队头、让出者去队尾)、RBIT+CLZ 单周期选人,选人的机制在 objdump 反汇编里当面对质"
 chapter: 3
 order: 1
 tags:
@@ -117,7 +117,7 @@ concept IsScheduler = requires(Stuff& stuff, base::BorrowedPtr<TCB> aTask) {
 };
 ```
 
-`Switchable` 是复合的:咱们要求驱动得会调 `lock` 和 `unlock`(它组合了咱们上一站讲过的 CriticalSection 概念),还得会做 `request_switch` 的请求,它请求的就是一次任务切换。组合上一站的概念而不重新声明,合同就没有第二份拷贝了,时间内核认的锁和调度器认的锁始终是同一把。`IsScheduler` 更像一份能被 `static_assert` 检查的文档:里面是五个动作加两个返回类型的清单,注释一行一条地写着,咱们读概念就跟读接口说明一样。这个 commit 的测试就靠它们俩站岗,咱们到坦白的段落会看到它们怎么把编译拦下来。
+`Switchable` 是复合的:咱们要求驱动得会调 `lock` 和 `unlock`(它组合了咱们上一站讲过的 CriticalSection 概念),还得会做 `request_switch` 的请求,它请求的就是一次任务切换。组合上一站的概念而不重新声明,合同就没有第二份拷贝了,时间内核认的锁和调度器认的锁始终是同一把。`IsScheduler` 更像一份能被 `static_assert` 检查的文档:里面是五个动作加两个返回类型的清单,注释一行一条地写着,咱们读概念就跟读接口说明一样。咱们的测试就靠它们俩站岗,后面会看到它们怎么把缺了方法的测试桩拦下来。
 
 ## 32 级就绪队列:一张位图加 32 条 FIFO
 
@@ -263,7 +263,7 @@ concept 立好！咱们来看调度器的家底。选人是调度器每天都要
     }
 ```
 
-公平性的需求逼出了容器的新接口,咱们顺着 diff 读的时候能看到需求和接口的对应关系,比读一份凭空设计好的容器有意思得多。
+公平性的需求逼出了容器的新接口,顺着需求看接口怎么长出来,比读一份凭空设计好的容器有意思得多。
 
 选人的决定做完了,切换呢?您留意 `pick_next` 和 `yield` 全程没有碰过任何寄存器,它们最多调了一下 `driver_.request_switch()`,而板上的这个函数只是把 PendSV 的挂起位写 1。调度 API 在咱们这儿从来不在调用点直接切,真正的切换被推迟到了 PendSV 异常里执行,这样任何调用点(包括中断服务程序在内的调用点)都只发出了请求,不在别人的栈上动手。汇编那边的事归《在栈顶伪造出生证明》,咱们今天只要知道请求是安全的就够了。
 
@@ -397,4 +397,4 @@ TEST_CASE("same level round-robins via yield-to-tail", "[sched]") {
 
 ## 下一篇
 
-仲裁面咱们讲完了,手里有了一张会选人的调度器,可是它还从来没真的把 CPU 从一个任务手里交到另一个任务手里。下一篇《在栈顶伪造出生证明》进入同一份 diff 的机制面:硬件异常帧的八个字、`fabricate_frame` 怎么在新任务的栈顶伪造出第一次上下文、`svc 0` 首切跳板和 naked 汇编里的保存恢复,还有上一站欠着的那个问题,`init_time` 里 SysTick 的优先级为什么从 `0xF0` 改成了 `0xFF`,跟 PendSV 排在了同一级。咱们那儿见。
+仲裁面咱们讲完了,手里有了一张会选人的调度器,可是它还从来没真的把 CPU 从一个任务手里交到另一个任务手里。下一篇《在栈顶伪造出生证明》进入机制面:硬件异常帧的八个字、`fabricate_frame` 怎么在新任务的栈顶伪造出第一次上下文、`svc 0` 首切跳板和 naked 汇编里的保存恢复,还有上一站欠着的那个问题,`init_time` 里 SysTick 的优先级为什么从 `0xF0` 改成了 `0xFF`,跟 PendSV 排在了同一级。咱们那儿见。

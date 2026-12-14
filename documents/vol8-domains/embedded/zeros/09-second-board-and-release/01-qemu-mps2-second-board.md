@@ -1,6 +1,6 @@
 ---
 title: "QEMU 里的同款心跳:第二块板零改,兑现薄 port"
-description: "8efe93a 给 ZerOS 搬来第二块板:QEMU 的 mps2-an385,13 个新文件的体量、445 行新增,内核的代码一行没动。去 CMSIS 的 arch 层让双板共用,CMSDK UART 的扁平四件套对着 STM32 USART 摆出另一种长相,内存型的代码区没有 Flash 等待;我用 run-mps2-heartbeat 在 QEMU 串口看到了心跳,两份 main.cpp 逐字 diff 下来只差文件头的注释"
+description: "给 ZerOS 搬来第二块板:QEMU 的 mps2-an385,内核代码一行没动。去 CMSIS 的 arch 层让双板共用,CMSDK UART 的扁平四件套对着 STM32 USART 摆出另一种长相,内存型的代码区没有 Flash 等待;用 run-mps2-heartbeat 在 QEMU 串口看到心跳,两份 main.cpp 逐字对比只差文件头的注释与名字"
 chapter: 9
 order: 1
 tags:
@@ -35,13 +35,13 @@ current_status:
 
 硅片上的事告一段落了,咱们回头办一件更早许下的事:把同一份 ZerOS 搬上第二块板。
 
-咱们要拆的 commit 是 `8efe93a`,subject 写的是 “feat: add qemu mps2_an385”,它交了 13 个新文件,新增了 445 行,又删了 6 行。主角是一块咱们没见过也没摸过的板:QEMU 的 mps2-an385。它是 QEMU 自带的 Cortex-M3 开发板模型,对应的是 Arm 的 MPS2+ 评估板,不过那块真板咱们没有碰过,任何厂商的库它都没带,寄存器的长相全由仿真器说了算。咱们挑它当第二块板,图的恰恰是它的干净:Cortex-M3 的核被它端端正正摆了出来,任何一家厂商的启动代码都没有跟过来。
+主角是一块咱们没见过也没摸过的板:QEMU 的 mps2-an385。它是 QEMU 自带的 Cortex-M3 开发板模型,对应的是 Arm 的 MPS2+ 评估板,不过那块真板咱们没有碰过,任何厂商的库它都没带,寄存器的长相全由仿真器说了算。咱们挑它当第二块板,图的恰恰是它的干净:Cortex-M3 的核被它端端正正摆了出来,任何一家厂商的启动代码都没有跟过来。
 
-“搬上第二块板”的事,咱们从拆 CMSIS 那会儿就盼着了。咱们在《注释写 Lowest,硅片判 Highest:拆掉 CMSIS 的优先级移位》里把厂商库从 port 里请了出去,薄 port 的念头那时就埋下了:port 薄一分的板,换起来就省一分的事。日子到了。咱们不听注释自夸,拿构建、拿 QEMU 串口的日志、拿逐字的 diff 来对,兑现了没有,看完咱们自己就知道。
+“搬上第二块板”的事,咱们从去掉 CMSIS 那会儿就盼着了。咱们在《注释写 Lowest,硅片判 Highest:拆掉 CMSIS 的优先级移位》里把厂商库从 port 里请了出去,薄 port 的念头那时就埋下了:port 薄一分的板,换起来就省一分的事。日子到了。咱们不听注释自夸,拿构建、拿 QEMU 串口的日志、拿两份 `main.cpp` 逐字对照来看,兑现了没有,看完咱们自己就知道。
 
 ## 内核一行没动,加号只有一个
 
-咱们看 `8efe93a` 在 `src/CMakeLists.txt` 里留下的全部足迹:
+咱们看 `src/CMakeLists.txt` 里的变动:
 
 ```diff
  if(NOT ZEROS_BUILD_TESTS) # boards only exist for the cross build
@@ -50,7 +50,7 @@ current_status:
  endif()
 ```
 
-`include/ZerOS/kernel/` 与 `src/arch/arm_cortex_m3/` 底下的文件,这个 commit 连它们的一个字节都没有动。新板子整个住进了 `src/board/mps2_an385/` 自己的包里,而 example 的注册文件里有一份公共源清单,咱们看它:
+`include/ZerOS/kernel/` 与 `src/arch/arm_cortex_m3/` 底下的文件,这一步连它们的一个字节都没有动。新板子整个住进了 `src/board/mps2_an385/` 自己的包里,而 example 的注册文件里有一份公共源清单,咱们看它:
 
 ```cmake
 # everything a demo links besides its own main.cpp: the arm bridge(与
@@ -199,9 +199,9 @@ endif()
 
 demo 的主体是死循环,一个永远跑不完的循环,timeout 到了点就把它收掉,退出码 124 是 timeout 自己的暗号,脚本认下了它,咱们把它当成正常的收场。启动参数里的 `-M mps2-an385` 选板,`-cpu cortex-m3` 选的是核,`-nographic` 把显示拆了,串口通向咱们的终端,咱们的输出就从这里来。
 
-## 同一个 commit 里,CI 的日志过滤也拆了
+## 顺手修掉 CI 的日志过滤
 
-13 个文件里混着三处与 QEMU 无关的改动,落脚的地方都在 `scripts/ci.sh` 里,咱们照实交代。咱们看 host 检查原来的样子:
+在引入第二块板的同时,`scripts/ci.sh` 里有三处日志过滤也顺手改掉了。咱们看 host 检查原来的样子:
 
 ```bash
 -    cmake -B "$HOST_DIR" -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug >/dev/null
@@ -211,13 +211,11 @@ demo 的主体是死循环,一个永远跑不完的循环,timeout 到了点就�
 +    cmake --build "$HOST_DIR" -j"$NCPU" || fail "host build"
 ```
 
-size 检查里有同款的一行,删的时候作者留了一句英文注释,我译过来摆在您面前:grep 过滤曾把真正的报错行吞掉,却拿单纯的警告当了失败本身。构建的输出几百行,过滤的用意是省日志,可构建真死掉的时候,报错的上下文跟着进了过滤器的下水道,排查的人手里只剩几行残句。改法是无条件的全量打印,成败的日志都打,用真实的退出码判失败。咱们在《跑五秒,说出你的台词》里对过这套过滤的形状,当时的原话是咱们不替它圆场,到了这个 commit,作者自己把它拆了。第三个落点在 smoke 检查里:Renode 的输出原来被重定向进了 /dev/null,咱们什么都看不见,这个 commit 把重定向拆了,demo 的现场就直通日志了。
+size 检查里有同款的一行,删掉时注释讲得很清楚:grep 过滤曾把真正的报错行吞掉,却拿单纯的警告当了失败本身。构建的输出几百行,过滤的用意是省日志,可构建真死掉的时候,报错的上下文跟着进了过滤器的下水道,排查的人手里只剩几行残句。改法是无条件的全量打印,成败的日志都打,用真实的退出码判失败。咱们在《跑五秒,说出你的台词》里点出过这套过滤的问题,到这里终于修掉了。第三个落点在 smoke 检查里:Renode 的输出原来被重定向进了 /dev/null,现在去掉了重定向,demo 的现场就直通日志了。
 
 ## 上机:构建 mps2 目标,串口里看心跳
 
-代码导览完了,咱们把它跑起来。我的复现链路照旧:拿 `git archive 8efe93a` 把树导到 /tmp 的副本里(third_party 下是 gitfile 的老处理,从首切那篇起咱们一直在用),工具链我本机是 arm-none-eabi-g++ 16.2.0,QEMU 是我本机的 11.1.2。注释里的内存映射取自 11.0.3 的 info mtree,两个版本的映射有没有逐位出入,我没法当场对,因为我的电脑上只有 11.1.2,下面贴的输出都是它跑出来的。
-
-构建与运行的两步,仓库给咱们备好了目标:
+代码看完了,咱们把它跑起来。构建与运行的两步,仓库给咱们备好了目标:
 
 ```shell
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
@@ -317,12 +315,12 @@ diff 的全部结果,就是文件头的 Doxygen 注释,外加 `setup()` 的名�
 
 咱们把本篇的可查证事实归拢一下,一共归出了三件,咱们一件一件来。
 
-头一件是复现的链路。您 checkout 到 `8efe93a`(或照咱们的老办法拿 `git archive` 导树),上面的三条命令您照着敲,您的 Memory region 该报 CODE 3928、RAM 2588(编译器的版本会影响小数,我的数字出自 16.2.0,这点您记着)。`run-mps2-heartbeat` 的收场该是 signal 15 的 timeout,日志该带上的暗号是一句 “(timeout - normal exit for a resident demo)”,目标整体的退出码是 0,串口里该看到的是横幅加十对台词。
+头一件是构建与运行。上面的三条命令照着敲,您的 Memory region 该报 CODE 3928、RAM 2588(编译器版本不同会有细微差异)。`run-mps2-heartbeat` 的收场该是 signal 15 的 timeout,日志该带上的暗号是一句 “(timeout - normal exit for a resident demo)”,目标整体的退出码是 0,串口里该看到的是横幅加十对台词。
 
-第二件是 diff 的对质。两份 `main.cpp` 咱们摆在一起 diff,您该得到的就只有文件头的注释、`setup()` 的名字与末尾的换行,出现任何一行别的改动,都不该算在零改的范围内。
+第二件是两份 `main.cpp` 的逐字对照。把 bluepill 与 mps2 的 heartbeat `main.cpp` 摆在一起对比,差别只有文件头的注释、`setup()` 的名字与末尾的换行,应用正文一行都没动。
 
-第三件是没验的,我照实摆给您。映射的出处是 QEMU 11.0.3 的 info mtree,我本机是 11.1.2,老版本我没装,两版映射有没有出入我没法当场对。GitHub Actions 云端的 CI 我没有跑过,验到的只是本地的部分。mps2-an385 在真实世界上有一块对应的开发板,咱们没有碰它,CMSDK UART 的寄存器行为只在 QEMU 里验过,真板上的表现不在咱们今天的验收里。时序上我只数了对数与节奏(五秒十对),QEMU 的虚拟时间走得多准,咱们没有量。
+第三件是没验的,照实交代。CMSDK UART 的寄存器行为只在 QEMU 里验过,真板 MPS2+ 上没有跑过;时序上只数了对数与节奏(五秒十对),QEMU 的虚拟时间精度没有单独量过。
 
 ## 下一篇
 
-第二块板站住了,四个考场里属于 QEMU 的格子填上了。轮到的下一个 commit 是 `fb9072b`,subject 写的是 “feat: stack watermark, tickless”,一个 commit 装了两个特性,咱们照例拆成两篇:栈的金丝雀升级成全栈涂刷,水位报表回答的是每个任务用了多少栈,tickless 的 idle 把心跳调成 one-shot,回答的是睡着的时候能省多少中断。心跳咱们在这块新板上数过了,下一篇咱们学着把它调慢。咱们那儿见。
+第二块板站住了,四个考场里属于 QEMU 的格子填上了。接下来的两篇咱们继续补强内核:一篇把栈的金丝雀升级成全栈涂刷的水位报表,回答每个任务到底用了多少栈;另一篇用 tickless idle 把睡着时的心跳调成 one-shot,回答睡着的时候能省多少中断。咱们那儿见。

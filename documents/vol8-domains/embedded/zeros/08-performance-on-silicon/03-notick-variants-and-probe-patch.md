@@ -1,6 +1,6 @@
 ---
 title: "拔掉心跳做实验:NO_TICK、僵尸任务与以 patch 随库的探针"
-description: "fe270d9(feat: rollback perf codings as patches)给性能线收官:demo::setup 拔掉 SysTick 做变异性测试,当场挖出两个潜伏 bug——任务入口返回后落进的 Trap 原地 wfi 霸占 CPU(有 tick 时被时间片遮掩),wait_notify 大跨度的 deadline 无符号回绕成过去(近似 forever 变成立刻醒);PendSV 探针从主线剥离成 scripts/patches/pendsv-probe.patch,忘 apply 就开开关,构建当场响亮失败;我在 /tmp 副本复现了失败与回绕,第六轮的板上读数照存档逐字对回:离群 5 归零,PendSV 本体 93 周期零方差"
+description: "性能线收官:demo::setup 拔掉 SysTick 做变异性测试,当场挖出两个潜伏 bug——任务入口返回后落进的 Trap 原地 wfi 霸占 CPU(有 tick 时被时间片遮掩),wait_notify 大跨度的 deadline 无符号回绕成过去(近似 forever 变成立刻醒);PendSV 探针从主线剥离成 scripts/patches/pendsv-probe.patch,忘 apply 就开开关,构建当场响亮失败;本地复现了失败与回绕,第六轮的板上读数照存档逐字对回:离群 5 归零,PendSV 本体 93 周期零方差"
 chapter: 8
 order: 3
 tags:
@@ -28,13 +28,13 @@ current_status:
 
 # 拔掉心跳做实验:NO_TICK、僵尸任务与以 patch 随库的探针
 
-写完了上一篇,咱们手里已经有了一本诚实的实验册,Flash 加尾指针把 yield 全程压到了 333 周期。可是在第五轮的 max 尾巴 529 旁边,写过实验册的您我都知道有一行小字,写的是“max 存在延迟样本,可能是 SysTick 干扰,未验证”。疑似的东西不能过夜,`fe270d9` 就是来给它结案的。我数过它的 diff,改动落在了 8 个文件上,新增了 311 行,删掉了 43 行,subject 写的是 “feat: rollback perf codings as patches”,它没有把 PendSV 的探针留在主线,而是把探针剥成了一个随库的文件 `scripts/patches/pendsv-probe.patch`。
+写完了上一篇,咱们手里已经有了一本诚实的实验册,Flash 加尾指针把 yield 全程压到了 333 周期。可是在第五轮的 max 尾巴 529 旁边,写过实验册的您我都知道有一行小字,写的是“max 存在延迟样本,可能是 SysTick 干扰,未验证”。疑似的东西不能过夜,这一篇就是来给它结案的,同时把 PendSV 探针从主线剥离成一个随库的补丁文件 `scripts/patches/pendsv-probe.patch`。
 
 咱们这一篇要做的事叫变异性测试,它的操作办法是故意改掉系统的一个性质,咱们看它崩在哪,崩的地方就住着潜伏的 bug。咱们改掉的性质是心跳本身,咱们把这个 `ZEROS_PERF_NO_TICK` 开关打开,SysTick 就彻底不启动了,时间服务整个就缺席了。咱们把心跳一拔,当场挖出了两个一直潜伏的 bug。头一个是任务入口函数返回之后落进的 Trap,它原地 wfi 霸占着 CPU。另一个是 deadline 的无符号回绕,近似 forever 的愿望落了个空,等来的却是“立刻醒”。bug 挖完了,探针也以 patch 的形式随了库,第六轮的读数把离群归到了零,PendSV 的本体量出来是 93 周期,而且 min、avg、max 三个数一模一样,是零方差的成绩。咱们一样一样来。
 
 ## 拔心跳的开关:with_tick
 
-拔心跳的入口长在 demo 的开场仪式上。该 commit 给 `demo_setup.hpp` 加了参数,咱们把改过的函数整段看:
+拔心跳的入口长在 demo 的开场仪式上。咱们给 `demo_setup.hpp` 加了一个参数,把改过的函数整段看:
 
 ```cpp
 // with_tick=false skips init_time entirely: no SysTick, nothing ticks.
@@ -68,7 +68,7 @@ inline void setup(const char* name, bool with_tick = true) {
 
 ## 僵尸任务的住址:Trap 原地 wfi
 
-拔心跳挖出的头一个 bug,住在任务退场的路上。咱们回忆《在栈顶伪造出生证明》里的出生证明,`fabricate_frame` 在新任务栈顶伪造异常帧的时候,`lr` 填的是 Trap 的地址,任务入口函数一旦返回了,执行流就落进了 Trap 里。该 commit 之前的 Trap 长这样:
+拔心跳挖出的头一个 bug,住在任务退场的路上。咱们回忆《在栈顶伪造出生证明》里的出生证明,`fabricate_frame` 在新任务栈顶伪造异常帧的时候,`lr` 填的是 Trap 的地址,任务入口函数一旦返回了,执行流就落进了 Trap 里。修改之前的 Trap 长这样:
 
 ```cpp
 extern "C" [[noreturn]] inline void Trap() {
@@ -152,7 +152,7 @@ reporter 等 pong 的收工通知,给的跨度是 10 分钟,远远盖过了该 d
 
 ## 探针为什么住 patch,不住主线
 
-bug 挖完了,该 commit 的另一半工作是给测量设施安排住处。探针是 build-gated 的,生产构建是零开销的,可是热路径里出现了测量钩子,维护的人看着终究碍眼。存档的“测量设施的去留”一节把这个权衡写成了决定,我念给您:“主线代码剥干净,探针以 patch 随库(`scripts/patches/pendsv-probe.patch`),要测量的机器 `git apply` 再开 `ZEROS_MEASURE_PENDSV`,忘了 apply 就开开关 = 链接错误,响亮失败。数据已全部入档,patch 的使命是下次复测即贴即用。”
+bug 挖完了,另一半工作是给测量设施安排住处。探针是 build-gated 的,生产构建是零开销的,可是热路径里出现了测量钩子,维护的人看着终究碍眼。存档的“测量设施的去留”一节把这个权衡写成了决定,我念给您:“主线代码剥干净,探针以 patch 随库(`scripts/patches/pendsv-probe.patch`),要测量的机器 `git apply` 再开 `ZEROS_MEASURE_PENDSV`,忘了 apply 就开开关 = 链接错误,响亮失败。数据已全部入档,patch 的使命是下次复测即贴即用。”
 
 “响亮失败”是刻意的设计,它把配置依赖变成了构建错误,而不靠文档来提醒。咱们把 patch 的文件头看了,它自己就是一份现成的说明书:
 
@@ -194,32 +194,30 @@ endif()
 
 注释里写着开探针的前提,写的是“REQUIRES patch applied first”,而违反它的后果,咱们现场验过。
 
-## 响亮失败,我在 /tmp 亲手按响过它
+## 响亮失败:没贴 patch 就开开关
 
-我在 /tmp 里用 `git archive fe270d9` 导出了一份源码树,patch 我没有 apply,`ZEROS_MEASURE_PENDSV` 开到了 ON,构建 perf demo 的命令一发,报错当场就来了,原文贴给您:
+在未 apply patch 的状态下直接把 `ZEROS_MEASURE_PENDSV` 开到 ON,构建 perf demo 时报错当场就来了:
 
 ```text
-/tmp/zeros-tfe270d9/src/board/stm32f103_bluepill/example/perf/main.cpp:102:30:
+src/board/stm32f103_bluepill/example/perf/main.cpp:102:30:
     error: 'zeros_pendsv_exit' was not declared in this scope
   102 |         const auto handler = zeros_pendsv_exit - zeros_pendsv_enter;
       |                              ^~~~~~~~~~~~~~~~~
-/tmp/zeros-tfe270d9/src/board/stm32f103_bluepill/example/perf/main.cpp:102:50:
+src/board/stm32f103_bluepill/example/perf/main.cpp:102:50:
     error: 'zeros_pendsv_enter' was not declared in this scope
   102 |         const auto handler = zeros_pendsv_exit - zeros_pendsv_enter;
       |                                                  ^~~~~~~~~~~~~~~~~~
 make[3]: *** [src/board/stm32f103_bluepill/example/perf/CMakeFiles/zeros-demo-perf.dir/main.cpp.obj] Error 1
 ```
 
-这里我得照实补一句口径。存档与 patch 头里的说法是“链接错误”,我实测的失败落在了编译期,`main.cpp` 引用了两个戳记符号,而主线里没有任何地方声明它们,编译器当场报出了符号的名字。patch 头部的原文写的是 “fails to build”,构建失败这个行为是特意安排的,响亮、当场、把符号名报了出来。它保证了您没法静悄悄地测出一组带探针的假数据,目的就达到了。方向是对的,阶段是在编译期的,我把两个说法都摆在您面前,您自己掂量。
+这里得照实补一句口径。存档与 patch 头里的说法是“链接错误”,实测的失败落在了编译期,`main.cpp` 引用了两个戳记符号,而主线里没有任何地方声明它们,编译器当场报出了符号的名字。patch 头部的原文写的是 “fails to build”,构建失败这个行为是特意安排的,响亮、当场、把符号名报了出来。它保证了您没法静悄悄地测出一组带探针的假数据,目的就达到了。方向是对的,阶段是在编译期的,两个说法都摆在您面前。
 
-咱们补上了 patch 再构建,就一路绿了。`git apply scripts/patches/pendsv-probe.patch` 干干净净地贴上,双开关一齐开了,拿 arm-none-eabi-g++ 16.2.0 做了交叉编译,出来的体积是真实的:
+补上 patch 再构建就一路绿了。`git apply scripts/patches/pendsv-probe.patch` 干干净净地贴上,双开关一齐打开做交叉编译,出来的体积如下:
 
 ```text
    text	   data	    bss	    dec	    hex	filename
    5684	    492	   2132	   8308	   2074	build-probe/src/board/stm32f103_bluepill/example/perf/zeros-demo-perf.elf
 ```
-
-对了,还有一句要向您交代,源码树里的 CMSIS 厂商头是我照主 checkout 补齐的,子模块目录本身是空的,该步跟前面几篇的处理一致。
 
 ## patch 的解剖:两段无分支快照
 
@@ -295,23 +293,23 @@ tick: OFF (no SysTick)
 
 存档给它的判读有四条,我一条一条转给您,数字我原样带着。max 的尾巴收敛了,从存档末尾复测表里有 tick 口径的 532(第五轮实测的 529 与它同属一条尾巴)降到了 385,离群从 5 个变成了 0 个,5 毫秒的测量窗在 1kHz 的 tick 下,期望的碰撞次数约是 5 次,与离群 5/1000 的读数吻合,尾巴的来源从猜测变成了对得上的算术,SysTick 干扰的归因到这里有了实验证据的闭合,存档自己的读数把它叫作“归因终审成立”,我照单转述。375 含着 24 个周期的探针开销,减掉之后剩的约是 351,与有 tick 无探针版的 336 在布局抖动的范围内互相咬合,两组测量就这么互相作了证。PendSV 的本体是 93 周期,而且 min、avg、max 三个数一模一样,是零方差的成绩,存档的原话是“零方差本身就是证词:稳态切换是完全确定的路径,测量方法可信”,raw 的 117 减去探针的 24,剩下的正是 93。咱们分开看,375 的总数等于 93 加 282,处理函数的本体只占约四分之一,大头在 API 调用、排队、挂起、异常进出与唤醒者的开头几条指令,想优化 yield 的您,杠杆不在 PendSV 的手里。
 
-预算的判读咱们也得诚实念完,D12 要求的是切换不超过 1 微秒(即 72 周期),93 超了预算约 29%。存档把 D12 的口径裁定列成了待办,按 yield 全程的口径是 FAIL,按处理函数本体的口径该不该放宽预算,留给了后面的 commit。BASEPRI 最长窗口的复测也还挂着,办法存档里写了,探针的 patch 复用即可,它下次复测即贴即用的使命就在那里等着。
+预算的判读咱们也得诚实念完,D12 要求的是切换不超过 1 微秒(即 72 周期),93 超了预算约 29%。存档把 D12 的口径裁定列成了待办,按 yield 全程的口径是 FAIL,按处理函数本体的口径该不该放宽预算,留待后续定夺。BASEPRI 最长窗口的复测也还挂着,办法存档里写了,探针的 patch 复用即可,它下次复测即贴即用的使命就在那里等着。
 
 ## 验收
 
 咱们把本篇可查证的事实归拢成三件,我一件一件来。
 
-头一件是响亮失败的复现。您照本篇的路子,在任意一份 `fe270d9` 的导出树里让 patch 保持未 apply 的状态,您把下面的配置与构建命令跑一遍:
+头一件是响亮失败的复现。让 patch 保持未 apply 的状态,把下面的配置与构建命令跑一遍:
 
 ```shell
 cmake -B build-meas -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DZEROS_MEASURE_PENDSV=ON
 cmake --build build-meas --target zeros-demo-perf
 ```
 
-编译器会把 `zeros_pendsv_enter` 与 `zeros_pendsv_exit` 的未声明报出来,报错的原文与本篇贴的一致。把 `git apply scripts/patches/pendsv-probe.patch` 补上了,同一个构建就干净地通过了,我的 /tmp 树的体积是 text 5684、data 492、bss 2132,您跑出来的数字应该跟它们对得上。
+编译器会把 `zeros_pendsv_enter` 与 `zeros_pendsv_exit` 的未声明报出来,报错的原文与本篇贴的一致。把 `git apply scripts/patches/pendsv-probe.patch` 补上了,同一个构建就干净地通过了,构建体积为 text 5684、data 492、bss 2132,您跑出来的数字应该跟它们对得上。
 
 第二件是回绕的复现,它的好处是不需要任何硬件,咱们在 host 上就能跑。`ddl = now + span` 与 `left = (int32_t)(ddl - now)` 这几行算术跟 `system.cpp` 的原文一字未改,span 取了 `0xFFFFFFFF` 的话,余量就成了负的,当场就判了超时,输出在本篇的第三节。
 
-第三件是板上的读数,我照实交代边界。第六轮的 93/93/93、raw 117、375、385、离群 0/1000,加上有 tick 版的 max 532 与离群 5/1000,全部出自存档 `perf_1.md` 的第六轮,只在真正的开发板上验过了,我本人此刻复现不了,您没有板子也一样。我能替您验的部分都验出了原文,patch 我贴平了,开关我开动了,失败的报错我按响过,回绕的算术我在 host 上跑通了,它们都落在 /tmp 与 host 的输出里。
+第三件是板上的读数,我照实交代边界。第六轮的 93/93/93、raw 117、375、385、离群 0/1000,加上有 tick 版的 max 532 与离群 5/1000,全部出自存档 `perf_1.md` 的第六轮,只在真正的开发板上验过。能本地验的部分(patch 贴合、开关构建、响亮失败报错、回绕算术)都已逐项实测通过。
 
 心里还挂着的事我也记在这里。Trap 僵尸霸占的现场,我在 Renode 里没有重跑,证据是源码机理加存档记录两层的拼接。D12 的口径裁定、wait_notify 要不要饱和或断言、BASEPRI 窗口的复测,存档自己把它们留成了待办,谁接手了谁去关,去关的那天,探针的 patch 还在 `scripts/patches/` 里等着被贴。

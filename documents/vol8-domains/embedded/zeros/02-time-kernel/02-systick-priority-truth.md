@@ -80,7 +80,7 @@ static_assert(ZerOS::irq::CriticalSection<CortexM3CriticalSection>);
 
 ## 直写三寄存器
 
-咱们接着看 `time_kernel_cm3.cpp`。commit 之前的它是这样的:
+咱们接着看 `time_kernel_cm3.cpp`。改动之前的它是这样的:
 
 ```cpp
 #include "ZerOS/arch/arm_cortex_m3/time_kernel_cm3.hpp"
@@ -100,7 +100,7 @@ extern "C" void SysTick_Handler() {
 }
 ```
 
-雷就埋在这两行的里面,咱们把 `NVIC_SetPriority` 和 `SysTick_Config` 各看一眼,上一篇的伏笔就在这里。commit 之后的同一个函数,换成了直写的版本,新文件咱们拆成两段看,头一段是寄存器地址与位常量的声明区:
+雷就埋在这两行的里面,咱们把 `NVIC_SetPriority` 和 `SysTick_Config` 各看一眼,上一篇的伏笔就在这里。改完之后的同一个函数,换成了直写的版本,新文件咱们分两段看,头一段是寄存器地址与位常量的声明区:
 
 ```cpp
 #include "ZerOS/arch/arm_cortex_m3/time_kernel_cm3.hpp"
