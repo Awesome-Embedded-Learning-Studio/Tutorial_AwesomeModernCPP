@@ -11,7 +11,7 @@ tags:
 difficulty: intermediate
 platform: stm32f1
 cpp_standard: [23]
-reading_time_minutes: 20
+reading_time_minutes: 3
 prerequisites:
   - "睡着就调慢心跳:tickless、读清竞态与 24 位分期续杯"
 related:
