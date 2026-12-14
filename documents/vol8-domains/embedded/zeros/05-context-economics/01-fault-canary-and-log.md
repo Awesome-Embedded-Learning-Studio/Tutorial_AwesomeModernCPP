@@ -1,6 +1,6 @@
 ---
 title: "芯片死前立遗嘱:HardFault 现场、栈金丝雀与零分配日志"
-description: "commit feef8fb 把开局工程篇欠下的兜底兑现成了遗言报告,naked 的 HardFault_Handler 用 tst 加 ite 判出 MSP 与 PSP,尾部一跳不带一个字节,FaultReport 带着 CFSR、HFSR、BFAR 与八字的硬件现场,金丝雀 0xEF114514 埋在 spawn 与 idle 的栈底,巡逻长在 context_switch 里借 PendSV 的路免费跑,零分配格式化器用一个 {} 让类型当文法、重载当扩展点,printdec 就此退役,我在 /tmp 副本交叉构建,在 Renode 按 x 注入 udf 看到完整遗言(cfsr=0x00010000 的 UNDEFINR 配 hfsr=0x40000000 的 FORCED),按 y 砸自家金丝雀等下一次切换报出 eaten=2,host 侧 test_format 七用例十五断言全绿"
+description: "把开局工程篇欠下的兜底兑现成遗言报告:naked 的 HardFault_Handler 用 tst 加 ite 判出 MSP 与 PSP,尾部一跳不带一个字节,FaultReport 带着 CFSR、HFSR、BFAR 与八字的硬件现场,金丝雀 0xEF114514 埋在 spawn 与 idle 的栈底,巡逻长在 context_switch 里借 PendSV 的路免费跑,零分配格式化器用一个 {} 让类型当文法、重载当扩展点,printdec 就此退役;交叉构建后在 Renode 按 x 注入 udf 看到完整遗言(cfsr=0x00010000 的 UNDEFINR 配 hfsr=0x40000000 的 FORCED),按 y 砸自家金丝雀等下一次切换报出 eaten=2,host 侧 test_format 七用例十五断言全绿"
 chapter: 5
 order: 1
 tags:
@@ -29,7 +29,7 @@ current_status:
 
 《工程搭建：从空仓库到 Renode 的第一行输出》的向量表里，HardFault 的槽位指着 `fault_handler`，它打印一行 `[FAULT] halted` 就停机了。我当时把话写在那里，说的是完整的现场捕获，要留给后面内核里的 HardFault 模块来做。您把芯片想象成猝死的人，就会觉得这样的兜底连死亡证明都算不上，人没了，死在哪一行、手里抓着什么寄存器、踩的是谁的栈，咱们一个字都不知道。野外的固件坏起来就是这么无声的，板子就凉着了，您手里只有一根 USB 线和一个猜不透的现场。
 
-commit `feef8fb` 把欠着的现场兑现了，subject 写的是 “feat: fault_package, logs ok”，我数过它的 diff，17 个文件的改动，新增了 429 行，删除了 45 行。咱们本站的主题是**代码跑在哪个上下文**，本篇管其中的 fault 上下文，也就是崩了之后，处理代码跑到谁的世界里、用谁的栈、还能不能说话。中断把重活卸给工作者的路数，归的是 02《中断只递条子》的环形队列加工作者。不用任务也能等三百毫秒的路数，归的是 03《等三百毫秒，不养一个任务》的软件定时器。它们是同一次主题下的姊妹篇，我这里不越界。今天的正文里，咱们把遗言挨个讲清：一个不污染现场的捕获口，一根埋在栈底的金丝雀，还有一个不碰堆就能打数字的格式化器。
+这一篇就把欠着的现场补齐。咱们本站的主题是**代码跑在哪个上下文**，本篇管其中的 fault 上下文，也就是崩了之后，处理代码跑到谁的世界里、用谁的栈、还能不能说话。中断把重活卸给工作者的路数，归的是 02《中断只递条子》的环形队列加工作者。不用任务也能等三百毫秒的路数，归的是 03《等三百毫秒，不养一个任务》的软件定时器。它们是同一次主题下的姊妹篇，我这里不越界。今天的正文里，咱们把遗言挨个讲清：一个不污染现场的捕获口，一根埋在栈底的金丝雀，还有一个不碰堆就能打数字的格式化器。
 
 ## naked 的捕获口：现场一个字节都不许动
 
@@ -165,7 +165,7 @@ void spawn(ZerOS::sched::TCB& t) {
 }
 ```
 
-`spawn` 埋完了金丝雀再伪造帧再入队，idle 任务在 `start_scheduler` 里走的也是同一道 `bury_canary`，谁的栈都没有漏。真正的巡逻长在哪儿呢？长在《在栈顶伪造出生证明》里咱们读过的 `context_switch` 里，`feef8fb` 给它添了一段：
+`spawn` 埋完了金丝雀再伪造帧再入队，idle 任务在 `start_scheduler` 里走的也是同一道 `bury_canary`，谁的栈都没有漏。真正的巡逻长在哪儿呢？长在《在栈顶伪造出生证明》里咱们读过的 `context_switch` 里，这里给它添了一段：
 
 ```cpp
 extern "C" std::uint32_t* context_switch(std::uint32_t* saved_sp) {
@@ -188,9 +188,9 @@ extern "C" std::uint32_t* context_switch(std::uint32_t* saved_sp) {
 
 ## 零分配格式化器：类型当文法，重载当扩展点
 
-遗言要能打出来的话，咱们得有办法把十六进制和十进制变成字符。开局那几篇里的 `printdec` 干过十进制的活，手搓的逆序取余数循环，《一秒钟的定义权》的 ticker 也一直在用它。它有的只有十进制一个本领，可遗言要的是 `pc=0x08000460` 这样的带格式的行，`printdec` 就接不住了。`feef8fb` 让它退了役，换上来的是 `include/ZerOS/log/format.hpp`。
+遗言要能打出来的话，咱们得有办法把十六进制和十进制变成字符。开局那几篇里的 `printdec` 干过十进制的活，手搓的逆序取余数循环，《一秒钟的定义权》的 ticker 也一直在用它。它有的只有十进制一个本领，可遗言要的是 `pc=0x08000460` 这样的带格式的行，`printdec` 就接不住了。这一步让它退了役，换上来的是 `include/ZerOS/log/format.hpp`。
 
-接替的路数，摆在咱们面前的本来有两条，而且是两条走不通的。沿着 printdec 的老路走下去，十进制之外的每种格式都得再手搓一个印数的函数，遗言的格式每变一回，内核里的代码就得跟着回炉了。立一套格式串文法的路也摆在那里，printf 认 `%08x` 的那套花样就是现成的样子，可文法离了解析器是转不动的。`feef8fb` 的答案两条都没有走，每个值带着自己的类型进场，怎么印由类型自己说了算。
+接替的路数，摆在咱们面前的本来有两条，而且是两条走不通的。沿着 printdec 的老路走下去，十进制之外的每种格式都得再手搓一个印数的函数，遗言的格式每变一回，内核里的代码就得跟着回炉了。立一套格式串文法的路也摆在那里，printf 认 `%08x` 的那套花样就是现成的样子，可文法离了解析器是转不动的。咱们的答案两条都没有走，每个值带着自己的类型进场，怎么印由类型自己说了算。
 
 咱们把头文件分两段看，头一段装的是门面与立场：
 
@@ -266,7 +266,7 @@ void emit_value(char*& cursor, char* limit, Dec d) {
 
 咱们看 `Hex`，它固定打的是八位，零也给填上了，大写的输出，遗言里的 `0x08000460` 就是它的手笔。`Dec` 还是 `printdec` 的老手艺，逆序取余再倒着写的老路子，不过它换了个岗位：从板级的手搓函数变成了格式化器的一个重载，十进制从此也归到了类型这边，不再是手搓的特例。
 
-还有一处编译期的巧思藏在文件头，注释的原文是 `ONE copy per binary, no matter how many translation units call format_to` 这一句，它说的就是整个二进制里的身体只有一份，翻译单元来调了多少个都一样。模板的展开本来会把循环内联进每个调用点，二进制里就复制出几十份一模一样的循环了。仓库的拆法是模板薄壳加普通函数的身体，身体只有 `src/log/format_impl.cpp` 的一份，`feef8fb` 把它归进了新立的 `zeros_common` 静态库，板包与 host 测试都是从库里链的。代码体积在咱们项目里是写着预算编号 D12 的硬约束，一份身体就是一份 flash 的开销。
+还有一处编译期的巧思藏在文件头，注释的原文是 `ONE copy per binary, no matter how many translation units call format_to` 这一句，它说的就是整个二进制里的身体只有一份，翻译单元来调了多少个都一样。模板的展开本来会把循环内联进每个调用点，二进制里就复制出几十份一模一样的循环了。仓库的做法是模板薄壳加普通函数的身体，身体只有 `src/log/format_impl.cpp` 的一份，归进新立的 `zeros_common` 静态库，板包与 host 测试都是从库里链的。代码体积在咱们项目里是写着预算编号 D12 的硬约束，一份身体就是一份 flash 的开销。
 
 咱们再看板级这边，`uart.hpp` 里的 `printdec` 没了，顶上来的是：
 
@@ -285,7 +285,7 @@ void format(const char* f, Args... args) {
 您看它的一次性用法，160 字节的栈上缓冲，格式化完了逐字节轮询发出，任务、ISR、fault 三处都是使得上的。轮询发送在《工程搭建》那篇里就聊过了，它是慢的，但是死到临头的遗言不赶时间，慢而稳就刚刚好了。
 
 ::: warning
-一条缝我还照实留着没填：时间内核那篇《一秒钟的定义权》里见过的 `global_channel.hpp`，`RegisterGlobalChannel` 到 commit `feef8fb` 依然只有声明而没有实现，那篇里被注释掉的两行断言日志还挂着。`feef8fb` 交的是格式化器与 fault 报告两块地基，全局日志通道的门面还是空的，真要接通得等后面的活了。
+一条缝我还照实留着没填：时间内核那篇《一秒钟的定义权》里见过的 `global_channel.hpp`，`RegisterGlobalChannel` 到这一步依然只有声明而没有实现，那篇里被注释掉的两行断言日志还挂着。这一步交的是格式化器与 fault 报告两块地基，全局日志通道的门面还是空的，真要接通得等后面的活了。
 :::
 
 ## host 考场：七用例对文法
@@ -327,7 +327,7 @@ TEST_CASE("buffer full: truncates, never overruns", "[format]") {
 
 ## Renode 验收：按 x 立遗嘱，按 y 砸金丝雀
 
-我自己复现的链路照旧：拿 `git archive feef8fb` 把树导出到 /tmp 的副本，CMSIS 是从子模块拷进去的，交叉构建的两条命令与上一篇一样：
+交叉构建的两条命令与上一篇一样：
 
 ```shell
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
@@ -416,7 +416,7 @@ All tests passed (15 assertions in 7 test cases)
 
 本篇的可查证事实归拢为四件，咱们一件一件过。
 
-头一件是 host 的考场。您 checkout 到 `feef8fb`，按 `cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug` 的配置再构建，`ctest` 应给出十个目标全部通过的结果，`test_format` 的成绩单应是七用例十五断言。
+头一件是 host 的考场。按 `cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug` 的配置再构建，`ctest` 应给出十个目标全部通过的结果，`test_format` 的成绩单应是七用例十五断言。
 
 第二件是 `x` 的完整遗言。交叉构建后跑起了 Renode，把 `x` 注进了 usart1，您就该看到 `task=c prio=0` 的遗言头行了，还有 `cfsr=0x00010000` 的 UNDEFINR、`hfsr=0x40000000` 的 FORCED 与八字现场。`pc` 指的地址上躺着 `udf`，`arm-none-eabi-objdump -d` 反汇编对一眼就知道了。
 
@@ -426,4 +426,4 @@ All tests passed (15 assertions in 7 test cases)
 
 ## 下一篇
 
-fault 上下文的遗言写完了，死因、现场、溢出都有了着落。同一份主题还剩两件活：中断卸货的路，归的是《中断只递条子》，锚点落在了 `3570f27`。免任务等待的路，归的是《等三百毫秒，不养一个任务》的定时器，锚点落在了 `766c462`。它们与咱们本篇是互相独立的，咱们把三篇合起来，才是本章的完整答卷。
+fault 上下文的遗言写完了，死因、现场、溢出都有了着落。同一份主题还剩两件活：中断卸货的路，归的是《中断只递条子》。免任务等待的路，归的是《等三百毫秒，不养一个任务》的定时器。它们与咱们本篇是互相独立的，咱们把三篇合起来，才是本章的完整答卷。

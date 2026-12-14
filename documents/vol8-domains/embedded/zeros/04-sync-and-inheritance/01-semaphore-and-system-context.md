@@ -1,6 +1,6 @@
 ---
 title: "事件来得再早也不许丢:计数信号量与八操作的 SystemContext 接缝"
-description: "咱们锚定 5c62c0d,给上一站的一字节邮箱补上不会丢的记忆:SemaphoreBase 的 release 把单位落进计数器之后才去唤醒,被唤醒的人醒来重新查计数,竞争的输家自己回去睡;同一份信号量代码靠 SystemContext 概念在 host 的 FakeSys 与板上 CortexM3System 两头跑,限时等待按剩余的量重挂,不攒漂移;host 的 188 行 test_sync 七个用例二十条断言全部通过,Renode 的串口回声也从手写标志位换成了信号量驱动,我塞进去三个字符,板子一个一个回了回来"
+description: "给上一站的一字节邮箱补上不会丢的记忆:SemaphoreBase 的 release 把单位落进计数器之后才去唤醒,被唤醒的人醒来重新查计数,竞争的输家自己回去睡;同一份信号量代码靠 SystemContext 概念在 host 的 FakeSys 与板上 CortexM3System 两头跑,限时等待按剩余的量重挂,不攒漂移;host 的 test_sync 七个用例二十条断言全部通过,Renode 的串口回声也从手写标志位换成了信号量驱动,塞进去三个字符,板子一个一个回了回来"
 chapter: 4
 order: 1
 tags:
@@ -29,7 +29,7 @@ current_status:
 
 上一站收尾的时候,咱们已经打通了头一条真中断的唤醒链路,USART1 收到字节的时刻,睡着的任务就被咱们叫醒了。不过您把当时的接法再回想一遍,就会发现它的记性不好,唤醒走的是一根手写的标志位,任务还没睡下去的时候字节就到了的话,登记就落了空,任务睡了下去之后,就没有人来叫它了。咱们干嵌入式的,事件来得比任务早的事见得多了,所以需要的东西很简单,它得把发生过的事实记成一个数目,等人来了再兑付。
 
-本站的头一个 commit `5c62c0d`,subject 写的是 “feat: add Semaphore and system free funcs collects to Sys Concept”,它交来的就是咱们缺的记性。它一边交出了同步原语家族里的第一个成员 `SemaphoreBase`,一边把系统是什么的答案收进了一个八组操作的 `SystemContext` 概念,同一份信号量代码从此在 host 上靠替身跑、在真正的开发板上靠 `CortexM3System` 跑。我在自己的 /tmp 副本里把两条路都走了一遍,host 的 `test_sync` 一共一百八十八行,七个用例二十条断言是全部通过的,Renode 的串口回声也换了驱动,我往串口里塞了三个字符,板子把它们一个一个回了回来。中断优先级的那堂硬课和 `ThisTask` 的公共脸,上一站的文章已经交代过了,咱们今天不重复它们。互斥锁和优先级继承是本站的下一篇《看 M 闭嘴那三秒》,它管所有权的事,咱们今天铺的计数就是它的地基。
+这一篇咱们补上的就是这份记性:一边引入同步原语家族里的第一个成员 `SemaphoreBase`,一边把“系统是什么”收进一个八组操作的 `SystemContext` 概念,同一份信号量代码从此在 host 上靠替身跑、在真正的开发板上靠 `CortexM3System` 跑。中断优先级的那堂硬课和 `ThisTask` 的公共脸,上一站的文章已经交代过了,咱们今天不重复它们。互斥锁和优先级继承是本站的下一篇《看 M 闭嘴那三秒》,它管所有权的事,咱们今天铺的计数就是它的地基。
 
 ## 一字节邮箱输在哪
 
@@ -56,9 +56,9 @@ void task_c(void*) {
 }
 ```
 
-问题出在时序的缝隙里,咱们把它摆在桌面上。中断的登记和任务的登记是两个动作,它们中间隔着的是一次调度,要是任务还没来得及睡、字节就冲了进来,标志位置起来的时刻就落在了检查之后,任务接着睡了下去,就没有人再来叫它了。就算时序的运气好,标志位也只有一个格子的容量,连着来的两个字节里,头一个就被第二个盖掉了。6308dd0 用 `park_for` 把布防和阻塞关进了同一个临界区,睡死的窗口是关上了,不过“事件比人早到”的记性问题,那个修法就管不着了,因为它治的是布防的原子性,不治记忆的容量。
+问题出在时序的缝隙里,咱们把它摆在桌面上。中断的登记和任务的登记是两个动作,它们中间隔着的是一次调度,要是任务还没来得及睡、字节就冲了进来,标志位置起来的时刻就落在了检查之后,任务接着睡了下去,就没有人再来叫它了。就算时序的运气好,标志位也只有一个格子的容量,连着来的两个字节里,头一个就被第二个盖掉了。前面用 `park_for` 把布防和阻塞关进了同一个临界区,睡死的窗口是关上了,不过“事件比人早到”的记性问题,那个修法就管不着了,因为它治的是布防的原子性,不治记忆的容量。
 
-`5c62c0d` 在 example 里换上的接法,注释自己就把立场摆开了(这里引的是仓库的话,咱们后面逐句兑现):
+换上信号量之后,example 里的注释自己就把立场摆开了(咱们后面逐句兑现):
 
 ```cpp
 // the event side lives in the semaphore (a unit arriving BEFORE the task
@@ -70,7 +70,7 @@ void task_c(void*) {
 
 ## SystemContext:把“系统是什么”收进八组操作
 
-信号量的代码要办的事,有睡下一个人的,有叫醒一个人的,也有问出现在几点的,这些活它自己一样都干不了,所以它要找的对象,就是系统这个东西了。可是系统是什么?在真正的开发板上,它是调度器加时间内核两个单例的组合,到了 host 的测试里,替身就换成了另一套。`5c62c0d` 把什么才算系统的问题写成了一个概念,它住的地方是 `include/ZerOS/kernel/system_concept.hpp`,咱们读懂了它,后面的代码才读得动。
+信号量的代码要办的事,有睡下一个人的,有叫醒一个人的,也有问出现在几点的,这些活它自己一样都干不了,所以它要找的对象,就是系统这个东西了。可是系统是什么?在真正的开发板上,它是调度器加时间内核两个单例的组合,到了 host 的测试里,替身就换成了另一套。咱们把什么才算系统的问题写成了一个概念,它住的地方是 `include/ZerOS/kernel/system_concept.hpp`,咱们读懂了它,后面的代码才读得动。
 
 按朴素的思路,信号量的头文件直接伸手去够调度器与时间内核两个单例,认的是 `system_sched` 与 `system_time` 的名字。后果咱们在上一站已经见过一遍了,`this_task.cpp` 走的就是上面的思路,它自己认识两个单例、自己装配叫醒的反应,换一个世界就得改一遍认识的名单,泛型的同步代码和具体的板绑在一起,同一份实现就两头跑不成了。这个概念把认路的方向倒了过来,同步原语不指名道姓地找谁,开出的是一份要求清单,满足清单的,就是它认的系统。写法咱们这就看:
 
@@ -154,9 +154,9 @@ void CortexM3System::lock() {
 }
 ```
 
-`sleep_for` 是八个里唯一要把反应函数交到调度器手里的,它把任务、时间内核和 wake_from_sleep 一起交了过去。这个 wake_from_sleep 的老家搬过几次家,咱们把它的履历摆一摆:咱们讲调度器的那两篇里,它在 example 的应用代码里手搓,到了上一站的 ThisTask 与中断唤醒篇,它收进了 arch 的 this_task.cpp,今天本 commit 又把它挪进了 system.cpp,成了这块芯片上所有限时睡眠的人共用的叫醒反应。它干的事没变,从闹钟节点反推回 TCB(`owner_of` 拿内嵌成员的地址减去偏移),再把任务放回就绪的队列。应用侧的真实变化是,ISR 从此不再摸 `system_sched` 了,上一版里那个 `g_task_c` 的全局指针删掉了,任务 c 的睡处,中断从此不关心了,它只把单位交给了信号量。
+`sleep_for` 是八个里唯一要把反应函数交到调度器手里的,它把任务、时间内核和 wake_from_sleep 一起交了过去。这个 wake_from_sleep 的老家搬过几次家,咱们把它的履历摆一摆:讲调度器的那两篇里,它在 example 的应用代码里手搓,到了上一站的 ThisTask 与中断唤醒篇,它收进了 arch 的 this_task.cpp,到这里又挪进了 system.cpp,成了这块芯片上所有限时睡眠的人共用的叫醒反应。它干的事没变,从闹钟节点反推回 TCB(`owner_of` 拿内嵌成员的地址减去偏移),再把任务放回就绪的队列。应用侧的真实变化是,ISR 从此不再摸 `system_sched` 了,上一版里那个 `g_task_c` 的全局指针删掉了,任务 c 的睡处,中断从此不关心了,它只把单位交给了信号量。
 
-接缝装好了之后,这个 commit 还把旧的声明拆掉了(`switch.hpp` 与 `time_kernel_cm3.hpp` 里的两个 `extern` 删了),注释把话写成了“the extern is nobody's business now”,运行时的用户都走 `system::os()` 这个交接点。咱们再看 `this_task.cpp`,它也改了,它原来自己认识两个单例、自己装配叫醒的反应,现在整份文件认识的只剩 `os()` 了。头文件也搬了家,this_task.hpp 从 include/ZerOS 的门口挪进了 kernel/sched 的地盘,上一站那个 include 路径的修复,到这里就算归了位了。单例从此收进了 arch 的 .cpp 家族,泛型代码想拿系统的时刻,走的只有一个入口:
+接缝装好了之后,旧的全局声明也跟着去掉了(`switch.hpp` 与 `time_kernel_cm3.hpp` 里的两个 `extern` 删了),注释把话写成了“the extern is nobody's business now”,运行时的用户都走 `system::os()` 这个交接点。咱们再看 `this_task.cpp`,它也改了,它原来自己认识两个单例、自己装配叫醒的反应,现在整份文件认识的只剩 `os()` 了。头文件也搬了家,this_task.hpp 从 include/ZerOS 的门口挪进了 kernel/sched 的地盘。单例从此收进了 arch 的 .cpp 家族,泛型代码想拿系统的时刻,走的只有一个入口:
 
 ```cpp
 namespace ZerOS::system {
@@ -262,7 +262,7 @@ using Semaphore = SemaphoreBase<arch::cortex_m3::CortexM3System>;
 
 循环里 `left` 算的就是剩余量,咱们看它的算式:拿截止点减此刻,睡下去的时长缩到了剩下的部分。为什么非要按剩余量算?因为一轮等待可能被中途打断,单位是没有来的,任务却被系统叫醒了(可能是别人 `release` 的时候把它一起唤的,也可能是别的原因把它从睡眠里捞了出来),它回到循环的开头一查,计数的值还是零,这时候它重新睡下去的时长要是照原始参数再来一遍,总期限就被悄悄拉长了,打断的次数一多,攒下来的误差就越来越大了。按剩余量重挂的意思就是,无论中间被捞起来了多少回,截止点都是一动不动的,到期的判定永远是 `left <= 0`,漂移就没有累积的地方了。
 
-循环里还剩一处没有讲的,它和本 commit 的另一行改动配着看。时间内核的 `enqueue_locked` 在这个 commit 里多了一行,我从 diff 里把相关的几行照原样搬给您,签名的形态您一眼就能对上仓库:
+循环里还剩一处没有讲的,它要和时间内核 `enqueue_locked` 里的另一行改动配着看:
 
 ```diff
      void enqueue_locked(base::BorrowedPtr<TimeWaiter> task, Ticks::tick_t span,
@@ -281,7 +281,7 @@ using Semaphore = SemaphoreBase<arch::cortex_m3::CortexM3System>;
 
 ## host 考场:一百八十八行的 test_sync
 
-机制的每一个角落,仓库都配了用例,咱们 checkout 到 `5c62c0d`,把 host 的构建跑起来:
+机制的每一个角落,仓库都配了用例,咱们把 host 的构建跑起来:
 
 ```shell
 cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
@@ -364,11 +364,11 @@ TEST_CASE("timed acquire times out through the alarm", "[sync]") {
 }
 ```
 
-钩子这回推动的是时钟,时钟走了五个 tick,闹钟就到了点,`try_acquire` 如实交回了 `TimedOut`。剩下的用例把边角也扫了,咱们点一遍名。零期限的 `try_acquire` 根本不许睡,断言查了任务的状态还停在 `Running`。单位与闹钟同刻到场的时候,胜负的裁决权在计数器手里。无限等的 `acquire` 压根不给闹钟留位子,用例里推了一百个 tick,任务还是 `Blocked` 的状态,注释的话说得够狠,一个世纪过去了也不该有人来叫它。还有本 commit 那行 `queue_.remove(task)` 的专门证词,旧的闹钟节点必须被忘掉,新一轮的限时等待才干净。这些咱们就不逐条念了,您把文件打开一遍就能全见着。
+钩子这回推动的是时钟,时钟走了五个 tick,闹钟就到了点,`try_acquire` 如实交回了 `TimedOut`。剩下的用例把边角也扫了,咱们点一遍名。零期限的 `try_acquire` 根本不许睡,断言查了任务的状态还停在 `Running`。单位与闹钟同刻到场的时候,胜负的裁决权在计数器手里。无限等的 `acquire` 压根不给闹钟留位子,用例里推了一百个 tick,任务还是 `Blocked` 的状态,注释的话说得够狠,一个世纪过去了也不该有人来叫它。还有前面那行 `queue_.remove(task)` 的专门证词,旧的闹钟节点必须被忘掉,新一轮的限时等待才干净。这些咱们就不逐条念了,您把文件打开一遍就能全见着。
 
 ## Renode:串口回声换成信号量驱动
 
-机制的验收做完了,咱们到 Renode 里跑板上的部分。example 的 `main.cpp` 在这个 commit 里多出了第三个任务,咱们把它分成三段看,头一段是全局的家当,事件与载荷的登记处:
+机制的验收做完了,咱们到 Renode 里跑板上的部分。example 的 `main.cpp` 里多出了第三个任务,咱们把它分成三段看,头一段是全局的家当,事件与载荷的登记处:
 
 ```cpp
 // the event side lives in the semaphore (a unit arriving BEFORE the task
@@ -419,21 +419,21 @@ extern "C" void USART1_IRQHandler() {
 
 注释里给了答案,锁是 BASEPRI 实现的,切换是挂起给 PendSV 的,ISR 里是从来不真的切任务的。它把字节停进了邮箱,再 `release` 一个单位的量,事件的登记就算完成了。还有一层是咱们正文里说过的,`release` 的单位落进计数器在唤醒之前,所以哪怕字节到达的时刻任务还在跑别的、还没睡进 `acquire`,单位也就在计数器里等着它了,一条都丢不了。
 
-我把仓库用 `git archive 5c62c0d` 导到 /tmp 的副本里,配上交叉的工具链构建固件:
+配上交叉工具链构建固件:
 
 ```shell
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-体积报告是真实的,我贴在下面:
+体积报告贴在下面:
 
 ```text
 FLASH:        2564 B        64 KB      3.91%
   RAM:        1208 B        20 KB      5.90%
 size report (D12 预算:核心内核 flash<=6KB RAM<=1KB)
    text	   data	    bss	    dec	    hex	filename
-   2372	     192	   1016	   3580	    dfc	/tmp/zeros-t5c62/build/src/board/stm32f103_bluepill/zeros-bluepill.elf
+   2372	     192	   1016	   3580	    dfc	build/src/board/stm32f103_bluepill/zeros-bluepill.elf
 ```
 
 我数了数,信号量、系统脸、第三个任务全住进去了,flash 用掉了 2564 字节,RAM 占了 1208 字节,离 D12 的预算线(flash 6KB、RAM 1KB)还远得很。
@@ -479,11 +479,11 @@ for ch in b"hZ!":
 
 咱们把本篇的可查证事实归拢一下,一共归出了三件,咱们一件一件来。
 
-第一件是 host 的全部通过。您 checkout 到 `5c62c0d`(third_party 下的工作树是个 gitfile,拿 `git archive 5c62c0d` 把树导出来就行了),照正文的三条命令配 host 构建,`ctest` 给您的应该是八个目标全部通过,`test_sync` 自己的成绩单是七个用例二十条断言,数目跟我跑出来的一致。
+第一件是 host 的全部通过。照正文的三条命令配 host 构建,`ctest` 给您的应该是八个目标全部通过,`test_sync` 自己的成绩单是七个用例二十条断言,数目跟上面贴出的一致。
 
 第二件是双世界的同一份代码。概念住的地方是 `system_concept.hpp`,板上的答卷带着 `static_assert(ZerOS::system::SystemContext<CortexM3System>)`,host 的答卷带着 `static_assert(ZerOS::system::SystemContext<FakeSys>)`,您删掉答卷上的任何一个函数,这两行断言就替编译器把您拦下来。`sync.hpp` 里的那个别名是两头共用一份实现的落点,`SemaphoreBase<FakeSys>` 与 `Semaphore` 跑的是同一份 `acquire` 与 `release`。
 
-第三件是板上的回声。您拿同样的交叉构建命令出固件,Renode 起来了之后,咱们把串口接到 socket 终端,往里发什么它回什么,咱们贴出来的那段串口窗输出,您用同样的步骤应该能得出一模一样的形状,三个字符换来了三个回声,A 与 B 的节奏照旧。我没验的部分也照实说,咱们今天验的是事件不丢,互斥的那一半(所有权、移交、优先级继承)在 `7dbbcdf` 里,是姊妹篇《看 M 闭嘴那三秒》的地盘,计数器只是它脚下的地基,咱们到那儿再拆。
+第三件是板上的回声。您拿同样的交叉构建命令出固件,Renode 起来了之后,咱们把串口接到 socket 终端,往里发什么它回什么,咱们贴出来的那段串口窗输出,您用同样的步骤应该能得出一模一样的形状,三个字符换来了三个回声,A 与 B 的节奏照旧。今天验的是事件不丢,互斥的那一半(所有权、移交、优先级继承)在姊妹篇《看 M 闭嘴那三秒》里展开,计数器只是它脚下的地基。
 
 ## 下一篇
 

@@ -1,6 +1,6 @@
 ---
 title: "工程搭建:从空仓库到 Renode 的第一行输出"
-description: "不 clone 参考仓库,在您自己的目录里从 git init 亲手复现整套工程(参考答案锚定 6ee1d25 与 fe5a0e8):13 行的仓库地基,submodule 把 ST 官方 SDK 锁在精确 SHA;工具链文件用生成器表达式只对 C++ 关异常关 RTTI;链接器禁令四连用 PROVIDE+ASSERT 写成 ld 报错,实测往 main 里塞一个 new 就报 heap new banned;零汇编启动:section 属性写向量表、槽 0 放 _estack 当初始 SP、SVC/PendSV 留空座;reset_handler 用 uintptr_t 比地址防 GCC 把指针比较优化成死循环;Renode 侧 bluepill.repl 头注释是一份保真度坦白书,run-renode.cmake 绕开构建器 shell 吃变量的坑;验收 = 串口窗打出 banner 加每秒一条 tick,固件体积 536B Flash / 8B RAM"
+description: "不 clone 参考仓库,在您自己的目录里从 git init 亲手复现整套工程:13 行的仓库地基,submodule 把 ST 官方 SDK 锁在精确 SHA;工具链文件用生成器表达式只对 C++ 关异常关 RTTI;链接器禁令四连用 PROVIDE+ASSERT 写成 ld 报错,实测往 main 里塞一个 new 就报 heap new banned;零汇编启动:section 属性写向量表、槽 0 放 _estack 当初始 SP、SVC/PendSV 留空座;reset_handler 用 uintptr_t 比地址防 GCC 把指针比较优化成死循环;Renode 侧 bluepill.repl 头注释是一份保真度坦白书,run-renode.cmake 绕开构建器 shell 吃变量的坑;验收 = 串口窗打出 banner 加每秒一条 tick,固件体积 536B Flash / 8B RAM"
 chapter: 0
 order: 2
 tags:

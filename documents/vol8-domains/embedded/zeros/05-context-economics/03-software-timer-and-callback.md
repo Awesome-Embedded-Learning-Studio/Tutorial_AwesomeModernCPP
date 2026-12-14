@@ -1,6 +1,6 @@
 ---
 title: "等三百毫秒,不养一个任务:软件定时器与 fn+void* 硬通货"
-description: "commit 766c462 把等待从任务的身上解了下来:base::Callback 拿 fn 加 void* 当裸机硬通货,trivially copyable 的静态断言挡住了 std::function 的堆与捕获,TimerBase 的单次到点即冷、周期自转重挂、stop 幂等,连回调内自杀的竞态都有专测看着,host 侧六个定时器用例十一断言全数通过,我在 /tmp 副本交叉构建,Renode 里按 t 挂了三百毫秒的单次定时器,虚拟时间 2.3 秒布防,2.6 秒回调开腔,而任务 c 布完防转身就跑了,worker 的重活与定时器的提醒从此用的是同一枚硬币"
+description: "把等待从任务的身上解下来:base::Callback 拿 fn 加 void* 当裸机硬通货,trivially copyable 的静态断言挡住了 std::function 的堆与捕获,TimerBase 的单次到点即冷、周期自转重挂、stop 幂等,连回调内自杀的竞态都有专测看着,host 侧六个定时器用例十一断言全数通过,交叉构建后在 Renode 里按 t 挂了三百毫秒的单次定时器,虚拟时间 2.3 秒布防,2.6 秒回调开腔,而任务 c 布完防转身就跑了,worker 的重活与定时器的提醒从此用的是同一枚硬币"
 chapter: 5
 order: 3
 tags:
@@ -28,13 +28,13 @@ current_status:
 
 # 等三百毫秒,不养一个任务:软件定时器与 fn+void* 硬通货
 
-《中断只递条子》收尾的时候,咱们留了一个问题:worker 干的是立刻执行的活儿,要是想要的只是“过 300ms 之后提醒我一声”呢?为一声提醒去 spawn 一个任务,任务控制块、一整块栈、出生的整套手续,全都得跟着上了岗,而它干的其实只是睡一觉,到点了喊一嗓子,接着又睡了回去。等待本该是内核里最便宜的服务,`766c462` 把它做成了,subject 写的是 “feat: timer setup”,13 个文件的改动,新增了 309 行,删了 16 行,软件定时器从它起进了内核。咱们本站的主题是**代码跑在哪个上下文**,《芯片死前立遗嘱》管的是崩了之后的现场,《中断只递条子》管的是中断把重活卸给谁,定时器管的是末尾的一段:不占任务、不碰堆的等待怎么个等法。
+《中断只递条子》收尾的时候,咱们留了一个问题:worker 干的是立刻执行的活儿,要是想要的只是“过 300ms 之后提醒我一声”呢?为一声提醒去 spawn 一个任务,任务控制块、一整块栈、出生的整套手续,全都得跟着上了岗,而它干的其实只是睡一觉,到点了喊一嗓子,接着又睡了回去。等待本该是内核里最便宜的服务,这一篇咱们把软件定时器放进内核。咱们本站的主题是**代码跑在哪个上下文**,《芯片死前立遗嘱》管的是崩了之后的现场,《中断只递条子》管的是中断把重活卸给谁,定时器管的是末尾的一段:不占任务、不碰堆的等待怎么个等法。
 
 ## 一个提醒的代价,咱们算一下
 
 任务的成本咱们在调度器那几站里就数过了:一个 TCB,一根按字对齐的栈,内核还得替它排了班。spawn 出来的任务里最小的栈是 64 个字,256 字节的 RAM,这还只是栈本身的数,管理它的结构没算进去。idle 的栈是另一回事,它不走 spawn 的手续,32 个字的长度也就是 128 字节,走的是 `start_scheduler` 收进来的那根专用栈。如果系统的需求只是“每隔一段时间提醒我”,那么为它常驻一个任务的玩法,等于让一位全职的员工坐在工位上,每天的活儿只是中午响了一次闹钟。
 
-`766c462` 给出的定时器是什么样的家底呢,咱们到 demo 里看它的声明:
+咱们给出来的定时器是什么样的家底呢,到 demo 里看它的声明:
 
 ```cpp
 // 't' arms a one-shot reminder — no task is consumed while it waits
@@ -96,7 +96,7 @@ static_assert(std::is_trivially_copyable_v<Callback>); // must ride queues and T
 
 ## TimerBase:出生自带反应的定时器
 
-定时器的真身在 `include/ZerOS/kernel/clock/timer.hpp` 里,在咱们亮出骨架之前,到点执行的问题咱们得摆一摆。定时器到点要跑的是用户的代码,而跑起来得有人来叫,叫人的是《一秒钟的定义权》里见过的时间内核:往到期队列里挂一个等待者,到点了内核按等待者身上带着的反应去回调。ticker 那一篇里这套手续是咱们亲手办的,反应是用一元 `+` 从无捕获的 lambda 褪出来的函数指针,现场定制的。手续本身是不难的,麻烦的地方是它全靠手工,每做一个定时器就得把褪 lambda、挂队列的全套来一遍,漏了哪一步,到点就没人应答了。`766c462` 的做法是把这套手续收进定时器自己的构造函数,咱们看骨架:
+定时器的真身在 `include/ZerOS/kernel/clock/timer.hpp` 里,在咱们亮出骨架之前,到点执行的问题咱们得摆一摆。定时器到点要跑的是用户的代码,而跑起来得有人来叫,叫人的是《一秒钟的定义权》里见过的时间内核:往到期队列里挂一个等待者,到点了内核按等待者身上带着的反应去回调。ticker 那一篇里这套手续是咱们亲手办的,反应是用一元 `+` 从无捕获的 lambda 褪出来的函数指针,现场定制的。手续本身是不难的,麻烦的地方是它全靠手工,每做一个定时器就得把褪 lambda、挂队列的全套来一遍,漏了哪一步,到点就没人应答了。咱们的做法是把这套手续收进定时器自己的构造函数,咱们看骨架:
 
 ```cpp
 template <ZerOS::system::SystemContext System> struct TimerBase {
@@ -180,7 +180,7 @@ template <ZerOS::system::SystemContext System> struct TimerBase {
 
 ## 同一枚硬币:Work 也换成了 Callback
 
-`base::Callback` 在这个 commit 里的第二个去处,咱们也得看,那就是《中断只递条子》里的工作者。`user_worker.hpp` 里原来的 `Work` 结构体,自己定义了一套函数指针加 `void*` 的字段,还配了一个 `InvokeSelf` 的静态方法。`766c462` 把它整个删了,换上的是:
+`base::Callback` 的第二个去处,咱们也得看,那就是《中断只递条子》里的工作者。`user_worker.hpp` 里原来的 `Work` 结构体,自己定义了一套函数指针加 `void*` 的字段,还配了一个 `InvokeSelf` 的静态方法。这里把它整个删了,换上的是:
 
 ```cpp
 using Work = base::Callback;
@@ -188,7 +188,7 @@ using Work = base::Callback;
 
 这是轻飘飘的一行别名,咱们把它的分量掂一掂,工作者的队列里流的活儿,从此与定时器的回调是同一个类型。`defer` 的签名跟着改了,`Loop` 里的 `Work::InvokeSelf(*user_work)` 换成了 `user_work->invoke()`,调用逻辑在咱们眼里一个字都没有动过,因为 `Callback::invoke` 干的就是原来 `InvokeSelf` 干的事。改动的意义在类型层面,咱们放在一起看:内核里所有“以后再执行”的东西,现在共享的是同一个平凡的、可按字节复制的形状,工作者收它的重活,定时器收它的提醒,通货是统一的。demo 里 worker 的 `heavy_job` 与定时器的 `timer_ping`,咱们现在可以拿同一把尺子量它们了。
 
-通货统一了,系统的接口也得跟着扩容。`SystemContext` 这个 concept 是系统面的清单,咱们看 `766c462` 给它添的两个要求:
+通货统一了,系统的接口也得跟着扩容。`SystemContext` 这个 concept 是系统面的清单,咱们看给它新添的两个要求:
 
 ```cpp
     { s.arm_timer(w, span) };   // book a waiter on the clock ledger (timers)
@@ -292,7 +292,7 @@ All tests passed (11 assertions in 6 test cases)
 
 ## Renode 验收:按 t 挂三百毫秒
 
-我自己复现的链路照旧:拿 `git archive 766c462` 把树导出到 /tmp 的副本,真实的 STM32CubeF1 从本机的 third_party 拷进副本(它在仓库里只是一段引用的文字,归档里是空的),host 侧的构建命令与成绩单就是上面那两段。板子那一侧的活,交叉的工具链是 arm-none-eabi-g++ 16.2.0,用的两条命令与上一篇是一样的:
+板子那一侧的交叉构建命令与上一篇是一样的:
 
 ```shell
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
@@ -311,7 +311,7 @@ Memory region         Used Size  Region Size  %age Used
 
 flash 从上一篇的 5152 字节涨到了 5440 字节,定时器加回调的家当全住了进去,距离 D12 的 6KB 预算线还剩约 700 字节。预算还守得住的,不过空间矮得能听见天花板了,我照实报数。
 
-Renode 的部分,经验我照实再说一遍:我本机的 Renode 1.17.0 认不出 `bluepill.repl` 里的 `I2C.STM32F4_I2C` 类型,我在副本里把 i2c1、i2c2 两个节点连着中断接线整块注释掉了,仿真就起来了,demo 并不经过 i2c 的路径,行为是不受影响的。注入按键走的还是监控器的 `WriteChar`:等仿真跑了起来,我从监控器往 usart1 的接收侧喂了一个 `0x74`,它也就是字符 t 的编码。串口窗的真实输出如下,行数多的 M、L、H 几个搭戏的角色我只抽了跟定时器挨着的几行,它们在原始的日志里一行都没有缺席:
+Renode 部分照旧,如果遇到 Renode 1.17.0 不认 `bluepill.repl` 里 `I2C.STM32F4_I2C` 类型,把 i2c1、i2c2 两个节点连着中断接线注释掉即可,demo 不经过 i2c 路径,行为不受影响。注入按键走的还是监控器的 `WriteChar`:等仿真跑了起来,从监控器往 usart1 的接收侧喂一个 `0x74`,它也就是字符 t 的编码。串口窗的真实输出如下,行数多的 M、L、H 几个搭戏的角色只抽了跟定时器挨着的几行,它们在原始的日志里一行都没有缺席:
 
 ```text
 [INFO] usart1: [host:  2.13s (+0.32ms)|virt:       2s (+3.58µs)] L: locked, busy 300ms
@@ -331,9 +331,9 @@ Renode 的部分,经验我照实再说一遍:我本机的 Renode 1.17.0 认不�
 
 本篇的可查证事实归拢为四件,咱们一件一件过。
 
-头一件是 host 的考场。您 checkout 到 `766c462`,照着它的命令配置构建,`ctest` 该给您的成绩是十二个目标全部通过,`test_timer` 的成绩单应是六用例十一断言的阵仗。
+头一件是 host 的考场。照着上面的命令配置构建,`ctest` 该给您的成绩是十二个目标全部通过,`test_timer` 的成绩单应是六用例十一断言的阵仗。
 
-第二件是三个旧测试的扩容痕迹。`test_sync.cpp`、`test_queue.cpp`、`test_mutex.cpp` 各自的 `FakeSys` 里,都补上了 `arm_timer` 与 `cancel_timer` 两行转手的代码,它们是 `SystemContext` 添了两个要求之后跟着补的产物,您在 diff 里一眼就能对上号。
+第二件是三个旧测试的扩容痕迹。`test_sync.cpp`、`test_queue.cpp`、`test_mutex.cpp` 各自的 `FakeSys` 里,都补上了 `arm_timer` 与 `cancel_timer` 两行转手的代码,它们是 `SystemContext` 添了两个要求之后跟着补的产物,打开文件一眼就能看到。
 
 第三件是板上的按 t 实验。交叉构建后跑起 Renode(i2c 两个节点要照我说的注释掉,或者等上游补了 F1 的 I2C 模型),等仿真跑了起来,您往 usart1 喂一个 `t`,您该看到 “c: timer armed, 300ms” 的报行,隔了整的三百毫秒,“timer: fired (tick context, no task spent)” 就开腔了,而且中间隔着的虚拟时间里,M、A、B 这些角色的一拍也没有乱。
 

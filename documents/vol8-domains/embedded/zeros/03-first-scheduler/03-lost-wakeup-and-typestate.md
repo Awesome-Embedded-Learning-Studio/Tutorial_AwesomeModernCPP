@@ -1,6 +1,6 @@
 ---
 title: "睡死那个 bug:丢唤醒、park_for 与让错误用法编不过的建造者链"
-description: "6308dd0 给上一站手搓 task_sleep 的丢唤醒竞态收口:我在 /tmp 副本里把定时器到点摆进布防与阻塞之间的窗口,亲眼看着任务睡了过去;park_for 把布防与阻塞收进同一临界区,类型状态建造者链让跳步直接编不过,friend 钥匙孔收走了 TCB 的写权,placement new 成了唯一的出生方式;include 路径的笔误照 5c62c0d 的答案改掉之后,重写过的 host 调度测试七个目标全部通过"
+description: "给上一站手搓 task_sleep 的丢唤醒竞态收口:把定时器到点摆进布防与阻塞之间的窗口,亲眼看着任务睡了过去;park_for 把布防与阻塞收进同一临界区,类型状态建造者链让跳步直接编不过,friend 钥匙孔收走了 TCB 的写权,placement new 成了唯一的出生方式;修掉测试里的 include 路径笔误后,重写过的 host 调度测试七个目标全部通过"
 chapter: 3
 order: 3
 tags:
@@ -29,11 +29,11 @@ current_status:
 
 上一篇收尾的时候,我把雷埋好了:example 里手搓的 `task_sleep` 是三步分离的,设了回调、布了防、阻塞了任务,三步之间没有任何的锁,定时器要是正好在布防之后、阻塞之前到了点,任务就睡了过去,再也没有人叫它了。其实仲裁面的文章还留过更早的一句承诺,咱们讲 `ready` 的时候说过,它的开头只收 Blocked 态的任务,没睡的任务来 `ready` 一律不理,而被它挡掉的唤醒里恰好藏着一个真正的丢唤醒竞态,当时我说了,要当着它的面复现出来再修掉。今天咱们就兑掉这两笔:把竞态当着大家的面复现了出来,随后把它修掉了,写错的可能性也被类型系统一并收掉了。
 
-咱们要拆的 commit 是 `6308dd0`,subject 写的是 “optimized: better sched explanation type”,交了 13 个文件,新增了 418 行,删除了 188 行。您看到 optimized 可别急着当成性能优化,它的实际成色咱们照实摆出来:一半是类型表达力的重做,字段全私有化了,出生的方式也定了。另一半是真 bug 的修复,`park_for` 把布防与阻塞收进了同一临界区,SVC 首切补了 `movs r0, #0` 这一句,host 测试桩也补上了前面补空函数的那篇里咱们亲手补过的那对空函数。标题里的“类型”说的是主体,可标题没说的活儿,它也统统干了,咱们后面都会亲眼见到。
+这一篇做的活儿分两半:一半是类型表达力的重做,字段全私有化了,出生的方式也定了。另一半是真 bug 的修复,`park_for` 把布防与阻塞收进了同一临界区,SVC 首切补了 `movs r0, #0` 这一句,host 测试桩也补上了前面补空函数的那篇里咱们亲手补过的那对空函数。咱们后面都会亲眼见到。
 
 ## 窗口长什么样:三步分离的 task_sleep
 
-咱们把案发现场摆回桌面上,代码是上一篇贴过的 `task_sleep`,它住在 0bf9461 的 `example/main.cpp` 里:
+咱们把案发现场摆回桌面上,代码是上一篇贴过的 `task_sleep`,它住在上一篇的 `example/main.cpp` 里:
 
 ```cpp
 void task_sleep(std::uint32_t ms) {
@@ -64,7 +64,7 @@ void task_sleep(std::uint32_t ms) {
 
 板子上的窗口是硬件的时序挤出来的,碰上的概率全凭运气,咱们赌不起,而 host 上咱们可以把它变成确定性的:我在复现的程序里把 `on_elapsed` 的调用摆在了布防与阻塞之间,这就等于替 SysTick 选好了它打进来的时刻,交错被咱们亲手摆好了。
 
-复现的场地还是 /tmp 副本的老路子,gitfile 形式的 .git 咱们拿 `git archive` 绕开,我把 0bf9461 的树导出到了 /tmp/zeros-t0bf9-repro,再写了一个 `lost_wakeup_repro.cpp`,里面照着 example 的原样手搓了三步,只多了一行夹在窗口中间的 `tk.on_elapsed(5)`。符号的出处咱们交代一下,免得您读着迷路:`tk` 是时间内核 `Kernel` 的对象,`sched` 是包着替身端口的调度器,`kWake` 对应的就是 example 里那个 `wake` 回调:
+基于上一篇的源码,咱们写一个独立的复现程序 `lost_wakeup_repro.cpp`,里面照着 example 的原样手搓了三步,只多了一行夹在窗口中间的 `tk.on_elapsed(5)`。符号的出处咱们交代一下,免得您读着迷路:`tk` 是时间内核 `Kernel` 的对象,`sched` 是包着替身端口的调度器,`kWake` 对应的就是 example 里那个 `wake` 回调:
 
 ```cpp
     sched.add(&tcb);
@@ -104,11 +104,11 @@ after 1000 more ticks: state=2 (0=Ready 1=Running 2=Blocked)
 LOST WAKEUP REPRODUCED: task sleeps forever
 ```
 
-咱们逐行读它:唤醒确实跑了,`ready` 也确实被调了,可任务的状态打出来是 1,它对应的是 Running,唤醒在状态检查那里被挡了回去。等阻塞执行完了,任务睡成了 Blocked,打出来的是 2。之后一千个 tick 过去了,状态纹丝不动地停在了原地,它睡死了。您在自己的机器上跑同样的程序,窗口摆在了哪里,睡死就在哪里发生了,这就是 0bf9461 留在 example 里的真实缺陷,而 6308dd0 修的就是它。
+咱们逐行读它:唤醒确实跑了,`ready` 也确实被调了,可任务的状态打出来是 1,它对应的是 Running,唤醒在状态检查那里被挡了回去。等阻塞执行完了,任务睡成了 Blocked,打出来的是 2。之后一千个 tick 过去了,状态纹丝不动地停在了原地,它睡死了。您在自己的机器上跑同样的程序,窗口摆在了哪里,睡死就在哪里发生了,这就是上一篇留在 example 里的真实缺陷,咱们下面就要修掉它。
 
 ## park_for:布防与阻塞收进同一把锁
 
-修法的思路一句话就说得完:让布防与阻塞之间不存在窗口。6308dd0 在时间内核上加了一个 `park_for`,咱们看 `include/ZerOS/kernel/clock/kernel.hpp`:
+修法的思路一句话就说得完:让布防与阻塞之间不存在窗口。咱们在时间内核上加一个 `park_for`,看 `include/ZerOS/kernel/clock/kernel.hpp`:
 
 ```cpp
     // Parking: arm AND block inside ONE guard. A wake slipping in between
@@ -189,7 +189,7 @@ TEST_CASE("a zero-span sleep still wakes: no gap between arm and block", "[sched
 
 ## 建造者链:跳一步就编不过
 
-修完了竞态,6308dd0 转过头来收拾了另一件更隐蔽的事,咱们也跟着它看:TCB 的字段谁都能写。上一站的代码里,example 逐个地给 `tcb_a.task_priority_`、`tcb_a.name_` 赋了值,字段全是公开的,顺序写错了、漏写了一个,而编译器一声不吭,炸点就被推到了运行时。6308dd0 给出的回答分了三层:最外面的一层是类型状态的建造者链,中间的一层是 placement new 的出生仪式,最里面的一层是收走字段写权的 friend 钥匙孔,咱们一层一层看。最外面的一层是新的 `include/ZerOS/kernel/sched/task.hpp`,它是一个类型状态的建造者链。类型状态的玩法用白话说,就是让类型把进度背在身上的一套写法:每填一步、函数交回来的就是一个新的类型,下一步认的也只有那个新类型,跳掉的步骤没有类型可接,编译当场就停了。咱们看这个文件:
+修完了竞态,咱们转过头来收拾另一件更隐蔽的事:TCB 的字段谁都能写。上一站的代码里,example 逐个地给 `tcb_a.task_priority_`、`tcb_a.name_` 赋了值,字段全是公开的,顺序写错了、漏写了一个,而编译器一声不吭,炸点就被推到了运行时。咱们给出的回答分了三层:最外面的一层是类型状态的建造者链,中间的一层是 placement new 的出生仪式,最里面的一层是收走字段写权的 friend 钥匙孔,咱们一层一层看。最外面的一层是新的 `include/ZerOS/kernel/sched/task.hpp`,它是一个类型状态的建造者链。类型状态的玩法用白话说,就是让类型把进度背在身上的一套写法:每填一步、函数交回来的就是一个新的类型,下一步认的也只有那个新类型,跳掉的步骤没有类型可接,编译当场就停了。咱们看这个文件:
 
 ```cpp
 #pragma once
@@ -461,7 +461,7 @@ extern "C" std::uint32_t* context_switch(std::uint32_t* saved_sp) {
 
 字段的私有化还往两头各延了一截,咱们把两头都看一眼。一头是 `SelfNode` 的 `next_`,它在 `include/ZerOS/base/self_list.hpp` 里也私有化了,注释写得够凶的,`a stray hand wiring nodes behind our back is how ready queues die quietly`,谁背地里乱接了链节,就绪队列就悄悄地死掉了。链的走动权收归了 `SelfList` 自己,连测试的代码都要改,`test_self_list.cpp` 里那句 `CHECK(a.next_ == nullptr)` 的白盒窥视删掉了,换成了注释 `the drain below proves re-insertion lands it back in order`,链表正不正常的问题,改由行为的断言来证明,咱们不再偷看它的内脏了。另一头是 `TimeWaiter` 的私有化,它的 `deadline_` 与 `OnTime` 也藏了起来,friend 只发给了 `Kernel` 与 `TimerQueue`,外面只留了一个只读的 `deadline()` 访问器,注释的对仗写在代码里,`reading is free for diagnosis, writing is not`。
 
-编译期约束的呈现方式也在这个 commit 里换了一套,咱们看它换成了什么样。原来的写法把 concept 顶在了模板的形参上,`template <Switchable Driver> struct Scheduler`,约束不满足的时候,报错是一整页概念推导的栈。6308dd0 把形参上的 concept 拆了下来,改成了类内的 `static_assert`:
+编译期约束的呈现方式也跟着换了一套,咱们看它换成了什么样。原来的写法把 concept 顶在了模板的形参上,`template <Switchable Driver> struct Scheduler`,约束不满足的时候,报错是一整页概念推导的栈。新版把形参上的 concept 挪了下来,改成了类内的 `static_assert`:
 
 ```cpp
 template <typename Driver> struct Scheduler {
@@ -471,7 +471,7 @@ template <typename Driver> struct Scheduler {
 
 时间内核是同款的做法,咱们把两处对照着看:`Kernel` 的形参从 `TimePortable Driver` 改成了 `static_assert(TimePortable<Driver>, "Kernel wants a TimePortable driver")`。约束还是原来的约束,报错变了,一行的人话换掉了一页的栈,API 的解释力本身也成了设计的对象。配套的 `TimeKeeper` concept 把时间内核对调度器承诺的能力固化了下来:`park_for` 与 `current`,缺了哪一个,`Scheduler` 的 `sleep_for` 就编不过。
 
-伏笔也在这里兑现了。上一篇咱们坦白过,SVC 的首切路径上没有人清零 r0,`context_switch` 拿着残留值当了栈指针,没炸靠的是运气。6308dd0 的 `SVC_Handler` 补上了一行:
+伏笔也在这里兑现了。上一篇咱们坦白过,SVC 的首切路径上没有人清零 r0,`context_switch` 拿着残留值当了栈指针,没炸靠的是运气。这版的 `SVC_Handler` 补上了一行:
 
 ```cpp
 extern "C" [[gnu::naked]] void SVC_Handler() {
@@ -490,7 +490,7 @@ extern "C" [[gnu::naked]] void SVC_Handler() {
 
 ## 坦白:重写过的测试又编不过了
 
-照例有一段要照实交代的事。6308dd0 把 `test_sched.cpp` 重写了,232 行的 diff,测试的任务改走和应用同一条工厂路,咱们看测试里的 Rig,它是这些用例共用的测试夹具:
+照例有一段要照实交代的事。这一步把 `test_sched.cpp` 重写了,测试的任务改走和应用同一条工厂路,咱们看测试里的 Rig,它是这些用例共用的测试夹具:
 
 ```cpp
 // tasks are built the legal way: the same factory road the app walks
@@ -507,24 +507,24 @@ struct Rig {
 
 字段全私有了之后,测试拿状态、改状态都走的 `TCBKeys`,文件顶部的注释写着 `whitebox key, tests only`。仲裁面那篇里编不过的 `HostSwitchPort` 这次自带了 `lock` 和 `unlock`,咱们不用再补了。
 
-可是我 checkout 到了 `6308dd0`,照上一站用过的三条命令配好了 host 的构建,构建却在半路停了下来:
+可是照上一站用过的三条命令配好了 host 的构建,构建却在半路停了下来:
 
 ```text
-/tmp/zeros-t6308/test/test_sched.cpp:8:10: fatal error: ZerOS/task.hpp: No such file or directory
+test/test_sched.cpp:8:10: fatal error: ZerOS/task.hpp: No such file or directory
     8 | #include "ZerOS/task.hpp"
       |          ^~~~~~~~~~~~~~~~
 compilation terminated.
 make[3]: *** [test/CMakeFiles/test_sched.dir/build.make:79: test/CMakeFiles/test_sched.dir/test_sched.cpp.o] Error 1
 ```
 
-原因拿源码一对就现形了:新写的测试,它的第 8 行 include 的是 `ZerOS/task.hpp`,可咱们在仓库里压根就找不到这个文件,而建造者链住在 `include/ZerOS/kernel/sched/task.hpp`。我翻了一遍提交的历史,这个路径上从头到尾就没出现过什么头文件,include 写错的地方,要等两个 commit 之后的 `5c62c0d` 才修掉,官方的答案就一行:
+原因拿源码一对就现形了:新写的测试,它的第 8 行 include 的是 `ZerOS/task.hpp`,可咱们在仓库里压根就找不到这个文件,而建造者链住在 `include/ZerOS/kernel/sched/task.hpp`。修法就一行:
 
 ```diff
 -#include "ZerOS/task.hpp"
 +#include "ZerOS/kernel/sched/task.hpp"
 ```
 
-跟仲裁面那篇的故事几乎是同一个模子:提交信息写着 optimized,类型系统、竞态的修复、出生的仪式都齐了,可是重写的测试自己编不过,当天验证的多半又是板子,host 的绿灯在仓库的历史上是暂缺的。咱们想自己走通,就照 5c62c0d 的答案改这一行,重新构建了,再跑全部的测试:
+跟仲裁面那篇的故事几乎是同一个模子:类型系统、竞态的修复、出生的仪式都齐了,可是重写的测试自己编不过。咱们改掉这一行 include,重新构建了,再跑全部的测试:
 
 ```shell
 cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
@@ -550,11 +550,11 @@ All tests passed (45 assertions in 10 test cases)
 
 咱们把可查证的事实归拢归拢,一共归出了三件,我一件一件摆给您。
 
-第一件是睡死的复现。您把 0bf9461 用 `git archive` 导到 /tmp,照正文的样子写了复现的程序,把 `on_elapsed` 夹在了布防与阻塞之间,您会看到唤醒确实跑了、状态确实还是 Running、一千个 tick 之后依然 Blocked,四行的输出跟我贴的一字不差。您再把窗口里的那行 `tk.on_elapsed(5)` 挪到 `block` 之后,程序就会打出 `task woke up` 的字样,同一个缺陷换个时序就隐了身,这正是它难抓的原因。
+第一件是睡死的复现。您基于上一篇的代码,照正文的样子写了复现的程序,把 `on_elapsed` 夹在了布防与阻塞之间,您会看到唤醒确实跑了、状态确实还是 Running、一千个 tick 之后依然 Blocked,四行的输出跟我贴的一字不差。您再把窗口里的那行 `tk.on_elapsed(5)` 挪到 `block` 之后,程序就会打出 `task woke up` 的字样,同一个缺陷换个时序就隐了身,这正是它难抓的原因。
 
-第二件是类型的卡口。跳步试验的报错原文在正文里,`same_as<Stage, Priorized>` 那一行候选信息就是编译器替咱们宣读的限制。私有成员的探针试验也给您留了,您对着 6308dd0 的头文件写 `t.action.OnTime = nullptr`,GCC 给您的报错是 `'...TCB::action' is private within this context`,除了三把钥匙的持有者,谁也写不进去一个字节了。改回工厂链的合法走法,任务就正常地出生了,我在 host 上跑通了 `named("a").prio(1).stack(...).entry(...).spawn_into(storage)` 的全链。
+第二件是类型的卡口。跳步试验的报错原文在正文里,`same_as<Stage, Priorized>` 那一行候选信息就是编译器替咱们宣读的限制。私有成员的探针试验也给您留了,您对着新的头文件写 `t.action.OnTime = nullptr`,GCC 给您的报错是 `'...TCB::action' is private within this context`,除了三把钥匙的持有者,谁也写不进去一个字节了。改回工厂链的合法走法,任务就正常地出生了,我在 host 上跑通了 `named("a").prio(1).stack(...).entry(...).spawn_into(storage)` 的全链。
 
-第三件是修复后的全部通过。include 改对了之后,`ctest` 的七项就全过了,调度测试给出的就是十个用例、四十五条断言,其中零期限睡眠的回归用例就是丢唤醒修复的官方证人,它跑过了,复合睡眠的窗口在仓库的验收里就是关闭的。我没验的部分也照实说:Renode 里双任务的打印节奏,咱们本篇就没有重跑,6308dd0 对行为语义的改动(按它自己的说明)是零,板上的交错图案按咱们的判断应当跟上一篇一致,不过咱们的判断不算数,您要较真的话,拿上一篇的命令跑一遍就行。
+第三件是修复后的全部通过。include 改对了之后,`ctest` 的七项就全过了,调度测试给出的就是十个用例、四十五条断言,其中零期限睡眠的回归用例就是丢唤醒修复的官方证人,它跑过了,复合睡眠的窗口在仓库的验收里就是关闭的。我没验的部分也照实说:Renode 里双任务的打印节奏,咱们本篇就没有重跑,这一步对行为语义的改动是零,板上的交错图案按咱们的判断应当跟上一篇一致,不过咱们的判断不算数,您要较真的话,拿上一篇的命令跑一遍就行。
 
 ## 下一篇
 

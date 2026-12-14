@@ -1,6 +1,6 @@
 ---
 title: "一秒钟的定义权:tick、回绕算术与到期队列"
-description: "这一篇写时间子系统:Ticks 值类型用带符号差值让 uint32 回绕后照样比早晚,SelfList 侵入式链表按截止时间排序、同期限 FIFO,Kernel<Driver> 模板配 BASEPRI 嵌套临界区,同一份代码在 host mock 与 Blue Pill 上各跑一遍;坦白 54817f3 那站 host 测试因缺 self_list.hpp 编不过,checkout 4f12867 后 340 行时间测试全部通过,Renode 里周期 ticker 仿真时间每秒打印一行"
+description: "这一篇写时间子系统:Ticks 值类型用带符号差值让 uint32 回绕后照样比早晚,SelfList 侵入式链表按截止时间排序、同期限 FIFO,Kernel<Driver> 模板配 BASEPRI 嵌套临界区,同一份代码在 host mock 与 Blue Pill 上各跑一遍;340 行时间测试全部通过,Renode 里周期 ticker 仿真时间每秒打印一行"
 chapter: 2
 order: 1
 tags:
@@ -97,7 +97,7 @@ constexpr Ticks operator+(Ticks ticks, Ticks::tick_t move_steps) {
 
 ## Clock 与 TimeWaiter:当前时刻与何时行动
 
-Ticks 把一拍装进了类型,时间内核还缺的东西有两样,一样回答的是现在几点了,另一样记的是到点该做什么。同一个目录下的 `clock.hpp`,54817f3 在这里交了两个角色,Clock 托着当前的 Ticks,时刻的答案都在它手里,TimeWaiter 的身上写着截止时刻,还挂着到点要执行的动作,往后排进队里的全是它。咱们把文件拆成两段,头一段咱们看 Clock:
+Ticks 把一拍装进了类型,时间内核还缺的东西有两样,一样回答的是现在几点了,另一样记的是到点该做什么。同一个目录下的 `clock.hpp` 定义了两个角色,Clock 托着当前的 Ticks,时刻的答案都在它手里,TimeWaiter 的身上写着截止时刻,还挂着到点要执行的动作,往后排进队里的全是它。咱们把文件拆成两段,头一段咱们看 Clock:
 
 ```cpp
 #pragma once
@@ -146,7 +146,7 @@ struct TimeWaiter : public base::SelfNode<TimeWaiter> {
 
 ## 这一批 base 工具是怎么来的
 
-`clock.hpp` 头上 include 了 `borrowed_ptr.hpp`,54817f3 一并把几个 base 层小工具交了,咱们一个个看。
+`clock.hpp` 头上 include 了 `borrowed_ptr.hpp`,这一步还一起引入了几个 base 层小工具,咱们一个个看。
 
 咱们看 `BorrowedPtr`,它是给非拥有指针做的包装,头注释里的那句 “Bro I borrowed this :)” 把立场说完了:
 
@@ -284,7 +284,7 @@ struct TimerQueue {
 
 ## Kernel\<Driver\>:一套模板,两个世界
 
-4f12867 在同一天上午 10:10 交了上来,subject 写的是 “feat: clock subsys finished”,时间子系统就在这个 commit 里成了形。咱们要看的主件是 `include/ZerOS/kernel/clock/kernel.hpp` 的 `Kernel<Driver>` 模板。为什么内核要做成模板?因为咱们要它在两个世界里跑同一份代码,咱们开发用的电脑是一个世界,另一个世界是 Blue Pill 所在的那一头,两个世界给时间的方式不一样,内核能信的办法,是把布防与关中断的动作交给一个可替换的驱动参数,内核自己是一行都不用改的。参数不是随便给的,它的准入条件就是 `TimePortable`,不满足的驱动连编译都过不去,咱们从合同看到实现。
+前面的零件齐了,时间子系统在这里成了形。咱们要看的主件是 `include/ZerOS/kernel/clock/kernel.hpp` 的 `Kernel<Driver>` 模板。为什么内核要做成模板?因为咱们要它在两个世界里跑同一份代码,咱们开发用的电脑是一个世界,另一个世界是 Blue Pill 所在的那一头,两个世界给时间的方式不一样,内核能信的办法,是把布防与关中断的动作交给一个可替换的驱动参数,内核自己是一行都不用改的。参数不是随便给的,它的准入条件就是 `TimePortable`,不满足的驱动连编译都过不去,咱们从合同看到实现。
 
 ### 合同写在前头
 

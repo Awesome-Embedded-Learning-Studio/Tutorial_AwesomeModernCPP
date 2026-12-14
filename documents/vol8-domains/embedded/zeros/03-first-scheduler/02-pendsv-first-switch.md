@@ -1,6 +1,6 @@
 ---
 title: "在栈顶伪造出生证明:PendSV、SVC 与第一次切换"
-description: "0bf9461 把 ZerOS 从时钟库变成了 RTOS,这一篇讲它的机制面:硬件异常帧八个字、fabricate_frame 在新任务栈顶伪造出生证明(xPSR 必须置 Thumb 位)、svc 0 做首次切换的跳板、EXC_RETURN 0xFFFFFFFD 与 naked 汇编里保存恢复 r4-r11;还兑现站 2 留下的伏笔,init_time 里 0xF0 改成 0xFF,让 SysTick 跟 PendSV 排在同一级;我自己在 /tmp 副本按 0bf9461 导出源码交叉编译,Renode 里看到 A/B 两任务按 1000/700ms 交错打印"
+description: "把 ZerOS 从时钟库变成 RTOS 的机制面:硬件异常帧八个字、fabricate_frame 在新任务栈顶伪造出生证明(xPSR 必须置 Thumb 位)、svc 0 做首次切换的跳板、EXC_RETURN 0xFFFFFFFD 与 naked 汇编里保存恢复 r4-r11;还兑现站 2 留下的伏笔,init_time 里 0xF0 改成 0xFF,让 SysTick 跟 PendSV 排在同一级;交叉编译后在 Renode 里看到 A/B 两任务按 1000/700ms 交错打印"
 chapter: 3
 order: 2
 tags:
@@ -27,13 +27,9 @@ current_status:
 
 # 在栈顶伪造出生证明:PendSV、SVC 与第一次切换
 
-上一站收尾的时候,我留下过一个没有兑现的伏笔:`init_time` 里的 0xF0,后来被改成了 0xFF,让 SysTick 跟上下文切换的中断排在了同一级。您要问时基的心跳凭什么跟切换排一档,答案我就放在这里,不过它得等咱们把切换的机制走完才讲得清,因为 0xFF 的道理长在切换的过程里,咱们得眼看着切换从出生走到第一次发生,才明白两根中断为什么绑在一起。
-
-咱们要拆的 commit 是 `0bf9461`,subject 写的是 “feat: Sched OK”,它一口气交了 674 行,调度器、切换的移植层、板上的双任务 demo 全在里面。选人的仲裁逻辑,就是就绪位图怎么挑人、被抢占的任务回不回队头,归仲裁面的文章管,我在这里就不重复了。咱们在机制面里只回答一个问题:一个从没运行过的任务,它的 CPU 状态是凭空造出来的,咱们到底怎么造,造完了又怎么让它跑起来。
-
 ## 异常帧:硬件与咱们各管八个字
 
-Cortex-M3 上每个任务有一根自己的栈,栈顶的骨架(我把栈顶记录 CPU 现场的帧叫骨架,后面都这么叫)决定 CPU 从哪里接着跑。骨架的两半分工是清楚的,一半是硬件压的,另一半是咱们自己压的,咱们看 `include/ZerOS/arch/arm_cortex_m3/arch.hpp`,它是 0bf9461 新交的文件:
+Cortex-M3 上每个任务有一根自己的栈,栈顶的骨架(笔者把栈顶记录 CPU 现场的帧叫骨架,后面都这么叫)决定 CPU 从哪里接着跑。骨架的两半分工是清楚的,一半是硬件压的,另一半是咱们自己压的,咱们看 `include/ZerOS/arch/arm_cortex_m3/arch.hpp`。
 
 ```cpp
 struct ExceptionFrame {
@@ -68,7 +64,7 @@ static_assert(sizeof(SoftwareFrame) == 8 * sizeof(std::uint32_t));
 
 ## fabricate_frame:在栈顶造一副假现场
 
-任务还没跑过的时候,栈是空的,可是切换的逻辑要求每个任务的栈顶都得摆着一副完整的现场,所以出生的活儿由咱们替它干,伪造了一副完整的现场。代码我给您搬来了,搬的是 `src/arch/arm_cortex_m3/switch.cpp` 里 fabricate_frame 的一段,咱们整段看:
+任务还没跑过的时候,栈是空的,可是切换的逻辑要求每个任务的栈顶都得摆着一副完整的现场,所以出生的活儿由咱们替它干,伪造了一副完整的现场。代码笔者给您搬来了,搬的是 `src/arch/arm_cortex_m3/switch.cpp` 里 fabricate_frame 的一段,咱们整段看:
 
 ```cpp
 void fabricate_frame(ZerOS::sched::TCB& t) {
@@ -92,7 +88,7 @@ void fabricate_frame(ZerOS::sched::TCB& t) {
 }
 ```
 
-指针的算术,您跟着我走一遍就够了:栈的 `span` 是从低地址往高地址长的,栈顶落在 `data() + size()` 的位置,`hw` 拿栈顶减去了一副 `ExceptionFrame` 的宽度,意思是硬件的八字住在栈顶紧底下的八个字里,`sw` 再往下让出了软件保存区的位置。字段都填完之后 `stack_pointer_` 里存的就是 `sw` 的地址,往后的切换汇编拿着它就能把整副现场续上。
+指针的算术,您跟着笔者走一遍就够了:栈的 `span` 是从低地址往高地址长的,栈顶落在 `data() + size()` 的位置,`hw` 拿栈顶减去了一副 `ExceptionFrame` 的宽度,意思是硬件的八字住在栈顶紧底下的八个字里,`sw` 再往下让出了软件保存区的位置。字段都填完之后 `stack_pointer_` 里存的就是 `sw` 的地址,往后的切换汇编拿着它就能把整副现场续上。
 
 假现场里的字段,咱们逐个说它们的用意。
 
@@ -129,7 +125,7 @@ extern "C" [[noreturn]] inline void Trap() {
 
 `r0` 填的是 `&t.task_wrapper_`,咱们把用户函数和它的实参装在里面,当成传给跳板的参数。剩下的 r1、r2、r3、r12 填的是零,咱们用零当初值,是最干净的选择。
 
-最要紧的值是 `xpsr = 0x01000000u`,我写文章的时候在它身上停了很久。0x01000000 对应的是 xPSR 的 T 位(Thumb 位)。Cortex-M3 只认 Thumb 的指令,异常返回的时候硬件会查 T 位,查到了零就当场进 HardFault。您忘了置它的话,伪造的现场看起来什么都是对的,任务也切过去了,可是 CPU 落在 `InvokeUserTask` 的头一条指令上,整个系统就被拖进了 fault。一个值的生死压在了一个位上,标题里的“出生证明”选的就是它:少了 T 位,出生证就作废了。
+最要紧的值是 `xpsr = 0x01000000u`,笔者写文章的时候在它身上停了很久。0x01000000 对应的是 xPSR 的 T 位(Thumb 位)。Cortex-M3 只认 Thumb 的指令,异常返回的时候硬件会查 T 位,查到了零就当场进 HardFault。您忘了置它的话,伪造的现场看起来什么都是对的,任务也切过去了,可是 CPU 落在 `InvokeUserTask` 的头一条指令上,整个系统就被拖进了 fault。一个值的生死压在了一个位上,标题里的“出生证明”选的就是它:少了 T 位,出生证就作废了。
 
 ::: warning
 xPSR 除 Thumb 位之外还有别的字段(条件标志、中断号这样的),伪造帧的时候把它们全置零是安全的,异常返回会把 IPSR 之外的部分照单全收,拦路的检查只有 T 位。您往后要是到了带 FPU 的 M4 这样的核上做同样的活,硬件压的帧会更长,布局就得跟着架构手册的图走,0x01000000 的值本身仍然是对的。
@@ -202,7 +198,7 @@ extern "C" std::uint32_t* context_switch(std::uint32_t* saved_sp) {
 }
 ```
 
-实参非空的话,说明有一个正在跑的任务,咱们就把它的栈指针存进它的 TCB。实参是空的话就说明没有任务在跑,咱们直接去选下一个。选人的活归 `pick_next`,仲裁面的文章讲过了。这里我照实交代一件事:`svc 0` 的路径上,r0 进 `context_switch` 之前是没人清零的。此刻的 `current_` 还是空指针,只要 r0 的残留值不是零,`current_task()` 的解引用就会往一个野地址上写字,这就成了未定义行为。真实的运行里没炸,靠的是运气,main 那一刻的 r0 残留值恰好不作怪。仓库的下一个 commit(6308dd0)补了一句 `movs r0, #0`,注释写的是 “first switch ever: nobody is running, nobody to save”,运气就这样换成了明示的 nullptr。我把当时的形状原样给您看,因为它对理解首切的路径太有用了:您能亲眼看到首切时没有任务可存,当时的代码却是用一个没写的分支把它表达出来的。
+实参非空的话,说明有一个正在跑的任务,咱们就把它的栈指针存进它的 TCB。实参是空的话就说明没有任务在跑,咱们直接去选下一个。选人的活归 `pick_next`,仲裁面的文章讲过了。这里笔者照实交代一件事:`svc 0` 的路径上,r0 进 `context_switch` 之前是没人清零的。此刻的 `current_` 还是空指针,只要 r0 的残留值不是零,`current_task()` 的解引用就会往一个野地址上写字,这就成了未定义行为。真实的运行里没炸,靠的是运气,main 那一刻的 r0 残留值恰好不作怪。笔者在之后其实补充了一个清零操作，这个得吱一声还是（。
 
 PendSV 的处理程序跟 SVC 是同一副骨架,多出来的是“保存”的半截,咱们对照着看:
 
@@ -236,7 +232,7 @@ ICSR 的全名是中断控制与状态寄存器,它的地址落在 0xE000ED04,�
 
 ## 伏笔兑现:SysTick 为什么跟 PendSV 排同一级
 
-现在咱们能回答上一站留下的问题了。上一站里 `init_time` 的优先级是 0xF0,咱们翻 0bf9461 的 `src/arch/arm_cortex_m3/time_kernel_cm3.cpp`,改动落在了 `init_time` 的身上:
+现在咱们能回答上一站留下的问题了。上一站里 `init_time` 的优先级是 0xF0,咱们再看 `src/arch/arm_cortex_m3/time_kernel_cm3.cpp`,改动落在了 `init_time` 的身上:
 
 ```cpp
 void ZerOS::arch::cortex_m3::init_time(std::uint32_t cycles_per_tick) {
@@ -337,14 +333,14 @@ void task_sleep(std::uint32_t ms) {
 
 ## 验收
 
-我自己复现的链路是这样的:把仓库拷到了 /tmp 的副本里,checkout 到了 `0bf9461`(third_party 下的工作树是个 gitfile,也就是 .git 只是个指到真实仓库的文件,我是拿 `git archive 0bf9461` 把树导出去的),再配上交叉的工具链构建固件:
+我们试试看编译一下：
 
 ```shell
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-构建的体积是真实的,我把它贴在下面:
+构建的体积是真实的,笔者把它贴在下面:
 
 ```text
    FLASH:        1680 B        64 KB      2.56%
@@ -355,7 +351,7 @@ cmake --build build
 
 调度器、切换层、双任务的 demo 全住进去了,咱们看数字:flash 用掉的是 1680 字节,RAM 占了 944 字节(栈和 TCB 的家都在 bss 里,752 字节主要是它们的花销),离板包注释里立项时定下的预算编号 D12 还很远,预算线画在核心 flash 6KB、RAM 1KB 的位置。
 
-然后咱们上 Renode 跑了 8 秒。上一站跑 ticker 的文章交代过的经验,我再照实说一遍:我本机的 Renode 1.17.0 照样认不出 `bluepill.repl` 里的 `I2C.STM32F4_I2C` 类型,我把 i2c1、i2c2 的两个节点整块注释掉了,仿真就起来了(demo 是不经过 i2c 的,所以行为是不受影响的)。串口窗的真实输出如下:
+然后咱们上 Renode 跑了 8 秒。上一站跑 ticker 的文章交代过的经验,笔者再照实说一遍:笔者本机的 Renode 1.17.0 照样认不出 `bluepill.repl` 里的 `I2C.STM32F4_I2C` 类型,笔者把 i2c1、i2c2 的两个节点整块注释掉了,仿真就起来了(demo 是不经过 i2c 的,所以行为是不受影响的)。串口窗的真实输出如下:
 
 ```text
 [INFO] usart1: [host: 0.17s (+0.17s)|virt: 0s (+0s)]
@@ -378,8 +374,6 @@ cmake --build build
 
 您看 virt 的部分,咱们要的验收事实都在:B 的节奏是每 0.7 秒一行,A 的节奏是每 1 秒一行,B 的行数比 A 密(700 比 1000 的周期比),交错的图案跟两个周期的重叠规律完全对得上。开机 19 微秒的时候 A 打了头一个字母,21 微秒 B 跟上了,这正是首切的痕迹:`svc 0` 选中了队头的任务,它打完字母就睡了,调度器立刻切给了第二个。
 
-host 侧的单测我照实交代:0bf9461 交的 `test/test_sched.cpp` 在当时是编不过的,测试的桩缺了 `Switchable` 概念要求的 lock/unlock,直到下一个 commit 才补上了,所以当时的 “Sched OK” 验的是 Renode 里复现的板子,CI 的绿灯压根就不存在。故事的后续连同怎么亲手补上两个空函数,仲裁面的文章里有完整的展开,我不越它的界。
-
 ## 下一篇
 
-机制跑通了,可是您回头再看 `task_sleep` 会发现它是三步分离的:设回调、`call_after_span` 布防、`block` 阻塞,三步之间是没有任何锁的。要是布防之后、阻塞之前的话,定时器正好到了点,`wake` 会发现任务还没进入 Blocked 的状态,唤醒的登记就落了空,任务接着 `block` 睡了下去,永远没有人来叫它了。这个丢唤醒的竞态是真实存在的,提交者把它原样留在了 example 里,等到 6308dd0 才用 `park_for` 把布防和阻塞关进了同一个临界区,整个调度器的类型封装也被它重做了一遍。下一篇咱们要干的事就是复现睡死的过程,再看它是怎么被堵上的。
+机制跑通了,可是您回头再看 `task_sleep` 会发现它是三步分离的:设回调、`call_after_span` 布防、`block` 阻塞,三步之间是没有任何锁的。要是布防之后、阻塞之前的话,定时器正好到了点,`wake` 会发现任务还没进入 Blocked 的状态,唤醒的登记就落了空,任务接着 `block` 睡了下去,永远没有人来叫它了。这个问题是我们之后要进行修复的，

@@ -1,6 +1,6 @@
 ---
 title: "叫醒所有人,各自重查真相:事件组、直接通知与满环背压"
-description: "92a9aae(feat: event group, mailbox, sync wait)给同步家族收尾:EventBase 用一张 uint32 位图加一条侵入式等待链,wait 的掩码支持 ANY 与 AND 两种读法,set() 置位后广播唤醒全部等待者而不审判谁的条件已满足。任务控制块内嵌单槽邮箱,notify 覆盖写、最新值胜,目标睡在哪个原语上都投得到。队列拆出永不睡眠的 post() 与带背压的 post_for(),满环时发送方睡到有空位。我在 /tmp 副本跑通了全部 14 个 host 测试目标,Renode 按 e 与 f 演双钥匙 AND 互锁、按 n 看定时器在 tick 上下文直接投信,还把事件任务的栈缩回 64 词复现了一次活捉,金丝雀报告的 eaten=6,96 词的新栈深就是这么量出来的"
+description: "给同步家族收尾:EventBase 用一张 uint32 位图加一条侵入式等待链,wait 的掩码支持 ANY 与 AND 两种读法,set() 置位后广播唤醒全部等待者而不审判谁的条件已满足。任务控制块内嵌单槽邮箱,notify 覆盖写、最新值胜,目标睡在哪个原语上都投得到。队列分出永不睡眠的 post() 与带背压的 post_for(),满环时发送方睡到有空位。14 个 host 测试目标全部通过,Renode 按 e 与 f 演双钥匙 AND 互锁、按 n 看定时器在 tick 上下文直接投信,还把事件任务的栈缩回 64 词复现了一次活捉,金丝雀报告的 eaten=6,96 词的新栈深就是这么量出来的"
 chapter: 6
 order: 2
 tags:
@@ -28,13 +28,13 @@ current_status:
 
 # 叫醒所有人,各自重查真相:事件组、直接通知与满环背压
 
-上一篇把调度器的公平补齐了,咱们这边的同步家族还欠着最后一口气。信号量数的是事情发生过几次,互斥锁管的是现在轮到了谁,队列送的是一字节一字节的消息,可是它们等的东西都只有一个条件。咱们想表达“三样材料都齐了才开工”的时候,手上只有信号量的咱们,就只能拿三个信号量各等上一轮的笨办法,三次睡眠排成了一串。还有另一类请求更直白:我就是想把一个数递到那个任务的手里,不想为它专门去造一个内核的对象。这些需求归的是同一个 commit,`92a9aae`,subject 写的是 “feat: event group, mailbox, sync wait”。我数过它的 diff,改动落在了 21 个文件上,新增了 752 行,删掉了 8 行,事件组、直接通知和满环背压一次就交齐了。
+上一篇把调度器的公平补齐了,咱们这边的同步家族还欠着最后一口气。信号量数的是事情发生过几次,互斥锁管的是现在轮到了谁,队列送的是一字节一字节的消息,可是它们等的东西都只有一个条件。咱们想表达“三样材料都齐了才开工”的时候,手上只有信号量的咱们,就只能拿三个信号量各等上一轮的笨办法,三次睡眠排成了一串。还有另一类请求更直白:我就是想把一个数递到那个任务的手里,不想为它专门去造一个内核的对象。这一篇把事件组、直接通知和满环背压一次补齐。
 
 这一篇也是整条同步线的收尾。讲完它您回头看,会发现家族里每个原语醒人的方式其实是同一句话:发布的人不审判谁的条件满足了,把所有可能相关的人都叫醒,醒来的人各自重查自己的真相,查完了发现自己还没轮到,就接着睡了回去。这句话信号量是遵守的,互斥锁也是遵守的,队列和事件组也是遵守的,本篇新来的直接通知一样遵守。咱们把它当作本站的收束语,正文里每讲到一个新的原语,您都能再见到它一次。
 
 ## 接缝再添两个动词
 
-动原语的前一步,咱们照惯例看接缝动了哪里。`SystemContext` 是同步原语认系统的要求清单,信号量那一篇咱们数过它的动词,后来互斥锁添了 `prio` 与 `reprioritize`,定时器那一篇添了 `arm_timer` 与 `cancel_timer`。到了 `92a9aae`,清单上又多了一对,咱们看 `include/ZerOS/kernel/system_concept.hpp` 里的改动:
+动原语的前一步,咱们照惯例看接缝动了哪里。`SystemContext` 是同步原语认系统的要求清单,信号量那一篇咱们数过它的动词,后来互斥锁添了 `prio` 与 `reprioritize`,定时器那一篇添了 `arm_timer` 与 `cancel_timer`。到这里,清单上又多了一对,咱们看 `include/ZerOS/kernel/system_concept.hpp` 里的改动:
 
 ```cpp
 { s.notify(t, 42u) } -> std::same_as<bool>;                    // mailbox drop
@@ -192,7 +192,7 @@ current_status:
     }
 ```
 
-信读走了,信箱就空了,同一个值没有第二遍的可能。注释里的 “ONE atomic probe only” 后面跟着的,是本 commit 里我认为最有意思的一处取舍:重查的循环不放在调度器里,放在了系统接缝的那一层。它的原因写在括号里,内核侧的循环要是用 `block` 直接停车,host 测试的替身看不见这次睡眠,替身的钩子被绕开了,测试就没法在任务睡着的瞬间安排世界的变化。循环上提到了 `CortexM3System`,睡眠走的是接缝自己的 `sleep_for`,替身就能看见了。可测性就这样倒逼了分层,这个咱们在信号量那一篇见过一回,这里是咱们见的第二回。板上 `src/arch/arm_cortex_m3/system.cpp` 的实现就是探测加睡一小觉的循环:
+信读走了,信箱就空了,同一个值没有第二遍的可能。注释里的 “ONE atomic probe only” 后面跟着的,是这一篇里我认为最有意思的一处取舍:重查的循环不放在调度器里,放在了系统接缝的那一层。它的原因写在括号里,内核侧的循环要是用 `block` 直接停车,host 测试的替身看不见这次睡眠,替身的钩子被绕开了,测试就没法在任务睡着的瞬间安排世界的变化。循环上提到了 `CortexM3System`,睡眠走的是接缝自己的 `sleep_for`,替身就能看见了。可测性就这样倒逼了分层,这个咱们在信号量那一篇见过一回,这里是咱们见的第二回。板上 `src/arch/arm_cortex_m3/system.cpp` 的实现就是探测加睡一小觉的循环:
 
 ```cpp
 std::expected<std::uint32_t, sync::SyncError>
@@ -219,7 +219,7 @@ CortexM3System::wait_notify(clock::Ticks::tick_t span) {
 
 ## 满环背压:发送方睡到有空位
 
-队列这一侧也动了刀。`msg_queue.hpp` 在这一 commit 之前只有 ISR 友好的 `post`,环满了直接拒绝。中断用它是合适的,因为中断里的处理代码不能睡。可是任务与任务之间传数据的时候,消费的一方暂时慢了,生产的一方把“拒绝”当成了常态,数据就真的丢了。这一 commit 给任务侧补了带背压的发送,咱们把队列的两个信号量摆出来看:
+队列这一侧也动了刀。`msg_queue.hpp` 之前只有 ISR 友好的 `post`,环满了直接拒绝。中断用它是合适的,因为中断里的处理代码不能睡。可是任务与任务之间传数据的时候,消费的一方暂时慢了,生产的一方把“拒绝”当成了常态,数据就真的丢了。现在给任务侧补了带背压的发送,咱们把队列的两个信号量摆出来看:
 
 ```cpp
     SemaphoreBase<System> semaphore{0};       // units: "there is data"
@@ -248,11 +248,11 @@ CortexM3System::wait_notify(clock::Ticks::tick_t span) {
 
 旧版 `post` 对外的行为保留原样:不睡、满环返回 `Full`,实现改成了转发给 `post_for` 配零超时的等效写法。注释里另有一句把边界画清了的话,“the ONLY post an ISR may call”。这里有个命名的小疙瘩我照实录给您:零超时用的常量名叫 `TRY_RECEIVE_TIME`,一个发送的路径复用了收信名字的常量,行为是对的,名字是歪的。我把它当素材留在了正文里,咱们读代码的时候,行为和命名谁说了算,这里是现成的一例。
 
-同一个 commit 还把 `SyncError` 枚举从 `semaphore.hpp` 搬进了新的 `sync_error.hpp`,11 行的小文件,咱们读它的头注释,搬家的理由就写在里面,“the shared verdict of the synchronization family (and of anything that sleeps with a deadline — hence its own dependency-free home)”,共享的裁决配自己的家。事件组的实现要包含它,通知的路径也要它,信号量早就在用它了,谁都不该为了一个枚举去包含信号量的头,无依赖的共享声明配一个自己的头文件,家族的公共词汇从此有了自己的户口。
+同时 `SyncError` 枚举也从 `semaphore.hpp` 搬进了新的 `sync_error.hpp`,11 行的小文件,咱们读它的头注释,搬家的理由就写在里面,“the shared verdict of the synchronization family (and of anything that sleeps with a deadline — hence its own dependency-free home)”,共享的裁决配自己的家。事件组的实现要包含它,通知的路径也要它,信号量早就在用它了,谁都不该为了一个枚举去包含信号量的头,无依赖的共享声明配一个自己的头文件,家族的公共词汇从此有了自己的户口。
 
 ## host 考场:十四个目标与一句坦白
 
-机制讲完了,咱们上考场。我在 `/tmp` 副本(`git archive 92a9aae` 导出,补上了 CMSIS 头)配了 host 构建,本机的 GCC 是 16.2.1,构建命令还是咱们的那三行:
+机制讲完了,咱们上考场。配好 host 构建,构建命令还是咱们的那三行:
 
 ```shell
 cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
@@ -260,7 +260,7 @@ cmake --build build-host -j
 ctest --test-dir build-host --output-on-failure
 ```
 
-咱们跑出的结果是 14 个测试目标全部通过了,总耗时只花了 0.36 秒:
+跑出的结果是 14 个测试目标全部通过:
 
 ```text
 100% tests passed out of 14
@@ -299,7 +299,7 @@ All tests passed (82 assertions in 10 test cases)
 
 ## Renode 剧场:双钥匙与三段接力
 
-板上的活儿我在同一个 `/tmp` 副本里做的,交叉工具链用的是 arm-none-eabi-g++ 16.2.0,固件的体积是真实的:
+交叉编译后的固件体积如下:
 
 ```text
    FLASH:        7788 B        64 KB     11.88%
@@ -370,7 +370,7 @@ void mailbox_task(void*) {
 
 ## 金丝雀活捉:六个词逼出 96
 
-上一站的栈护卫在 demo 里还挂着岗,巡逻长依旧坐在 `context_switch` 的必经之路上。它在本站又立了一功,功勋写在了 `stack_evt` 的行尾注释里:“wait chain + format buffer ate 6 canary words at 64 — caught live”,等待链加格式化缓冲在 64 词的栈上吃掉了 6 个金丝雀词,当场被抓了。这句话是复现的结果,过程咱们可以亲手走一遍,我在 `/tmp` 副本里把 `stack_evt` 从 96 词缩回了 64 词,重新做了交叉构建,再按了一次 `e` 和 `f`:
+上一站的栈护卫在 demo 里还挂着岗,巡逻长依旧坐在 `context_switch` 的必经之路上。它在本站又立了一功,功勋写在了 `stack_evt` 的行尾注释里:“wait chain + format buffer ate 6 canary words at 64 — caught live”,等待链加格式化缓冲在 64 词的栈上吃掉了 6 个金丝雀词,当场被抓了。这句话是复现的结果,过程咱们可以亲手走一遍:把 `stack_evt` 从 96 词缩回 64 词,重新做交叉构建,再按一次 `e` 和 `f`:
 
 ```text
 [INFO] usart1: [host:  3.43s (+13.5ms)|virt:   3.31s (+13.24ms)] evt: both keys in (bits=0x00000003)
@@ -383,7 +383,7 @@ void mailbox_task(void*) {
 
 咱们把本篇可查证的事实归拢一下,一件一件地来。
 
-第一件是 host 的考场。您 checkout 到 `92a9aae`,按上面的三条命令配好构建,14 个测试目标全部通过了,事件、通知、队列三份新的成绩单,分别是事件的七用例二十四断言,通知的五用例十九断言,队列的十用例八十二断言。AND 的半掩码不出门、最新值覆盖旧值、满环的发送睡到腾位,三样核心行为都有各自的专测,替身的钩子在任务睡着的瞬间替世界动手,重查的路径走的是生产代码。
+第一件是 host 的考场。按上面的三条命令配好构建,14 个测试目标全部通过了,事件、通知、队列三份新的成绩单,分别是事件的七用例二十四断言,通知的五用例十九断言,队列的十用例八十二断言。AND 的半掩码不出门、最新值覆盖旧值、满环的发送睡到腾位,三样核心行为都有各自的专测,替身的钩子在任务睡着的瞬间替世界动手,重查的路径走的是生产代码。
 
 第二件是板上的剧场。固件的体积是 FLASH 7788 字节、RAM 4480 字节,双钥匙的输出在虚拟时间 2.3 秒,`bits=0x00000003`,三段接力的输出在虚拟时间 3.31 与 3.61 秒,间隔了 300 毫秒,信的值是 42。您复现的时候记得把 repl 里的两块 i2c 删掉,日志用 `renode --console --disable-xwt -e "logFile @run-keys.log" -e '$bin=@build/src/board/stm32f103_bluepill/zeros-bluepill.elf' -e "include @src/board/stm32f103_bluepill/sim/renode/bluepill.resc" -e "start"` 的命令起跑,键用 `sysbus.usart1 WriteLine "e"` 的形状喂进串口,e、f、n 三下在 `start` 之后各隔一秒地喂入,输出落进了咱们留给它的 run-keys.log 里。
 

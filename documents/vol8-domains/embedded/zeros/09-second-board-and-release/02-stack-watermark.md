@@ -1,6 +1,6 @@
 ---
 title: "把栈刷满魔法数:金丝雀升级成水印,栈深按证据定"
-description: "commit fb9072b(feat: stack watermark, tickless)的前半把栈金丝雀升了级:bury_canary 从只涂八个哨字改成把整块栈刷满 0xEF114514,watermark_free_words 自底向上扫出还空着几词,capacity_words 扣掉金丝雀占的八词报出总容量。host 白盒测试把量不准的路子和各自的界写进了用例,watermark demo 一秒后报表,deep 88 词容量、最深处用过 62 词,shallow 只用过 30 词,多出来的 32 词正好是压舱的词数。我在 /tmp 副本跑通了 15 个 host 测试目标与交叉构建,watermark demo 在 Renode 里打出了上面两张读数,《叫醒所有人》那次 eaten=6 的活捉,在这里升格成了随取随读的制度"
+description: "把栈金丝雀升级成栈高水位:bury_canary 从只涂八个哨字改成把整块栈刷满 0xEF114514,watermark_free_words 自底向上扫出还空着几词,capacity_words 扣掉金丝雀占的八词报出总容量。host 白盒测试把量不准的路子和各自的界写进了用例,watermark demo 一秒后报表,deep 88 词容量、最深处用过 62 词,shallow 只用过 30 词,多出来的 32 词正好是压舱的词数。15 个 host 测试目标与交叉构建全部通过,watermark demo 在 Renode 里打出了上面两张读数,《叫醒所有人》那次 eaten=6 的活捉,在这里升格成了随取随读的制度"
 chapter: 9
 order: 2
 tags:
@@ -28,13 +28,13 @@ current_status:
 
 《叫醒所有人》那一篇收尾的时候,咱们手里有过一次活捉:事件任务的栈被压到了 64 词,金丝雀报告的 `eaten=6` 说它吃掉了六个哨字,溢出的六个词加上一段余量,96 词的新栈深就是这么量出来的。当时我得意了一小会儿,不过您回头再想,那次量法的代价不小,它得真的溢出一次,报告完就地停机,量出来的只是一个任务在崩溃边缘的读数。给别的任务定栈深,咱们还是只能拍脑袋加一段余量,平时到底用了多少,咱们手里还是没有一张随取随读的表。
 
-commit `fb9072b` 把咱们缺的表补上了。它的 subject 写的是 “feat: stack watermark, tickless”,一个 commit 落了两个特性,我数过它的 diff,13 个文件的改动,新增了 431 行,删除了 7 行。本篇只讲前半的水位,tickless 空闲的那一半归的是姊妹篇《睡着就调慢心跳》。水位的思路您一听就懂:任务出生的时候,内核把它的整块栈涂满了同一个固定的花纹 `0xEF114514`。等它活了一阵子之后,咱们从栈底往上扫,扫到了第一个不再是花纹的词就停,数出来的就是从来没被碰过的余量。涂的是全部,读的是证据,您的栈深从此按读数定,不按感觉来定了。
+这一篇咱们把这张表补上。水位的思路您一听就懂:任务出生的时候,内核把它的整块栈涂满了同一个固定的花纹 `0xEF114514`。等它活了一阵子之后,咱们从栈底往上扫,扫到了第一个不再是花纹的词就停,数出来的就是从来没被碰过的余量。涂的是全部,读的是证据,您的栈深从此按读数定,不按感觉来定了。
 
 不过仓库的诚实劲儿咱们领教过好几站了,这次它连自己的误差都写成了用例。水位这个读数有量不准的路子,深处的洞它看不见,最深一帧的底词没写到它就乐观了一个词,散落的越界词又让它悲观但安全。测试的用例名字起得直白,咱们的叫法就是 `two ways to be wrong, both bounded and known`(两种错法,而它们的界都是已知的),名字报了两种,身子分了三节,咱们一节一节看。
 
 ## 全栈涂刷:八个哨字换成整块花纹底
 
-代码住的地方没搬,还是《芯片死前立遗嘱》里咱们读过的 `include/ZerOS/kernel/sched/stack_guard.hpp`。咱们看这个 commit 对它动的手:
+代码住的地方没搬,还是《芯片死前立遗嘱》里咱们读过的 `include/ZerOS/kernel/sched/stack_guard.hpp`。咱们看它的新版写法:
 
 ```cpp
 namespace ZerOS::task {
@@ -52,7 +52,7 @@ struct TaskGuardHelper {
 
 这个改动是小得不起眼的,咱们拿旧版放在一处才看得清它的分量。旧版的循环上界是 `i < kCanarySize && stack_view.size()`,涂的只有最低地址的八个哨字。新版的上界只剩了 `stack_view.size()`,整块栈被刷了满版,一个词也没有剩下的,全都是 `0xEF114514` 的花纹。刷满的密度是水位的地基:扫描要数的是没被碰过的词,要是八个哨字之外的花纹不在了,咱们扫过第八个词之后满眼都是没定过值的内存,读数就无从谈起了。这里说的魔法数,您就理解成一个提前定好的固定花纹,它是 `0xEF114514` 这个一望而知的值,选它是没有深意的,选了它才有用:全栈一色,谁的脚印踩过,花纹就断在了哪。
 
-有一处删除我照实交代。旧版的循环上头有一行注释,注释里的原话是 `word-wise: memset fills BYTES, it would chop the pattern to 0x14`,解释的是为什么要逐词写而不用 `memset`(`memset` 是按字节填的,`0xEF114514` 的四个字节里三个是 0x14,填出来的是一条一色的条纹,逐词的花纹就没了)。这个 commit 把注释删了,可循环还是逐词的,旧的理由还在 git 历史里躺着。我把 `git show` 的原文贴给您过目,它删掉的是一行注释和旧的上界那一行,循环体本身是一个字都没动的:
+这里顺带提一句为什么用逐词循环而不用 `memset`:`memset` 是按字节填的,`0xEF114514` 四个字节并不相同,逐字节填会破坏四字节花纹,所以循环体坚持逐词写入。新版对比旧版,只是把上界从 `kCanarySize` 放开成了 `stack_view.size()`:
 
 ```diff
 -        // word-wise: memset fills BYTES, it would chop the pattern to 0x14
@@ -263,7 +263,7 @@ void reporter(void*) {
 
 `report_one` 拿容量减去了余量,报出的就是最深用过的词数,小格式化器认的只有 `{}`,对齐的花样它没有。读表的时刻咱们得较真一下:reporter 跑在单核上,deep 与 shallow 此刻都睡在了 `sleep_for` 里,源码注释把这句道理写在了行尾,睡着的任务栈读数是静止的,咱们读它们的栈不算偷看,读出来的是定格的证据。
 
-我的复现链照旧,拿 `git archive fb9072b` 把树导出到了 /tmp 的副本,CMSIS 从子模块拷了进去,host 与交叉各构建了一遍。水位报表的串口原文,咱们看:
+交叉构建并在 Renode 中运行 watermark demo,串口输出的水位报表原文如下:
 
 ```text
 [INFO] usart1: [host:  1.09s (+0.96s)|virt: 1s (+1s)] watermark: read
@@ -276,13 +276,13 @@ void reporter(void*) {
 
 体积是真实的,watermark demo 的 ELF 里,text 段占的是 4276 字节,我数到的 data 与 bss 是 476 与 2124,链接器报的 FLASH 是 4752 字节(占了 64 KB 的 7.25%),RAM 报的是 2604 字节。CI 的冒烟表也添了对应的标记,`scripts/ci.sh` 里添的那行是 `[watermark]="watermark: read"`,每个 demo 报自己的行,咱们巡到了这行就算它活着。
 
-有一处环境的事我照实交代。Renode 的平台描述 `bluepill.repl` 里,i2c1 与 i2c2 用的是 `I2C.STM32F4_I2C` 这个类型,我本机装的 Renode 是 1.17.0,它是不认这个类型的,加载平台的环节当场报了 `Error E04: Could not resolve type`。repl 自己的头注释写着,咱们的模型派生自本机 Renode 1.16.1 的上游平台,版本差异属于我的环境,不属于仓库的问题。demo 里的 I2C 一行都不碰,我在 /tmp 副本里把 i2c 两行注释掉再跑,上面的报表就是跑通之后的真实输出,版本对齐的活儿您复现时按自己机器的 Renode 处理就好。
+有一处环境差异需要留意:Renode 的平台描述 `bluepill.repl` 里,i2c1 与 i2c2 用的是 `I2C.STM32F4_I2C` 类型,如果使用 Renode 1.17.0 加载时遇到 `Error E04: Could not resolve type`,把 i2c 这两个节点注释掉再跑即可,demo 不经过 I2C 路径,行为不受影响。
 
 ## 验收
 
 本篇的可查证事实归拢成了四件,咱们一件一件过。
 
-头一件是 host 的考场。您 checkout 到 `fb9072b`,按 `cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug` 的配置再构建,`ctest` 应给出 15 个目标全通过的读数,水位测试的成绩单是 4 个用例、41 条断言,我在 /tmp 副本里跑出来的原文如下:
+头一件是 host 的考场。按 `cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug` 的配置再构建,`ctest` 应给出 15 个目标全通过的读数,水位测试的成绩单是 4 个用例、41 条断言:
 
 ```text
 All tests passed (41 assertions in 4 test cases)
@@ -296,4 +296,4 @@ All tests passed (41 assertions in 4 test cases)
 
 ## 下一篇
 
-水位的制度立住了,栈深有了随取随读的表。同一个 commit 的另一半,归的是姊妹篇《睡着就调慢心跳》:idle 睡前把 SysTick 重装成了对准下一到期点的单发,COUNTFLAG 读清、ICPR 撤 pending、手工结算流逝的三件套竞态,加 24 位钳幅的分期续杯,`-DZEROS_TICKLESS=ON` 的对照实验也在那儿等着咱们。咱们那儿见。
+水位的制度立住了,栈深有了随取随读的表。下一篇《睡着就调慢心跳》继续往前走:idle 睡前把 SysTick 重装成了对准下一到期点的单发,COUNTFLAG 读清、ICPR 撤 pending、手工结算流逝的三件套竞态,加 24 位钳幅的分期续杯,`-DZEROS_TICKLESS=ON` 的对照实验也在那儿等着咱们。咱们那儿见。

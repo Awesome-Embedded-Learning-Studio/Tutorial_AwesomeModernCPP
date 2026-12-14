@@ -472,7 +472,7 @@ ctest --test-dir build-host --output-on-failure
 笔者本机的真实输出:
 
 ```text
-Test project /tmp/zeros-mem/build-host
+Test project build-host
     Start 1: test_bitmap
 1/3 Test #1: test_bitmap ......................   Passed    0.01 sec
     Start 2: test_bitmap_pool
@@ -531,4 +531,4 @@ note: '... BitmapPool() ' is not a constant expression because it refers
 
 ## 下一篇
 
-host 上写稳了,下一篇把这整套内存栈搬上 `-nostdlib` 的板子。会撞墙,一撞就是三面:`memset` 会突然失踪(链接器报 undefined reference,行号精确到毒化那一行)、全局构造没人埋单(`.init_array` 从此立法禁止)、函数局部 `static` 拖家带口的 `__cxa_guard_*` 也没了着落。一面一面撞过去,撞完您手里的池子就真的在 Blue Pill 上活了。参考答案照旧在仓库里,`b4a5daf`。
+host 上写稳了,下一篇把这整套内存栈搬上 `-nostdlib` 的板子。会撞墙,一撞就是三面:`memset` 会突然失踪(链接器报 undefined reference,行号精确到毒化那一行)、全局构造没人埋单(`.init_array` 从此立法禁止)、函数局部 `static` 拖家带口的 `__cxa_guard_*` 也没了着落。一面一面撞过去,撞完您手里的池子就真的在 Blue Pill 上活了。参考答案照旧在仓库里。
