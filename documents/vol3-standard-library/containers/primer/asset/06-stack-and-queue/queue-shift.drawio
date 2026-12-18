@@ -1,0 +1,61 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="queue-shift" name="页面-1">
+    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="480" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="队列：尾部进，头部出，头部出去一格全体左移" style="text;html=1;fontSize=20;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="60" y="20" width="760" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="lblA" value="出队前" style="text;html=1;fontSize=14;fontStyle=1;fontColor=#666666" vertex="1" parent="1">
+          <mxGeometry x="60" y="95" width="90" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="a1" value="10（队头）" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fontStyle=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="170" y="90" width="140" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="a2" value="20" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="310" y="90" width="140" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="a3" value="30" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="450" y="90" width="140" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="a4" value="40（队尾）" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="590" y="90" width="140" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="ein" value="入队 push_back" style="edgeStyle=none;html=1;fontSize=12;strokeColor=#82b366;strokeWidth=2;endArrow=blockThin;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="srcin" target="a4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="srcin" value="新元素 50" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#fff2cc;strokeColor=#d6b656;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="810" y="90" width="100" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="eout" value="出队 pop_front" style="edgeStyle=none;html=1;fontSize=12;strokeColor=#6c8ebf;strokeWidth=2;endArrow=blockThin;" edge="1" parent="1" source="a1" target="dstout">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="dstout" value="10 走了" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="160" width="90" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="lblB" value="出队后：20、30、40 整体左移一格，头部又空出来" style="text;html=1;fontSize=14;fontStyle=1;fontColor=#666666" vertex="1" parent="1">
+          <mxGeometry x="640" y="255" width="300" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="b2" value="20（新的队头）" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fontStyle=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="170" y="300" width="140" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="b3" value="30" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="310" y="300" width="140" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="b4" value="40" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="450" y="300" width="140" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="b5" value="空位" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="590" y="300" width="140" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="shift" value="20、30、40 每个都搬了一次家" style="edgeStyle=none;html=1;fontSize=12;fontStyle=1;fontColor=#cc6600;strokeColor=#cc6600;strokeWidth=2;endArrow=blockThin;dashed=1;" edge="1" parent="1" source="a2" target="b2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="note" value="队列要的两个口，动态数组只擅长其中一个。左移那次搬家就是 O(n) 的补洞，出队一次付一次" style="text;html=1;fontSize=13;fontStyle=2;align=left;verticalAlign=middle;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="60" y="400" width="880" height="40" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

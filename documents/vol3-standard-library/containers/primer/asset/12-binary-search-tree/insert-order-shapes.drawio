@@ -1,0 +1,97 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="insert-order-shapes" name="页面-1">
+    <mxGraphModel dx="1100" dy="620" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="540" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="同一千个 key，插入顺序不同，形状和查找代价差出几十倍" style="text;html=1;fontSize=20;fontStyle=1" vertex="1" parent="0">
+          <mxGeometry x="80" y="16" width="940" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="lblchain" value="按顺序插入 1..1000，每个新 key 都比前面的大，一路挂右边，退化成一条链，高度 1000" style="text;html=1;fontSize=14;fontStyle=1;align=left;verticalAlign=middle;whiteSpace=wrap;" vertex="1" parent="0">
+          <mxGeometry x="80" y="60" width="420" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="c1" value="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="0">
+          <mxGeometry x="110" y="120" width="60" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c2" value="2" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="0">
+          <mxGeometry x="170" y="176" width="60" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="3" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="0">
+          <mxGeometry x="230" y="232" width="60" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="cdots" value="…" style="text;html=1;fontSize=18;fontStyle=1" vertex="1" parent="0">
+          <mxGeometry x="310" y="300" width="40" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="c999" value="999" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="0">
+          <mxGeometry x="350" y="366" width="60" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c1000" value="1000" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="0">
+          <mxGeometry x="410" y="422" width="60" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="ec12" style="edgeStyle=none;html=1;strokeColor=#b85450;strokeWidth=2;endArrow=blockThin;" edge="1" parent="0" source="c1" target="c2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="ec23" style="edgeStyle=none;html=1;strokeColor=#b85450;strokeWidth=2;endArrow=blockThin;" edge="1" parent="0" source="c2" target="c3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="ec3d" style="edgeStyle=none;html=1;strokeColor=#999999;strokeWidth=2;dashed=1;endArrow=none;" edge="1" parent="0" source="c3" target="cdots">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="ecd9" style="edgeStyle=none;html=1;strokeColor=#999999;strokeWidth=2;dashed=1;endArrow=blockThin;" edge="1" parent="0" source="cdots" target="c999">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="ec910" style="edgeStyle=none;html=1;strokeColor=#b85450;strokeWidth=2;endArrow=blockThin;" edge="1" parent="0" source="c999" target="c1000">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbltree" value="洗乱后插入（种子 42），形状是真跑出来的那棵，高度只有 22" style="text;html=1;fontSize=14;fontStyle=1;align=left;verticalAlign=middle;whiteSpace=wrap;" vertex="1" parent="0">
+          <mxGeometry x="580" y="60" width="460" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="r503" value="503" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="0">
+          <mxGeometry x="760" y="130" width="60" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="t289" value="289" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="0">
+          <mxGeometry x="660" y="220" width="60" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="t513" value="513" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="0">
+          <mxGeometry x="870" y="220" width="60" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="t147" value="147" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="0">
+          <mxGeometry x="610" y="310" width="60" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="t468" value="468" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="0">
+          <mxGeometry x="720" y="310" width="60" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="t506" value="506" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="0">
+          <mxGeometry x="820" y="310" width="60" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="t833" value="833" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="0">
+          <mxGeometry x="930" y="310" width="60" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="tdots" value="往下还有 19 层…" style="text;html=1;fontSize=13;fontColor=#666666" vertex="1" parent="0">
+          <mxGeometry x="740" y="380" width="140" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="er_root" style="edgeStyle=none;html=1;strokeColor=#82b366;strokeWidth=2;endArrow=blockThin;" edge="1" parent="0" source="r503" target="t289">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="er_r513" style="edgeStyle=none;html=1;strokeColor=#82b366;strokeWidth=2;endArrow=blockThin;" edge="1" parent="0" source="r503" target="t513">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="er_147" style="edgeStyle=none;html=1;strokeColor=#82b366;strokeWidth=2;endArrow=blockThin;" edge="1" parent="0" source="t289" target="t147">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="er_468" style="edgeStyle=none;html=1;strokeColor=#82b366;strokeWidth=2;endArrow=blockThin;" edge="1" parent="0" source="t289" target="t468">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="er_506" style="edgeStyle=none;html=1;strokeColor=#82b366;strokeWidth=2;endArrow=blockThin;" edge="1" parent="0" source="t513" target="t506">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="er_833" style="edgeStyle=none;html=1;strokeColor=#82b366;strokeWidth=2;endArrow=blockThin;" edge="1" parent="0" source="t513" target="t833">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="compare" value="插入总比较：链 500500 次，矮树 12099 次，差约 41 倍，代价跟着高度走" style="text;html=1;fontSize=13;fontStyle=2;align=left;verticalAlign=middle;whiteSpace=wrap;" vertex="1" parent="0">
+          <mxGeometry x="80" y="478" width="960" height="30" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

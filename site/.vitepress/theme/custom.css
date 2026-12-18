@@ -78,25 +78,21 @@ html[data-font-size='xxlarge'] {
   margin-bottom: 1.2em;
 }
 
-/* Content Width —— 整体布局宽度,它决定文档正文区的最终宽度。
-   VitePress 用它算 VPContent 的左右 padding,正文区天花板 ≈
-   layout − 272(目录栏) − 256(大纲栏) − 128(各层 padding)。
-   取 1560 → 天花板 ≈ 904px(中文 ~53 字/行,舒适),正文撑满即无缝;
-   1920 屏两侧留白 ~180px(仍小于 VitePress 默认 1440 的留白)。
-   想让正文更宽就调大此值,代价是正文行变长。 */
+/* 大屏侧栏贴边后，正文可用宽度由两侧栏和内边距决定。 */
 :root {
   --vp-layout-max-width: 1560px;
 }
 
-/* 文档正文列:让它撑满父级 content 区,从而无缝。
-   父级天花板 ≈ layout(1560) − 272(目录栏) − 256(大纲栏) − 128(padding) ≈ 904px,
-   所以 max-width 只要 ≥ 904 就会撑满;实际正文宽度由父级链决定,这里给 1380 留足余量。
-   (之前设 1300 / 1700 看着一样,正是因为都 ≥ 天花板,渲染都卡在父级宽度上。)
-   三类选择器叠加特异性,稳压 VitePress 默认的 has-aside / 无 aside 规则。 */
-.VPDoc .content-container,
-.VPDoc.has-aside .content-container,
 .VPDoc:not(.has-aside) .content-container {
   max-width: 1380px;
+}
+
+/* 三栏文章页覆盖 VPDoc 的 scoped 688px 上限。正文随侧栏拖动伸缩，
+   默认字号下每行最多约 65 个汉字，超宽屏上仍居中。 */
+@media (min-width: 1280px) {
+  .VPDoc.has-sidebar.has-aside > .container > .content > .content-container {
+    max-width: 68rem;
+  }
 }
 
 /* ================================================================
@@ -269,10 +265,9 @@ html[data-font-size='xxlarge'] {
 /* 分栏：桌面左右、窄屏上下（断点见下方 @media） */
 .online-compiler-demo__split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
-  margin-top: 14px;
-  align-items: start;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  padding: 16px 20px;
 }
 
 .online-compiler-demo__source-pane,
@@ -412,6 +407,7 @@ html.dark .online-compiler-demo__source-highlight .shiki span {
 }
 
 .online-compiler-demo__meta span {
+  overflow-wrap: anywhere;
   padding: 4px 8px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 6px;
@@ -607,6 +603,7 @@ html.dark .online-compiler-demo__source-highlight .shiki span {
 }
 
 .online-compiler-demo__result-header span {
+  overflow-wrap: anywhere;
   font-family: var(--vp-font-family-mono);
   text-align: right;
 }
@@ -716,7 +713,7 @@ html.dark .online-compiler-demo__source-highlight .shiki span {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 3vh 5vw;          /* 比页面小一圈:纵向 3vh/横向 5vw 视口边距 */
+  padding: clamp(8px, 3vmin, 36px);
   overflow: auto;
   animation: ocd-fade-in 0.2s ease;
 }
@@ -726,9 +723,8 @@ html.dark .online-compiler-demo__source-highlight .shiki span {
   border-radius: 12px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
   width: 100%;
-  max-width: 1280px;
-  min-height: 80vh;          /* 内容少也至少 80vh 挺着,不缩成一小块 */
-  max-height: 94vh;          /* 留 3vh×2 边距,不顶满 */
+  max-width: 1480px;
+  height: min(100%, 40rem);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -736,6 +732,8 @@ html.dark .online-compiler-demo__source-highlight .shiki span {
 }
 
 .online-compiler-demo__modal-header {
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -777,7 +775,6 @@ html.dark .online-compiler-demo__source-highlight .shiki span {
   min-height: 0;
   overflow: hidden;
   grid-template-rows: minmax(0, 1fr);  /* 行填满 split 的 flex 高度 */
-  align-items: stretch;                /* 覆盖原 split 的 align-items:start,让 pane 拉满行高 */
 }
 
 .online-compiler-demo__modal .online-compiler-demo__source-pane {
@@ -792,18 +789,13 @@ html.dark .online-compiler-demo__source-highlight .shiki span {
   min-height: 0;
 }
 
-.online-compiler-demo__modal .online-compiler-demo__textarea {
-  flex: 1;
-  min-height: 320px;
-}
-
 /* ── 编辑态高亮 overlay:shiki backdrop + 透明文字 textarea,两层重叠对齐 ──
    textarea 文本透明(看背后高亮)、光标/选区仍由 textarea 接管;两层 font/padding/行高一致
    (均 padding 14 / mono / 12px / 1.55)保证字符位置完全重合。滚动靠 onEditorScroll 同步。 */
 .online-compiler-demo__editor-wrap {
   position: relative;
   flex: 1;
-  min-height: 320px;
+  min-height: 160px;
   overflow: hidden;
   background: var(--vp-code-block-bg);
   border-radius: 8px;
@@ -812,20 +804,16 @@ html.dark .online-compiler-demo__source-highlight .shiki span {
 .online-compiler-demo__editor-backdrop {
   position: absolute;
   inset: 0;
-  overflow: auto;
+  overflow: hidden;
   pointer-events: none;        /* 鼠标穿透到上层 textarea */
-  scrollbar-width: none;       /* 滚动条隐藏(滚动由 textarea 接管) */
-}
-
-.online-compiler-demo__editor-backdrop::-webkit-scrollbar {
-  display: none;
 }
 
 .online-compiler-demo__editor-backdrop .shiki {
   margin: 0 !important;          /* 压掉 <pre> UA 的 margin-block-start(会顶下一行) */
   min-height: auto !important;
   max-height: none !important;
-  padding: 14px;                 /* 与 textarea 完全一致 → 字符位置重合 */
+  /* 起点与输入框一致。末端为系统滚动条和文件末尾的空行留出滚动距离。 */
+  padding: 14px 34px calc(34px + 1lh) 14px;
   background: transparent !important;
   border: 0;
   border-radius: 0;
@@ -838,12 +826,15 @@ html.dark .online-compiler-demo__source-highlight .shiki span {
   letter-spacing: 0;
   word-spacing: 0;
   box-sizing: border-box;
-  overflow: auto;
+  /* 高亮内容撑开外层，由 syncScroll 同步输入框的滚动位置。 */
+  width: max-content;
+  overflow: visible;
 }
 
 .online-compiler-demo__modal .online-compiler-demo__editor-textarea {
   position: absolute;
   inset: 0;
+  height: 100%;
   margin: 0;
   padding: 14px;                       /* 与 backdrop pre 完全一致 */
   border: 0;
@@ -887,8 +878,23 @@ html.dark .online-compiler-demo__source-highlight .shiki span {
 }
 
 @media (max-width: 911px) {
-  .online-compiler-demo__split {
-    grid-template-columns: 1fr;
+  .online-compiler-demo__modal {
+    height: 100%;
+  }
+
+  .online-compiler-demo__modal .online-compiler-demo__split {
+    display: block;
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  .online-compiler-demo__modal .online-compiler-demo__source-pane {
+    margin-bottom: 12px;
+  }
+
+  .online-compiler-demo__editor-wrap {
+    flex: none;
+    height: clamp(180px, 40dvh, 460px);
   }
 }
 

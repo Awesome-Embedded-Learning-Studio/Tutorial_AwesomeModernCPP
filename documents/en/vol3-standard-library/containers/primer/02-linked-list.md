@@ -57,7 +57,7 @@ Node* a = new Node{10, b};        // 头节点：next 指向 b
 head = a;                         // 入口指向头节点
 ```
 
-![The head pointer points to the first node; each node carries val and next, and the last node points to nullptr](./02-node-chain.drawio)
+![The head pointer points to the first node; each node carries val and next, and the last node points to nullptr](./asset/02-node-and-pointer/node-chain.drawio)
 
 Compare with the previous article: `head` plays the role of `IntVec::data` — the handle we hold in our hand. The difference is that the 8 slots `data` points to are **one whole contiguous block of memory**, whereas the first node `head` points to has no geographic relationship whatsoever with its next house: the three nodes come from three independent `new`s, and they live wherever the allocator puts them. To reach the 30 in the third node, there is no formula — only one road: walk from `head` to the first house, read its slip, walk to the second house, read the slip again, and only then do you arrive at the third.
 
@@ -143,7 +143,7 @@ list of 8, element addresses:
 
 Read this output: the first six nodes happened to land in the same neighborhood (that is already good luck — on consecutive `push_back`s the allocator habitually piles same-sized blocks in one place), while the seventh and eighth were assigned to another street more than 30 KB away. And this is only 8 nodes; on a million-node chain, the physical addresses are all over the map. Every step is a jump to whatever address `next` points to: a node is 24 bytes, not enough to fill a cache line, so one miss serves exactly one element; and the jumped-to addresses follow no pattern whatsoever, leaving the prefetcher completely out of a job. **One cache miss per element** — that is how the 15x accumulates.
 
-![Cache view: vector's contiguous slots let one cache line serve several elements along the way; linked-list nodes are scattered, one jump per step](./02-cache-locality.drawio)
+![Cache view: vector's contiguous slots let one cache line serve several elements along the way; linked-list nodes are scattered, one jump per step](./asset/04-linked-list-three-costs/cache-locality.drawio)
 
 This lesson deserves its own line in our notebook: **same complexity, different physical layout — performance can differ by an order of magnitude**. From now on, whenever you read any "linked list or array" discussion, locality is the hidden variable you cannot get around; later in this tutorial, when we talk about container choice and data-structure design, we will keep coming back to this lesson.
 
@@ -198,7 +198,7 @@ node addresses now: 11@0000019B991FE5F0 12@0000019B991FE5B0 13@0000019B991FE990 
 
 Line up the three node addresses once more: new owner, not one digit changed — **what moved is ownership, not the houses**. The operation rewrote only the few pointers at the boundaries (a's tail links to 11, and 13 links to the 14 left behind in `b`), touched not a single element, and finished in O(1). Hand the same job to vector, and it has to copy the three elements over and then shift `b`'s tail forward to fill the hole — O(n) on both ends. Any scene that "hands a stretch of data between containers" (merging task queues, handing off buffers, relocating timer-wheel slices) is where the linked list's "change ownership only" ability is a proprietary edge.
 
-![splice: the nodes do not move; four boundary pointers are rewired, and ownership moves from b to a](./02-splice.drawio)
+![splice: the nodes do not move; four boundary pointers are rewired, and ownership moves from b to a](./asset/05-stable-address-and-splice/splice.drawio)
 
 ⚠️ The only way a linked-list iterator is invalidated is **the node it points to being erased**. When erasing, we catch the returned next position with `it = L.erase(it)` and keep walking — the standard posture for erase-while-traversing a list; dereferencing an iterator to an already-erased node is the same kind of accident as last article's dangling pointer.
 

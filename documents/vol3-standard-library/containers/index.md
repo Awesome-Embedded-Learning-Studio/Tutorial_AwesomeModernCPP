@@ -20,6 +20,7 @@ sidebar_order: 10
   <ChapterLink href="08-span">span：非拥有的视图</ChapterLink>
   <ChapterLink href="09-container-adapters">容器适配器</ChapterLink>
   <ChapterLink href="10-new-containers-cpp23-26">新标准容器（C++23/26）</ChapterLink>
+  <ChapterLink href="flat-containers/">flat 容器：标准库的 flat_map 与 flat_set</ChapterLink>
   <ChapterLink href="11-initializer-lists">initializer_list</ChapterLink>
   <ChapterLink href="12-object-size-and-trivial-types">对象大小与平凡类型</ChapterLink>
   <ChapterLink href="13-custom-allocators">自定义分配器</ChapterLink>

@@ -6,6 +6,10 @@ repos:
     rev: v0.38.0
     hooks:
       - id: markdownlint
+        # 指定 node 版本：不指定的话 nodeenv 会取 nodejs.org 的 latest，
+        # 目前第一条是 v27.0.0-alpha，nodeenv 1.10.0 解析不了 alpha 段，
+        # hook 环境就装不起来。
+        language_version: 26.15.0
         args: ['--config', '.markdownlint.json']
         files: '^documents/.*\.md$'
         exclude: '^documents/.*\bindex\.md$'
