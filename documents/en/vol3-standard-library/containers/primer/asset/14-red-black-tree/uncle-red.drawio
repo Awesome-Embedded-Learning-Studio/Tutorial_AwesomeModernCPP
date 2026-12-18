@@ -1,0 +1,64 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="uncle-red" name="页面-1">
+    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="430" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="叔叔是红的：变色案，父和叔涂黑、爷爷涂红，问题上推（插入 4）" style="text;html=1;fontSize=20;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="60" y="20" width="880" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="b2" value="2 b" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#000000;fontColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="170" y="90" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="b1" value="1 r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="90" y="190" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="b3" value="3 r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="250" y="190" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="b4" value="4 r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="330" y="290" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="eb21" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="b2" target="b1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="eb23" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="b2" target="b3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="eb34" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="b3" target="b4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="bad" value="3 和 4 红红相邻，违了第四条性质，动手修" style="text;html=1;fontSize=14;fontColor=#b85450;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="80" y="350" width="340" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="arrow" value="变色案" style="edgeStyle=none;html=1;fontSize=15;fontStyle=1;strokeColor=#4d804d;strokeWidth=3;endArrow=blockThin;" edge="1" parent="1" source="bad" target="anote">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a2" value="2 r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="600" y="90" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="a1" value="1 b" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#000000;fontColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="520" y="190" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="a3" value="3 b" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#000000;fontColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="680" y="190" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="a4" value="4 r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="760" y="290" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="ea21" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="a2" target="a1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="ea23" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="a2" target="a3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="ea34" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="a3" target="a4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="anote" value="父 3、叔 1 涂黑，爷爷 2 涂红，红红不相邻了，收尾再把变红的根补黑，黑高从头到尾没变" style="text;html=1;fontSize=14;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="520" y="350" width="420" height="50" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

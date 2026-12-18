@@ -83,7 +83,7 @@ int main() {
 - Contiguous storage is CPU-cache-friendly; lookups on small datasets far outperform `std::map`
 - No per-node allocator overhead and less memory fragmentation — a good fit for embedded environments with tight heap space
 - Insertion/erasure is O(n), so it is unsuitable for large datasets that change frequently
-- Compiler support is still landing (GCC 15+, Clang 20+, MSVC STL not yet); evaluate your toolchain before production use
+- Requires GCC 15, libc++ 20, or MSVC STL 19.51 or later (see the table below); older toolchains cannot compile it
 
 ## Compiler Support
 

@@ -21,6 +21,10 @@ related:
   - "vector 深入：三指针、扩容与迭代器失效"
   - "mini STL 实战(二)：Vector，扩容与搬迁"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 动态数组：一块会搬家的内存
@@ -77,7 +81,7 @@ data[0] = 41;             // 用法跟数组一模一样
 delete[] data;            // 用完必须释放
 ```
 
-![栈上的指针指向堆上的连续格子](./01-stack-heap-pointers.drawio)
+![栈上的指针指向堆上的连续格子](./asset/01-dynamic-array/stack-heap-pointers.drawio)
 
 用法上咱们看不出 `data[0]` 和 `a[0]` 有区别，下标访问走的是同一套地址算术。区别全在背后：`a` 的格子编译时就分好、函数返回自动回收；`data` 的格子运行时借、必须手动还，忘了还就是内存泄漏。
 
@@ -95,7 +99,7 @@ struct IntVec {
 };
 ```
 
-![size 与 capacity 分离：8 格容量，前 5 格有元素](./01-size-capacity.drawio)
+![size 与 capacity 分离：8 格容量，前 5 格有元素](./asset/01-dynamic-array/size-capacity.drawio)
 
 `size` 和 `cap` 是两码事，这是咱们理解动态数组要建立的第一个直觉：`size` 说现在有几个活元素，`cap` 说这块内存一共借了几格。中间空着的那截不还回去，留给下一次 `push_back` 直接用；立刻还掉、下次再借，分配器一来一回的开销比留着高。
 
@@ -139,7 +143,7 @@ void grow(IntVec& v) {
 }
 ```
 
-![扩容三步：申请新缓冲、搬迁元素、释放旧缓冲](./01-reallocation-steps.drawio)
+![扩容三步：申请新缓冲、搬迁元素、释放旧缓冲](./asset/01-dynamic-array/reallocation-steps.drawio)
 
 代码朴素，但有两个细节值得咱们盯住。新家的大小是 `cap * 2` 而不是 `cap + 1`，这个倍数是整个设计的灵魂，下一节拿计时数据说话。搬迁循环写的是逐元素赋值；对 `int` 这种平凡类型，标准库实际走的是整块拷贝（`memmove` 一族）；元素换成复杂对象，搬迁还牵扯构造与析构怎么配对，那是另一档讲究，vol8 的 [`Vector，扩容与搬迁`](../../../vol8-domains/data-structure/02-vector-growth-and-relocation.md) 专门拆它。
 
@@ -185,7 +189,7 @@ run 2:  +1 growth = 1868235 us   x2 growth = 662 us
 run 3:  +1 growth = 1869491 us   x2 growth = 590 us
 ```
 
-![摊还的直觉：绝大多数 push 便宜，容量边界上偶尔贵一次](./01-amortized-cost.drawio)
+![摊还的直觉：绝大多数 push 便宜，容量边界上偶尔贵一次](./asset/01-dynamic-array/amortized-cost.drawio)
 
 加一策略约 1.9 秒，翻倍策略不到 1 毫秒，差三个数量级。推导不复杂，咱们先算加一策略：第 N 个元素进来前要搬走全部 N-1 个旧元素，总共搬 0+1+2+…+(N-1) ≈ N²/2 次，N 取 20 万就是两千亿次拷贝；翻倍策略只在容量 1, 2, 4, 8, … 这些点上搬家，每次的搬运量加起来 1+2+4+…+N/2 < N，20 万元素总共搬不到 40 万次。平方级对线性级，数据量一大就是秒级对微秒级。
 

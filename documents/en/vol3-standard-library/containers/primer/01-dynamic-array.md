@@ -82,7 +82,7 @@ data[0] = 41;             // 用法跟数组一模一样
 delete[] data;            // 用完必须释放
 ```
 
-![A pointer on the stack pointing to contiguous cells on the heap](./01-stack-heap-pointers.drawio)
+![A pointer on the stack pointing to contiguous cells on the heap](./asset/01-dynamic-array/stack-heap-pointers.drawio)
 
 In usage we cannot tell `data[0]` from `a[0]` — subscript access goes through the same address arithmetic. The difference is entirely behind the curtain: `a`'s cells are parceled out at compile time and reclaimed automatically when the function returns; `data`'s cells are borrowed at runtime and must be returned by hand — forgetting to return them is a memory leak.
 
@@ -100,7 +100,7 @@ struct IntVec {
 };
 ```
 
-![size versus capacity: 8 cells of capacity, the first 5 holding elements](./01-size-capacity.drawio)
+![size versus capacity: 8 cells of capacity, the first 5 holding elements](./asset/01-dynamic-array/size-capacity.drawio)
 
 `size` and `cap` are two different things — the first intuition to build for understanding dynamic arrays: `size` says how many live elements there are right now; `cap` says how many cells this block of memory holds in total. The empty stretch in the middle is not handed back; it stays ready for the next `push_back` to use directly. Handing it back at once and borrowing again next time costs more in allocator round-trips than keeping it does.
 
@@ -144,7 +144,7 @@ void grow(IntVec& v) {
 }
 ```
 
-![Three steps of reallocation: request a new buffer, relocate the elements, free the old buffer](./01-reallocation-steps.drawio)
+![Three steps of reallocation: request a new buffer, relocate the elements, free the old buffer](./asset/01-dynamic-array/reallocation-steps.drawio)
 
 The code is plain, but two details deserve our eyes. The new home's size is `cap * 2`, not `cap + 1` — that factor is the soul of the whole design, and the next section lets the timing data do the talking. The relocation loop is written as per-element assignment; for a trivial type like `int`, the standard library actually performs a whole-block copy (the `memmove` family); swap in complex objects as elements, and relocation further drags in how constructions pair with destructions — that is another tier of fastidiousness altogether, and vol8's [`Vector — Growth and Relocation`](../../../vol8-domains/data-structure/02-vector-growth-and-relocation.md) dissects exactly that.
 
@@ -190,7 +190,7 @@ run 2:  +1 growth = 1868235 us   x2 growth = 662 us
 run 3:  +1 growth = 1869491 us   x2 growth = 590 us
 ```
 
-![Intuition for amortization: the vast majority of pushes are cheap, with an occasional expensive one at a capacity boundary](./01-amortized-cost.drawio)
+![Intuition for amortization: the vast majority of pushes are cheap, with an occasional expensive one at a capacity boundary](./asset/01-dynamic-array/amortized-cost.drawio)
 
 The +1 strategy takes about 1.9 seconds; the doubling strategy, under 1 millisecond — three orders of magnitude apart. The derivation is not complicated. First, the +1 strategy: before the Nth element arrives, all N-1 old elements must be moved, for a total of 0+1+2+…+(N-1) ≈ N²/2 moves; with N at 200,000, that is two hundred billion copies. The doubling strategy moves house only at the capacity points 1, 2, 4, 8, …, and its per-move volumes sum to 1+2+4+…+N/2 < N — fewer than 400,000 moves in total for 200,000 elements. Quadratic versus linear: let the data grow, and it becomes seconds versus microseconds.
 
