@@ -20,6 +20,10 @@ related:
   - "地址不变与 splice"
   - "vector 深入：三指针、扩容与迭代器失效"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 三份代价：没有下标、缓存、指针开销

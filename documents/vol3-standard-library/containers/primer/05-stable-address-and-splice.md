@@ -20,6 +20,10 @@ related:
   - "deque、list 与 forward_list：vector 之外的三个选择"
   - "容器适配器：stack、queue、priority_queue 是怎么「包」出来的"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 地址不变与 splice

@@ -1,0 +1,100 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="rehash-cost" name="页面-1">
+    <mxGraphModel dx="900" dy="700" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="900" pageHeight="500" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="rehash 的摊还：绝大多数插入便宜，换桶的边界上偶尔贵一次" style="text;html=1;fontSize=20;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="40" y="16" width="720" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="yaxis" value="" style="endArrow=classic;html=1;strokeWidth=1.5;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="70" y="400" as="sourcePoint"/>
+            <mxPoint x="70" y="90" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="xaxis" value="" style="endArrow=classic;html=1;strokeWidth=1.5;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="70" y="400" as="sourcePoint"/>
+            <mxPoint x="840" y="400" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ylab" value="单次插入的代价（要重新挂一遍的元素数）" style="text;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="20" y="66" width="300" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="xlab" value="第 N 次插入（装填因子到顶的那一次换桶，桶数 13、29、59、127、257）" style="text;html=1;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="200" y="420" width="560" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="b1" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="90" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b2" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="128" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b3" value="13" style="rounded=0;html=1;fontSize=11;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="166" y="354" width="26" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="b4" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="204" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b5" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="242" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b6" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="280" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b7" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="318" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b8" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="356" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b9" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="394" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b10" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="432" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b11" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="470" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b12" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="508" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b13" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="546" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b14" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="584" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b15" value="29" style="rounded=0;html=1;fontSize=11;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="622" y="290" width="26" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="b16" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="660" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b17" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="698" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b18" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="736" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b19" style="rounded=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="774" y="382" width="26" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="b20" value="59" style="rounded=0;html=1;fontSize=11;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="812" y="146" width="26" height="254" as="geometry"/>
+        </mxCell>
+        <mxCell id="legendHi" value="换桶那一次插入：全部元素按新桶数重新挂一遍，O(n)" style="rounded=0;html=1;fontSize=12;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="90" y="120" width="330" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="legendLo" value="其余插入：算下标挂进链里，平均 O(1)" style="rounded=0;html=1;fontSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="90" y="160" width="330" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="note" value="高柱的间隔一次比一次远：元素每多一倍才换一次桶，贵的那几次摊到前后一串便宜的插入头上。" style="text;html=1;fontSize=13;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="80" y="446" width="760" height="20" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

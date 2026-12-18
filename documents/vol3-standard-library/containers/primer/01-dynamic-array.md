@@ -21,6 +21,10 @@ related:
   - "vector 深入：三指针、扩容与迭代器失效"
   - "mini STL 实战(二)：Vector，扩容与搬迁"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 动态数组：一块会搬家的内存

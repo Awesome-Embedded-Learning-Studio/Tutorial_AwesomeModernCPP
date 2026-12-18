@@ -20,6 +20,10 @@ related:
   - "装填因子与 rehash"
   - "unordered_map 与 unordered_set 深入：哈希表、桶与自定义 hash"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 冲突：链地址与开放寻址

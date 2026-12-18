@@ -21,6 +21,10 @@ related:
   - "deque 的分块"
   - "mini STL 实战(四):RingBuffer,最短的环形入门"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 环形缓冲区：绕一圈的数组

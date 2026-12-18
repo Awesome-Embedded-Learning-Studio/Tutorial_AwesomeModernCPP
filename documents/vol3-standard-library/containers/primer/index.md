@@ -7,7 +7,7 @@ sidebar_order: 0
 
 本卷直接讲 STL 容器的内存布局与失效规矩，可容器不是凭空来的：`vector` 背后是动态数组，`map` 背后是红黑树，`unordered_map` 背后是哈希表。没摸过这些结构本身，读实现层的文章就像没见过地基先看二楼。这个子系列把它们一个个讲清楚：每篇只回答一个问题，讲它解决什么麻烦、代价在哪里，配真跑证据与示意图；讲完把它交还给对应的容器深讲与手搓实战。
 
-子系列是分块往下排的，咱们顺着读就行。排在最前的是数据结构本身，从一块会搬家的内存一路讲到怎么在它们中间做选择。再往后是来历，讲这些结构是哪一年、被谁、为了什么麻烦想出来的。最后是原理和论文，把前面只说了现象的地方，拿实测和原始论文给咱们讲到底。后两块还在写，篇目会按顺序补进来。
+子系列按三部分排下来，咱们顺着读就行。排在最前的是数据结构本身，从一块会搬家的内存一路讲到怎么在它们中间做选择。再往后是来历，讲这些结构是哪一年、被谁、为了什么麻烦想出来的。最后是原理和论文，把前面只说了现象的地方，拿实测和原始论文给咱们讲到底。
 
 ## 数据结构
 
@@ -38,6 +38,20 @@ sidebar_order: 0
   <ChapterLink href="19-history-stack-queue">栈与队列的来历</ChapterLink>
   <ChapterLink href="20-history-hashing">哈希：1953 年 Luhn 的备忘录</ChapterLink>
   <ChapterLink href="21-history-bst-avl">二叉搜索树与 AVL：三篇论文和两棵树</ChapterLink>
+  <ChapterLink href="22-history-red-black-b-tree">红黑树与 B 树：Bayer 的两篇</ChapterLink>
+  <ChapterLink href="23-history-heap">堆：Williams 与 Floyd 的 1964</ChapterLink>
+</ChapterNav>
+
+## 原理与论文
+
+<ChapterNav variant="sub">
+  <ChapterLink href="24-cache-line-prefetch-locality">缓存行、预取与局部性</ChapterLink>
+  <ChapterLink href="25-universal-hashing-and-dos">通用哈希与哈希 DoS</ChapterLink>
+  <ChapterLink href="26-cuckoo-hashing">Cuckoo 哈希</ChapterLink>
+  <ChapterLink href="27-python-compact-dict">Python 字典为什么变小了</ChapterLink>
+  <ChapterLink href="28-avl-vs-red-black">AVL 还是红黑树</ChapterLink>
+  <ChapterLink href="29-linear-time-heapify">建堆为什么是线性的，为什么还吃缓存</ChapterLink>
+  <ChapterLink href="30-b-tree-and-disk">B 树与磁盘</ChapterLink>
 </ChapterNav>
 
 ## 相邻内容

@@ -20,6 +20,10 @@ related:
   - "装填因子与 rehash"
   - "二叉搜索树与 AVL：三篇论文和两棵树"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 哈希：1953 年 Luhn 的备忘录

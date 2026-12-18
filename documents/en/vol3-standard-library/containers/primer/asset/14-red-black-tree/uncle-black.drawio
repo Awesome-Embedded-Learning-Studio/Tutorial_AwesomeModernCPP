@@ -1,0 +1,55 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="uncle-black" name="页面-1">
+    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="430" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="叔叔是黑的（这里是空位）：旋转案，转法和 AVL 同一套（插入 3）" style="text;html=1;fontSize=20;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="60" y="20" width="880" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="b1" value="1 b" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#000000;fontColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="150" y="90" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="b2" value="2 r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="250" y="190" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="b3" value="3 r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="350" y="290" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="eb12" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="b1" target="b2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="eb23" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="b2" target="b3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="slot" value="叔叔的位置是空指针，同样算黑的" style="text;html=1;fontSize=13;fontColor=#999999;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="60" y="190" width="90" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="bad" value="1 到 3 一路挂右边，红红相邻加一条右斜链，变色救不了，得转" style="text;html=1;fontSize=14;fontColor=#b85450;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="80" y="350" width="380" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="arrow" value="旋转案" style="edgeStyle=none;html=1;fontSize=15;fontStyle=1;strokeColor=#4d804d;strokeWidth=3;endArrow=blockThin;" edge="1" parent="1" source="bad" target="anote">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a2" value="2 b" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#000000;fontColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="600" y="90" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="a1" value="1 r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="520" y="190" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="a3" value="3 r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="680" y="190" width="80" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="ea21" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="a2" target="a1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="ea23" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="a2" target="a3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="anote" value="对 1 左旋一次，2 升 1 降，顺手把新根 2 涂黑、降下去的 1 涂红，两条路黑高不变，树也不斜了" style="text;html=1;fontSize=14;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="520" y="280" width="420" height="50" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -20,6 +20,10 @@ related:
   - "环形缓冲区：绕一圈的数组"
   - "装填因子与 rehash"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 栈与队列的来历

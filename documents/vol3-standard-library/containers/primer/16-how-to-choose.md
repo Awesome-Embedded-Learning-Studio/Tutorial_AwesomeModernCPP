@@ -20,6 +20,10 @@ related:
   - "容器选择指南：按操作、内存与失效规则挑对容器"
   - "哈希函数：把 key 算成下标"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 怎么选：一张表收尾

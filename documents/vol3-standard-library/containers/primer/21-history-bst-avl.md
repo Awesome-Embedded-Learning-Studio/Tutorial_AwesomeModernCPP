@@ -20,6 +20,10 @@ related:
   - "红黑树与 B 树：Bayer 的两篇"
   - "AVL 还是红黑树"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 二叉搜索树与 AVL：三篇论文和两棵树

@@ -19,6 +19,10 @@ related:
   - "红黑树：五条性质"
   - "map 与 set 深入：红黑树、异构查找与节点句柄"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 旋转：把歪的树扶正

@@ -20,6 +20,10 @@ related:
   - "三份代价：没有下标、缓存、指针开销"
   - "deque、list 与 forward_list：vector 之外的三个选择"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 插删只改指针

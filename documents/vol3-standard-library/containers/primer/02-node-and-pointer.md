@@ -19,6 +19,10 @@ related:
   - "插删只改指针"
   - "vector 深入：三指针、扩容与迭代器失效"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 节点与指针：把连续拿掉

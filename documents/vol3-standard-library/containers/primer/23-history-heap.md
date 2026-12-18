@@ -20,6 +20,10 @@ related:
   - "建堆为什么是线性的，为什么还吃缓存"
   - "怎么选：一张表收尾"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 堆：Williams 与 Floyd 的 1964
@@ -46,7 +50,7 @@ Williams 的堆是最小堆，根上恒是最小元。Floyd 排序循环的注�
 
 ## 纸面上只有具体计数
 
-Floyd 在原文注释里给的是一份具体计数，逐字摘下来是 “requiring no more than 2×(2↑p−2)×(p−1), or approximately 2×n×(log₂(n)−1) comparisons and half as many exchanges in the worst case to sort n = 2↑p−1 items”，排 n = 2 的 p 次方减一那么多个元素，最坏情形比较不超过约 2n(log₂n−1) 次，交换是它的一半。咱们提请您留意它说的是哪一段，计数讲的是排序那一程，原文里没有大 O 记号，也没有给建堆的界。今天常说的建堆是线性，在原文里找不到明示句，记到 Floyd 名下靠的是后人的追认：奥胡斯大学 Brodal 的幻灯第 6 页写着 Construction O(n) Floyd (1964)，同页把 Insert 与 ExtractMin 的 O(log n) 记给 Williams，那页连他的姓都拼成了 Willliams，多一个 l，二手材料的笔误咱们原样端给您 <RefLink :id="3" preview="Brodal 幻灯第 6 页，二手追认" />。追认不止一处，哥本哈根大学 2016 年的一份堆构建报告把 Floyd 当年的 Algol 程序转成 C++，当后来实现的对照基准 <RefLink :id="4" preview="Edelkamp–Elmasry–Katajainen, CPH STL Report 2016-2，二手" />。Williams 的原文注释里同样没有渐近界，他给自己的定位是另一句话，这套过程可用于替换选择排序，可用于排数组的元素，也可用于挑选任意集合的当前最小元，新元素不时添进来也没有关系。所以最稳的写法是，Floyd 给出了建堆代码，后人核出线性，推导本身留到后面那篇《建堆为什么是线性的，为什么还吃缓存》里讲。
+Floyd 在原文注释里给的是一份具体计数，逐字摘下来是 “requiring no more than 2×(2↑p−2)×(p−1), or approximately 2×n×(log₂(n)−1) comparisons and half as many exchanges in the worst case to sort n = 2↑p−1 items”，排 n = 2 的 p 次方减一那么多个元素，最坏情形比较不超过约 2n(log₂n−1) 次，交换是它的一半。咱们提请您留意它说的是哪一段，计数讲的是排序那一程，原文里没有大 O 记号，也没有给建堆的界。今天常说的建堆是线性，在原文里找不到明示句，记到 Floyd 名下靠的是后人的追认：奥胡斯大学 Brodal 的幻灯第 6 页写着 Construction O(n) Floyd (1964)，同页把 Insert 与 ExtractMin 的 O(log n) 记给 Williams，那页连他的姓都拼成了 Willliams，多一个 l，二手材料的笔误咱们原样端给您 <RefLink :id="3" preview="Brodal 幻灯第 6 页，二手追认" />。追认不止一处，哥本哈根大学 2016 年的一份堆构建报告把 Floyd 当年的 Algol 程序转成 C++，当后来实现的对照基准 <RefLink :id="4" preview="Edelkamp–Elmasry–Katajainen, CPH STL Report 2016-2，二手" />。Williams 的原文注释里同样没有渐近界，他给自己的定位是另一句话，这套过程可用于替换选择排序，可用于排数组的元素，也可用于挑选任意集合的当前最小元，新元素不时添进来也没有关系。所以最稳的写法是，Floyd 给出了建堆代码，后人核出线性，推导本身留到后面那篇 [建堆为什么是线性的，为什么还吃缓存](29-linear-time-heapify.md) 里讲。
 
 ## 两种建法放到手上称一称
 
@@ -71,7 +75,7 @@ Floyd sort phase: 2912571 comparisons, ascending order: yes
 
 两页纸到今天走了多远，路标是现成的，咱们挨个指给您。数组加下标算术成了 `<algorithm>` 里的 `std::make_heap`、`std::push_heap`、`std::pop_heap`。`std::priority_queue` 把出入堆包成 push 和 pop，底下的等效调用，讲堆机制那篇照 cppreference 对过。用法细节、换底层容器的办法，[容器适配器：stack、queue、priority_queue](../09-container-adapters.md)里收着。1964 年的两份建法咱们这篇各称了一遍，一把建好与逐个插入的价钱差，讲机制那篇的本机实测给的是十倍，来源是一样的结构。挑结构看场景的总表收在[怎么选：一张表收尾](16-how-to-choose.md)。
 
-来历到这里讲完。咱们这个系列从下一篇起换个问法，不再问谁发明了什么，拿实测和原始论文把前面只说了现象的地方讲到底，头一篇是《缓存行、预取与局部性》，数组比链表快的那部分底气，在那儿见分晓。
+来历到这里讲完。咱们这个系列从下一篇起换个问法，不再问谁发明了什么，拿实测和原始论文把前面只说了现象的地方讲到底，头一篇是 [缓存行、预取与局部性](24-cache-line-prefetch-locality.md)，数组比链表快的那部分底气，在那儿见分晓。
 
 ## 没核到的照实交代
 

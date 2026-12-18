@@ -19,6 +19,10 @@ related:
   - "哈希函数：把 key 算成下标"
   - "装填因子与 rehash"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 伸缩数组与摊还的来历

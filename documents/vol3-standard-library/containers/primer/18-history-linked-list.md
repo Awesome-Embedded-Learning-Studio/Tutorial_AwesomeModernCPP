@@ -20,6 +20,10 @@ related:
   - "插删只改指针"
   - "栈与队列的来历"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 链表：1955 到 1956 年的表处理
