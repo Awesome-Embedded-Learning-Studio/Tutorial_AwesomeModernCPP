@@ -60,7 +60,7 @@ N=10000000 比较   18813839 次，比较/N = 1.88，log2(N)=23.3
 
 咱们逐行念。n 从一千涨到一千万，涨了一万倍，比较次数除以 n 的比例停在 1.88 左右，几乎没有动。右边的 log₂n 从 10.0 涨到 23.3，如果建堆是 n log n 的，比例该跟着它翻一倍多。实测没翻，线性这件事在程序里站住了。1.88 倍的常数比理论上的 2 还低，原因是高度为零的那半层根本不进循环，理论上限里把每一步的比较次数也往宽里算了。
 
-cppreference 的 `std::make_heap` 页面把复杂度写成 “At most 3N comparisons using operator<”，N 是区间长度。标准里给的是最坏上限，咱们手写版本量出来更低，量级一致。两篇 1964 年的原始论文里，Floyd 的 Treesort 3 给出的建堆代码就是自底向上的下沉写法，来历在[堆：Williams 与 Floyd 的 1964](23-history-heap.md)里，这里不重复。
+cppreference 的 `std::make_heap` 页面 <RefLink :id="1" preview="cppreference, std::make_heap 页面" /> 把复杂度写成 “At most 3N comparisons using operator<”，N 是区间长度。标准里给的是最坏上限，咱们手写版本量出来更低，量级一致。两篇 1964 年的原始论文里，Floyd 的 Treesort 3 <RefLink :id="2" preview="Floyd, 1964, CACM 7(12):701" /> 给出的建堆代码就是自底向上的下沉写法，来历在[堆：Williams 与 Floyd 的 1964](23-history-heap.md)里，这里不重复。
 
 ## 堆吃缓存的地方
 
@@ -81,10 +81,22 @@ cppreference 的 `std::make_heap` 页面把复杂度写成 “At most 3N compari
   allow-run
 />
 
-## 参考资源
-
-- [Floyd：Algorithm 245: Treesort 3](https://doi.org/10.1145/355588.365103)，Communications of the ACM 7(12):701，1964 年 12 月
-- [cppreference：std::make_heap](https://en.cppreference.com/w/cpp/algorithm/make_heap)：复杂度上限 “At most 3N comparisons using operator<”
-- 本系列 [堆：数组里的完全二叉树](15-heap.md)：上浮、下沉与建堆的入门实测
-- 本系列 [堆：Williams 与 Floyd 的 1964](23-history-heap.md)：建堆代码的原始出处
-- 本篇在线示例：`code/examples/vol3/primer_29_heapify_linear.cpp`
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::make_heap"
+    publisher="cppreference.com"
+    chapter="复杂度上限 “At most 3N comparisons using operator<”"
+    url="https://en.cppreference.com/w/cpp/algorithm/make_heap"
+  />
+  <ReferenceItem
+    :id="2"
+    author="Robert W. Floyd"
+    title="Algorithm 245: Treesort 3"
+    publisher="Communications of the ACM"
+    :year="1964"
+    chapter="7(12):701，1964 年 12 月"
+    url="https://doi.org/10.1145/355588.365103"
+  />
+</ReferenceCard>

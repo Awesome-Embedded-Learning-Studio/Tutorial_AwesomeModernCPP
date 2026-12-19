@@ -34,7 +34,7 @@ current_status:
 
 咱们把两条判据摆在一起。AVL 树的判据落在高度上，每个节点左右子树的高度差至多一。高度差的约束把树压得很紧，一千个节点的高度最低能到十，AVL 的实测也正好是十。旋转要在每个节点上维护高度，插入后顺着路径回溯，发现不平衡就单旋或双旋。
 
-红黑树的判据落在颜色与黑高上，节点非红即黑，根是黑的，红节点的孩子必须是黑的，从任一节点到叶子的每条路径上黑节点数目相同。翻回 2-3-4 树看，一棵红黑树对应一棵每个节点装一到三个键的多路树，高度自然比 AVL 松。五条性质的推法咱们在红黑树那一篇走过一遍，最长路径不超过最短路径的两倍，一千个节点的高度上限约为 2·log₂(n+1)，算出来接近二十。红黑树实测十七，落在上限以内。
+红黑树的判据落在颜色与黑高上，节点非红即黑，根是黑的，红节点的孩子必须是黑的，从任一节点到叶子的每条路径上黑节点数目相同。翻回 2-3-4 树看，一棵红黑树对应一棵每个节点装一到三个键的多路树 <RefLink :id="1" preview="Guibas, Sedgewick, A Dichromatic Framework for Balanced Trees, 1978" />，高度自然比 AVL 松。五条性质的推法咱们在红黑树那一篇走过一遍，最长路径不超过最短路径的两倍，一千个节点的高度上限约为 2·log₂(n+1)，算出来接近二十。红黑树实测十七，落在上限以内。
 
 ## 同一组输入，两份实测
 
@@ -73,7 +73,7 @@ $ g++ -std=c++23 -O2 code/examples/vol3/primer_14_rbtree.cpp -o /tmp/primer_14_r
 
 ## 没量的地方留给下一篇
 
-删除阶段谁更省，这两篇程序都没量，咱们不替它下判断。两棵树的历史分别收在[二叉搜索树与 AVL：三篇论文和两棵树](21-history-bst-avl.md)与[红黑树与 B 树：Bayer 的两篇](22-history-red-black-b-tree.md)里，AVL 论文自己给出的树高界，咱们在 [旋转：把歪的树扶正](13-rotation-avl.md)收尾时核过。下一篇 [建堆为什么是线性的，为什么还吃缓存](29-linear-time-heapify.md)换个话题，回到完全二叉树，看建堆的线性界怎样推出来。
+删除阶段谁更省，这两篇程序都没量，咱们不替它下判断。两棵树的历史分别收在[二叉搜索树与 AVL：三篇论文和两棵树](21-history-bst-avl.md)与[红黑树与 B 树：Bayer 的两篇](22-history-red-black-b-tree.md)里，AVL 论文自己给出的树高界 <RefLink :id="2" preview="Adelson-Velskii, Landis, Один алгоритм организации информации, 1962" />，咱们在 [旋转：把歪的树扶正](13-rotation-avl.md)收尾时核过。下一篇 [建堆为什么是线性的，为什么还吃缓存](29-linear-time-heapify.md)换个话题，回到完全二叉树，看建堆的线性界怎样推出来。
 
 <OnlineCompilerDemo
   title="AVL 与红黑树：同一千个节点的高度与旋转"
@@ -82,10 +82,23 @@ $ g++ -std=c++23 -O2 code/examples/vol3/primer_14_rbtree.cpp -o /tmp/primer_14_r
   allow-run
 />
 
-## 参考资源
-
-- [Guibas, Sedgewick：A Dichromatic Framework for Balanced Trees](https://doi.org/10.1109/SFCS.1978.3)，FOCS 1978，8–21 页
-- [Adelson-Velskii, Landis：Один алгоритм организации информации](https://www.mathnet.ru/eng/dan26964)，Доклады Академии наук СССР 146(2):263–266，1962
-- 本系列 [旋转：把歪的树扶正](13-rotation-avl.md)：AVL 的旋转与树高实测
-- 本系列 [红黑树：五条性质](14-red-black-tree.md)：五条性质与修复过程
-- 示例源码：`code/examples/vol3/primer_13_avl.cpp`、`code/examples/vol3/primer_14_rbtree.cpp`
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="Leo J. Guibas, Robert Sedgewick"
+    title="A Dichromatic Framework for Balanced Trees"
+    publisher="FOCS"
+    :year="1978"
+    chapter="8–21 页"
+    url="https://doi.org/10.1109/SFCS.1978.3"
+  />
+  <ReferenceItem
+    :id="2"
+    author="G. M. Adel'son-Vel'skii, E. M. Landis"
+    title="Один алгоритм организации информации"
+    publisher="Доклады Академии наук СССР"
+    :year="1962"
+    chapter="146(2):263–266"
+    url="https://www.mathnet.ru/eng/dan26964"
+  />
+</ReferenceCard>

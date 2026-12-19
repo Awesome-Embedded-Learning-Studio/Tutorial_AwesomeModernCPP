@@ -32,7 +32,7 @@ current_status:
 
 ## CPU 从内存搬数据，按行搬
 
-咱们看 CPU 取一个字节时到底拿了多少。内存被切成一段段等长的块，一段叫一条缓存行，常见的 x86-64 处理器上一条 64 字节。CPU 读某个变量，机器会把包含它的整条行一起取进缓存，读一个 4 字节的 int，另外 60 字节也一起到了。写也一样，改一个字节，整条行都得在缓存里。本机跑 `getconf LEVEL1_DCACHE_LINESIZE` 给出 64，C++17 的标准常量 `std::hardware_destructive_interference_size` 也给出 64，咱们没写死一个数字，机器报了才算。
+咱们看 CPU 取一个字节时到底拿了多少。内存被切成一段段等长的块，一段叫一条缓存行，常见的 x86-64 处理器上一条 64 字节。CPU 读某个变量，机器会把包含它的整条行一起取进缓存，读一个 4 字节的 int，另外 60 字节也一起到了。写也一样，改一个字节，整条行都得在缓存里。本机跑 `getconf LEVEL1_DCACHE_LINESIZE` 给出 64，C++17 的标准常量 `std::hardware_destructive_interference_size` <RefLink :id="1" preview="cppreference, std::hardware_destructive_interference_size 页面" /> 也给出 64，咱们没写死一个数字，机器报了才算。
 
 缓存层级也是按这个粒度搭的，靠近核心的 L1 小、快，往外 L2、L3 一层层变大变慢，最外面是主内存。咱们用一条依赖链把延迟量出来，工作集从小到大，看每次访问要等多久：
 
@@ -71,7 +71,7 @@ sink=2000001000000
 
 咱们挑容器时看布局。`std::vector` 把同类型元素一个挨一个排，下标访问没有指针跳转，遍历时地址单调递增，硬件预取和空间局部性都能用上。`std::list` 把每个元素包进节点，节点在堆上各自分配，遍历退化成串行的指针追逐。`std::deque` 在分块内部保持数组的样子，跨块时才换一次指针，属于折中。
 
-多线程还会碰到另一面。咱们让两个线程各改自己的变量，变量若落在同一条缓存行上，两个核心得来回争夺这一行的写权限，假共享能拖慢一大截。C++17 给的 `std::hardware_destructive_interference_size` 就是给对齐用的常量，让两个热点变量隔开足够远。并发那边的细节在卷五有专篇，这篇只把位置指给您。
+多线程还会碰到另一面。咱们让两个线程各改自己的变量，变量若落在同一条缓存行上，两个核心得来回争夺这一行的写权限，假共享能拖慢一大截。C++17 给的 `std::hardware_destructive_interference_size` <RefLink :id="1" preview="cppreference, std::hardware_destructive_interference_size 页面" /> 就是给对齐用的常量，让两个热点变量隔开足够远。
 
 ## 下一篇接什么
 
@@ -84,8 +84,13 @@ sink=2000001000000
   allow-run
 />
 
-## 参考资源
-
-- [cppreference：std::hardware_destructive_interference_size](https://en.cppreference.com/w/cpp/thread/hardware_destructive_interference_size)：避免假共享所需的最小间隔，C++17 起提供，值由实现定
-- 本篇在线示例：`code/examples/vol3/primer_24_cache_locality.cpp`，工作集延迟与三种遍历走法
-- 本系列上一篇 [三份代价：没有下标、缓存、指针开销](04-linked-list-three-costs.md)：数组与链表的第一轮实测对比
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::hardware_destructive_interference_size"
+    publisher="cppreference.com"
+    chapter="避免假共享所需的最小间隔，C++17 起提供，值由实现定"
+    url="https://en.cppreference.com/w/cpp/thread/hardware_destructive_interference_size"
+  />
+</ReferenceCard>

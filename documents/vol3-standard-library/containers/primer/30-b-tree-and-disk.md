@@ -28,7 +28,7 @@ current_status:
 
 # B 树与磁盘
 
-[二叉搜索树：有序为什么要长在树上](12-binary-search-tree.md)在内存里种树，每个节点一个小结构，指针追着走，一次查找走几步到几十步。到了磁盘上，追一个指针就是一次随机读，几毫秒的时间在内存那里能跑几百万次比较。树的高度在这里直接变成磁盘读的次数，二叉树的三十层就要读三十次盘。Bayer 与 McCreight 在 1970 年到 1972 年给出的 B 树，把一页塞成一个节点，让树矮到三五层。咱们从磁盘的脾气算起，看一页能装下多少个孩子。
+[二叉搜索树：有序为什么要长在树上](12-binary-search-tree.md)在内存里种树，每个节点一个小结构，指针追着走，一次查找走几步到几十步。到了磁盘上，追一个指针就是一次随机读，几毫秒的时间在内存那里能跑几百万次比较。树的高度在这里直接变成磁盘读的次数，二叉树的三十层就要读三十次盘。Bayer 与 McCreight 在 1970 年到 1972 年给出的 B 树 <RefLink :id="1" preview="Bayer, McCreight, Organization and Maintenance of Large Ordered Indexes, 1972" />，把一页塞成一个节点，让树矮到三五层。咱们从磁盘的脾气算起，看一页能装下多少个孩子。
 
 ## 磁盘读一次要等多久
 
@@ -66,7 +66,7 @@ $ g++ -std=c++23 -O2 code/examples/vol3/primer_30_btree_disk.cpp -o /tmp/primer_
 
 咱们实际见到的实现里，很多结构叫 B+ 树，区别在数据放哪。B 树的记录可以放在任意层，查到中间某层就可能命中。B+ 树把记录全放到叶子层，内部节点只留路由用的 key 与孩子指针，所有叶子再按顺序用指针串起来。内部节点省下 value 字段，同样一页能塞更多孩子，树更矮。叶子串成链表，范围查询从一个叶子往后走就行，不用回到根重新查。数据库里的聚簇索引、文件系统的目录树，常见的实现都长成 B+ 树的样子。
 
-B 树的来历在 [红黑树与 B 树：Bayer 的两篇](22-history-red-black-b-tree.md)里，咱们写过年份、会议与论文的题名。那里提到 Bayer 与 McCreight 的论文里说过索引装在磁盘或磁鼓上，内存装不下，这一篇把它落成字节算了一遍。红黑树是 B 树的二叉版本，颜色规则把多路树压成二叉树，节点里的多个 key 变成树上的多个层，代价就是高度回升到对数级。B 树不用做这次转换，节点直接吃满一页。
+B 树的来历在 [红黑树与 B 树：Bayer 的两篇](22-history-red-black-b-tree.md)里，咱们写过年份、会议与论文的题名。那里提到 Bayer 与 McCreight 的论文里说过索引装在磁盘或磁鼓上，内存装不下 <RefLink :id="1" preview="Bayer, McCreight, Organization and Maintenance of Large Ordered Indexes, 1972" />，这一篇把它落成字节算了一遍。红黑树是 B 树的二叉版本，颜色规则把多路树压成二叉树，节点里的多个 key 变成树上的多个层，代价就是高度回升到对数级。B 树不用做这次转换，节点直接吃满一页。
 
 ## 收尾与下一步
 
@@ -79,10 +79,16 @@ B 树的来历在 [红黑树与 B 树：Bayer 的两篇](22-history-red-black-b-
   allow-run
 />
 
-## 参考资源
+内存里数组布局与缓存的那一侧，咱们在 [建堆为什么是线性的，为什么还吃缓存](29-linear-time-heapify.md) 里讲过，您可以把两篇对着读。
 
-- [Bayer, McCreight：Organization and Maintenance of Large Ordered Indexes](https://doi.org/10.1007/BF00288683)，Acta Informatica 1(3):173–189，1972
-- [Comer：Ubiquitous B-Tree](https://doi.org/10.1145/356770.356776)，ACM Computing Surveys 11(2):121–137，1979
-- 本系列 [红黑树与 B 树：Bayer 的两篇](22-history-red-black-b-tree.md)：B 树的来历与会议版本
-- 本系列 [建堆为什么是线性的，为什么还吃缓存](29-linear-time-heapify.md)：讲内存里数组布局与缓存的邻居篇
-- 本篇在线示例：`code/examples/vol3/primer_30_btree_disk.cpp`
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="R. Bayer, E. M. McCreight"
+    title="Organization and Maintenance of Large Ordered Indexes"
+    publisher="Acta Informatica"
+    :year="1972"
+    chapter="1(3):173–189"
+    url="https://doi.org/10.1007/BF00288683"
+  />
+</ReferenceCard>

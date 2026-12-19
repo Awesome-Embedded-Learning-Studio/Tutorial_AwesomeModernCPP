@@ -1,6 +1,6 @@
 ---
 title: "伸缩数组与摊还的来历"
-description: "上一组篇目把每个结构现在的样子摊开了，这一组回头讲来历：程序要一张运行时才知道多大、还得接着长的表，ALGOL 68 用 flexible 名字在语言层开了口子，C 的 realloc 把长大交给分配器，Stepanov 的 HP STL 拿了 2 倍，MSVC 挑了 1.5 倍，folly 的文档给了黄金比的论证，Tarjan 1985 年把摊还这个词定进计算复杂度。全部陈述来自逐条核过的文献出处，配一个对比两种因子总搬运量的最小复现。"
+description: "上一组篇目把每个结构现在的样子摊开了，这一组回头讲来历：程序要一张运行时才知道多大、还得接着长的表，ALGOL 68 用 flexible 名字在语言层开了口子，C 的 realloc 把长大交给分配器，Stepanov 的 HP STL 拿了 2 倍，MSVC 挑了 1.5 倍，folly 的文档给了黄金比的论证，Tarjan 1985 年把摊还这个词定进计算复杂度。配一个对比两种因子总搬运量的最小复现。"
 chapter: 7
 order: 17
 tags:
@@ -47,7 +47,7 @@ current_status:
 
 标准库这一层的答案出自 Alexander Stepanov，他是标准模板库（STL，后来进了 C++ 标准库的那套）的主要设计者，咱们从 folly 库给自家 FBVector 写的文档里找到交代，文档开口讲内存处理时就说： <RefLink :id="3" preview="folly 文档 FBVector.md，Memory Handling 一节" />：“Stepanov 最初的 HP 实现用了 2 的增长因子，也就是说，每次 `push_back` 发现没地方了，就把当前容量翻倍。”HP 实现指他当时在惠普实验室做的那一版 STL，2 倍这个决定就是从那里传出来的。
 
-2 倍这个数跟着 STL 进了各家实现。咱们本机的 libstdc++（g++ 16.2.1 的头文件，笔者直接读了 `/usr/include/c++/16/bits/stl_vector.h` 与 `bits/vector.tcc`）里没有一句写着翻倍的注释，倍数藏在公式里 <RefLink :id="6" preview="libstdc++ 头文件 stl_vector.h 的 _M_check_len，本机 g++ 16.2.1" />：新容量等于 `size() + std::max(size(), n)`。单元素追加时 n 是 1，括号里取出的就是 size 本身，两项相加恰好是旧容量的两倍。要一次塞进很多个时，公式改取 size 加 n，需求说了算。
+2 倍这个数跟着 STL 进了各家实现。咱们用的 libstdc++ 里没有一句写着翻倍的注释，倍数藏在公式里 <RefLink :id="6" preview="libstdc++ 头文件 stl_vector.h 的 _M_check_len" />：新容量等于 `size() + std::max(size(), n)`。单元素追加时 n 是 1，括号里取出的就是 size 本身，两项相加恰好是旧容量的两倍。要一次塞进很多个时，公式改取 size 加 n，需求说了算。
 
 ## MSVC 挑了 1.5 倍，folly 给出了黄金比的论证
 
@@ -63,11 +63,11 @@ current_status:
 
 咱们前面每篇都在用摊还，这个词有正式的出处。Robert Endre Tarjan 1985 年在 SIAM Journal on Algebraic and Discrete Methods 上发表了 Amortized Computational Complexity，正文开头交代了词的来历 <RefLink :id="4" preview="Tarjan, Amortized Computational Complexity, 1985，第 306 页第 1 节" />：“Webster 词典把 amortize 定义为分期把钱存起来，逐步偿清一笔债款。我们把这个词搬进计算复杂度，意思是随时间平均，说得更准一点，把一串操作里各操作的时间平均到整串上。”
 
-他给的理由也照录：数据结构的很多用法执行的是一整串操作而非单个操作，关心的是整串总耗时，逐项取最坏情况相加，往往悲观得没边。翻倍数组正是这个观察的标本，绝大多数追加便宜，容量边界上偶尔贵一次，贵的那次平摊回去，每次仍是常数。推导本身[动态数组：一块会搬家的内存](01-dynamic-array.md)做过一遍，咱们这里只认领词的出处。后来哈希表的[装填因子与 rehash](11-load-factor-and-rehash.md)，量 rehash 的价钱时用的也是这套算法。
+他给的理由是：数据结构的很多用法执行的是一整串操作而非单个操作，关心的是整串总耗时，逐项取最坏情况相加，往往悲观得没边。翻倍数组正是这个观察的标本，绝大多数追加便宜，容量边界上偶尔贵一次，贵的那次平摊回去，每次仍是常数。推导本身[动态数组：一块会搬家的内存](01-dynamic-array.md)做过一遍，咱们这里只认领词的出处。后来哈希表的[装填因子与 rehash](11-load-factor-and-rehash.md)，量 rehash 的价钱时用的也是这套算法。
 
 ## 把两种因子放到手上称一称
 
-来历讲完，咱们跑一个最小的复现，程序在 `code/examples/vol3/primer_17_hist_growth.cpp`。它做两件事，连追加 16 个数打印本机 libstdc++ 的真实容量序列，再数一数十万次追加在 2 倍与 1.5 倍两种因子下各搬多少个元素：
+来历讲完，咱们跑一个最小的复现，程序在 `code/examples/vol3/primer_17_hist_growth.cpp`。它做两件事，连追加 16 个数打印 libstdc++ 的容量序列，再数一数十万次追加在 2 倍与 1.5 倍两种因子下各搬多少个元素：
 
 ```terminal
 $ g++ -std=c++23 -O2 primer_17_hist_growth.cpp -o primer17
@@ -151,5 +151,3 @@ factor 1.5 : moved = 276521
     url="https://github.com/microsoft/STL/blob/main/stl/inc/vector"
   />
 </ReferenceCard>
-
-这篇的七条出处里，ALGOL 68 条文、realloc 手册页、Tarjan 论文、folly 文档、CPython 注释、libstdc++ 头文件与 MSVC 头文件，笔者读的都是逐字原文，没有转手。悬案的部分（谁最早）按没核到处理，正文里明写了。

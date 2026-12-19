@@ -40,13 +40,13 @@ contributors:
 
 ## 起点在 2000 年：一篇劝您别用 set 的文章
 
-我们这个小节的主题是 Boost，如果您熟悉Boost，可以知晓 Boost.Container 是 Boost 里管容器的那部分子库，它的[非标准容器文档](https://www.boost.org/doc/libs/latest/doc/html/container/non_standard_containers.html)开头引了一篇老文章，Matt Austern 的 “Why You Shouldn't Use set, and What You Should Use Instead”，2000 年 4 月发表在 C++ Report 上。文档里引了它的几段原话，意思很直接：**红黑树不是唯一能做到对数时间查找的结构，二分查找只要一条排好序的数组就够。**
+我们这个小节的主题是 Boost，如果您熟悉Boost，可以知晓 Boost.Container 是 Boost 里管容器的那部分子库，它的非标准容器文档 <RefLink :id="1" preview="Boost.Container 文档，Non-standard containers" /> 开头引了一篇老文章，Matt Austern 的 “Why You Shouldn't Use set, and What You Should Use Instead”，2000 年 4 月发表在 C++ Report 上。文档里引了它的几段原话，意思很直接：**红黑树不是唯一能做到对数时间查找的结构，二分查找只要一条排好序的数组就够。**
 
 Austern 在文章里给过数字，用 g++ 对一百万个元素做一百万次查找，排好序的 `vector<double>` 比 `set` 快，内存只用大概三分之一，代价是插入要从对数时间涨回线性时间。
 
 ## Boost.Container 的 flat_map：跑了十年的现成实现
 
-`AssocVector` 把想法变成了能用的代码，把它变成大规模生产环境里现成实现的是 Boost。Zach Laine 在 2016 年的提案 P0429R0 里写道，这个提案代表的是广泛使用的现成实践，`Boost.FlatMap` 从 2011 年（Boost 1.48）起就可用了。
+`AssocVector` 把想法变成了能用的代码，把它变成大规模生产环境里现成实现的是 Boost。Zach Laine 在 2016 年的提案 P0429R0 <RefLink :id="4" preview="Zach Laine, A Standard flat_map, P0429R0, 2016" /> 里写道，这个提案代表的是广泛使用的现成实践，`Boost.FlatMap` 从 2011 年（Boost 1.48）起就可用了。
 
 ### 查找比标准关联容器快
 
@@ -60,11 +60,11 @@ Boost 文档写的是迭代比标准关联容器快得多，写到查找时只�
 
 为什么连续数组扫起来这么便宜？咱们从硬件那一头说：顺序扫一条连续数组，是硬件预取器最拿手的访问模式，一个 64 字节的缓存行一次装得下 16 个 int，CPU 还在处理这一行，下一行已经取过来了。红黑树的中序遍历是另一个样子，每走一步都要顺着指针去找后继，节点散落在堆里，没有规律可以让预取器猜。
 
-咱们本机量出来的数字收在 [查找为什么快](03-why-lookup-is-fast.md)那一篇：100 万个元素遍历一遍，`flat_map` 用时不到 `map` 的零头，五遍都在 18 倍上下。那一篇还把遍历和查找的区别说清了：查找的收益跟着缓存大小和键分布变，遍历的收益是存法本身给的，所以稳。
+咱们量出来的数字收在 [查找为什么快](03-why-lookup-is-fast.md)那一篇：100 万个元素遍历一遍，`flat_map` 用时不到 `map` 的零头，五遍都在 18 倍上下。那一篇还把遍历和查找的区别说清了：查找的收益跟着缓存大小和键分布变，遍历的收益是存法本身给的，所以稳。
 
 ### 迭代器是随机访问的
 
-`map` 的迭代器您只能让它一步一步走，cppreference 的 `std::map` 成员类型表写着，`iterator` 满足 BidirectionalIterator，能做的只有 `++` 和 `--`。`flat_map` 的迭代器满足 `random_access_iterator`，cppreference 的 `std::flat_map` 成员类型表这么写。[flat_map 跟 map 不一样的地方](07-flat-map-vs-map-differences.md)那一篇试得最直接，跑在 libstdc++ 上，`it + 2`、`it += 1`、`end() - begin()` 都过了，结果是 3，详情在那一篇。
+`map` 的迭代器您只能让它一步一步走，cppreference 的 `std::map` 成员类型表写着，`iterator` 满足 BidirectionalIterator，能做的只有 `++` 和 `--`。`flat_map` 的迭代器满足 `random_access_iterator`，cppreference 的 `std::flat_map` 成员类型表 <RefLink :id="2" preview="cppreference, std::flat_map 页面" /> 这么写。[flat_map 跟 map 不一样的地方](07-flat-map-vs-map-differences.md)那一篇试得最直接，跑在 libstdc++ 上，`it + 2`、`it += 1`、`end() - begin()` 都过了，结果是 3，详情在那一篇。
 
 这个能力从哪来？咱们追到底层：迭代器照着底层容器的迭代器来，底层是随机访问的序列容器，迭代器加 n 就是给数组下标加 n，随机访问是存法带出来的。
 
@@ -96,9 +96,9 @@ C++23 还做了一件事：键和值分成了两条数组，键挤得更紧，�
 
 咱们看付出去的代价里头一条，引用不再稳了。往排好序的数组中间插一个元素，插入点后面的元素全部往后挪一格，原来指向第 k 个元素的迭代器、指针、引用，现在指着的是挪进这个格子的别的东西。数组要是因此重新分配了，全部迭代器和引用一起悬空。删除反过来，元素往前挪，删除点及其之后的迭代器和引用统统失效。躲不开的，它跟着元素住在连续数组里一起来，想不失效只能不搬元素，那就不是 flat 容器了。
 
-P0429R9 出现在 2022 年 6 月 17 日，是提案的最后一版，后来进 C++23 的就是它。条文写明，flat_map 不满足迭代器失效方面的要求，标准把 flat_map 归在容器适配器一类，同一份条文在讲容器适配器通用要求的地方举了例子，一次 `insert` 可以让全部迭代器失效。cppreference 的 `insert` 页写的是失效规则跟底层容器走，通常全部迭代器（含 `end()`）和全部引用失效，`erase` 页写的是删除点及其之后的失效。这几处咱们都对照过，cppreference 这几条失效规则在 [增删为什么慢](04-why-insert-is-slow.md)那一篇引过，[为什么要有 flat 容器](02-why-flat-containers.md)也引过一份。
+P0429R9 <RefLink :id="5" preview="Zach Laine, A Standard flat_map, P0429R9, 2022" /> 出现在 2022 年 6 月 17 日，是提案的最后一版，后来进 C++23 的就是它。咱们看它写明的：flat_map 不满足迭代器失效方面的要求，标准把 flat_map 归在容器适配器一类，同一份条文在讲容器适配器通用要求的地方举了例子，一次 `insert` 可以让全部迭代器失效。cppreference 的 `insert` 页 <RefLink :id="6" preview="cppreference, std::flat_map::insert 页面" /> 写的是失效规则跟底层容器走，通常全部迭代器（含 `end()`）和全部引用失效，`erase` 页 <RefLink :id="7" preview="cppreference, std::flat_map::erase 页面" /> 写的是删除点及其之后的失效。
 
-`map` 为什么能保住引用？咱们回到它的存法上：元素住在各自的节点上，插入只改几根指针，cppreference 的 `std::map::insert` 页写明 No iterators or references are invalidated，删除也只失效被删的那个。
+`map` 为什么能保住引用？咱们回到它的存法上：元素住在各自的节点上，插入只改几根指针，cppreference 的 `std::map::insert` 页 <RefLink :id="3" preview="cppreference, std::map::insert 页面" /> 写明 No iterators or references are invalidated，删除也只失效被删的那个。
 
 光搬移就够让引用失效，不用等到重新分配，实物证据在 [增删为什么慢](04-why-insert-is-slow.md)那一篇的搬移实验里：装三个元素的容器 `capacity` 是 4，再插一个用不着重新分配，键 4 的值还是从 `...68` 挪到了 `...6c`。落到咱们日常的代码上，`find` 之后存下引用，中间插过一次再通过它改值，在 `map` 上是日常，在 `flat_map` 上是未定义行为，那一篇结尾的建议是插过就当全部失效。
 
@@ -166,7 +166,7 @@ mutex_flat.cpp:7:22:   required from here
 
 咱们把两个结果摆在一起。`std::map<int, std::mutex>` 能编能跑，`std::flat_map<int, std::mutex>` 连头一个元素都插不进去，编译这一关就过不去。三个报错都出在搬元素的路径上，调用方是 `<vector>`：一处要把新元素赋值到腾出来的格子上，两处要把已有元素拷到新位置，而 `std::mutex` 的拷贝赋值和拷贝构造都是删除的。哪怕容器是空的、插的是头一个元素，搬元素的那段代码照样要实例化，照样编不过。
 
-类似的限制也不是 flat_map 独有的，`std::vector<std::mutex>` 同样编不过，限制是从底层容器继承来的，[为什么做成适配器](08-why-container-adaptor.md)那一篇讲了存储怎么交给底层容器。绕开的办法是把不能动的东西放到会动的指针后面，`std::flat_map<int, std::unique_ptr<std::mutex>>` 在咱们本机编过也跑过。
+类似的限制也不是 flat_map 独有的，`std::vector<std::mutex>` 同样编不过，限制是从底层容器继承来的，[为什么做成适配器](08-why-container-adaptor.md)那一篇讲了存储怎么交给底层容器，您可以去翻。绕开的办法是把不能动的东西放到会动的指针后面，`std::flat_map<int, std::unique_ptr<std::mutex>>` 能编能跑。
 
 ### 异常安全比标准关联容器弱
 
@@ -178,27 +178,77 @@ mutex_flat.cpp:7:22:   required from here
 
 慢，慢在搬元素，咱们把两边的插入过程各过一遍。`map` 插入是沿着树比 log₂N 次、分配一个节点、改几根指针，别的元素一个不碰。`flat_map` 插入是二分找位置，这部分是对数的，再加上把插入点之后的元素全部挪一格，这部分是线性的。删除反过来挪。P0429R9 的条文把这一点写明了，插入或删除单个元素的操作，时间复杂度是线性的，带插入位置提示的那些重载也是线性的，因为提示省掉的只是找位置那一步，搬元素的功夫一点没省。cppreference 的 `insert` 和 `erase` 页写的同样是与 `size()` 成线性，[增删为什么慢](04-why-insert-is-slow.md)那一篇都引过。
 
-提案者的基准也指向这里，笔者对过两节。P0429R0 的 2.1 节写道，插入在连续存储的实现上更慢并不意外，Boost.FlatMap 和排好序的 `vector<pair<int, int>>` 的增长曲线最陡。P0429R0 的 2.4 节还补了一句，删除的表现和插入几乎一样。
+提案者的基准也指向这里，咱们看两节。P0429R0 的 2.1 节写道，插入在连续存储的实现上更慢并不意外，Boost.FlatMap 和排好序的 `vector<pair<int, int>>` 的增长曲线最陡。P0429R0 的 2.4 节还补了一句，删除的表现和插入几乎一样。
 
 标题里那句元素不可移动时尤其慢，咱们把代价算一算就明白了。搬可移动的类型是交接资源，`string` 的移动是把指向字符缓冲的指针接过来，不分配内存。搬不可移动的类型只能拷贝，`string` 的拷贝是一次堆分配加一次复制，往 100 万元素的数组前面插一个，就是 100 万次拷贝、100 万次分配。如今的 Boost 文档在九条前面还写了一句，move 语义进来以后，插入和删除快了不少，反过来说，留下的慢路就是不可移动的这一类。还有一层压在上面：元素的移动可能抛异常时，实现在重新分配时不敢用移动，退回更慢的拷贝，那一篇讲 noexcept 的一节说的就是这个。提案者在 P0429R0 的 2.5 节说，特殊成员函数不抛的自定义类型快出一大截，那一篇把实验重跑了一遍，本机两组数字相差很小，没有量出提案里那个差距，原因那一篇自己做了分析。
 
 ## 标准之外：名字带 flat 的各是各
 
-标准定下来的时候，外面早就有一圈现成实现，各家不完全一样。Boost.Container 的 `flat_map` 咱们已经讲过，C++23 的 `std::flat_map` 和它还不太一样，Boost 存的是一条装 `pair` 的数组，标准版是键值两条平行容器，这个差别在 Boost 文档的对比一节里写得明明白白。
+标准定下来的时候，外面早就有一圈现成实现，各家不完全一样。Boost.Container 的 `flat_map` 咱们已经讲过，C++23 的 `std::flat_map` 和它还不太一样，Boost 存的是一条装 `pair` 的数组，标准版是键值两条平行容器。
 
-Chromium 是 Chrome 浏览器背后的开源工程，它的基础库 base 里有自己的 `base::flat_map`，卷九有一套逐文件读它源码的系列，入口是 [flat_map 前置知识（零）](../../../vol9-open-source-project-learn/chrome/03_flat_map/full/pre-00-flat-map-ordered-assoc-container-intro.md)。您想看工业级的真实代码怎么写这套东西，从那里进去最顺。
+Chromium 是 Chrome 浏览器背后的开源工程，它的基础库 base 里有自己的 `base::flat_map`，卷九有一套逐文件读它源码的系列，入口是 [flat_map 前置知识（零）](../../../vol9-open-source-project-learn/chrome/03_flat_map/full/pre-00-flat-map-ordered-assoc-container-intro.md)，您从那里进。
 
 ## 我们的历史和选择原因就到这里
 
 是的，先讲这么多，我们下一篇看看，为什么一些场景下选择 `flat_*`类型的容器。
 
-## 参考
-
-- [cppreference：std::flat_map](https://en.cppreference.com/w/cpp/container/flat_map)
-- [cppreference：std::map::insert](https://en.cppreference.com/w/cpp/container/map/insert)
-- [P0038R0（wg21 提案页）](https://wg21.link/p0038)
-- [P0429R0: A Standard flat_map（wg21 提案页）](https://wg21.link/p0429r0)
-- [P0429R9: A Standard flat_map（wg21 提案页）](https://wg21.link/p0429r9)
-- [P1222R4: A Standard flat_set（wg21 提案页）](https://wg21.link/p1222r4)
-- [P2611R0: 2022-07 Library Evolution Poll Outcomes](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2611r0.html)
-- [Boost.Container 文档：Non-standard containers](https://www.boost.org/doc/libs/latest/doc/html/container/non_standard_containers.html)
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="Boost"
+    title="Boost.Container 文档：Non-standard containers"
+    publisher="boost.org"
+    chapter="开头引 Matt Austern 2000 年 C++ Report 文章的几段原话"
+    url="https://www.boost.org/doc/libs/latest/doc/html/container/non_standard_containers.html"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::flat_map"
+    publisher="cppreference.com"
+    chapter="成员类型表"
+    url="https://en.cppreference.com/w/cpp/container/flat_map"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::map::insert"
+    publisher="cppreference.com"
+    chapter="迭代器失效一栏"
+    url="https://en.cppreference.com/w/cpp/container/map/insert"
+  />
+  <ReferenceItem
+    :id="4"
+    author="Zach Laine"
+    title="A Standard flat_map (P0429R0)"
+    publisher="WG21"
+    :year="2016"
+    chapter="2.1、2.4、2.5 节的基准讨论，3.2 节的设计"
+    url="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2016/p0429r0.pdf"
+  />
+  <ReferenceItem
+    :id="5"
+    author="Zach Laine"
+    title="A Standard flat_map (P0429R9)"
+    publisher="WG21"
+    :year="2022"
+    chapter="进 C++23 的定稿，修订记录在 0.1 节"
+    url="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p0429r9.pdf"
+  />
+  <ReferenceItem
+    :id="6"
+    author="cppreference.com"
+    title="std::flat_map::insert"
+    publisher="cppreference.com"
+    chapter="线性复杂度与迭代器失效说明"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/insert"
+  />
+  <ReferenceItem
+    :id="7"
+    author="cppreference.com"
+    title="std::flat_map::erase"
+    publisher="cppreference.com"
+    chapter="失效范围为删除点及其之后"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/erase"
+  />
+</ReferenceCard>

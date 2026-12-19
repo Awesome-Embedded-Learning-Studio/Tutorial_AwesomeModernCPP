@@ -28,7 +28,7 @@ contributors:
 
 # 换掉 flat 容器的底层容器：KeyContainer 与 MappedContainer
 
-[上一篇](08-why-container-adaptor.md) 讲了 `flat_map` 为什么是适配器，更早的 [flat_map 跟 map 不一样的地方](07-flat-map-vs-map-differences.md)里咱们看到 `flat_map` 的键和值分别躺在两条 `std::vector` 里，`keys()` 和 `values()` 把它们交出来。两条 `vector` 的类型并没有写死，cppreference 给出的声明是五个模板参数：
+[上一篇](08-why-container-adaptor.md) 讲了 `flat_map` 为什么是适配器，更早的 [flat_map 跟 map 不一样的地方](07-flat-map-vs-map-differences.md)里咱们看到 `flat_map` 的键和值分别躺在两条 `std::vector` 里，`keys()` 和 `values()` 把它们交出来。两条 `vector` 的类型并没有写死，cppreference 给出的声明 <RefLink :id="1" preview="cppreference, std::flat_map 页面" /> 是五个模板参数：
 
 ```cpp
 template<
@@ -44,7 +44,7 @@ template<
 
 ## 底层容器要满足什么
 
-cppreference 的 [`std::flat_map` 页面](https://en.cppreference.com/w/cpp/container/flat_map)对 `KeyContainer` 和 `MappedContainer` 写了四条要求，[`std::flat_set` 页面](https://en.cppreference.com/w/cpp/container/flat_set) 对 `KeyContainer` 写的是同一套。咱们把他亮出来：
+cppreference 的 `std::flat_map` 页面 <RefLink :id="1" preview="cppreference, std::flat_map 页面" /> 对 `KeyContainer` 和 `MappedContainer` 写了四条要求，`std::flat_set` 页面 <RefLink :id="2" preview="cppreference, std::flat_set 页面" /> 对 `KeyContainer` 写的是同一套。咱们把它亮出来：
 
 - 类型上要是序列容器（SequenceContainer）。
 - 它的迭代器要满足 `LegacyRandomAccessIterator`，或者符合 `random_access_iterator` 这个 concept 的要求。
@@ -57,7 +57,7 @@ cppreference 的 [`std::flat_map` 页面](https://en.cppreference.com/w/cpp/cont
 
 ## 换成 std::deque
 
-笔者试下来最平顺的一档是 `std::deque`。咱们把两条底层容器都换掉，写法就是把第四、第五个模板参数填满：
+最平顺的一档是 `std::deque`。咱们把两条底层容器都换掉，写法就是把第四、第五个模板参数填满：
 
 <OnlineCompilerDemo
   title="底层容器换成 deque 的 flat_map"
@@ -100,7 +100,7 @@ keys() 返回 const deque<int>&: 1
 插 1000 个后 size=1000 at(999)=999
 ```
 
-输出里笔者特意多打了两行。第二行告诉您 `M::key_container_type` 就是您填进去的 `std::deque<int>`，这个成员类型别名是标准规定的，写泛型代码时拿它来推断类型，比自己去数模板参数列表稳当。第三行是 `keys()` 的返回类型，`const std::deque<int>&`，带 `const`。cppreference 的 [`keys()` 页面](https://en.cppreference.com/w/cpp/container/flat_map/keys) 写得清楚，它只有带 `const` 的一个重载，返回底层键容器的常量引用。您拿到底层容器之后只能看、只能读，想通过它 `push_back` 一个乱序的键进去，编不过。适配器靠它护着自己的有序不变量。
+输出里多打了两行。第二行告诉您 `M::key_container_type` 就是您填进去的 `std::deque<int>`，这个成员类型别名是标准规定的，写泛型代码时拿它来推断类型，比自己去数模板参数列表稳当。第三行是 `keys()` 的返回类型，`const std::deque<int>&`，带 `const`。cppreference 的 `keys()` 页面 <RefLink :id="3" preview="cppreference, std::flat_map::keys 页面" /> 写得清楚，它只有带 `const` 的一个重载，返回底层键容器的常量引用。您拿到底层容器之后只能看、只能读，想通过它 `push_back` 一个乱序的键进去，编不过。适配器靠它护着自己的有序不变量。
 
 ## 两条底层容器可以是不同的类型
 
@@ -215,7 +215,7 @@ $ g++ -std=c++23 -o c_string_key c_string_key.cpp
   • ‘class std::__cxx11::basic_string<char>’ is not the same as ‘char’
 ```
 
-libstdc++ 在类模板内部放了一条 `static_assert`，所以 cppreference 说的 ill-formed 到了编译器手里就是刚才那行 `static assertion failed`，信息直接告诉您 `string` 和 `char` 对不上。同样的断言在 `MappedContainer` 那边也有一条，笔者另写了一个文件 `c_mapped_string.cpp`，声明 `std::flat_map<std::string, int, std::less<std::string>, std::vector<std::string>, std::string> m;`，`main` 里只留一句 `m.emplace(std::string("a"), 1);`：
+libstdc++ 在类模板内部放了一条 `static_assert`，所以 cppreference 说的 ill-formed 到了编译器手里就是刚才那行 `static assertion failed`，信息直接告诉您 `string` 和 `char` 对不上。同样的断言在 `MappedContainer` 那边也有一条，另写一个文件 `c_mapped_string.cpp`，声明 `std::flat_map<std::string, int, std::less<std::string>, std::vector<std::string>, std::string> m;`，`main` 里只留一句 `m.emplace(std::string("a"), 1);`：
 
 ```terminal
 $ g++ -std=c++23 -o c_mapped_string c_mapped_string.cpp
@@ -263,7 +263,7 @@ a_list.cpp:6:13:   required from here
 ...
 ```
 
-笔者把编译命令写在块的第一行，省略号后面还有同类报错，一直排到第 479 行。您看报错位置，落在标准库头文件 `<flat_set>` 里，第 446 行往下，同时 GCC 把您的调用点 `s.insert(1);` 也标了出来。适配器内部要用下标访问和迭代器相减，`list` 的迭代器两样都没有，编译就过不去。标准层面这是不满足随机访问迭代器要求，到了编译器层面表现成 `operator[]` 和 `operator-` 找不到。您以后要是自己写底层容器，看到从标准库头文件深处冒出来的报错，可以直接对照上面列出的四条要求排查。
+编译命令写在块的第一行，省略号后面还有同类报错，一直排到第 479 行。您看报错位置，落在标准库头文件 `<flat_set>` 里，第 446 行往下，同时 GCC 把您的调用点 `s.insert(1);` 也标了出来。适配器内部要用下标访问和迭代器相减，`list` 的迭代器两样都没有，编译就过不去。标准层面这是不满足随机访问迭代器要求，到了编译器层面表现成 `operator[]` 和 `operator-` 找不到。您以后要是自己写底层容器，看到从标准库头文件深处冒出来的报错，可以直接对照上面列出的四条要求排查。
 
 ## 换成定容的 std::array：能查不能改
 
@@ -311,7 +311,7 @@ $ g++ -std=c++23 -o c_array_insert c_array_insert.cpp
 /usr/include/c++/16/flat_set:483:26: error: ‘using std::_Flat_set_impl<int, std::less<int>, std::array<int, 4>, false>::container_type = struct std::array<int, 4>’ {aka ‘struct std::array<int, 4>’} has no member named ‘insert’
 ```
 
-`s.erase(1)` 也一样，笔者另存了 `c_array_erase.cpp`，把末尾那句换成 `s.erase(1);` 再编一次：
+`s.erase(1)` 也一样，咱们另存成 `c_array_erase.cpp`，把末尾那句换成 `s.erase(1);` 再编一次：
 
 ```terminal
 $ g++ -std=c++23 -o c_array_erase c_array_erase.cpp
@@ -326,7 +326,7 @@ $ g++ -std=c++23 -o c_array_erase c_array_erase.cpp
 真正想在嵌入式上拿到一个能插入、能删除、容量有上限、不碰堆的 flat 容器，需要底层容器自己带 `insert` 和 `erase`，并且迭代器是随机访问的。`std::array` 没有 `insert` 和 `erase`，头一个条件就不满足。C++26 的 `std::inplace_vector` 在接口上是朝这个方向设计的，但它跟 `flat_set` 的配合本篇没有编译验证过，不敢说一定能用。您要是手边有定容向量（比如自己写的或者第三方库里的 `static_vector` 一类），拿上面列出的四条要求逐项对一遍，再用本篇的 `a_list.cpp`、`c_array_insert.cpp` 两个报错例子当对照，就能知道它能不能填进去。
 :::
 
-cppreference 的 `flat_set` 页面在优势列表里写了一条内存消耗：对小对象，flat 容器比别的适配器省内存，对大对象则要看 `KeyContainer::shrink_to_fit()` 是否可用。页面只做到比较，没有说删除元素之后容量会自动缩回去。笔者在 libstdc++ 上拿默认 `vector` 底层的 `flat_map` 试了一下：
+cppreference 的 `flat_set` 页面 <RefLink :id="2" preview="cppreference, std::flat_set 页面" /> 在优势列表里写了一条内存消耗：对小对象，flat 容器比别的适配器省内存，对大对象则要看 `KeyContainer::shrink_to_fit()` 是否可用。页面只做到比较，没有说删除元素之后容量会自动缩回去。咱们拿默认 `vector` 底层的 `flat_map` 在 libstdc++ 上试一下：
 
 <OnlineCompilerDemo
   title="erase 之后底层容器的容量并不缩回"
@@ -359,15 +359,35 @@ erase 前 keys().capacity()=1024
 erase 一个后 size=999 keys().capacity()=1024
 ```
 
-`vector` 明明有 `shrink_to_fit()`，本机的适配器在 `erase` 之后也没有替您调它，容量还是 1024。您要是关心删除之后的内存，得自己动手，不能指望适配器自动做。
+`vector` 明明有 `shrink_to_fit()`，libstdc++ 的适配器在 `erase` 之后也没有替您调它，容量还是 1024。您要是关心删除之后的内存，得自己动手，不能指望适配器自动做。
 
 ## 本篇的例子一览
 
-本篇的例子分两类。能跑的有五个，`b_deque_keys.cpp`、`a_diff.cpp`、`c_string_char.cpp`、`c_array_ro.cpp`、`d_shrink.cpp`。报错的有五个，`c_string_key.cpp`、`c_mapped_string.cpp`、`a_list.cpp`、`c_array_insert.cpp`、`c_array_erase.cpp`，其中 `c_mapped_string.cpp`、`c_array_insert.cpp` 和 `c_array_erase.cpp` 没有单独贴代码，改法写在正文里。笔者换底层容器时碰到过三类报错，`static assertion failed`、`no match for ‘operator[]'` 和 `has no member named 'insert'`，以后您自己换的时候碰到它们，就知道是哪一条要求没满足。
+本篇的例子分两类。能跑的有五个，`b_deque_keys.cpp`、`a_diff.cpp`、`c_string_char.cpp`、`c_array_ro.cpp`、`d_shrink.cpp`。报错的有五个，`c_string_key.cpp`、`c_mapped_string.cpp`、`a_list.cpp`、`c_array_insert.cpp`、`c_array_erase.cpp`，其中 `c_mapped_string.cpp`、`c_array_insert.cpp` 和 `c_array_erase.cpp` 没有单独贴代码，改法写在正文里。换底层容器时会碰到三类报错，`static assertion failed`、`no match for ‘operator[]'` 和 `has no member named 'insert'`，以后您自己换的时候碰到它们，就知道是哪一条要求没满足。
 
-## 参考
-
-- [std::flat_map — cppreference](https://en.cppreference.com/w/cpp/container/flat_map)（模板参数要求、成员类型 `key_container_type` / `mapped_container_type`）
-- [std::flat_set — cppreference](https://en.cppreference.com/w/cpp/container/flat_set)（`KeyContainer` 要求、优势与劣势列表）
-- [std::flat_map::keys — cppreference](https://en.cppreference.com/w/cpp/container/flat_map/keys)（`keys()` 只有 `const` 重载）
-- [P0429：flat_map 提案页，wg21](https://wg21.link/p0429)（各版入口）
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::flat_map"
+    publisher="cppreference.com"
+    chapter="模板参数要求、成员类型 key_container_type 与 mapped_container_type"
+    url="https://en.cppreference.com/w/cpp/container/flat_map"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::flat_set"
+    publisher="cppreference.com"
+    chapter="KeyContainer 的要求、优势与劣势列表"
+    url="https://en.cppreference.com/w/cpp/container/flat_set"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::flat_map::keys"
+    publisher="cppreference.com"
+    chapter="keys() 只有 const 重载"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/keys"
+  />
+</ReferenceCard>

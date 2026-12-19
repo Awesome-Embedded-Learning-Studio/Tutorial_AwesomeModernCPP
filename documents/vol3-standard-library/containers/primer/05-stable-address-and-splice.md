@@ -1,6 +1,6 @@
 ---
 title: "地址不变与 splice"
-description: "数据结构 primer 第五篇。链表付出三份代价，换回来的是节点从生到死住在同一个地址。本篇拿两组本机真跑输出当证据：删掉中间一个节点，其余 7 个节点地址一位不动。splice 把三个节点从一条链剪到另一条链，地址一字不变，功夫只花在被剪的那几个节点上。末尾回答什么时候轮到链表。"
+description: "数据结构 primer 第五篇。链表付出三份代价，换回来的是节点从生到死住在同一个地址。本篇拿两组输出当证据：删掉中间一个节点，其余 7 个节点地址一位不动。splice 把三个节点从一条链剪到另一条链，地址一字不变，功夫只花在被剪的那几个节点上。末尾回答什么时候轮到链表。"
 chapter: 7
 order: 5
 tags:
@@ -30,13 +30,13 @@ current_status:
 
 上一篇咱们把链表的代价数到边了，三份代价摆在一起，您难免要问：花这么多钱，到底买到了什么？答案是链表最值钱的性质，节点从生到死住在同一个地址。一个节点 `new` 出来住在哪，到它 `delete` 为止就住在哪，别的节点来了走了，它的地址一位不变。
 
-咱们把它说成不搬家。指向节点的指针、引用、迭代器，全都是照着地址找人的，节点不搬家，它们就不会因为别的插删而失效。对照动态数组那边，扩容一搬，旧地址全体作废，方向正好相反。空口无凭，本篇拿两组真跑的输出当证据，看完您再决定这笔交易划不划算。
+咱们把它说成不搬家。指向节点的指针、引用、迭代器，全都是照着地址找人的，节点不搬家，它们就不会因为别的插删而失效 <RefLink :id="1" preview="cppreference, std::list 页面" />。对照动态数组那边，扩容一搬，旧地址全体作废，方向正好相反。
 
 它在别的容器上很难找到对手，您不妨拿别家挨个比一遍。`std::vector` 的元素随着扩容、随着中间插删成批搬家。链表反过来：节点一旦出生，地址就跟它绑定了，谁来谁走都不惊动它。本篇两组实验，一组看删除，一组看剪接，把这个性质从两头压一遍。
 
 ## 删掉中间一个节点，看看谁搬了家
 
-第一个实验：`std::list` 装 8 个元素，删掉中间那个存着 4 的节点，然后把剩下每个节点的地址打出来。删除前的 8 个地址清单在 [三份代价：没有下标、缓存、指针开销](04-linked-list-three-costs.md) 里，您可以开着它对照着数。咱们看删完的输出（本机真跑）。方括号里是序号，这个例子里元素的值恰好是 0 到 7，序号和值长得一样，删掉的正是序号 4 的节点：
+第一个实验：`std::list` 装 8 个元素，删掉中间那个存着 4 的节点，然后把剩下每个节点的地址打出来。删除前的 8 个地址清单在 [三份代价：没有下标、缓存、指针开销](04-linked-list-three-costs.md) 里，您可以开着它对照着数。咱们看删完的输出。方括号里是序号，这个例子里元素的值恰好是 0 到 7，序号和值长得一样，删掉的正是序号 4 的节点：
 
 ```text
 after erasing the node holding 4:
@@ -71,7 +71,7 @@ after splice: a = 0 1 2 11 12 13 | b = 10 14
 node addresses now: 11@0000019B991FE5F0 12@0000019B991FE5B0 13@0000019B991FE990 (unchanged)
 ```
 
-咱们看第二行的三个地址：换了主人，一字不变。剪接动的只有边界上的几根指针，`a` 的尾巴接到 11，13 接到 `b` 剩下的 14，三个节点本身连一个字节都没写。花的功夫只跟剪过来的这几个节点有关，跟两条链各有多长没有关系。cppreference 写明：剪单个节点或整条链是常数时间，剪中间一段是线性的，线性于这一段的长度。同样的事让 `std::vector` 做，它得把三个元素拷到 `a` 那边，再把 `b` 的尾巴整体前移补洞，两头都是 O(n)，元素越大越吃亏。
+咱们看第二行的三个地址：换了主人，一字不变。剪接动的只有边界上的几根指针，`a` 的尾巴接到 11，13 接到 `b` 剩下的 14，三个节点本身连一个字节都没写。花的功夫只跟剪过来的这几个节点有关，跟两条链各有多长没有关系。cppreference 写明 <RefLink :id="2" preview="cppreference, std::list::splice 页面" />：剪单个节点或整条链是常数时间，剪中间一段是线性的，线性于这一段的长度。同样的事让 `std::vector` 做，它得把三个元素拷到 `a` 那边，再把 `b` 的尾巴整体前移补洞，两头都是 O(n)，元素越大越吃亏。
 
 咱们把这个差别放到实际场景里掂一掂。剪接挪的是三个存着整数的节点，vector 拷过去再补洞似乎也就几条指令的事。可剪接的对象要是三百万个大结构体呢？链表还是改几根指针，vector 那边就是实打实的全量拷贝加补洞，规模一上来，两条路根本不在一个量级。节点散落堆上让链表在遍历时吃缓存的亏，换来的是倒手数据时的从容。
 
@@ -79,7 +79,7 @@ node addresses now: 11@0000019B991FE5F0 12@0000019B991FE5B0 13@0000019B991FE990 
 
 凡是把一段数据在容器之间倒手的活，链表这个只改归属的本事都是独一份的。咱们数过几个常见的形态：几条任务队列要合流、一块缓冲区要从生产者移交消费者、定时器轮片要把到点的一批搬走，都是把现成的节点换个链挂上去，不拷不搬。
 
-⚠️ 链表迭代器失效的途径只有一条，就是它指向的节点被删了。别的插删都动不了它，这是不搬家送的礼物。删除遍历咱们用 `it = L.erase(it)` 的写法，`L` 就是咱们手里那个 `std::list` 变量，`erase` 返回下一个位置，咱们拿 `it` 接住继续走，这是链表边走边删的标准姿势。拿着已经删掉的节点的迭代器继续解引用，那是悬空指针，跟 [动态数组：一块会搬家的内存](01-dynamic-array.md) 里扩容后的旧指针是同一种事故。
+⚠️ 链表迭代器失效的途径只有一条，就是它指向的节点被删了 <RefLink :id="1" preview="cppreference, std::list 页面" />。别的插删都动不了它，这是不搬家送的礼物。删除遍历咱们用 `it = L.erase(it)` 的写法，`L` 就是咱们手里那个 `std::list` 变量，`erase` 返回下一个位置，咱们拿 `it` 接住继续走，这是链表边走边删的标准姿势。拿着已经删掉的节点的迭代器继续解引用，那是悬空指针，跟 [动态数组：一块会搬家的内存](01-dynamic-array.md) 里扩容后的旧指针是同一种事故。
 
 您要是把两组实验放在一起回看，会发现它们其实是同一个事实的两面：地址跟着节点走，不跟着位置走。删除实验里位置变了，地址没变。剪接实验里连归属都换了，地址还是没变。往后您在链表上存指针、存引用、存迭代器，靠的就是节点不搬家。
 
@@ -93,14 +93,25 @@ node addresses now: 11@0000019B991FE5F0 12@0000019B991FE5B0 13@0000019B991FE990 
 
 还有个容易被咱们略过的中间地带：对象大、移动贵的元素。搬一个 4 字节的 `int`，在 `memmove`（C 标准库里整块拷贝内存的函数，[动态数组：一块会搬家的内存](01-dynamic-array.md) 讲动态数组搬迁时提过）里就是一瞬间。可要搬一百万个析构构造都费劲的对象，那就是实打实的风暴了。vector 扩容搬不搬、怎么搬，`std::move_if_noexcept` 那套讲究在 [vector 深入：三指针、扩容与迭代器失效](../03-vector-deep-dive.md) 里展开过，链表在这里就多一条理由。
 
-`std::list`、`std::forward_list` 的正式用法，以及它们跟 `deque` 怎么选，本卷 [deque、list 与 forward_list](../05-deque-list-forward-list.md) 里接着讲。另外 `merge`、`sort` 是链表特有的成员函数，标准库给它们备了专门版本，细节在 cppreference 的 `std::list` 页。想亲手写一条链表的，vol8 的 mini STL 实战在 [vol8 数据结构实战](../../../vol8-domains/data-structure/index.md) 等您。
+`std::list`、`std::forward_list` 的正式用法，以及它们跟 `deque` 怎么选，本卷 [deque、list 与 forward_list](../05-deque-list-forward-list.md) 里接着讲。另外 `merge`、`sort` 是链表特有的成员函数，标准库给它们备了专门版本，细节您去 cppreference 的 `std::list` 页 <RefLink :id="1" preview="cppreference, std::list 页面" /> 看。
 
 链表这一组四篇到这里收尾。下一篇咱们换一个视角：往数组和链表两种底子上收窄接口，把能做的操作砍到只剩几个，得到的就是栈和队列，见 [栈与队列：收窄接口的数组](06-stack-and-queue.md)。
 
-## 参考资源
-
-- [cppreference：std::list](https://en.cppreference.com/w/cpp/container/list)：`splice` 与 `erase` 的语义、迭代器失效规则
-- [cppreference：std::list::splice](https://en.cppreference.com/w/cpp/container/list/splice)：三种剪接的复杂度承诺
-- 本卷 [三份代价：没有下标、缓存、指针开销](04-linked-list-three-costs.md)：删除前的节点地址清单，本篇实验的对照组
-- 本卷 [deque、list 与 forward_list：vector 之外的三个选择](../05-deque-list-forward-list.md)：`std::list` 的正式用法与容器间取舍
-- 本卷 [栈与队列：收窄接口的数组](06-stack-and-queue.md)：下一篇，从两种底子收窄出栈和队列
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::list"
+    publisher="cppreference.com"
+    chapter="splice 与 erase 的语义、迭代器失效规则"
+    url="https://en.cppreference.com/w/cpp/container/list"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::list::splice"
+    publisher="cppreference.com"
+    chapter="三种剪接的复杂度承诺"
+    url="https://en.cppreference.com/w/cpp/container/list/splice"
+  />
+</ReferenceCard>

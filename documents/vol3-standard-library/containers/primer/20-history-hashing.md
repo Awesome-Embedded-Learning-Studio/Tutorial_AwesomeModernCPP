@@ -36,7 +36,7 @@ current_status:
 
 ## 把想法记下来的那个人叫 Hans Peter Luhn
 
-答案的最早记录落在 IBM 的一份内部备忘录上。Knuth 写过 The Art of Computer Programming，哈希的历史在第三卷 6.4 节，开口的措辞咱们得原样端给您。他说，哈希的想法 “appears to have been originated”，看起来出自 H. P. Luhn，此人在 1953 年 1 月写了一份 IBM 内部备忘录 <RefLink :id="1" preview="Knuth, TAOCP Vol.3 §6.4 p.547 的原话，经 NIST 算法词典逐字转引" />。appears to 的口气笔者不肯替 Knuth 抹掉，他查考了史料，落到纸面的判断仍带着保留，这个口气咱们照搬。备忘录本身是 IBM 内部文件，没有公开版本，您我读到的每一句转述，追到底都通到 Knuth 写下的 6.4 节。
+答案的最早记录落在 IBM 的一份内部备忘录上。Knuth 写过 The Art of Computer Programming，哈希的历史在第三卷 6.4 节。他说，哈希的想法 “appears to have been originated”，看起来出自 H. P. Luhn，此人在 1953 年 1 月写了一份 IBM 内部备忘录 <RefLink :id="1" preview="Knuth, TAOCP Vol.3 §6.4 p.547 的原话，经 NIST 算法词典逐字转引" />。appears to 的口气笔者不肯替 Knuth 抹掉，他查考了史料，落到纸面的判断仍带着保留，这个口气咱们照搬。备忘录本身是 IBM 内部文件，没有公开版本，您我读到的每一句转述，追到底都通到 Knuth 写下的 6.4 节。
 
 链地址的源头也被记在同一份备忘录里。维基百科 Hash table 条目的 History 节写得明白，1953 年 1 月 Luhn 的备忘录用了 hashing with chaining，哈希配链地址 <RefLink :id="2" preview="维基百科 Hash table 条目 History 节，二手，其句引 Knuth 第 3 卷 p.547" />。咱们在[冲突：链地址与开放寻址](10-hash-collision.md)里搭过的模型，格子数组、每个格子后头拖一条链，据转述，1953 年的纸上已经画着它了。
 
@@ -72,7 +72,7 @@ Luhn 之外，1950 年代中期的 IBM 里哈希已经多处冒头，维基同�
 
 ## 哈希表后来的模样
 
-线接到今天就好认了。链地址成了 C++ 标准库的选择，cppreference 对 `std::unordered_map` 的引用与指针失效规则，把元素安在重排也不挪位置的节点里，[冲突：链地址与开放寻址](10-hash-collision.md)里咱们翻 libstdc++ 头文件核过它的节点形状，链地址的身份是从头文件里翻出来的。开放寻址也没闲着，Python 的字典走的是开放寻址，[冲突：链地址与开放寻址](10-hash-collision.md)里咱们翻 CPython 的注释核过。表什么时候扩、扩一次多贵，[装填因子与 rehash](11-load-factor-and-rehash.md)里算过。
+线接到今天就好认了。链地址成了 C++ 标准库的选择，cppreference 对 `std::unordered_map` 的引用与指针失效规则，把元素安在重排也不挪位置的节点里，[冲突：链地址与开放寻址](10-hash-collision.md)里咱们翻 libstdc++ 头文件看过它的节点形状，链地址的身份是从头文件里翻出来的。开放寻址也没闲着，Python 的字典走的是开放寻址，[冲突：链地址与开放寻址](10-hash-collision.md)里咱们翻 CPython 的注释核过。表什么时候扩、扩一次多贵，[装填因子与 rehash](11-load-factor-and-rehash.md)里算过。
 
 哈希表把按值查找做到了平均常数时间，可它有个天生的脾气，不记次序。有序还想要快，得换一拨人和一批论文，三拨人在 1960 年前后各自发表了二叉搜索树的插入法，平衡要等到两年后的 AVL 树，咱们到[二叉搜索树与 AVL：三篇论文和两棵树](21-history-bst-avl.md)里接着讲。
 
@@ -150,5 +150,3 @@ Luhn 之外，1950 年代中期的 IBM 里哈希已经多处冒头，维基同�
     url="https://www.bitsavers.org/pdf/ibm/generalInfo/C20-8062_Index_Organization_for_Information_Retrieval_1961.pdf"
   />
 </ReferenceCard>
-
-这篇的八条出处里，Peterson 与 Morris 的题名卷期、Luhn KWIC 的题名卷期是经 Crossref 元数据逐字段核过的一手记录，Crossref 是给论文登记 DOI 和题名卷期的机构，de la Briandais 的转述和 IBM 1961 年手册书目读的是 bitsavers 扫描件一手，其余全部是转述，Knuth 那句连书页笔者都没能翻开，取的是 NIST 词典的逐字转引，各句的几手都标在正文里了。备忘录原件、剁碎的比喻、Dumey 的拼法，三件照悬案写了，没冒充有答案。

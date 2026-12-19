@@ -38,7 +38,7 @@ current_status:
 
 ## 慕尼黑的两个人和一纸专利
 
-把 Keller 造出来的是 Friedrich L. Bauer 和 Klaus Samelson，当时都在慕尼黑工学院。1957 年 3 月 30 日，两人以自己的名义申请了德国专利 DE 1094019。到了 1960 年 12 月 1 日，它以 Auslegeschrift（公开的审查说明书）的形式公布 <RefLink :id="1" preview="专利 DE 1094019 首页扫描件，申请日 1957-03-30，公布 1960-12-01" />。专利附图笔者对着扫描件看过：元件 12 标着 OperationsKeller，操作地窖，元件 11 标着 Zahl-Keller，数地窖，两座地窖都画成一端进出、上下推压的竖槽，栈的形状在图纸上就有了。
+把 Keller 造出来的是 Friedrich L. Bauer 和 Klaus Samelson，当时都在慕尼黑工学院。1957 年 3 月 30 日，两人以自己的名义申请了德国专利 DE 1094019。到了 1960 年 12 月 1 日，它以 Auslegeschrift（公开的审查说明书）的形式公布 <RefLink :id="1" preview="专利 DE 1094019 首页扫描件，申请日 1957-03-30，公布 1960-12-01" />。专利附图里您看得到，元件 12 标着 OperationsKeller，操作地窖，元件 11 标着 Zahl-Keller，数地窖，两座地窖都画成一端进出、上下推压的竖槽，栈的形状在图纸上就有了。
 
 年份上有一处要交代清楚。维基百科的 Stack 条目说两人 1955 年就提出了 OperationsKeller 的想法、1957 年申请专利 <RefLink :id="2" preview="维基百科 Stack (abstract data type) 条目 History 节，二手" />，1955 这个数笔者没能追到一手文件，只能按维基的转述写。倒是 Keller 这个名字有更硬的来路，Bauer 与 Goos 1982 年的教科书 Informatik 写明，这个叫法由 1957 年 3 月 30 日那纸德国专利申请引进 <RefLink :id="2" preview="Bauer 与 Goos, Informatik 第 1 册 p.222，经维基条目参考文献转引" />。至于英文 stack 这个词是谁、哪一年开始用，咱们放到文末的悬案里说。
 
@@ -73,7 +73,7 @@ read ')' pop  1   top = empty
 nesting balanced: yes
 ```
 
-咱们把围栏念一遍：三层括号，层号 1、2、3 依次压进去，三个右括号来的时候弹出来的次序是 3、2、1，最深的层头一个闭合，压进什么次序弹出来就倒过来什么次序，本机 g++ 16.2.1 加 `-std=c++23 -O2` 真跑。Samelson 与 Bauer 摘要里那串“由 cellar 指示的状态”，落到手上就是这个竖槽。
+咱们把围栏念一遍：三层括号，层号 1、2、3 依次压进去，三个右括号来的时候弹出来的次序是 3、2、1，最深的层头一个闭合，压进什么次序弹出来就倒过来什么次序。Samelson 与 Bauer 摘要里那串“由 cellar 指示的状态”，落到手上就是这个竖槽。
 
 ## 几个词的来历，咱们没查到
 
@@ -146,5 +146,3 @@ nesting balanced: yes
     url="https://archive.org/download/compatitive-programming/Books/The_Art_of_Computer_Programming%20-%20Vol%201_text.pdf"
   />
 </ReferenceCard>
-
-这篇的七条出处里，专利扫描件、Dijkstra 的两篇、ALGOL 60 修订报告和 Knuth 的书页，笔者读的是一手（专利与 MR35 是读图，Knuth 是书页读图），Samelson 与 Bauer 论文的摘要取自 ACM 页面的快照，原页被人机验证挡住，按二手标，维基给年份、Bauer 与 Goos 的教科书句经维基转引，也按二手标。stack、queue、overflow、underflow 四个词的最早使用者没核到，正文里照悬案写了。

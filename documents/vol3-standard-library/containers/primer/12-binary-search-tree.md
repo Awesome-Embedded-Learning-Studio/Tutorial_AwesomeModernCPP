@@ -1,6 +1,6 @@
 ---
 title: "二叉搜索树：有序为什么要长在树上"
-description: "数据结构 primer 第十二篇。哈希表查找快，代价是它完全不记得顺序，想要从小到大走一遍就得让顺序长在结构自己身上：左小右大一条约束立起二叉搜索树，中序遍历天然升序。手写最简树真跑插入 50、30、70、20、40、60、80，中序得到 20 到 80，查找 60 沿途比 3 次。按顺序插入 1 到 1000 退化成高度 1000 的链，插入总比较 500500 次，洗乱后（mt19937 种子 42）高度 22、总比较 12099 次，差约 41 倍。std::map 洗乱插入后遍历照样升序，查找是对数级，libstdc++ 底下的类型名就叫 _Rb_tree。全部输出为本机 g++ 16.2.1 真跑，非转述。"
+description: "数据结构 primer 第十二篇。哈希表查找快，代价是它完全不记得顺序，想要从小到大走一遍就得让顺序长在结构自己身上：左小右大一条约束立起二叉搜索树，中序遍历天然升序。手写最简树插入 50、30、70、20、40、60、80，中序得到 20 到 80，查找 60 沿途比 3 次。按顺序插入 1 到 1000 退化成高度 1000 的链，插入总比较 500500 次，洗乱后（mt19937 种子 42）高度 22、总比较 12099 次，差约 41 倍。std::map 洗乱插入后遍历照样升序，查找是对数级，libstdc++ 底下的类型名就叫 _Rb_tree。"
 chapter: 7
 order: 12
 tags:
@@ -61,7 +61,7 @@ while (cur != nullptr) {
 ++cmp;  // 决定新节点挂在哪个空位，同样是一次大小判断
 ```
 
-约束立住了，顺序就体现在遍历的次序里。咱们按中序走，左子树、根、右子树，递归套用下去，左子树的全比根小，右子树的全比根大，走一遍恰好从小到大。咱们拿七个节点真跑一遍验证（本机 g++ 16.2.1，`-std=c++23 -O2`，完整程序在 `code/examples/vol3/primer_12_bst.cpp`，三个实验编在同一个程序里）：
+约束立住了，顺序就体现在遍历的次序里。咱们按中序走，左子树、根、右子树，递归套用下去，左子树的全比根小，右子树的全比根大，走一遍恰好从小到大。咱们拿七个节点跑一遍验证（完整程序在 `code/examples/vol3/primer_12_bst.cpp`，三个实验编在同一个程序里）：
 
 ```terminal
 $ g++ -std=c++23 -O2 code/examples/vol3/primer_12_bst.cpp -o /tmp/primer_12_bst
@@ -105,9 +105,9 @@ $ /tmp/primer_12_bst
 
 ## 标准库把扶正的活做进了 map
 
-手写的树歪了咱们没人管，标准库不能这么放任。cppreference 的 `std::map` 页面写明它是有序关联容器，key 按比较器排好序，查找、删除、插入的复杂度是对数，迭代器按 key 升序走（默认比较下从小到大）。页面还有一句跟实现有关的话：map 通常实现为红黑树。咱们在本机的 libstdc++ 里翻到了实物：`bits/stl_map.h` 第 158 行是 `typedef _Rb_tree<key_type, value_type, _Select1st<value_type>, ...`，map 底下那棵树的类型名就叫 `_Rb_tree`，Rb 是红黑的意思。节点的基类在 `bits/stl_tree.h` 第 105 到 114 行，枚举 `_Rb_tree_color` 定义 `_S_red = false, _S_black = true`，`_Rb_tree_node_base` 除了咱们这篇的 left 和 right，还有一个颜色位 `_M_color` 和一根指回父亲的 `_M_parent`。类型名和节点结构都告诉咱们，std::map 底下是一棵带颜色的树。旋转是下一篇的事，颜色怎么用是再下一篇的事。
+手写的树歪了咱们没人管，标准库不能这么放任。cppreference 的 `std::map` 页面 <RefLink :id="1" preview="cppreference, std::map 页面" /> 写明它是有序关联容器，key 按比较器排好序，查找、删除、插入的复杂度是对数，迭代器按 key 升序走（默认比较下从小到大）。页面还有一句跟实现有关的话：map 通常实现为红黑树。咱们在 libstdc++ 里翻到了实物：`bits/stl_map.h` 第 158 行是 `typedef _Rb_tree<key_type, value_type, _Select1st<value_type>, ...`，map 底下那棵树的类型名就叫 `_Rb_tree`，Rb 是红黑的意思。节点的基类在 `bits/stl_tree.h` 第 105 到 114 行，枚举 `_Rb_tree_color` 定义 `_S_red = false, _S_black = true`，`_Rb_tree_node_base` 除了咱们这篇的 left 和 right，还有一个颜色位 `_M_color` 和一根指回父亲的 `_M_parent`。类型名和节点结构都告诉咱们，std::map 底下是一棵带颜色的树。旋转是下一篇的事，颜色怎么用是再下一篇的事。
 
-实验三验证的是页面那句迭代器按 key 升序的承诺。咱们把 1 到 1000 洗乱（同一个种子 42，同一副洗牌结果）塞进 `std::map<int, int>`，遍历出来的前十个是 1 到 10，后十个是 991 到 1000，插入的次序它一概不记得，遍历的次序它说了算。map 与 set 的用法本卷 [map 与 set 深入：红黑树、异构查找与节点句柄](../06-map-set-deep-dive.md) 收着，本篇只碰它的底下那一层。
+实验三验证的是页面那句迭代器按 key 升序的承诺 <RefLink :id="1" preview="cppreference, std::map 页面" />。咱们把 1 到 1000 洗乱（同一个种子 42，同一副洗牌结果）塞进 `std::map<int, int>`，遍历出来的前十个是 1 到 10，后十个是 991 到 1000，插入的次序它一概不记得，遍历的次序它说了算。map 与 set 的用法本卷 [map 与 set 深入：红黑树、异构查找与节点句柄](../06-map-set-deep-dive.md) 收着，本篇只碰它的底下那一层。
 
 还有一笔咱们得记上：树的节点跟链表节点一样散落在堆上，一层层问路要挨个摸内存，缓存的亏 [三份代价：没有下标、缓存、指针开销](04-linked-list-three-costs.md) 已经给链表算过一遍，树的节点同样要吃。
 
@@ -115,8 +115,13 @@ $ /tmp/primer_12_bst
 
 实验二把麻烦摆在明处了：树歪不歪，插入顺序说了算，最坏退化成链，对数级的查找名存实亡。扶正要有基本动作，树原地转半个身、父子换个位置、高度就收回一层，这个动作叫旋转，咱们在 [旋转：把歪的树扶正](13-rotation-avl.md) 见。
 
-## 参考资源
-
-- [cppreference：std::map](https://en.cppreference.com/w/cpp/container/map)：有序关联容器，key 按比较器排序，查找、删除、插入复杂度对数，迭代器按 key 升序，页面写明 map 通常实现为红黑树
-- [cppreference：std::map::find](https://en.cppreference.com/w/cpp/container/map/find)：查找复杂度与容器大小的对数成比例
-- 本篇在线示例：`code/examples/vol3/primer_12_bst.cpp`，三个实验合在一个程序里，输出逐字对应文中围栏
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::map"
+    publisher="cppreference.com"
+    chapter="有序关联容器，key 按比较器排序，查找、删除、插入复杂度对数，迭代器按 key 升序，页面写明 map 通常实现为红黑树"
+    url="https://en.cppreference.com/w/cpp/container/map"
+  />
+</ReferenceCard>
