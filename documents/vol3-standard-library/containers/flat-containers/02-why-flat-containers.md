@@ -30,9 +30,7 @@ contributors:
 
 # 为什么要有 flat 容器：从红黑树节点跳转讲到连续数组上的二分
 
-[map 与 set 深入](../06-map-set-deep-dive.md) 那一篇咱们把 `std::map` 的底层翻出来了：它是一棵红黑树，每个元素单独 `new` 一个节点，节点里装着键值对，再靠三个指针挂在树上。那次笔者讲了树的平衡和迭代器为什么稳定，没有停下来数一次 `find` 要跳几次内存。这一篇咱们就从这个问题出发，把 flat 容器现在的样子摆出来。笔者用地址实验给您看 `map` 和 `flat_map` 的元素各住在哪，拿一段裸的二分走一遍数组上的查找，代价在这里只描个轮廓。[上一篇](01-history-of-flat-containers.md)讲了这套存法从哪来的，细节都在后面几篇：[查找为什么快](03-why-lookup-is-fast.md) 把缓存和计时的实测展开，[增删为什么慢](04-why-insert-is-slow.md) 把搬移实验重新量一遍，[flat 容器怎么用](05-four-flat-containers-usage.md) 讲四个容器的日常用法。
-
-编译器支持笔者只写一句。`<flat_map>` 从 GCC 15、libc++ 20、MSVC STL 19.51 起才有，`<flat_set>` 在 GCC 15 和 MSVC STL 19.51 同样起带，libc++ 要到 21，具体您看 [cppreference 的 C++23 编译器支持页](https://cppreference.net/cpp/compiler_support/23.html)。
+回答这个问题，我认为我们可以单刀直入，从地址上看看：
 
 ## 看一眼地址：map 的元素住在哪，flat_map 的元素住在哪
 
@@ -76,7 +74,7 @@ flat_map key=3 值的地址=0x586f098c20f8
 flat_map 键数组首地址=0x586f098c20d0 值数组首地址=0x586f098c20f0
 ```
 
-您把两组数字对一下。`map` 里三个值的地址相邻两个差 0x30，也就是 48 字节，中间那些空间是节点自己的开销，也就是 [map 与 set 深入](../06-map-set-deep-dive.md) 里画过的三个指针和颜色位，跟您存的数据没关系。`flat_map` 里三个值的地址紧紧挨着，一个 `int` 四个字节，整条数组就 12 字节。cppreference 的 [`std::flat_map` 页面](https://en.cppreference.com/w/cpp/container/flat_map)对结构的描述也是这样：它是一个容器适配器，包装了两个底层容器。存键的数组是排好序的，每个键对应的值在存值的数组里占同一个下标，两条数组的元素个数始终相同。本机实测的 `sizeof` 也跟这个结构对得上：
+您把两组数字对一下。`map` 里三个值的地址相邻两个差 0x30，也就是 48 字节，中间那些空间是节点自己的开销，也就是 [map 与 set 深入](../06-map-set-deep-dive.md) 里画过的三个指针和颜色位，跟您存的数据没关系。`flat_map` 里三个值的地址紧紧挨着，一个 `int` 四个字节，整条数组就 12 字节。cppreference 对 `std::flat_map` 结构的描述也是这样 <RefLink :id="1" preview="cppreference, std::flat_map 页面" />：它是一个容器适配器，包装了两个底层容器。存键的数组是排好序的，每个键对应的值在存值的数组里占同一个下标，两条数组的元素个数始终相同。`sizeof` 量出来也跟这个结构对得上：
 
 ```terminal
 $ g++ -std=c++23 -o sizes sizes.cpp && ./sizes
@@ -85,13 +83,13 @@ sizeof flat_map<int,int>=48 map<int,int>=48 flat_set<int>=24 set<int>=48
 
 空对象的 `sizeof` 两者都是 48，这个数字看不出差别，笔者当初也没想到空对象会一样大。差别在装了元素以后：`map` 每多一个元素就多一个堆节点，本机上这个节点占了 48 字节，而 `flat_map` 每多一个元素只往数组里多塞键和值本身。所以节点容器的开销是每个元素一份，连续数组的开销是整个容器一份，元素越小、越多，这个比例拉得越开。
 
-> 上面 `sizeof` 那一行来自本机实录，换了编译器或机器数值会变，笔者看的是趋势，您别把 48 记成常数。
+> 上面 `sizeof` 那一行换了编译器或机器数值会变，看的是趋势，您别把 48 记成常数。
 
 ## 查找时内存是怎么走的：树上是跳，数组上是二分
 
 现在咱们回到开头那个问题：一次 `find` 到底碰了几次内存。
 
-在红黑树上查一个键，每比较一次就得顺着指针跳到一个新节点。上面咱们已经看到节点是分散的。元素一多，一次查找要访问的节点数随树高增长，每个节点都单独分配在堆上，彼此不相邻，CPU 的缓存行（CPU 从内存搬数据的最小单位，一般 64 字节）装不下几个，比较次数一样是 O(log n)，但每次比较背后很可能是一次缓存未命中。[新标准容器那一篇](../10-new-containers-cpp23-26.md) 把这个现象叫做常数因子被 cache 不友好吃掉一块，咱们接下来看 flat 容器是怎么把这块常数压下去的。
+在红黑树上查一个键，每比较一次就得顺着指针跳到一个新节点。上面咱们已经看到节点是分散的。元素一多，一次查找要访问的节点数随树高增长，每个节点都单独分配在堆上，彼此不相邻，CPU 的缓存行（CPU 从内存搬数据的最小单位，一般 64 字节）装不下几个，比较次数一样是 O(log n)，但每次比较背后很可能是一次缓存未命中。咱们接下来看 flat 容器是怎么把这块常数压下去的。
 
 `flat_map` 的做法是把这棵树拍平：键排好序放进一条连续数组，查找改成二分。笔者写一段裸的二分，把每次看的下标打出来，您就能看到它在数组上是怎么走的。键是 1 到 8，要找 6：
 
@@ -132,9 +130,9 @@ $ ./probe
 停在下标 5，键是 6
 ```
 
-三步就停了，走的下标是 4、6、5。这里有意思的地方是下标 4 和 5 只差一个 `int`，它们大概率在同一个缓存行里，而树上相邻两次比较访问的节点没有同样的保证。标准对 `flat_map::find` 的要求跟 `map` 一样，都是对数复杂度，您可以在文末参考里 cppreference 的 find 页面查到。所以咱们不指望比较次数变少，省下来的是每次比较之后找数据的那段时间。
+三步就停了，走的下标是 4、6、5。这里有意思的地方是下标 4 和 5 只差一个 `int`，它们大概率在同一个缓存行里，而树上相邻两次比较访问的节点没有同样的保证。标准对 `flat_map::find` 的要求跟 `map` 一样，都是对数复杂度 <RefLink :id="4" preview="cppreference, std::flat_map::find 页面" />。所以咱们不指望比较次数变少，省下来的是每次比较之后找数据的那段时间。
 
-不过比较次数到底差多少，笔者也顺手量了一下。做法是给两个容器各配一个会计数的比较器，装 1024 个元素，把每个键都 `find` 一遍，记最坏的那次：
+不过比较次数到底差多少，咱们也可以数一数。做法是给两个容器各配一个会计数的比较器，装 1024 个元素，把每个键都 `find` 一遍，记最坏的那次：
 
 <OnlineCompilerDemo
   title="数一数 find 的最坏比较次数"
@@ -193,11 +191,11 @@ $ ./cmp
 查一个不存在的键：map=18 flat_map=10
 ```
 
-这个差别笔者量出来是真实存在的：红黑树的比较要沿着树高走，1024 个元素在 libstdc++ 上按顺序插入，最坏要走到 19 次比较。二分每比较一次就砍掉一半，log₂1024 是 10，本机实测最坏 12 次。计数只回答比较次数这一件事，缓存命中情况和真正的计时实测在 [查找为什么快](03-why-lookup-is-fast.md)。卷九 flat_map 系列还有一篇实测 [测试与性能对比](../../../vol9-open-source-project-learn/chrome/03_flat_map/full/03-6-flat-map-testing-and-perf.md)，那边拿 `std::map` 和 `absl::btree_map`（Google 开源基础库 Abseil 里 B 树版本的 map）一起上秤，量的对象是按 Chromium 基础库（仓库路径 `//base`）的设计思路写的教学版 flat_map，教学版是一条数组存 pair，标准库是键值分两条数组。
+嗯？为什么是这个结果呢？红黑树的比较要沿着树高走，1024 个元素在 libstdc++ 上按顺序插入，最坏要走到 19 次比较。二分每比较一次就砍掉一半，log₂1024 是 10，本机实测最坏 12 次。计数只回答比较次数这一件事，缓存命中情况和真正的计时实测在 [查找为什么快](03-why-lookup-is-fast.md)。
 
 ## 代价：增删要搬元素，迭代器跟着失效
 
-连续数组不是白来的，笔者把代价分成两条讲。往排好序的数组中间插一个元素，后面的元素全部得往后挪一格，删除反过来往前挪。标准对这一点写得很直白：cppreference 的 [`flat_map::insert` 页面](https://en.cppreference.com/w/cpp/container/flat_map/insert) 给出的复杂度是与 `size()` 成线性，[`erase` 页面](https://en.cppreference.com/w/cpp/container/flat_map/erase) 同样写着通常与 `size()` 成线性。而 `map` 的增删是对数复杂度。
+连续数组不是白来的，笔者把代价分成两条讲。往排好序的数组中间插一个元素，后面的元素全部得往后挪一格，删除反过来往前挪。标准对这一点写得很直白：`insert` 的复杂度与 `size()` 成线性 <RefLink :id="2" preview="cppreference, std::flat_map::insert 页面" />，`erase` 同样 <RefLink :id="3" preview="cppreference, std::flat_map::erase 页面" />。而 `map` 的增删是对数复杂度。
 
 搬移实验本篇不跑，[增删为什么慢](04-why-insert-is-slow.md) 会把插入前后的地址变化重新量一遍。这个开销跟着元素个数走，咱们装一百万个元素往最前面插一个，就是一百万次搬移，`map` 则完全不动别的节点。
 
@@ -212,7 +210,7 @@ $ ./cmp
 讲到这儿，代价和收益都摆在桌上了，笔者把选型判据列一下，您可以逐条对照自己的场景：
 
 - 数据建一次、查很多次：配置表、错误码到文案的映射、枚举到名字的映射。这类数据启动时灌进去，之后只有 `find` 和遍历，线性增删的代价在这里一次付清。
-- 元素数量一直很小。卷九那篇实测给小 N 的理由是常数因子主导、零分配优势大，也就是每个元素省下的节点开销和分配次数。缓存红利按它的数据要等 N 更大，或者键换成 `std::string` 这种比较起来更重的类型才拉开。它给出的判据是小 N 时 flat_map 赢，大 N 且写得多时 std::map 反超，具体分界看您的元素大小和机器。
+- 元素数量一直很小。这个规模上占大头的是每个元素省下的节点开销和分配次数，上面 `sizeof` 和地址那两组数字说的就是它。
 - 没有任何代码长期持有指向元素的引用或迭代器。
 - 内存紧的地方，比如嵌入式上几千个元素的查表。每个元素省下的几十字节节点开销，在小板子上是能算出来的。
 
@@ -222,24 +220,64 @@ $ ./cmp
 
 ## 把四个容器认一下
 
-`flat_map`、`flat_set`、`flat_multimap`、`flat_multiset` 是四个模板，头文件分别是 `<flat_map>` 和 `<flat_set>`，都是 C++23 进的标准，`flat_map` 的提案是 [P0429](https://wg21.link/p0429)，`flat_set` 的提案是 [P1222](https://wg21.link/p1222)，咱们这个小专题讲的就是它们。`flat_set` 只有键，`flat_multimap` 和 `flat_multiset` 允许重复键。特征测试宏是标准为每个特性定义的宏，编译器拿它在编译期自报某个特性实现了没有，宏的值按年月编成版本号，下面输出里的 202511L 就是 2025 年 11 月这一版。本机 libstdc++ 上它们的特征测试宏是这样的：
+`flat_map`、`flat_set`、`flat_multimap`、`flat_multiset` 是四个模板，头文件分别是 `<flat_map>` 和 `<flat_set>`，都是 C++23 进的标准，`flat_map` 的提案是 P0429 <RefLink :id="5" preview="Zach Laine, A Standard flat_map, P0429R9, 2022" />，`flat_set` 的提案是 P1222 <RefLink :id="6" preview="Zach Laine, A Standard flat_set, P1222R4, 2022" />，咱们这个小专题讲的就是它们。`flat_set` 只有键，`flat_multimap` 和 `flat_multiset` 允许重复键。特征测试宏是标准为每个特性定义的宏，编译器拿它在编译期自报某个特性实现了没有，宏的值按年月编成版本号，下面输出里的 202511L 就是 2025 年 11 月这一版。本机 libstdc++ 上它们的特征测试宏是这样的：
 
 ```terminal
 $ printf '#include <flat_map>\n' > v.cpp && g++ -std=c++23 -dM -E v.cpp | grep __cpp_lib_flat_map
 #define __cpp_lib_flat_map 202511L
 ```
 
-> 写这段的时候笔者顺手试了 `flat_set` 的 `reserve()`，在 libstdc++ 上编不过，报 `has no member named 'reserve'`。标准怎么规定笔者后来查到了：`flat_map` 的提案 P0429 在 R1 修订时把 `reserve` 和 `capacity` 从接口里删掉了，`flat_set` 的提案 P1222 里同样找不到 `reserve` 和 `capacity`，修订记录见文末参考里的 P0429R9，删的经过详见 [为什么做成适配器](08-why-container-adaptor.md)。
-
 查找那一头的缓存与计时实测，在 [查找为什么快](03-why-lookup-is-fast.md)。四个容器怎么声明、怎么用 `sorted_unique` 标签和 `insert_range` 批量灌数据、multi 版本的 `equal_range` 和 `count` 怎么用，笔者都放在[flat 容器怎么用](05-four-flat-containers-usage.md)那一篇。
 
-## 参考
-
-- [std::flat_map：cppreference](https://en.cppreference.com/w/cpp/container/flat_map)，结构描述与成员类型
-- [std::flat_map::insert：cppreference](https://en.cppreference.com/w/cpp/container/flat_map/insert)，线性复杂度与迭代器失效说明
-- [std::flat_map::erase：cppreference](https://en.cppreference.com/w/cpp/container/flat_map/erase)，线性复杂度与失效范围
-- [std::flat_map::find：cppreference](https://en.cppreference.com/w/cpp/container/flat_map/find)，对数复杂度
-- [P0429：flat_map 提案，wg21](https://wg21.link/p0429)
-- [P0429R9：A Standard flat_map 修订记录，open-std](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p0429r9.pdf)
-- [P1222：flat_set 提案，wg21](https://wg21.link/p1222)
-- [C++23 编译器支持表：cppreference](https://cppreference.net/cpp/compiler_support/23.html)
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::flat_map"
+    publisher="cppreference.com"
+    chapter="容器适配器的结构描述与成员类型"
+    url="https://en.cppreference.com/w/cpp/container/flat_map"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::flat_map::insert"
+    publisher="cppreference.com"
+    chapter="线性复杂度与迭代器失效说明"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/insert"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::flat_map::erase"
+    publisher="cppreference.com"
+    chapter="线性复杂度与失效范围"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/erase"
+  />
+  <ReferenceItem
+    :id="4"
+    author="cppreference.com"
+    title="std::flat_map::find"
+    publisher="cppreference.com"
+    chapter="对数复杂度"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/find"
+  />
+  <ReferenceItem
+    :id="5"
+    author="Zach Laine"
+    title="A Standard flat_map (P0429R9)"
+    publisher="WG21"
+    :year="2022"
+    chapter="进 C++23 的定稿，修订记录在 0.1 节"
+    url="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p0429r9.pdf"
+  />
+  <ReferenceItem
+    :id="6"
+    author="Zach Laine"
+    title="A Standard flat_set (P1222R4)"
+    publisher="WG21"
+    :year="2022"
+    chapter="flat_set 的提案"
+    url="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p1222r4.pdf"
+  />
+</ReferenceCard>

@@ -1,6 +1,6 @@
 ---
 title: "怎么选：一张表收尾"
-description: "数据结构 primer 第十六篇，也是收尾。把前面各篇各留下的交换并成一张八行的总表，从手里的活出发给一张选路图，再用十万个 int 对五种结构做四种活的实测（本机 g++ 16.2.1，各跑五遍取中位数），看哪些格子差出数量级、哪些格子谁都可以。标准库层面的复杂度速查与决策树在本卷容器选择指南里，本篇不重抄。"
+description: "数据结构 primer 第十六篇，也是收尾。把前面各篇各留下的交换并成一张八行的总表，从手里的活出发给一张选路图，再用十万个 int 对五种结构做四种活的实测（各跑五遍取中位数），看哪些格子差出数量级、哪些格子谁都可以。标准库层面的复杂度速查与决策树在本卷容器选择指南里，本篇不重抄。"
 chapter: 7
 order: 16
 tags:
@@ -63,7 +63,7 @@ current_status:
 
 ## 数量级是测出来的
 
-表和图给方向，数字得自己跑。咱们写了下面这个程序，十万个 int，值 0 到 99999，拿 `std::mt19937` 种子 42 洗乱后填进 vector、deque、list、map、unordered_map 五种结构，四种活各做十万次。`std::mt19937` 是标准库的伪随机数引擎，种子固定，每次给出的乱序一模一样，您重跑能对上。按下标取一活里 map 与 unordered_map 没有下标，头部插删一活里两家的对应操作也不存在，格子里记 n/a。每种活连跑五遍取中位数，本机 g++ 16.2.1，编译加 `-std=c++23 -O2`，输出逐字照贴。
+表和图给方向，数字得自己跑。咱们写了下面这个程序，十万个 int，值 0 到 99999，拿 `std::mt19937` 种子 42 洗乱后填进 vector、deque、list、map、unordered_map 五种结构，四种活各做十万次。`std::mt19937` 是标准库的伪随机数引擎，种子固定，每次给出的乱序一模一样，您重跑能对上。按下标取一活里 map 与 unordered_map 没有下标，头部插删一活里两家的对应操作也不存在，格子里记 n/a。每种活连跑五遍取中位数。
 
 写计时程序有个您也会碰上的对手，编译器。它看见求和的结果没人用，就把整个循环删掉，咱们头一回跑出来的表里一半格子是零。所以每次计时的返回值都收进一个校验值，跑完打印出来，围栏里那行校验值就是防优化的那一行。围栏头两行是程序自己核对，一行核填进去的数据对不对，一行核按值找是不是每个都找到，都对上了，后面的计时才算数。您改这个程序的时候留着它，数字才作数。
 
@@ -103,12 +103,3 @@ std::unordered_map           n/a         435.4         279.0           n/a
 ## 来历另有一组篇
 
 咱们把十五篇翻到头，每个结构现在长什么样、为什么快为什么慢都摊过了。它们是哪一年、被谁、为了什么麻烦想出来的，本系列后面另有文章讲来历，您从 [伸缩数组与摊还的来历](17-history-dynamic-array.md) 起头读就行。
-
-## 参考资源
-
-- [cppreference：std::vector](https://en.cppreference.com/w/cpp/container/vector) 与 [std::deque](https://en.cppreference.com/w/cpp/container/deque)：随机访问与两头插删的复杂度一栏
-- [cppreference：std::list](https://en.cppreference.com/w/cpp/container/list) 与 [std::forward_list](https://en.cppreference.com/w/cpp/container/forward_list)：给定位置插删的复杂度一栏
-- [cppreference：std::map](https://en.cppreference.com/w/cpp/container/map) 与 [std::unordered_map](https://en.cppreference.com/w/cpp/container/unordered_map)：查找复杂度对数与平均常数的一栏
-- [cppreference：std::make_heap](https://en.cppreference.com/w/cpp/algorithm/make_heap)、[std::push_heap](https://en.cppreference.com/w/cpp/algorithm/push_heap)、[std::pop_heap](https://en.cppreference.com/w/cpp/algorithm/pop_heap)：堆三件的复杂度一栏
-- 本篇在线示例：`code/examples/vol3/primer_16_choose.cpp`，实测矩阵一个程序跑完，输出逐字对应文中围栏
-- 本系列上一篇 [堆：数组里的完全二叉树](15-heap.md)：堆的三件算法与 `std::priority_queue` 的出处在那里

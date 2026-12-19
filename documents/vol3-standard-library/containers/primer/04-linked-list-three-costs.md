@@ -1,6 +1,6 @@
 ---
 title: "三份代价：没有下标、缓存、指针开销"
-description: "数据结构 primer 第四篇。链表换来了插删只改指针，代价分三份：没有下标，跳到第 90 万元素 list 与 vector 差出四个数量级开外；节点散落堆上，顺序遍历实测慢约 15 倍，差在缓存；每个节点要多背指针，4 字节的 int 住 24 字节的节点。四组输出都是本机真跑，非转述。"
+description: "数据结构 primer 第四篇。链表换来了插删只改指针，代价分三份：没有下标，跳到第 90 万元素 list 与 vector 差出四个数量级开外；节点散落堆上，顺序遍历实测慢约 15 倍，差在缓存；每个节点要多背指针，4 字节的 int 住 24 字节的节点。"
 chapter: 7
 order: 4
 tags:
@@ -28,13 +28,13 @@ current_status:
 
 # 三份代价：没有下标、缓存、指针开销
 
-上一篇收尾时咱们留了一句：list 自己的代价还有三份没有算，没有下标、吃缓存的亏、每个节点多背的指针。头插计时的百倍差距只比了 vector 的贵项对 list 的便宜项，综合胜负得把另一边也摊开才知道。本篇咱们挨个算，每一份都拿真跑的输出当证据，算完您再回头看链表值不值。
+上一篇收尾时咱们留了一句：list 自己的代价还有三份没有算，没有下标、吃缓存的亏、每个节点多背的指针。头插计时的百倍差距只比了 vector 的贵项对 list 的便宜项，综合胜负得把另一边也摊开才知道。本篇咱们挨个算，每一份都拿输出当证据，算完您再回头看链表值不值。
 
 ## 没有下标：找元素只剩问路
 
-vector 的 `v[900000]` 为什么一步到位？因为格子连续，地址有公式：基地址加 900000 乘以格子宽度，纯算术就算出来了。链表的节点散落堆上，第 900000 个节点住在哪，没有任何公式能算，咱们只能从 `head` 出发，顺着纸条走 90 万步，这是唯一的路。所以 `std::list` 干脆没有 `operator[]`，写 `L[5]` 编译都过不了。接口给不出来，O(1) 的下标链表真的做不到，给出来也只能每次从头走。
+vector 的 `v[900000]` 为什么一步到位？因为格子连续，地址有公式：基地址加 900000 乘以格子宽度，纯算术就算出来了。链表的节点散落堆上，第 900000 个节点住在哪，没有任何公式能算，咱们只能从 `head` 出发，顺着纸条走 90 万步，这是唯一的路。所以 `std::list` 干脆没有 `operator[]`，写 `L[5]` 编译都过不了 <RefLink :id="1" preview="cppreference, std::list 页面" />。接口给不出来，O(1) 的下标链表真的做不到，给出来也只能每次从头走。
 
-咱们真跑一轮对比，同样是访问第 90 万元素，各来 100 次，链表这边用 `std::next`，它是沿着链走 n 步的标准写法（本机真跑）：
+咱们跑一轮对比，同样是访问第 90 万元素，各来 100 次，链表这边用 `std::next`，它是沿着链走 n 步的标准写法：
 
 ```text
 jump to elem #900000 x 100 tries | vector = 2 us | list = 164761 us
@@ -46,7 +46,7 @@ jump to elem #900000 x 100 tries | vector = 2 us | list = 164761 us
 
 ## 缓存这一关：散落堆上的代价
 
-顺序遍历是链表最体面的活，咱们再来算第二份代价。从头走到尾一步不绕路，复杂度 O(n) 跟 vector 一样，按复杂度表两家打平。但咱们真跑一下，两容器各装 100 万元素，从头到尾求和，跑 20 轮计时（本机真跑）：
+顺序遍历是链表最体面的活，咱们再来算第二份代价。从头走到尾一步不绕路，复杂度 O(n) 跟 vector 一样，按复杂度表两家打平。但咱们跑一下，两容器各装 100 万元素，从头到尾求和，跑 20 轮计时：
 
 ```text
 walk 1000000 elems x 20 rounds | vector = 2462 us | list = 37271 us | sink = 19999980000000
@@ -56,7 +56,7 @@ walk 1000000 elems x 20 rounds | vector = 2462 us | list = 37271 us | sink = 199
 
 CPU 取内存不按字节取，按缓存行（cache line，通常 64 字节）整块搬。vector 的 100 万个 `int` 挤在约 4 MB 的连续内存里：一次缓存未命中，64 字节进缓存，16 个 `int` 全在里面，后面 15 次访问全是命中。而且访问模式是严格的地址递增，硬件预取器（prefetcher）认得这个节奏，会提前把后面的行搬进来，等 CPU 真要用时数据已就位。咱们遍历 vector，几乎全程不等待。
 
-链表的节点住得多散，地址清单能给咱们直接看。`std::list` 装 8 个元素，打印每个元素的地址（本机真跑）：
+链表的节点住得多散，地址清单能给咱们直接看。`std::list` 装 8 个元素，打印每个元素的地址：
 
 ```text
 list of 8, element addresses:
@@ -78,7 +78,7 @@ list of 8, element addresses:
 
 ## 每个节点多背的指针
 
-第三份代价最直白，落在内存上。节点要带纸条，纸条本身占地方，咱们量两个手写节点和两个标准容器，双向链表的节点叫 `DNode`，单链表的叫 `SNode`（本机 x64 真跑）：
+第三份代价最直白，落在内存上。节点要带纸条，纸条本身占地方，咱们量两个手写节点和两个标准容器，双向链表的节点叫 `DNode`，单链表的叫 `SNode`：
 
 ```text
 sizes: int=4 ptr=8 DNode=24 SNode=16 std::list<int>=16 std::forward_list<int>=8
@@ -88,14 +88,36 @@ sizes: int=4 ptr=8 DNode=24 SNode=16 std::list<int>=16 std::forward_list<int>=8
 
 好消息是比例随元素变大而摊薄。存 `int` 时指针占去节点的大半，您要是存 1 KB 的结构体，指针只占百分之一点五。所以链表内存开销大的说法要限定条件：小元素密集的场景才是重灾区，恰好这类场景又最吃上一节的缓存亏，两个短板经常一起出现。
 
-输出里最后两个数也值得看一眼。`std::list<int>` 对象本身只有 16 字节，里面是一个指向头节点的指针和一个元素个数，`next` 和 `prev` 住在堆上的节点里，苗条得很。`std::forward_list<int>` 更省，单指针 8 字节。不过单链表省得更狠，连 `size()` 都没提供：要数清自己有几个元素，只能全链走一遍 O(n)，标准索性不给接口。省到接口都跟着改，链表为结构付出的东西，咱们算是数到边了。
+输出里最后两个数也值得看一眼。`std::list<int>` 对象本身只有 16 字节，里面是一个指向头节点的指针和一个元素个数 <RefLink :id="2" preview="Microsoft STL Team, microsoft/STL 的 stl/inc/list" />，`next` 和 `prev` 住在堆上的节点里，苗条得很。`std::forward_list<int>` 更省，单指针 8 字节。不过单链表省得更狠，连 `size()` 都没提供：要数清自己有几个元素，只能全链走一遍 O(n)，标准索性不给接口 <RefLink :id="3" preview="cppreference, std::forward_list 页面" />。省到接口都跟着改，链表为结构付出的东西，咱们算是数到边了。
 
 三份代价算完，咱们回头看链表最值钱的性质：节点从生到死住在同一个地址。没有下标、吃缓存、背指针，换来的是不搬家，指向节点的指针、引用、迭代器不会因为别的插删而失效。不搬家到底意味着什么，下一篇拿删除后的地址实验和 `splice` 给您看，见 [地址不变与 splice](05-stable-address-and-splice.md)。
 
-## 参考资源
+连续存储那一侧的完整对照，本卷 [vector 深入：三指针、扩容与迭代器失效](../03-vector-deep-dive.md) 里有，您可以对着看。
 
-- [cppreference：std::list](https://en.cppreference.com/w/cpp/container/list)：没有 `operator[]` 的接口说明与复杂度承诺
-- [cppreference：std::forward_list](https://en.cppreference.com/w/cpp/container/forward_list)：单链表，以及没有 `size()` 的设计说明
-- [MSVC STL 的 list 源码](https://github.com/microsoft/STL/blob/main/stl/inc/list)：`_Myhead`（指向头节点的指针）与 `_Mysize`（元素个数）两个成员
-- 本卷 [插删只改指针](03-linked-list-insert-erase.md)：头插计时与已知位置的限定，本篇接它的话头
-- 本卷 [vector 深入：三指针、扩容与迭代器失效](../03-vector-deep-dive.md)：连续存储那一侧的完整对照
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::list"
+    publisher="cppreference.com"
+    chapter="没有 operator[] 的接口说明与复杂度承诺"
+    url="https://en.cppreference.com/w/cpp/container/list"
+  />
+  <ReferenceItem
+    :id="2"
+    author="Microsoft STL Team"
+    title="list 头文件的 _Myhead 与 _Mysize"
+    publisher="microsoft/STL 仓库"
+    :year="2026"
+    chapter="_Myhead（指向头节点的指针）与 _Mysize（元素个数）两个成员，main 分支"
+    url="https://github.com/microsoft/STL/blob/main/stl/inc/list"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::forward_list"
+    publisher="cppreference.com"
+    chapter="单链表，以及没有 size() 的设计说明"
+    url="https://en.cppreference.com/w/cpp/container/forward_list"
+  />
+</ReferenceCard>

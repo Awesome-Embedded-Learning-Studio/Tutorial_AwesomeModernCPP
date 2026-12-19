@@ -1,6 +1,6 @@
 ---
 title: "红黑树与 B 树：Bayer 的两篇"
-description: "来历篇接着 AVL 往下问：标准库底下那棵红黑树从哪来。B 树出自 Bayer 与 McCreight，1970 年 11 月 SIGFIDET 会议首次公开，期刊版晚近两年载于 Acta Informatica 1(3)，摘要自述索引的页组织成所谓的 B-trees，十万键的索引在 IBM 360/44 上实测过。Bayer 一个人在 1971 年做了二叉 B 树，1972 年 12 月给出对称二叉 B 树，摘要亲口说它是对 B 树的改造且真包含平衡树。红黑两色与染色条件出自 Guibas 与 Sedgewick 1978 年的 FOCS 论文，全文 PDF 核到一手，末尾配一个把红黑树解码回 2-3-4 树的最小复现。"
+description: "来历篇接着 AVL 往下问：标准库底下那棵红黑树从哪来。B 树出自 Bayer 与 McCreight，1970 年 11 月 SIGFIDET 会议首次公开，期刊版晚近两年载于 Acta Informatica 1(3)，摘要自述索引的页组织成所谓的 B-trees，十万键的索引在 IBM 360/44 上实测过。Bayer 一个人在 1971 年做了二叉 B 树，1972 年 12 月给出对称二叉 B 树，摘要亲口说它是对 B 树的改造且真包含平衡树。红黑两色与染色条件出自 Guibas 与 Sedgewick 1978 年的 FOCS 论文，末尾配一个把红黑树解码回 2-3-4 树的最小复现。"
 chapter: 7
 order: 22
 tags:
@@ -31,9 +31,9 @@ current_status:
 
 ## 大索引要住在磁盘上
 
-咱们把时钟拨回 1970 年前后的机房。一个动态随机访问文件的索引，大到内存装不下，只能搁在外部存储上。Bayer 与 McCreight 论文摘要开头的假设，笔者照摘要原文译给您 <RefLink :id="2" preview="Bayer 与 McCreight, Acta Informatica 1(3) 文章页，摘要与书目" />：索引必须保存在某种准随机访问的后备存储上，比如磁盘或者磁鼓。索引太大，内存容不下，这是当年绕不开的硬约束。
+咱们把时钟拨回 1970 年前后的机房。一个动态随机访问文件的索引，大到内存装不下，只能搁在外部存储上。Bayer 与 McCreight 论文摘要开头的假设，笔者译给您 <RefLink :id="2" preview="Bayer 与 McCreight, Acta Informatica 1(3) 文章页，摘要与书目" />：索引必须保存在某种准随机访问的后备存储上，比如磁盘或者磁鼓。索引太大，内存容不下，这是当年绕不开的硬约束。
 
-摘要把解决办法的承诺也写明了。检索、插入、删除都能在 log_k I 量级的时间内完成，I 是索引的规模，k 是一个跟设备有关的自然数，取到合适的值时方案接近最优，空间利用率至少百分之五十，一般还要高得多。摘要末尾还压着实测：索引做到过十万键，一万五千键的索引在 IBM 360/44 配 2311 磁盘上平均每秒维护九次事务，十万键也能到至少四次。名字出处就在摘要里，咱们照原文译给您，索引的页被组织成一种特殊的数据结构，所谓的 B-trees。
+摘要把解决办法的承诺也写明了。检索、插入、删除都能在 log_k I 量级的时间内完成，I 是索引的规模，k 是一个跟设备有关的自然数，取到合适的值时方案接近最优，空间利用率至少百分之五十，一般还要高得多。摘要末尾还压着实测：索引做到过十万键，一万五千键的索引在 IBM 360/44 配 2311 磁盘上平均每秒维护九次事务，十万键也能到至少四次。名字出处就在摘要里，咱们译过来，索引的页被组织成一种特殊的数据结构，所谓的 B-trees。
 
 ## 休斯敦的会议走在前头，期刊版晚近两年
 
@@ -49,7 +49,7 @@ B 树和红黑树之间还垫着两级台阶，都记在 Bayer 1972 年那篇单
 
 ## 1978 年，红和黑进了场
 
-颜色是六年后的 Palo Alto 加上去的。1978 年 10 月，计算机科学基础年会（Annual Symposium on Foundations of Computer Science）的第 19 届文集在 IEEE 的文集里收了 Guibas 与 Sedgewick 的 A dichromatic framework for balanced trees，8 到 21 页 <RefLink :id="4" preview="Guibas 与 Sedgewick, 1978, 计算机科学基础年会（FOCS）第 19 届，8–21 页，作者站点 PDF 全文" />。页眉里写着两人当时的单位，Guibas 挂帕洛阿尔托研究中心，与 McCreight 期刊版署名的单位是同一处，另挂卡内基-梅隆，Sedgewick 挂布朗大学。全文 PDF 从 Sedgewick 本人站点取到，是老扫描件，自带文字识别（OCR）的文字层把不少字母认错了，比如 symmetric 认成 sylnmetric、Bayer 认成 J3ayer，咱们引的每句都对过页面再誊。
+颜色是六年后的 Palo Alto 加上去的。1978 年 10 月，计算机科学基础年会（Annual Symposium on Foundations of Computer Science）的第 19 届文集在 IEEE 的文集里收了 Guibas 与 Sedgewick 的 A dichromatic framework for balanced trees，8 到 21 页 <RefLink :id="4" preview="Guibas 与 Sedgewick, 1978, 计算机科学基础年会（FOCS）第 19 届，8–21 页，作者站点 PDF 全文" />。页眉里写着两人当时的单位，Guibas 挂帕洛阿尔托研究中心，与 McCreight 期刊版署名的单位是同一处，另挂卡内基-梅隆，Sedgewick 挂布朗大学。全文 PDF 从 Sedgewick 本人站点取到，是老扫描件，自带文字识别（OCR）的文字层，咱们读到它把不少字母认错了，比如 symmetric 认成 sylnmetric，Bayer 认成 J3ayer。
 
 框架的第二个定义特征，摘要里那句话咱们照录再译：框架允许每个节点多出一个二进位，叫做节点的颜色，用来存平衡信息，他们选用的两个颜色是红和黑。红黑树通行的五条性质，在论文里的形态是三条染色条件外加一条解码定理，条件一外部节点（就是[红黑树：五条性质](14-red-black-tree.md)里说的空指针叶子）是黑的，内部节点可红可黑，条件二从任一内部节点到外部节点，各条路径含同样多的黑链，条件三从内部节点到外部节点的路径上不许连续出现两条红链。论文还从条件直接推出了高度界，没有两条红能相邻，所以任一节点出发最长路径与最短路径之比至多是 2，N 个内部节点的树最长路径不超过 2 lg N，lg 就是以 2 为底的对数。您在[红黑树：五条性质](14-red-black-tree.md)里见过的高度上限 2log2(n+1)，和论文这里的 2 lg N 是同一个推论导出的两个上界，差一个加一，NIST 词典给的形式化定义 <RefLink :id="6" preview="NIST 算法词典 red-black tree 条目，二手，2019 年修订" />，源头就是这里推的界。
 
@@ -59,7 +59,7 @@ B 树和红黑树之间还垫着两级台阶，都记在 Bayer 1972 年那篇单
 
 论文里把对应关系讲得直白，咱们译给您。2-3 树是最简单的一类 B 树，把节点扩到 4 节点（三个键四个孩子），两条红链凑进去就是一个满的 4 节点，满足条件一、二、三的二叉树可以唯一地解码成 2-3-4 树。红黑树本身就是对称二叉 B 树，换了一副二叉的画法，红色链把二叉世界里的节点捆成 3 节点和 4 节点。对应要留意一个分寸，Sedgewick 本人 2008 年在左倾红黑树那篇论文里写明，所有红黑树都是在二叉树里实现 2-3 或者 2-3-4 树 <RefLink :id="5" preview="Sedgewick, Left-leaning Red-Black Trees, 2008，作者站点 PDF" />，不加约束时对应不必是一一，加上左倾之类的约束才谈得上一一对应。
 
-解码这件事咱们落到手上跑了一遍，程序在 `code/examples/vol3/primer_22_hist_rb_btree.cpp`。它把 1 到 10 顺序插进一棵红黑树，按层打印带颜色的树，再把红链并回去打印出 2-3-4 的画法（本机 g++ 16.2.1 真跑）：
+解码这件事咱们落到手上跑了一遍，程序在 `code/examples/vol3/primer_22_hist_rb_btree.cpp`。它把 1 到 10 顺序插进一棵红黑树，按层打印带颜色的树，再把红链并回去打印出 2-3-4 的画法：
 
 ```terminal
 $ g++ -std=c++23 -O2 primer_22_hist_rb_btree.cpp -o /tmp/primer22 && /tmp/primer22
@@ -139,5 +139,3 @@ $ g++ -std=c++23 -O2 primer_22_hist_rb_btree.cpp -o /tmp/primer22 && /tmp/primer
     url="https://xlinux.nist.gov/dads/HTML/redblack.html"
   />
 </ReferenceCard>
-
-咱们跟您交个底。这篇的出处里，Bayer 两篇期刊核到的是 Springer 官方页的摘要和书目，会议版核到的是 Crossref 的著录，Guibas 与 Sedgewick 1978 读的是作者站点的全文扫描件，是本篇唯一读到正文的一篇，Sedgewick 2008 同样取自作者站点，NIST 词典一处是二手。两篇 1972 论文的正文、会议版页码、B 字母的含义，三件都没核到，正文里照空档交代了。

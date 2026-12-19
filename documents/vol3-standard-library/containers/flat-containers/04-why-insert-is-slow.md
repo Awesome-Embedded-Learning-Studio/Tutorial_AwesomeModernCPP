@@ -29,7 +29,7 @@ contributors:
 
 # flat 容器增删为什么慢：搬一个元素要付多少钱
 
-[上一篇](03-why-lookup-is-fast.md)咱们数过一次 `find` 要碰几次内存，flat 容器靠一条排好序的连续数组把查找做成了缓存友好的二分。数组这个存法是拿增删换来的：往数组中间塞一个元素，后面所有元素都得挪位置。[为什么要有 flat 容器](02-why-flat-containers.md)那一篇提到过这个代价，搬移的实验留给了这一篇，咱们在这里完整展开。后文的 `noexcept_bench` 和 `bulk_insert` 是笔者为实验写的计时程序，名字就是源文件名，怎么编译在实录的命令行里能看到。
+[上一篇](03-why-lookup-is-fast.md)咱们数过一次 `find` 要碰几次内存，flat 容器靠一条排好序的连续数组把查找做成了缓存友好的二分。数组这个存法是拿增删换来的：往数组中间塞一个元素，后面所有元素都得挪位置。[为什么要有 flat 容器](02-why-flat-containers.md)那一篇提到过这个代价，搬移的实验留给了这一篇，咱们在这里完整展开。
 
 ## 搬移长什么样：用地址把它拍到明处
 
@@ -75,11 +75,11 @@ key 4 的值地址变了: 0
 (1,10) (2,20) (3,30) (4,40)
 ```
 
-数组首地址没动，`capacity` 是 4，三个元素插一个用不着重新分配。可键 4 的值还是从 `...68` 搬到了 `...6c`，往后挪了一个 `int`。键 3 要插在下标 2，下标 2 上原来的元素和它后面的全部往后让一格，这就是线性开销的样子。最坏情况发生在插到最前面：位置 0 进一个新元素，整个数组全部要搬。cppreference 的 [`flat_map::insert` 页面](https://en.cppreference.com/w/cpp/container/flat_map/insert)写明复杂度与 `size()` 成线性，[`erase` 页面](https://en.cppreference.com/w/cpp/container/flat_map/erase)同样是通常线性。这边笔者只装了三个元素，搬一次是四个字节的事。装一百万个元素往最前面插，就是一百万次搬移，`map` 上同一个操作只花对数次。
+数组首地址没动，`capacity` 是 4，三个元素插一个用不着重新分配。可键 4 的值还是从 `...68` 搬到了 `...6c`，往后挪了一个 `int`。键 3 要插在下标 2，下标 2 上原来的元素和它后面的全部往后让一格，这就是线性开销的样子。最坏情况发生在插到最前面：位置 0 进一个新元素，整个数组全部要搬。cppreference 写明 `insert` 的复杂度与 `size()` 成线性 <RefLink :id="1" preview="cppreference, std::flat_map::insert 页面" />，`erase` 同样是通常线性 <RefLink :id="2" preview="cppreference, std::flat_map::erase 页面" />。这边笔者只装了三个元素，搬一次是四个字节的事。装一百万个元素往最前面插，就是一百万次搬移，`map` 上同一个操作只花对数次。
 
 ## 搬一个 int 和搬一个 string 花的力气不一样
 
-上面实验里的元素是两个 `int`，实现搬它就是按字节挪。元素换成带资源的类型，事情变了。标准给类型分了两类，判据是 `std::is_trivially_copyable`，咱们直接问编译器：
+上面实验里的元素是两个 `int`，实现搬它就是按字节挪。元素换成带资源的类型，事情变了。标准给类型分了两类，判据是 `std::is_trivially_copyable` <RefLink :id="3" preview="cppreference, std::is_trivially_copyable 页面" />，咱们直接问编译器：
 
 <OnlineCompilerDemo
   title="问编译器 int 和 string 是不是平凡可拷贝"
@@ -116,9 +116,9 @@ is_trivially_copyable_v<std::string>=0
 
 这里有个容易被忽略的地方：同样是移动构造，标不标 `noexcept` 会改变实现选哪条路。往 vector 中间插入时，标准库的通用写法是拿一段临时空间当缓冲，把插入点之后的元素挪过去，挪的手法跟容器对类型抛异常的预期有关。类型承诺移动不抛，实现敢放心地一路移动，移动可能抛的话，为了保住强异常保证（操作要是失败，容器得退回操作前的样子），实现得改走拷贝或者别的慢路。咱们写 `std::string` 做元素的 `vector` 时，这层差距是真实的。
 
-flat 容器的提案者在这上面有过一段发现。笔者翻 [P0429R0](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2016/p0429r0.pdf) 的 2.5 节，里面写的是，基准里存自定义结构体的有序 vector 表现得比存 `vector<pair<int, int>>` 好一大截，原因看起来是这个自定义类型的特殊成员函数都不抛（原文说的 nothrow special functions），把每个特殊成员函数都补上、再标成会抛，两个版本的表现就一样了。提案者当年测的平台是 MSVC 2015、Clang 3.8 加 libc++、g++ 4.8 加 libstdc++，都是 2015、2016 年的编译器。
+提案者在这上面有过一段发现。咱们翻 P0429R0 的 2.5 节 <RefLink :id="4" preview="Zach Laine, A Standard flat_map, P0429R0, 2016" /> 写的是，基准里存自定义结构体的有序 vector 表现得比存 `vector<pair<int, int>>` 好一大截，原因看起来是这个自定义类型的特殊成员函数都不抛（原文说的 nothrow special functions），把每个特殊成员函数都补上、再标成会抛，两个版本的表现就一样了。提案者当年测的平台是 MSVC 2015、Clang 3.8 加 libc++、g++ 4.8 加 libstdc++，都是 2015、2016 年的编译器。
 
-笔者在本机复现了这个实验。两个排好序的 `vector`，一个存 `std::pair<int, int>`，一个存自定义的 `NothrowPair`，它的构造、拷贝、移动全部标 `noexcept`，各自从空开始按同一份随机顺序插入 20 万个元素，用 `<chrono>` 计时，跑五遍：
+咱们在本机上复现一次这个实验。两个排好序的 `vector`，一个存 `std::pair<int, int>`，一个存自定义的 `NothrowPair`，它的构造、拷贝、移动全部标 `noexcept`，各自从空开始按同一份随机顺序插入 20 万个元素，用 `<chrono>` 计时，跑五遍：
 
 ```terminal
 $ g++ -std=c++23 -O2 -o noexcept_bench noexcept_bench.cpp && ./noexcept_bench
@@ -180,7 +180,7 @@ pair<string,string> 移动赋值不抛: 1
 
 逐个插入慢，可很多时候咱们要插的是一大批，提案者在 P0429R0 里记下了一条算式：往大小为 N 的 map 里插 M 个元素，逐个插是 O(M·log(N+M))。M 已知的话，还有另一条路，把 M 个元素追加到数组尾部，再整体重排一次，这样接近 O(N)，快慢取决于排序的实现。提案者接着写道，不少用户早就盼着 Boost 的 `flat_map` 能有这样一个接口。
 
-C++23 里，上面提到的思路对应两个东西。一个是 `std::sorted_unique` 标签，您把它递给构造函数或 `insert`，等于向容器保证这批数据已经排好序、没有重复键，容器省掉排序和去重，直接收下。另一个是 `insert_range` 成员，C++23 给关联容器补上的批量灌数据接口，flat 版本拿到一批数据后追加到底层容器尾部，再对这一段排序、跟原有部分归并，省掉了逐个插入时每次都在中间搬位置的功夫。笔者量了一次，同样的 1 万个元素，逐个 `emplace` 和带 `sorted_unique` 标签的 `insert_range` 各跑三遍：
+C++23 里，上面提到的思路对应两个东西。一个是 `std::sorted_unique` 标签，您把它递给构造函数或 `insert`，等于向容器保证这批数据已经排好序、没有重复键，容器省掉排序和去重，直接收下。另一个是 `insert_range` 成员，C++23 给关联容器补上的批量灌数据接口 <RefLink :id="5" preview="cppreference, std::flat_set::insert_range 页面" />，flat 版本拿到一批数据后追加到底层容器尾部，再对这一段排序、跟原有部分归并，省掉了逐个插入时每次都在中间搬位置的功夫。同样的 1 万个元素，逐个 `emplace` 和带 `sorted_unique` 标签的 `insert_range` 各跑三遍：
 
 ```terminal
 $ g++ -std=c++23 -O2 -o bulk_insert bulk_insert.cpp && ./bulk_insert
@@ -193,7 +193,7 @@ $ g++ -std=c++23 -O2 -o bulk_insert bulk_insert.cpp && ./bulk_insert
 
 ## 拿到引用以后，插一次就当它失效
 
-搬移还有一个跟性能无关的后果，[为什么要有 flat 容器](02-why-flat-containers.md)那一篇提过，笔者在这边正式记下来。cppreference 在 [`insert` 页面](https://en.cppreference.com/w/cpp/container/flat_map/insert)写的是，迭代器和引用的失效规则跟底层容器一致，通常是全部迭代器（包括 `end()`）和全部引用失效，[`erase` 页面](https://en.cppreference.com/w/cpp/container/flat_map/erase)写的是删除点及其之后的迭代器和引用失效。咱们在上面做过的地址实验就是这件事的实物证据，键 4 的引用在插入后指向的位置已经躺着别的数据了。`map` 没有这个问题，它的元素住在各自的节点上，插别的键动不到这个节点。
+搬移还有一个跟性能无关的后果，[为什么要有 flat 容器](02-why-flat-containers.md)那一篇提过。cppreference 在 `insert` 页 <RefLink :id="1" preview="cppreference, std::flat_map::insert 页面" /> 写的是，迭代器和引用的失效规则跟底层容器一致，通常是全部迭代器（包括 `end()`）和全部引用失效，`erase` 页 <RefLink :id="2" preview="cppreference, std::flat_map::erase 页面" /> 写的是删除点及其之后的迭代器和引用失效。咱们在上面做过的地址实验就是这件事的实物证据，键 4 的引用在插入后指向的位置已经躺着别的数据了。`map` 没有这个问题，它的元素住在各自的节点上，插别的键动不到这个节点。
 
 ::: warning
 咱们从 `flat_map` 拿到引用或迭代器以后，中间只要插过一次元素，就把它们全部当失效处理。要改值，找到以后立刻改，或者把键留下来回头重新 `find`。删除也一样，删过之后手里指向删除点及之后位置的引用一个都别再用。
@@ -201,11 +201,46 @@ $ g++ -std=c++23 -O2 -o bulk_insert bulk_insert.cpp && ./bulk_insert
 
 所以笔者建议您，把 flat 容器用在数据建好以后主要拿来查、偶尔成批地改的地方。接下来咱们看[flat 容器怎么用](05-four-flat-containers-usage.md)，四个容器的声明、标签和批量接口在那边讲全。
 
-## 参考
-
-- [std::flat_map：cppreference](https://en.cppreference.com/w/cpp/container/flat_map)，结构与底层容器说明
-- [std::flat_map::insert：cppreference](https://en.cppreference.com/w/cpp/container/flat_map/insert)，线性复杂度与迭代器、引用失效说明
-- [std::flat_map::erase：cppreference](https://en.cppreference.com/w/cpp/container/flat_map/erase)，失效范围为删除点及其之后
-- [std::flat_set::insert_range：cppreference](https://en.cppreference.com/w/cpp/container/flat_set/insert_range)，批量追加、排序、归并的描述
-- [std::is_trivially_copyable：cppreference](https://en.cppreference.com/w/cpp/types/is_trivially_copyable)，平凡可拷贝的判据
-- [P0429R0：A Standard flat_map，open-std](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2016/p0429r0.pdf)，2.5 节 noexcept 基准发现与 3.1 节 Boost 九条取舍出自这一版
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::flat_map::insert"
+    publisher="cppreference.com"
+    chapter="线性复杂度与迭代器、引用失效说明"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/insert"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::flat_map::erase"
+    publisher="cppreference.com"
+    chapter="失效范围为删除点及其之后"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/erase"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::is_trivially_copyable"
+    publisher="cppreference.com"
+    chapter="平凡可拷贝的判据"
+    url="https://en.cppreference.com/w/cpp/types/is_trivially_copyable"
+  />
+  <ReferenceItem
+    :id="4"
+    author="Zach Laine"
+    title="A Standard flat_map (P0429R0)"
+    publisher="WG21"
+    :year="2016"
+    chapter="2.5 节 noexcept 基准发现，3.1 节 Boost 九条取舍，批量插入的算式"
+    url="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2016/p0429r0.pdf"
+  />
+  <ReferenceItem
+    :id="5"
+    author="cppreference.com"
+    title="std::flat_set::insert_range"
+    publisher="cppreference.com"
+    chapter="批量追加、排序、归并的描述"
+    url="https://en.cppreference.com/w/cpp/container/flat_set/insert_range"
+  />
+</ReferenceCard>

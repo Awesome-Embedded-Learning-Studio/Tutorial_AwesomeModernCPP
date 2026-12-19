@@ -1,6 +1,6 @@
 ---
 title: "堆：数组里的完全二叉树"
-description: "数据结构 primer 第十五篇。前两篇的树管全树有序，堆把秩序收窄到一件事，最大的永远在根上，其余元素之间不排序。本篇从父亲不小于孩子的约束讲到数组下标算术（左孩子 2i+1，右孩子 2i+2，父亲 (i−1)/2），手写十行上浮与下沉走一遍入堆出堆，再用带计数的比较器量建堆：同一批升序输入，std::make_heap 与逐个 push_heap 的比较次数相差十倍，换成降序输入逐个插入反而更省，而 make_heap 始终是线性的。全部输出为 g++ 16.2.1 本机真跑，非转述。"
+description: "数据结构 primer 第十五篇。前两篇的树管全树有序，堆把秩序收窄到一件事，最大的永远在根上，其余元素之间不排序。本篇从父亲不小于孩子的约束讲到数组下标算术（左孩子 2i+1，右孩子 2i+2，父亲 (i−1)/2），手写十行上浮与下沉走一遍入堆出堆，再用带计数的比较器量建堆：同一批升序输入，std::make_heap 与逐个 push_heap 的比较次数相差十倍，换成降序输入逐个插入反而更省，而 make_heap 始终是线性的。"
 chapter: 7
 order: 15
 tags:
@@ -30,7 +30,7 @@ current_status:
 
 上一篇 [红黑树：五条性质](14-red-black-tree.md) 讲完颜色怎么把一棵树限制在两倍对数的高度里，颜色也好高度也好，管的都是全树的秩序。您回头数数手头的活，好些根本用不上全序。任务调度每次取当前最急的任务，排行榜每次取当前最高的分数，Top-K 每次取前几个，答案都落在同一个位置上，最大值。为取它而养一整棵有序树，插入要找位置，删除要补空位，力气花在了用不上的秩序上。
 
-笔者把堆看成只做减法的树。它把管秩序的范围收窄到一件事，最大的永远在根上，其余元素之间谁大谁小，堆一概不管。形状上它挑了完全二叉树，一层一层从左往右排满，正好能摁进数组，一个指针都不用。完整程序在 `code/examples/vol3/primer_15_heap.cpp`，本机 g++ 16.2.1 加 `-std=c++23 -O2` 跑，三个实验合在一个程序里，输出整体如下，后面几节逐段看。
+笔者把堆看成只做减法的树。它把管秩序的范围收窄到一件事，最大的永远在根上，其余元素之间谁大谁小，堆一概不管。形状上它挑了完全二叉树，一层一层从左往右排满，正好能摁进数组，一个指针都不用。完整程序在 `code/examples/vol3/primer_15_heap.cpp`，三个实验合在一个程序里，输出整体如下，后面几节逐段看。
 
 ```terminal
 $ g++ -std=c++23 -O2 -Wall code/examples/vol3/primer_15_heap.cpp -o /tmp/primer_15_heap && /tmp/primer_15_heap
@@ -79,7 +79,7 @@ $ g++ -std=c++23 -O2 -Wall code/examples/vol3/primer_15_heap.cpp -o /tmp/primer_
 
 ![八个格子的数组和它的三层树，虚线把每个下标连到树上同一个圆](./asset/15-heap/array-as-tree.drawio)
 
-输出里那行“父亲不小于孩子：全部通过”是程序逐对算出来的。咱们把每个下标打印的父亲和孩子的下标跟公式对了一遍，一条条都对得上。连续存储加固定公式，找任意亲人都是一次乘加。链表找元素得顺着指针一路问路（[插删只改指针](03-linked-list-insert-erase.md) 里的走法），数组版连问路都省了。
+输出里那行“父亲不小于孩子：全部通过”是程序逐对算出来的。咱们看每个下标打印的父亲和孩子的下标，跟公式一条条都对得上。连续存储加固定公式，找任意亲人都是一次乘加。链表找元素得顺着指针一路问路（[插删只改指针](03-linked-list-insert-erase.md) 里的走法），数组版连问路都省了。
 
 ## 上浮与下沉：进出都沿树高走
 
@@ -119,15 +119,15 @@ void sift_down(std::vector<int>& v, std::size_t i) {
 
 建堆要花多少比较，咱们不猜，拿带计数的比较器量。同一批升序的 1 到 100000，一份交给 `std::make_heap` 一把建好，一份逐个 `push_heap` 插进去，围栏里两个数差十倍。降序输入更有意思，逐个插入只用了升序情形的零头，原因在输入本身，降序数组本来就是一个合法的最大堆，每个新元素都是当前最小的，插进去连一步上浮都走不了。`make_heap` 不吃输入的脾气，两种顺序量出来都是线性形态。逐个插入的代价取决于输入长什么样，取最大这个任务要是从一批已有的数据开场，一把建好划算得多。
 
-cppreference 的 `std::make_heap` 页写它 “Constructs a heap out of the target range [first, last)”，复杂度一行是 “At most 3N comparisons using operator<”，以 N = std::distance(first, last) 计。3N 是上限，咱们量出的比较数离它远得很，线性落到实处。`std::push_heap` 页写 “Inserts the element at the position last - 1 into the heap [first, last - 1)”，复杂度 “At most log(N) comparisons”，插 N 回每回上限 log N，N log N 的形态跟量出的差距始终对得上。`std::pop_heap` 页描述出堆，根和末尾一换，写的是 “Removes the first element from the non-empty heap … by swapping the value at first and the value at last - 1”，换完之后 “The heap after the removal will be [first, last - 1)”，复杂度 “At most 2log(N) comparisons”，跟手写版下沉的步数一致。三套算法都住在 `<algorithm>` 里，C++98 就进了标准，本篇按 C++11 用。
+cppreference 的 `std::make_heap` 页 <RefLink :id="1" preview="cppreference, std::make_heap 页面" /> 写它 “Constructs a heap out of the target range [first, last)”，复杂度一行是 “At most 3N comparisons using operator<”，以 N = std::distance(first, last) 计。3N 是上限，咱们量出的比较数离它远得很，线性落到实处。`std::push_heap` 页 <RefLink :id="2" preview="cppreference, std::push_heap 页面" /> 写 “Inserts the element at the position last - 1 into the heap [first, last - 1)”，复杂度 “At most log(N) comparisons”，插 N 回每回上限 log N，N log N 的形态跟量出的差距始终对得上。`std::pop_heap` 页 <RefLink :id="3" preview="cppreference, std::pop_heap 页面" /> 描述出堆，根和末尾一换，写的是 “Removes the first element from the non-empty heap … by swapping the value at first and the value at last - 1”，换完之后 “The heap after the removal will be [first, last - 1)”，复杂度 “At most 2log(N) comparisons”，跟手写版下沉的步数一致。三套算法都住在 `<algorithm>` 里，C++98 就进了标准，本篇按 C++11 用。
 
 ## priority_queue 就是这套操作包了个壳
 
-标准库把上面的动作原样封成了容器。cppreference 的 `std::priority_queue` 页说它是容器适配器，提供最大元素的常数时间查找，代价是对数级的插入和取出，模板参数默认 `Container = std::vector<T>`、比较器默认 `std::less`。成员函数的说明直接落在堆算法上，push 的等效调用是 `c.push_back(value); std::push_heap(c.begin(), c.end(), comp);`，pop 的等效调用是 `std::pop_heap(c.begin(), c.end(), comp); c.pop_back();`。您调它的 push 和 pop，底下跑的就是上面手写的上浮和下沉。用法细节、怎么换底层容器、C++23 加的 push_range，本卷 [容器适配器：stack、queue、priority_queue](../09-container-adapters.md) 收着，本篇点到为止。
+标准库把上面的动作原样封成了容器。cppreference 的 `std::priority_queue` 页 <RefLink :id="4" preview="cppreference, std::priority_queue 页面" /> 说它是容器适配器，提供最大元素的常数时间查找，代价是对数级的插入和取出，模板参数默认 `Container = std::vector<T>`、比较器默认 `std::less`。成员函数的说明直接落在堆算法上，push 的等效调用是 `c.push_back(value); std::push_heap(c.begin(), c.end(), comp);`，pop 的等效调用是 `std::pop_heap(c.begin(), c.end(), comp); c.pop_back();`。您调它的 push 和 pop，底下跑的就是上面手写的上浮和下沉。用法细节、怎么换底层容器、C++23 加的 push_range，本卷 [容器适配器：stack、queue、priority_queue](../09-container-adapters.md) 收着，本篇点到为止。
 
 想把堆摊平成升序序列，咱们在 `<algorithm>` 里还能找到一个 `std::sort_heap`，名字就是答案。背后是堆排序，Williams 1964 年那篇论文，来历在 [堆：Williams 与 Floyd 的 1964](23-history-heap.md) 里有交代。左式堆、二项堆、斐波那契堆一类变体，本篇不碰。
 
-这一篇的三个实验，您可以在线亲手跑一遍，三个实验合在同一个程序里，围栏里的输出就是它的原样，实验三那两行比较次数值得多瞧两眼。
+这一篇的三个实验，您可以在线亲手跑一遍，三个实验合在同一个程序里，实验三那两行比较次数值得多瞧两眼。
 
 <OnlineCompilerDemo
   title="堆三实验：数组即树、上浮下沉、建堆比较次数"
@@ -140,11 +140,37 @@ cppreference 的 `std::make_heap` 页写它 “Constructs a heap out of the targ
 
 到这里数组、链表、栈和队列、环形缓冲区、deque、哈希表、搜索树、红黑树、堆都见了面，各管各的事。挑哪一个，要看您手里的查询长什么样，本系列后面的 [怎么选：一张表收尾](16-how-to-choose.md) 拿一张表把它们排在一起，对着场景下判断。
 
-## 参考资源
-
-- [cppreference：std::make_heap](https://en.cppreference.com/w/cpp/algorithm/make_heap)：页面原话 "Constructs a heap out of the target range [first, last)"，复杂度 "At most 3N comparisons using operator<"
-- [cppreference：std::push_heap](https://en.cppreference.com/w/cpp/algorithm/push_heap)：页面原话 "Inserts the element at the position last - 1 into the heap [first, last - 1)"，复杂度 "At most log(N) comparisons"
-- [cppreference：std::pop_heap](https://en.cppreference.com/w/cpp/algorithm/pop_heap)：页面原话换根与下沉的描述，复杂度 "At most 2log(N) comparisons"
-- [cppreference：std::priority_queue](https://en.cppreference.com/w/cpp/container/priority_queue)：容器适配器，最大元素常数时间可读、插入取出对数级，默认底层容器 `std::vector`，push 与 pop 的等效调用落在 push_heap 与 pop_heap 上
-- 本篇在线示例：`code/examples/vol3/primer_15_heap.cpp`，三个实验合在一个程序里，输出逐字对应文中围栏
-- 本系列上一篇 [红黑树：五条性质](14-red-black-tree.md)：全树有序的管法在那里讲完
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::make_heap"
+    publisher="cppreference.com"
+    chapter="页面原话 “Constructs a heap out of the target range [first, last)”，复杂度 “At most 3N comparisons using operator<”"
+    url="https://en.cppreference.com/w/cpp/algorithm/make_heap"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::push_heap"
+    publisher="cppreference.com"
+    chapter="页面原话 “Inserts the element at the position last - 1 into the heap [first, last - 1)”，复杂度 “At most log(N) comparisons”"
+    url="https://en.cppreference.com/w/cpp/algorithm/push_heap"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::pop_heap"
+    publisher="cppreference.com"
+    chapter="页面原话换根与下沉的描述，复杂度 “At most 2log(N) comparisons”"
+    url="https://en.cppreference.com/w/cpp/algorithm/pop_heap"
+  />
+  <ReferenceItem
+    :id="4"
+    author="cppreference.com"
+    title="std::priority_queue"
+    publisher="cppreference.com"
+    chapter="容器适配器，最大元素常数时间可读、插入取出对数级，默认底层容器 std::vector，push 与 pop 的等效调用落在 push_heap 与 pop_heap 上"
+    url="https://en.cppreference.com/w/cpp/container/priority_queue"
+  />
+</ReferenceCard>

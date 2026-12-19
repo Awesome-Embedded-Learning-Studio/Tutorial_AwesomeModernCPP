@@ -28,7 +28,7 @@ current_status:
 
 # Cuckoo 哈希
 
-[冲突：链地址与开放寻址](10-hash-collision.md)里咱们见过开放寻址的难处，线性探测会聚成长簇，装填因子一高，查找步数跟着涨。有没有办法让装填因子远低于上限，又让查找步数有硬上界？Pagh 与 Rodler 在 2001 年给出的 Cuckoo 哈希把每个 key 的候选位置定成两个，查找因此只看两处，插入则靠踢走旧的来腾位。这一篇看上界怎么来的，代价又落在哪里。
+[冲突：链地址与开放寻址](10-hash-collision.md)里咱们见过开放寻址的难处，线性探测会聚成长簇，装填因子一高，查找步数跟着涨。有没有办法让装填因子远低于上限，又让查找步数有硬上界？Pagh 与 Rodler 在 2001 年给出的 Cuckoo 哈希 <RefLink :id="1" preview="Pagh, Rodler, Cuckoo Hashing, ESA 2001" />把每个 key 的候选位置定成两个，查找因此只看两处，插入则靠踢走旧的来腾位。这一篇看上界怎么来的，代价又落在哪里。
 
 ## 每个 key 两个候选位置
 
@@ -63,11 +63,11 @@ $ g++ -std=c++23 -O2 code/examples/vol3/primer_26_cuckoo.cpp -o /tmp/primer_26_c
 
 咱们得承认位移链不保证每次都停。某个 key 被踢出来，它要去的位置又被另一个 key 占着，另一个 key 又被踢去别处，绕一圈回到起点，就说明这组哈希函数连不成一条能走到空位的路。普通的实现给位移次数设一个上限，走到上限还没放下，就认为这一轮放不下，换一组新的哈希函数把全表重新插一遍。
 
-换函数重来听着像在赌运气，可它保证了查找的上界。装填因子若太高，成环的概率蹭蹭往上涨，重来次数也跟着涨，插入的期望时间就保不住了。Pagh 与 Rodler 的分析给出的条件是把装载量压在总容量的二分之一以下，此时插入的期望时间是常数，查找与删除都是最坏情形 O(1)。咱们在实验二里把表填到 512 加 512 格，五轮插入分别在 0.477 到 0.557 的负载停下。超过一半以后还能塞进去一点，靠的是这两组随机哈希碰巧没成环，下一组换过之后就可能立刻打转。
+换函数重来听着像在赌运气，可它保证了查找的上界。装填因子若太高，成环的概率蹭蹭往上涨，重来次数也跟着涨，插入的期望时间就保不住了。Pagh 与 Rodler 的分析 <RefLink :id="1" preview="Pagh, Rodler, Cuckoo Hashing, ESA 2001" /><RefLink :id="2" preview="Pagh, Rodler, Cuckoo hashing, 2004" /> 给出的条件是把装载量压在总容量的二分之一以下，此时插入的期望时间是常数，查找与删除都是最坏情形 O(1)。咱们在实验二里把表填到 512 加 512 格，五轮插入分别在 0.477 到 0.557 的负载停下。超过一半以后还能塞进去一点，靠的是这两组随机哈希碰巧没成环，下一组换过之后就可能立刻打转。
 
 ## 空间与时间怎样换
 
-咱们拿普通开放寻址表来比一比，它能装到 2/3 左右，Cuckoo 哈希的表在 1/2 上下，装填密度低了一截，同样的 key 数要多占内存。换来的是查找步数的硬上限，跟装填因子无关，只跟候选位置个数有关。论文摘要里给出了它的空间用量，大约是每个 key 三个字，和一棵二叉搜索树处在同一个量级。
+咱们拿普通开放寻址表来比一比，它能装到 2/3 左右，Cuckoo 哈希的表在 1/2 上下，装填密度低了一截，同样的 key 数要多占内存。换来的是查找步数的硬上限，跟装填因子无关，只跟候选位置个数有关。论文摘要里给出了它的空间用量 <RefLink :id="1" preview="Pagh, Rodler, Cuckoo Hashing, ESA 2001" />，大约是每个 key 三个字，和一棵二叉搜索树处在同一个量级。
 
 这里有一个工程上的取舍咱们得摆明。Cuckoo 哈希适合读多写少、查找次数远多于插入次数的场景，比如路由表、静态词典、缓存索引。写入若很频繁，踢人链和换函数重来的开销会频繁被触发，这时分链式或开放寻址的常规实现往往更省心。想把装填因子往上提还有别的路，用三个哈希函数，实验性实现里能到 0.91 附近，查询从三次比较起，两边交换的代价又得重新算。
 
@@ -86,9 +86,25 @@ $ g++ -std=c++23 -O2 code/examples/vol3/primer_26_cuckoo.cpp -o /tmp/primer_26_c
   allow-run
 />
 
-## 参考资源
+随机哈希从哪里来、为什么确定性哈希会被针对，咱们在 [通用哈希与哈希 DoS](25-universal-hashing-and-dos.md) 里讲过，您还没读的话可以从那篇起头。
 
-- [Pagh, Rodler：Cuckoo Hashing](https://doi.org/10.1007/3-540-44676-1_10)，Algorithms — ESA 2001，Lecture Notes in Computer Science，121–133
-- [Pagh, Rodler：Cuckoo hashing](https://doi.org/10.1016/j.jalgor.2003.12.002)，Journal of Algorithms 51(2):122–144，2004
-- 本篇在线示例：`code/examples/vol3/primer_26_cuckoo.cpp`
-- 本系列上一篇 [通用哈希与哈希 DoS](25-universal-hashing-and-dos.md)：随机哈希从哪里来，为什么确定性哈希会被针对
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="Pagh, Rodler"
+    title="Cuckoo Hashing"
+    publisher="Algorithms — ESA 2001，Lecture Notes in Computer Science"
+    :year="2001"
+    chapter="121–133"
+    url="https://doi.org/10.1007/3-540-44676-1_10"
+  />
+  <ReferenceItem
+    :id="2"
+    author="Pagh, Rodler"
+    title="Cuckoo hashing"
+    publisher="Journal of Algorithms"
+    :year="2004"
+    chapter="51(2):122–144"
+    url="https://doi.org/10.1016/j.jalgor.2003.12.002"
+  />
+</ReferenceCard>

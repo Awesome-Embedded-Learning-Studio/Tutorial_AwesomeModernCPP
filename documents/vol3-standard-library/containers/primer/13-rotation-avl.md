@@ -103,7 +103,7 @@ $ g++ -std=c++23 -O2 code/examples/vol3/primer_13_avl.cpp -o /tmp/primer_13_avl 
 
 ## AVL 树：左右高度差不超过 1
 
-咱们翻 NIST 的算法词典，AVL 树拿两位发明人的名字命名，词典给它下的定义直白得很：一棵平衡的二叉搜索树，任何节点左右两棵子树的高度差至多为一，查找、插入、删除都是对数级，必要时在插入或删除之后用旋转重平衡。树名出自发明人 Adelson-Velskii 和 Landis，原始论文 1962 年发表在 Doklady Akademii Nauk SSSR 第 146 卷 263 到 266 页，来历的细节，本系列后面的 [二叉搜索树与 AVL：三篇论文和两棵树](21-history-bst-avl.md) 另有一篇专文讲。
+咱们翻 NIST 的算法词典 <RefLink :id="1" preview="NIST 词典 AVL tree 条目" />，AVL 树拿两位发明人的名字命名，词典给它下的定义直白得很：一棵平衡的二叉搜索树，任何节点左右两棵子树的高度差至多为一，查找、插入、删除都是对数级，必要时在插入或删除之后用旋转重平衡。树名出自发明人 Adelson-Velskii 和 Landis，原始论文 1962 年发表在 Doklady Akademii Nauk SSSR 第 146 卷 263 到 266 页，来历的细节，本系列后面的 [二叉搜索树与 AVL：三篇论文和两棵树](21-history-bst-avl.md) 另有一篇专文讲。
 
 要做到高度差至多为一，每个节点得随身记一个数。咱们让节点多存一个高度字段，插完沿途重算，拿左右子树高度相减得出平衡因子，绝对值到了 2 就动手转：
 
@@ -142,13 +142,26 @@ AvlNode* rebalance(AvlNode* n) {
 
 ## 扶正的活，所有平衡树共用一副零件
 
-旋转可不止 AVL 一家在用。红黑树换了管法，它不比高度、比颜色，节点多一个颜色位，靠几条颜色性质约束树不至于歪得太狠。可颜色再怎么管，真到了不平衡的地步，动手扶正用的还是咱们这篇的两个旋转，一个字都没改。差别在管束的松紧：AVL 每个节点存高度，每一步都逼着高度差不超过 1，管得紧，树也就压得更矮。红黑树管得松一点，笔者拿同样的插入序列实测过：按顺序插入 1 到 1000，AVL 树高 10，红黑树高 17，旋转次数一个 990、一个 983，差得不多，红黑树不平衡的时候多半靠变色就能找平。
+旋转可不止 AVL 一家在用。红黑树换了管法，它不比高度、比颜色，节点多一个颜色位，靠几条颜色性质约束树不至于歪得太狠。可颜色再怎么管，真到了不平衡的地步，动手扶正用的还是咱们这篇的两个旋转，一个字都没改。差别在管束的松紧：AVL 每个节点存高度，每一步都逼着高度差不超过 1，管得紧，树也就压得更矮。红黑树管得松一点，按顺序插入 1 到 1000，AVL 树高 10，红黑树高 17，旋转次数一个 990、一个 983，差得不多，红黑树不平衡的时候多半靠变色就能找平。
 
-松紧的取舍就是下一篇的题目。cppreference 的 `std::map` 页面写明它通常实现为红黑树，您天天在用的 map，底下转的就是这套零件。颜色的五条性质怎么把树约束住、为什么标准库挑了管得松的红黑树，[红黑树：五条性质](14-red-black-tree.md) 接着讲。map 本身的用法，本卷 [map 与 set 深入：红黑树、异构查找与节点句柄](../06-map-set-deep-dive.md) 收着。
+松紧的取舍就是下一篇的题目。cppreference 的 `std::map` 页面 <RefLink :id="2" preview="cppreference, std::map 页面" /> 写明它通常实现为红黑树，您天天在用的 map，底下转的就是这套零件。颜色的五条性质怎么把树约束住、为什么标准库挑了管得松的红黑树，[红黑树：五条性质](14-red-black-tree.md) 接着讲。map 本身的用法，本卷 [map 与 set 深入：红黑树、异构查找与节点句柄](../06-map-set-deep-dive.md) 收着。
 
-## 参考资源
-
-- [NIST 算法词典：AVL tree](https://xlinux.nist.gov/dads/HTML/avltree.html)：定义（左右子树高度差至多一）、发明人与 1962 年原始论文出处
-- [cppreference：std::map](https://en.cppreference.com/w/cpp/container/map)：页面写明 map 通常实现为红黑树
-- 本篇在线示例：`code/examples/vol3/primer_13_avl.cpp`，两个实验合在一个程序里，输出逐字对应文中围栏
-- 本系列上一篇 [二叉搜索树：有序为什么要长在树上](12-binary-search-tree.md)：插入顺序决定形状，高度 1000 的链在那里量出来
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="Paul E. Black (ed.)"
+    title="AVL tree, Dictionary of Algorithms and Data Structures"
+    publisher="NIST"
+    :year="2026"
+    chapter="2026 为访问年份，定义（左右子树高度差至多一）、发明人与 1962 年原始论文出处"
+    url="https://xlinux.nist.gov/dads/HTML/avltree.html"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::map"
+    publisher="cppreference.com"
+    chapter="页面写明 map 通常实现为红黑树"
+    url="https://en.cppreference.com/w/cpp/container/map"
+  />
+</ReferenceCard>

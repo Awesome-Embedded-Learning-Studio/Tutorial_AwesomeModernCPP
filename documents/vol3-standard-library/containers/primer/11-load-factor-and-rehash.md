@@ -1,6 +1,6 @@
 ---
 title: "装填因子与 rehash"
-description: "数据结构 primer 第 11 篇。上一篇留下链越来越长的麻烦，本篇让装填因子（元素个数除以桶数）来盯这件事：本机 libstdc++ 实测默认上限 1.0，装填因子爬到 1.000 的那次插入让桶数从 13 换成 29，十万次插入里超过中位数一百倍的有四十来次，其中好几回正落在换桶边界，最贵一次约为中位数的几万倍，reserve 之后总耗时快约两成。rehash 前后同一元素的地址实测不变，指向元素的指针和引用还有效，迭代器全部作废。全部输出为 g++ 16.2.1 本机真跑。"
+description: "数据结构 primer 第 11 篇。上一篇留下链越来越长的麻烦，本篇让装填因子（元素个数除以桶数）来盯这件事：libstdc++ 实测默认上限 1.0，装填因子爬到 1.000 的那次插入让桶数从 13 换成 29，十万次插入里超过中位数一百倍的有四十来次，其中好几回正落在换桶边界，最贵一次约为中位数的几万倍，reserve 之后总耗时快约两成。rehash 前后同一元素的地址实测不变，指向元素的指针和引用还有效，迭代器全部作废。"
 chapter: 7
 order: 11
 tags:
@@ -34,15 +34,15 @@ current_status:
 
 ## 一个数盯着每条链多长
 
-装填因子是咱们拿两个数一除就有的量。元素个数 `size()` 除以桶数 `bucket_count()`，得到的就是平均每条链上挂几个元素，cppreference 的 `load_factor` 页对它的说明是返回每桶平均元素数，您拿十三个桶装十三个元素一除，装填因子就是 1.0。
+装填因子是咱们拿两个数一除就有的量。元素个数 `size()` 除以桶数 `bucket_count()`，得到的就是平均每条链上挂几个元素，cppreference 的 `load_factor` 页 <RefLink :id="1" preview="cppreference, std::unordered_map::load_factor 页面" /> 对它的说明是返回每桶平均元素数，您拿十三个桶装十三个元素一除，装填因子就是 1.0。
 
-光有装填因子还不够，得有一条线。cppreference 的 `max_load_factor` 页写明它管理每桶平均元素数的上限，装填因子要超过这个阈值，容器自动增加桶数。页面没有写默认值是多少，笔者在本机 g++ 16.2.1 带的 libstdc++（GCC 那边的标准库实现）上实测是 1.0。您要分清楚：标准没有规定这个默认值，1.0 是 libstdc++ 的实现选择，换一家标准库实现得重新实测。
+光有装填因子还不够，得有一条线。cppreference 的 `max_load_factor` 页 <RefLink :id="2" preview="cppreference, std::unordered_map::max_load_factor 页面" /> 写明它管理每桶平均元素数的上限，装填因子要超过这个阈值，容器自动增加桶数。页面没有写默认值是多少，libstdc++（GCC 那边的标准库实现）上实测是 1.0。您要分清楚：标准没有规定这个默认值，1.0 是 libstdc++ 的实现选择，换一家标准库实现得重新实测。
 
-触发时机的准确说法在 `insert` 页：一次插入之后，元素个数一旦大于上限乘以桶数，rehash 当场发生。上限 1.0 的时候，这句等价于元素个数要超过桶数才换桶，咱们下面的实验会看见 13、29、59 三处边界一次都不差。
+触发时机的准确说法在 `insert` 页 <RefLink :id="3" preview="cppreference, std::unordered_map::insert 页面" />：一次插入之后，元素个数一旦大于上限乘以桶数，rehash 当场发生。上限 1.0 的时候，这句等价于元素个数要超过桶数才换桶，咱们下面的实验会看见 13、29、59 三处边界一次都不差。
 
 ## 装填因子爬到顶的那一下
 
-咱们把一张空表从 0 喂到 70 个元素，每插一个记一行，只保留装填因子第一次爬过 0.8 到下一次换桶之间的行，省得整屏都是一样的数。完整程序在 `code/examples/vol3/primer_11_rehash.cpp`，本机 g++ 16.2.1，编译加 `-std=c++23 -O2`：
+咱们把一张空表从 0 喂到 70 个元素，每插一个记一行，只保留装填因子第一次爬过 0.8 到下一次换桶之间的行，省得整屏都是一样的数。完整程序在 `code/examples/vol3/primer_11_rehash.cpp`：
 
 ```terminal
 $ g++ -std=c++23 -O2 -o primer_11_rehash code/examples/vol3/primer_11_rehash.cpp
@@ -101,11 +101,11 @@ same address: yes
 
 ## 桶换了，元素没搬家
 
-rehash 前后的地址那两行是本篇咱们最想留给您的实测：rehash 前后，同一个元素取出来的地址一模一样。链地址的结构里元素各自住在堆上的节点里，桶里存的只是通往节点的指针（上一篇 [冲突：链地址与开放寻址](10-hash-collision.md) 在 libstdc++ 头文件里核过），rehash 重排的是桶数组，节点原地不动，挂在哪条链上才要改。
+rehash 前后的地址那两行是本篇咱们最想留给您的实测：rehash 前后，同一个元素取出来的地址一模一样。链地址的结构里元素各自住在堆上的节点里，桶里存的只是通往节点的指针（上一篇 [冲突：链地址与开放寻址](10-hash-collision.md) 在 libstdc++ 头文件里翻过），rehash 重排的是桶数组，节点原地不动，挂在哪条链上才要改。
 
 ![rehash 前后：桶数组从 13 换成 29，同一个节点地址不变，只是换挂到新桶的链上](./asset/11-load-factor-and-rehash/rehash-relink.drawio)
 
-节点不搬家，标准的失效规则直接把结果写好了。cppreference 的 `std::unordered_map` 页 Notes 写明：指向容器内 key 或数据的引用和指针，只在删除那个元素时失效，哪怕对应的迭代器已经失效。迭代器就没这么好运，同一页的失效规则表里 `rehash`、`reserve`、`clear`、`operator=` 让全部迭代器失效，`insert` 只在引发 rehash 时失效。咱们在程序里没有试着去用 rehash 之后的老迭代器，那是未定义行为，引规则就够了。
+节点不搬家，标准的失效规则直接把结果写好了。cppreference 的 `std::unordered_map` 页 <RefLink :id="4" preview="cppreference, std::unordered_map 页面" /> Notes 写明：指向容器内 key 或数据的引用和指针，只在删除那个元素时失效，哪怕对应的迭代器已经失效。迭代器就没这么好运，同一页的失效规则表里 `rehash`、`reserve`、`clear`、`operator=` 让全部迭代器失效，`insert` 只在引发 rehash 时失效。咱们在程序里没有试着去用 rehash 之后的老迭代器，那是未定义行为，引规则就够了。
 
 开放寻址的元素就换了个住法，咱们一句话点到差别就够：格子里住的是元素本身，扩容必须真搬，搬完地址全换，指向元素的指针无处可指，[冲突：链地址与开放寻址](10-hash-collision.md) 讲开放寻址时提过这层。
 
@@ -117,13 +117,13 @@ rehash 前后的地址那两行是本篇咱们最想留给您的实测：rehash 
 
 ![rehash 的摊还：绝大多数插入便宜，换桶边界上偶尔一根高柱，间隔一次比一次远](./asset/11-load-factor-and-rehash/rehash-cost.drawio)
 
-标准怎么承诺这件事，咱们去 cppreference 的 `insert` 页找，那里写了平均 O(1)，最坏 O(size())，C++11 起是这个写法。平均两个字敢写出来，靠的就是 [动态数组：一块会搬家的内存](01-dynamic-array.md) 里算过的同一种道理：翻倍策略下，把每次搬家的量加起来 1+2+4+…+N/2 小于 N。哈希表同理，桶数每档大约翻倍，全部 rehash 重新挂元素的总量加起来小于元素个数的两倍，偶尔一次 O(n) 的贵插入摊到一长串便宜的插入头上，平均还是常数。
+标准怎么承诺这件事，咱们去 cppreference 的 `insert` 页 <RefLink :id="3" preview="cppreference, std::unordered_map::insert 页面" /> 找，那里写了平均 O(1)，最坏 O(size())，C++11 起是这个写法。平均两个字敢写出来，靠的就是 [动态数组：一块会搬家的内存](01-dynamic-array.md) 里算过的同一种道理：翻倍策略下，把每次搬家的量加起来 1+2+4+…+N/2 小于 N。哈希表同理，桶数每档大约翻倍，全部 rehash 重新挂元素的总量加起来小于元素个数的两倍，偶尔一次 O(n) 的贵插入摊到一长串便宜的插入头上，平均还是常数。
 
 ## 知道要装多少，一次把桶要够
 
-要是您一开始就知道表要装十万条，办法就是 `reserve(100000)`。cppreference 的 `reserve` 页写明它把桶数设到能装下至少 count 个元素而不超过装填因子上限，等价于调 `rehash(ceil(count / max_load_factor()))`，跟 vector 的 `reserve` 是同一个用法，[动态数组：一块会搬家的内存](01-dynamic-array.md) 用它免掉过扩容。
+要是您一开始就知道表要装十万条，办法就是 `reserve(100000)`。cppreference 的 `reserve` 页 <RefLink :id="5" preview="cppreference, std::unordered_map::reserve 页面" /> 写明它把桶数设到能装下至少 count 个元素而不超过装填因子上限，等价于调 `rehash(ceil(count / max_load_factor()))`，跟 vector 的 `reserve` 是同一个用法，[动态数组：一块会搬家的内存](01-dynamic-array.md) 用它免掉过扩容。
 
-reserve 那一段是两种装法各跑五遍取的中位数，reserve 过的快两成上下，笔者跑了五遍趋势都一致。快得没有 [动态数组：一块会搬家的内存](01-dynamic-array.md) 里 vector 免掉扩容那么夸张，咱们没有把省出来的部分分开量过，一个说得通的来源是：链地址的 rehash 只是把节点重新挂链，不搬元素，单次本来就比 vector 整块拷贝便宜，reserve 能省下的份额也就小。中途不再有换桶的那几次贵插入，这是 reserve 能保证的。`rehash` 和 `reserve` 本身的复杂度，cppreference 各自的页面写的是平均对元素个数线性，最坏平方。
+reserve 那一段是两种装法各跑五遍取的中位数，reserve 过的快两成上下。快得没有 [动态数组：一块会搬家的内存](01-dynamic-array.md) 里 vector 免掉扩容那么夸张，咱们没有把省出来的部分分开量过，一个说得通的来源是：链地址的 rehash 只是把节点重新挂链，不搬元素，单次本来就比 vector 整块拷贝便宜，reserve 能省下的份额也就小。中途不再有换桶的那几次贵插入，这是 reserve 能保证的。`rehash` 和 `reserve` 本身的复杂度，cppreference 各自的页面 <RefLink :id="6" preview="cppreference, std::unordered_map::rehash 页面" /> 写的是平均对元素个数线性，最坏平方。
 
 您要是想改上限本身，`max_load_factor(0.5)` 这样的写法也能调，桶会换得更勤、链会更短，代价是内存。深入用法本卷 [unordered_map 与 unordered_set 深入：哈希表、桶与自定义 hash](../07-unordered-map-set-deep-dive.md) 收着，本篇只到这里。
 
@@ -140,12 +140,53 @@ reserve 那一段是两种装法各跑五遍取的中位数，reserve 过的快�
 
 哈希表把查找做到了平均常数，代价是它完全不记得插入的顺序，遍历出来的次序您说了不算。想从小到大走一遍，得把元素拷出来排序，这买卖每次都做就亏了。想要按顺序又想要查找快，得换一种结构，让顺序长在结构自己身上，咱们在 [二叉搜索树：有序为什么要长在树上](12-binary-search-tree.md) 见。
 
-## 参考资源
-
-- [cppreference：std::unordered_map](https://en.cppreference.com/w/cpp/container/unordered_map)：迭代器失效规则表（`rehash`、`reserve`、`clear`、`operator=` 全部失效，`insert` 仅在引发 rehash 时失效），Notes 里指向 key 或数据的引用与指针只在删除那个元素时失效，C++11 起入标准
-- [cppreference：std::unordered_map::load_factor](https://en.cppreference.com/w/cpp/container/unordered_map/load_factor)：返回每桶平均元素数
-- [cppreference：std::unordered_map::max_load_factor](https://en.cppreference.com/w/cpp/container/unordered_map/max_load_factor)：管理每桶平均元素数上限，装填因子超过阈值时容器自动加桶，页面未写默认值
-- [cppreference：std::unordered_map::insert](https://en.cppreference.com/w/cpp/container/unordered_map/insert)：插入后元素个数大于上限乘桶数即触发 rehash，复杂度平均 O(1)、最坏 O(size())
-- [cppreference：std::unordered_map::rehash](https://en.cppreference.com/w/cpp/container/unordered_map/rehash)：桶数下限与重排语义，复杂度平均线性、最坏平方
-- [cppreference：std::unordered_map::reserve](https://en.cppreference.com/w/cpp/container/unordered_map/reserve)：等价于 `rehash(ceil(count / max_load_factor()))`，复杂度平均线性、最坏平方
-- 本篇在线示例：`code/examples/vol3/primer_11_rehash.cpp`，四个实验合在一个程序里，输出逐字对应文中围栏
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::unordered_map::load_factor"
+    publisher="cppreference.com"
+    chapter="返回每桶平均元素数"
+    url="https://en.cppreference.com/w/cpp/container/unordered_map/load_factor"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::unordered_map::max_load_factor"
+    publisher="cppreference.com"
+    chapter="管理每桶平均元素数上限，装填因子超过阈值时容器自动加桶，页面未写默认值"
+    url="https://en.cppreference.com/w/cpp/container/unordered_map/max_load_factor"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::unordered_map::insert"
+    publisher="cppreference.com"
+    chapter="插入后元素个数大于上限乘桶数即触发 rehash，复杂度平均 O(1)、最坏 O(size())"
+    url="https://en.cppreference.com/w/cpp/container/unordered_map/insert"
+  />
+  <ReferenceItem
+    :id="4"
+    author="cppreference.com"
+    title="std::unordered_map"
+    publisher="cppreference.com"
+    chapter="迭代器失效规则表（rehash、reserve、clear、operator= 全部失效，insert 仅在引发 rehash 时失效），Notes 里指向 key 或数据的引用与指针只在删除那个元素时失效，C++11 起入标准"
+    url="https://en.cppreference.com/w/cpp/container/unordered_map"
+  />
+  <ReferenceItem
+    :id="5"
+    author="cppreference.com"
+    title="std::unordered_map::reserve"
+    publisher="cppreference.com"
+    chapter="等价于 rehash(ceil(count / max_load_factor()))，复杂度平均线性、最坏平方"
+    url="https://en.cppreference.com/w/cpp/container/unordered_map/reserve"
+  />
+  <ReferenceItem
+    :id="6"
+    author="cppreference.com"
+    title="std::unordered_map::rehash"
+    publisher="cppreference.com"
+    chapter="桶数下限与重排语义，复杂度平均线性、最坏平方"
+    url="https://en.cppreference.com/w/cpp/container/unordered_map/rehash"
+  />
+</ReferenceCard>

@@ -134,5 +134,3 @@ ab unchanged: A B C
     url="https://cs.stackexchange.com/questions/108958/the-origin-of-list-data-structure"
   />
 </ReferenceCard>
-
-这篇的五条出处里，1984 年的信、P-954 报告和 McCarthy 的论文，笔者读的是原文一手，arXiv 那篇考古论文是转述，Knuth 的注记连书都没翻开，用的是 Stack Exchange 的转录，全篇按转述标明。词的来历照悬案写了，没冒充有答案。

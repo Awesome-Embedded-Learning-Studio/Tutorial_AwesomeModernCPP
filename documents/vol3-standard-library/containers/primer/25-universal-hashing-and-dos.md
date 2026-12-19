@@ -56,7 +56,7 @@ $ g++ -std=c++23 -O2 code/examples/vol3/primer_25_universal_hash.cpp -o /tmp/pri
 
 ## Carter 与 Wegman 的通用哈希族
 
-咱们能不能换一组哈希函数，让攻击者不管怎么挑输入，都保证不了冲突比例？Carter 与 Wegman 在 1979 年发表了论文，题为 Universal Classes of Hash Functions，里面给了构造。取一个比 key 取值范围大的素数 p，再取一个桶数 m，咱们从下面这组函数里随机挑一个：
+咱们能不能换一组哈希函数，让攻击者不管怎么挑输入，都保证不了冲突比例？Carter 与 Wegman 在 1979 年发表了论文，题为 Universal Classes of Hash Functions <RefLink :id="1" preview="Carter, Wegman, Universal Classes of Hash Functions, 1979" />，里面给了构造。取一个比 key 取值范围大的素数 p，再取一个桶数 m，咱们从下面这组函数里随机挑一个：
 
 ```text
 h_{a,b}(x) = ((a * x + b) mod p) mod m，a 从 1 到 p-1，b 从 0 到 p-1
@@ -68,9 +68,9 @@ h_{a,b}(x) = ((a * x + b) mod p) mod m，a 从 1 到 p-1，b 从 0 到 p-1
 
 ## 从算法复杂度到拒绝服务
 
-Crosby 与 Wallach 在 2003 年 USENIX Security 上报的算法复杂度攻击，咱们看看它怎样把理论差别变成低带宽的拒绝服务手段。攻击者不需要打满带宽，只要让服务端把 CPU 耗在哈希表的冲突链上。论文摘要里写得很直白，这类攻击利用的是算法在平均情形与最坏情形之间的差距，并且现代通用哈希技术能在性能上与常见哈希函数相比，同时对这类攻击有可证明的防护。
+Crosby 与 Wallach 在 2003 年 USENIX Security 上报的算法复杂度攻击 <RefLink :id="2" preview="Crosby, Wallach, Denial of Service via Algorithmic Complexity Attacks, 2003" />，咱们看看它怎样把理论差别变成低带宽的拒绝服务手段。攻击者不需要打满带宽，只要让服务端把 CPU 耗在哈希表的冲突链上。论文摘要里写得很直白，这类攻击利用的是算法在平均情形与最坏情形之间的差距，并且现代通用哈希技术能在性能上与常见哈希函数相比，同时对这类攻击有可证明的防护。
 
-工业界的回应落在随机化上。Python 从 3.4 起按 PEP 456 把字符串与字节串的默认哈希换成 SipHash，哈希带一个随机种子，种子可以通过环境变量 `PYTHONHASHSEED` 指定或禁用。SipHash 由 Aumasson 与 Bernstein 在 2012 年提出，目标场景里写明了网络流量认证和防哈希洪水攻击的哈希表查找，短输入上比基于通用哈希的 MAC 更快。咱们用带密钥的哈希时，密钥要保密，密钥漏出去，随机性也就跟着漏出去。
+工业界的回应落在随机化上。Python 从 3.4 起按 PEP 456 <RefLink :id="3" preview="Python Software Foundation, PEP 456" /> 把字符串与字节串的默认哈希换成 SipHash，哈希带一个随机种子，种子可以通过环境变量 `PYTHONHASHSEED` <RefLink :id="4" preview="Python Software Foundation, PYTHONHASHSEED" /> 指定或禁用。SipHash 由 Aumasson 与 Bernstein 在 2012 年提出 <RefLink :id="5" preview="Aumasson, Bernstein, SipHash: a fast short-input PRF, 2012" />，目标场景里写明了网络流量认证和防哈希洪水攻击的哈希表查找，短输入上比基于通用哈希的 MAC 更快。咱们用带密钥的哈希时，密钥要保密，密钥漏出去，随机性也就跟着漏出去。
 
 随机化的边界也要说清。它让攻击者猜不到这次运行的桶分布，相当于把作恶成本抬到“每次重新算”的程度，并没有让冲突本身消失。咱们程序里要处理的对手若可以反复探测响应时间，或者哈希参数会公开，就该换成密码学哈希并以固定密钥保护。通用哈希族负责给出概率界的证明，带密钥的哈希负责实际使用，两件事配合着来。
 
@@ -85,11 +85,44 @@ Crosby 与 Wallach 在 2003 年 USENIX Security 上报的算法复杂度攻击�
   allow-run
 />
 
-## 参考资源
-
-- [Carter, Wegman：Universal Classes of Hash Functions](https://doi.org/10.1016/0022-0000(79)90044-8)，Journal of Computer and System Sciences 18(2):143–154，1979
-- [Crosby, Wallach：Denial of Service via Algorithmic Complexity Attacks](https://www.usenix.org/legacy/events/sec03/tech/full_papers/crosby/crosby.pdf)，USENIX Security 2003
-- [Aumasson, Bernstein：SipHash: a fast short-input PRF](https://eprint.iacr.org/2012/351)，ePrint 2012/351
-- [PEP 456：Secure and interchangeable hash algorithm](https://peps.python.org/pep-0456/)
-- [Python 文档：PYTHONHASHSEED](https://docs.python.org/3/using/cmdline.html#envvar-PYTHONHASHSEED)
-- 本篇在线示例：`code/examples/vol3/primer_25_universal_hash.cpp`
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="Carter, Wegman"
+    title="Universal Classes of Hash Functions"
+    publisher="Journal of Computer and System Sciences"
+    :year="1979"
+    chapter="18(2):143–154"
+    url="https://doi.org/10.1016/0022-0000(79)90044-8"
+  />
+  <ReferenceItem
+    :id="2"
+    author="Crosby, Wallach"
+    title="Denial of Service via Algorithmic Complexity Attacks"
+    publisher="USENIX Security"
+    :year="2003"
+    url="https://www.usenix.org/legacy/events/sec03/tech/full_papers/crosby/crosby.pdf"
+  />
+  <ReferenceItem
+    :id="3"
+    author="Python Software Foundation"
+    title="PEP 456：Secure and interchangeable hash algorithm"
+    publisher="Python Software Foundation"
+    url="https://peps.python.org/pep-0456/"
+  />
+  <ReferenceItem
+    :id="4"
+    author="Python Software Foundation"
+    title="PYTHONHASHSEED"
+    publisher="Python Software Foundation"
+    url="https://docs.python.org/3/using/cmdline.html#envvar-PYTHONHASHSEED"
+  />
+  <ReferenceItem
+    :id="5"
+    author="Aumasson, Bernstein"
+    title="SipHash: a fast short-input PRF"
+    publisher="ePrint 2012/351"
+    :year="2012"
+    url="https://eprint.iacr.org/2012/351"
+  />
+</ReferenceCard>

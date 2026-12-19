@@ -1,6 +1,6 @@
 ---
 title: "deque 的分块"
-description: "数据结构 primer 第八篇。前两篇留下的三样要求（两头常数、随机访问、随时能长）由 std::deque 一次满足：元素切成一串定长小块，另用一个小数组按顺序记每块首地址。libstdc++ 头文件的 _GLIBCXX_DEQUE_BUF_SIZE 定义为 512，int 每块放 128 个，本机 g++ 16.2.1 真跑地址表，d[0] 到 d[127] 连续、d[128] 换块。头尾各 push 十万次后元素地址一个没变，vector 对照组旧地址全换。十万次洗乱下标的随机访问 deque 仍在几十微秒、约为 vector 的两倍，慢在每次取值要相依地访存两次，读地图再进块，MSVC 与 libc++ 的块大小定义也一并核过。"
+description: "数据结构 primer 第八篇。前两篇留下的三样要求（两头常数、随机访问、随时能长）由 std::deque 一次满足：元素切成一串定长小块，另用一个小数组按顺序记每块首地址。libstdc++ 头文件的 _GLIBCXX_DEQUE_BUF_SIZE 定义为 512，int 每块放 128 个，d[0] 到 d[127] 连续、d[128] 换块。头尾各 push 十万次后元素地址一个没变，vector 对照组旧地址全换。十万次洗乱下标的随机访问 deque 仍在几十微秒、约为 vector 的两倍，慢在每次取值要相依地访存两次，读地图再进块。"
 chapter: 7
 order: 8
 tags:
@@ -32,9 +32,9 @@ current_status:
 
 ## 结构：一张地图，加一串定长的小块
 
-咱们把标准的规定和实现的自由选择分清楚：标准没规定 deque 内部怎么存，它只规定了复杂度。cppreference 的 [std::deque](https://en.cppreference.com/w/cpp/container/deque) 页写明，随机访问是常数 O(1)，两端插删是常数 O(1)，中间插删是线性 O(n)。同一页还有一句描述：典型实现用一串各自分配的定长数组。所以下面咱们讲的分块，准确说是某一家实现的样子。
+咱们把标准的规定和实现的自由选择分清楚：标准没规定 deque 内部怎么存，它只规定了复杂度。cppreference 的 `std::deque` 页 <RefLink :id="1" preview="cppreference, std::deque 页面" /> 写明，随机访问是常数 O(1)，两端插删是常数 O(1)，中间插删是线性 O(n)。同一页还有一句描述：典型实现用一串各自分配的定长数组。所以下面咱们讲的分块，准确说是某一家实现的样子。
 
-本机 g++ 16.2.1 用的是 libstdc++，GCC 那边的标准库，咱们翻开 `/usr/include/c++/16/bits/stl_deque.h`，头文件里写着：
+咱们用的是 libstdc++，GCC 那边的标准库，翻开 `bits/stl_deque.h`，头文件里写着：
 
 ```cpp
 #ifndef _GLIBCXX_DEQUE_BUF_SIZE
@@ -49,7 +49,7 @@ __deque_buf_size(size_t __size)
 
 读出来就是：元素小于 512 字节时，每块放 `512 / sizeof(T)` 个，否则一块就放 1 个。`int` 是 4 字节，每块 128 个。数据不放在一整条连续内存里，切成许多段 128 个 `int` 的小数组，另外拿一个小数组按顺序记每一块的首地址，咱们下面管它叫地图。
 
-空口说不如地址表，咱们在 `std::deque<int>` 里放 300 个元素，每隔 16 个下标打一行地址，末尾补上 d[127] 与 d[128] 两行，顺带把后面两个实验也一并跑了。整个程序一次运行做完三件事（g++ 16.2.1，`-std=c++23 -O2`，完整程序在 `code/examples/vol3/primer_08_deque_blocks.cpp`），输出从上到下对应三个小节：
+咱们在 `std::deque<int>` 里放 300 个元素，每隔 16 个下标打一行地址，末尾补上 d[127] 与 d[128] 两行，顺带把后面两个实验也一并跑了。整个程序一次运行做完三件事（完整程序在 `code/examples/vol3/primer_08_deque_blocks.cpp`），输出从上到下对应三个小节：
 
 ```terminal
 $ g++ -std=c++23 -O2 primer_08_deque_blocks.cpp -o deque_blocks && ./deque_blocks 16
@@ -78,7 +78,7 @@ sizeof(std::vector<int>) = 24
 
 想通分块，两头的秘密在咱们眼里自己就露出来了。尾部追加时，最后一块没满就写一格，满了就新要一块，把新地址记到地图末尾。头部对称，往地图开头记。已有的元素一个都不搬，搬家的是地图，偶尔地图自己也要挪到更大的位置，元素照样不动。
 
-各家的块大小差别不小，咱们把另外两家也核了一遍。微软 MSVC STL 的 `stl/inc/deque` 现在用 `_Block_size` 定义：元素不超过 1 字节每块 16 个，不超过 2 字节 8 个，不超过 4 字节 4 个，不超过 8 字节 2 个，再大就 1 个，`int` 每块 4 个。LLVM 和 Clang 那边的 libc++ 默认配置下在 `include/deque` 里写 `__deque_block_size`：元素小于 256 字节时每块放 `4096 / sizeof(T)` 个，`int` 每块 1024 个。三家的数字凑不到一起，思路却相同：小块加地图。
+各家的块大小差别不小，咱们再看两家。微软 MSVC STL 的 `stl/inc/deque` 现在用 `_Block_size` 定义：元素不超过 1 字节每块 16 个，不超过 2 字节 8 个，不超过 4 字节 4 个，不超过 8 字节 2 个，再大就 1 个，`int` 每块 4 个 <RefLink :id="2" preview="Microsoft STL Team, microsoft/STL 的 stl/inc/deque" />。LLVM 和 Clang 那边的 libc++ 默认配置下在 `include/deque` 里写 `__deque_block_size`：元素小于 256 字节时每块放 `4096 / sizeof(T)` 个，`int` 每块 1024 个 <RefLink :id="3" preview="LLVM libc++, llvm/llvm-project 的 libcxx/include/deque" />。三家的数字凑不到一起，思路却相同：小块加地图。
 
 程序接着刚才那次运行往下打。咱们让 `std::deque` 跟 `std::vector` 各放 10 个元素记下地址。deque 两头各推十万次，vector 只能尾部推十万次，然后把旧地址打一遍，顺手把第三段输出的计时也做了（完整程序同上）：
 
@@ -94,7 +94,7 @@ deque : runs = 114.458 72.523 64.347 63.472 63.967, median = 64.347
 vector: runs = 83.986 31.979 30.883 30.662 30.935, median = 30.935
 ```
 
-咱们看到 deque 的三个地址一字不差，vector 的旧地址已经指向完全无关的内存。cppreference 的迭代器失效表与此对得上：deque 两头插删会让全部迭代器失效，指向元素的引用和指针却不失效，因为元素本身没挪窝。
+咱们看到 deque 的三个地址一字不差，vector 的旧地址已经指向完全无关的内存。cppreference 的迭代器失效表 <RefLink :id="4" preview="cppreference, Containers library 页面" /> 与此对得上：deque 两头插删会让全部迭代器失效，指向元素的引用和指针却不失效，因为元素本身没挪窝。
 
 ## 下标还是常数
 
@@ -110,11 +110,41 @@ vector: runs = 83.986 31.979 30.883 30.662 30.935, median = 30.935
 
 deque 的下标是“算一下位置，直接跳过去”。和 vector 与 list 怎么取舍，本卷 [deque、list 与 forward_list：vector 之外的三个选择](../05-deque-list-forward-list.md) 有一张完整的对照表，您去那里查就够。不拿 i 去算位置，咱们把这个思路再用一次，用到 key 上，让 key 自己算出自己的下标，查询连两步都省成一步。那得上一个新角色，哈希函数。它怎么把任意 key 揉成一个数组下标，下一篇 [哈希函数：把 key 算成下标](09-hash-function.md) 摊开讲。
 
-## 参考资源
+上一篇 [环形缓冲区：绕一圈的数组](07-ring-buffer.md) 用容量定死换来了常数进出，上上篇 [栈与队列：收窄接口的数组](06-stack-and-queue.md) 讲过两个适配器的默认底层都是 deque，您可以回头对着看。
 
-- [cppreference：std::deque](https://en.cppreference.com/w/cpp/container/deque)：复杂度列表（随机访问 O(1)、两端插删 O(1)、中间插删 O(n)）、“典型实现用一串各自分配的定长数组”、迭代器失效规则
-- [cppreference：容器库](https://en.cppreference.com/w/cpp/container)：迭代器失效总表入口
-- [MSVC STL：stl/inc/deque](https://github.com/microsoft/STL/blob/main/stl/inc/deque)：`_Block_size` 的定义（1 字节 16 个、2 字节 8 个、4 字节 4 个、8 字节 2 个、更大 1 个）
-- [libc++：include/deque](https://github.com/llvm/llvm-project/blob/main/libcxx/include/deque)：`__deque_block_size` 的定义（默认配置下小于 256 字节按 4096 字节切块）
-- 本卷 [环形缓冲区：绕一圈的数组](07-ring-buffer.md)：上一篇，容量定死换常数进出
-- 本卷 [栈与队列：收窄接口的数组](06-stack-and-queue.md)：上上篇，两个适配器的默认底层都是 deque
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::deque"
+    publisher="cppreference.com"
+    chapter="复杂度列表（随机访问 O(1)、两端插删 O(1)、中间插删 O(n)）、典型实现用一串各自分配的定长数组、迭代器失效规则"
+    url="https://en.cppreference.com/w/cpp/container/deque"
+  />
+  <ReferenceItem
+    :id="2"
+    author="Microsoft STL Team"
+    title="stl/inc/deque 头文件的 _Block_size"
+    publisher="microsoft/STL 仓库"
+    :year="2026"
+    chapter="_Block_size 的定义（1 字节 16 个、2 字节 8 个、4 字节 4 个、8 字节 2 个、更大 1 个），main 分支"
+    url="https://github.com/microsoft/STL/blob/main/stl/inc/deque"
+  />
+  <ReferenceItem
+    :id="3"
+    author="LLVM libc++"
+    title="include/deque 头文件的 __deque_block_size"
+    publisher="llvm/llvm-project 仓库"
+    :year="2026"
+    chapter="__deque_block_size 的定义（默认配置下小于 256 字节按 4096 字节切块），main 分支"
+    url="https://github.com/llvm/llvm-project/blob/main/libcxx/include/deque"
+  />
+  <ReferenceItem
+    :id="4"
+    author="cppreference.com"
+    title="Containers library"
+    publisher="cppreference.com"
+    chapter="迭代器失效总表入口"
+    url="https://en.cppreference.com/w/cpp/container"
+  />
+</ReferenceCard>

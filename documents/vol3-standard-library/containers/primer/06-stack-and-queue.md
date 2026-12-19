@@ -1,6 +1,6 @@
 ---
 title: "栈与队列：收窄接口的数组"
-description: "数据结构 primer 第六篇。栈与队列是把动态数组或链表的接口收窄出来的：栈拿数组尾部当唯一开口，入栈出栈对应 vector 的 push_back 与 pop_back，裸 vector 真跑输出 4、3、2、1。队列要两头开口，而 std::vector 没有 pop_front，std::queue<int, std::vector<int>> 在本机 g++ 16.2.1 下编译失败，报错直指 pop_front。标准库两个适配器的默认底层都是 std::deque，出处为 cppreference 的 stack 与 queue 模板参数表。"
+description: "数据结构 primer 第六篇。栈与队列是把动态数组或链表的接口收窄出来的：栈拿数组尾部当唯一开口，入栈出栈对应 vector 的 push_back 与 pop_back，裸 vector 输出 4、3、2、1。队列要两头开口，而 std::vector 没有 pop_front，std::queue<int, std::vector<int>> 编译失败，报错直指 pop_front。标准库两个适配器的默认底层都是 std::deque，出处为 cppreference 的 stack 与 queue 模板参数表。"
 chapter: 7
 order: 6
 tags:
@@ -30,7 +30,7 @@ current_status:
 
 链表四篇在上一篇把 splice 讲完，底层材料的家底咱们已经摸清了。上一篇的结尾留了个新视角：往数组或者链表上收窄接口。收窄出来的两个东西您天天听人念叨，栈和队列。等一下，它们算是跟数组、链表并列的新存法吗。咱们本篇要立的就是这个判断：不是。栈和队列没有自己的内存布局，它们还是拿动态数组或者链表当底子，只是把能做的操作砍到只剩几个，栈只留一头进出，队列留两头。接口窄了，用的人想错都错不了，这就是收窄换来的好处。
 
-好处具体在哪，得拿代码看。咱们把栈和队列分开看，看它们的开口长在哪，再看标准库替您选了什么底子。两个实验都在本机 g++ 16.2.1、加 `-std=c++23 -O2` 真跑过。
+好处具体在哪，得拿代码看。咱们把栈和队列分开看，看它们的开口长在哪，再看标准库替您选了什么底子。
 
 ## 栈就是数组的尾巴
 
@@ -69,7 +69,7 @@ push_back 4  之后尾部是 4
   出来 1
 ```
 
-输出的顺序正是 4、3、2、1。咱们看两秒就明白：栈的开口和数组的尾部本来就是同一个位置。`push_back` 当入栈，`pop_back` 当出栈，两个动作都发生在尾部，两头拧成了一头。[动态数组：一块会搬家的内存](01-dynamic-array.md) 里咱们数过，尾部追加是摊还常数，cppreference 的 `std::vector::pop_back` 页给尾部删除标的是常数，一出一进都不惊动别的元素，所以入栈是摊还常数，出栈是常数。栈天生长在数组尾巴上，您要是只用到栈的语义，连 `std::stack` 都可以不写，一个 vector 够用。
+输出的顺序正是 4、3、2、1。咱们看两秒就明白：栈的开口和数组的尾部本来就是同一个位置。`push_back` 当入栈，`pop_back` 当出栈，两个动作都发生在尾部，两头拧成了一头。[动态数组：一块会搬家的内存](01-dynamic-array.md) 里咱们数过，尾部追加是摊还常数，cppreference 的 `std::vector::pop_back` 页 <RefLink :id="1" preview="cppreference, std::vector::pop_back 页面" /> 给尾部删除标的是常数，一出一进都不惊动别的元素，所以入栈是摊还常数，出栈是常数。栈天生长在数组尾巴上，您要是只用到栈的语义，连 `std::stack` 都可以不写，一个 vector 够用。
 
 ![栈：一列格子只开一头，进和出都走顶部](./asset/06-stack-and-queue/stack-tail.drawio)
 
@@ -97,7 +97,7 @@ int main() {
 }
 ```
 
-编译命令和真实的报错如下，报错全文不长，咱们一个字没删。
+咱们看编译命令和报错，报错全文不长。
 
 ```terminal
 $ g++ -std=c++23 -O2 exp2_queue_vector.cpp -o exp2
@@ -112,24 +112,57 @@ exp2_queue_vector.cpp:7:10:   required from here
       |         ~~^~~~~~~~~
 ```
 
-报错停在 `pop_front` 上。咱们去 cppreference 对一对：`std::queue::pop` 页写明，`pop` 的实现等效于调用底层容器的 `c.pop_front()`，而 `std::vector` 的成员列表里从头到尾没有 `pop_front`，它压根提供不了头部删除。所以队列对底层容器的硬性要求是 `back()`、`front()`、`push_back()`、`pop_front()` 四个一个都不能缺，cppreference 的 `std::queue` 页把它们列在模板参数 `Container` 的说明里。咱们再看栈的要求，恰好宽松一截，只要 `back()`、`push_back()`、`pop_back()`，所以 `std::vector`、`std::deque`、`std::list` 都有资格当栈的底子。
+报错停在 `pop_front` 上。咱们去 cppreference 对一对：`std::queue::pop` 页 <RefLink :id="2" preview="cppreference, std::queue::pop 页面" /> 写明，`pop` 的实现等效于调用底层容器的 `c.pop_front()`，而 `std::vector` 的成员列表里从头到尾没有 `pop_front` <RefLink :id="3" preview="cppreference, std::vector 页面" />，它压根提供不了头部删除。所以队列对底层容器的硬性要求是 `back()`、`front()`、`push_back()`、`pop_front()` 四个一个都不能缺，cppreference 的 `std::queue` 页 <RefLink :id="4" preview="cppreference, std::queue 页面" /> 把它们列在模板参数 `Container` 的说明里。咱们再看栈的要求，恰好宽松一截，只要 `back()`、`push_back()`、`pop_back()`，所以 `std::vector`、`std::deque`、`std::list` 都有资格当栈的底子。
 
 ## 标准库把两个适配器都架在 deque 上
 
-那默认给的是什么。cppreference 的 `std::stack` 页和 `std::queue` 页，模板参数声明长得一模一样：`Container = std::deque<T>`。您不出手指定，标准库就替您选 `std::deque`。回看上一节的需求清单，deque 两头都能常数时间插删，栈要的尾部、队列要的头部加尾部，它一个全包了。为什么 deque 能两头都快，它内部怎么分块，那要留给两篇之后的 [deque 的分块](08-deque-blocks.md) 专门讲，本篇咱们只看选择本身。适配器的成员函数清单和用法细节，本卷 [容器适配器：stack、queue、priority_queue](../09-container-adapters.md) 里有全的，这里不再铺开。
+那默认给的是什么。cppreference 的 `std::stack` 页 <RefLink :id="5" preview="cppreference, std::stack 页面" /> 和 `std::queue` 页 <RefLink :id="4" preview="cppreference, std::queue 页面" />，模板参数声明长得一模一样：`Container = std::deque<T>`。您不出手指定，标准库就替您选 `std::deque`。回看上一节的需求清单，deque 两头都能常数时间插删，栈要的尾部、队列要的头部加尾部，它一个全包了。为什么 deque 能两头都快，它内部怎么分块，那要留给两篇之后的 [deque 的分块](08-deque-blocks.md) 专门讲，本篇咱们只看选择本身。适配器的成员函数清单和用法细节，本卷 [容器适配器：stack、queue、priority_queue](../09-container-adapters.md) 里有全的，这里不再铺开。
 
 ## 留给下一篇的问题
 
-咱们把本篇的证据拢一拢。栈落在数组尾部，入栈是摊还常数，出栈是常数，裸 vector 真跑输出 4、3、2、1。队列要两头开口，数组头部出队要全体左移，是 O(n)，`std::vector` 没有 `pop_front`，拿它当 queue 的底子在 g++ 16.2.1 下编译失败。标准库的默认答案两个都是 `std::deque`。
+咱们把本篇的证据拢一拢。栈落在数组尾部，入栈是摊还常数，出栈是常数，裸 vector 输出 4、3、2、1。队列要两头开口，数组头部出队要全体左移，是 O(n)，`std::vector` 没有 `pop_front`，拿它当 queue 的底子编译失败。标准库的默认答案两个都是 `std::deque`。
 
 麻烦还剩一条没解决。队列这个形态您躲不开，任务排队、消息缓冲都是它，可手上的底子偏偏是块普通的数组。有没有办法让它出队的时候不用每次都挪全体。有，答案是把数组的首尾在概念上接成一个环，指针绕着圈走。下一篇讲 [环形缓冲区：绕一圈的数组](07-ring-buffer.md)，咱们把绕圈的写法摊开看。
 
-## 参考资源
-
-- [cppreference：std::stack](https://en.cppreference.com/w/cpp/container/stack)：模板参数 `Container = std::deque<T>`，栈在底层容器的尾部做推入与弹出
-- [cppreference：std::stack::pop](https://en.cppreference.com/w/cpp/container/stack/pop)：`pop` 等效调用 `c.pop_back()`
-- [cppreference：std::queue](https://en.cppreference.com/w/cpp/container/queue)：模板参数 `Container = std::deque<T>`，底层容器须提供 `front()`、`back()`、`push_back()`、`pop_front()`
-- [cppreference：std::queue::pop](https://en.cppreference.com/w/cpp/container/queue/pop)：`pop` 等效调用 `c.pop_front()`
-- [cppreference：std::vector](https://en.cppreference.com/w/cpp/container/vector)：成员函数列表中没有 `pop_front`
-- [cppreference：std::vector::pop_back](https://en.cppreference.com/w/cpp/container/vector/pop_back)：复杂度 Constant
-- 本卷 [环形缓冲区：绕一圈的数组](07-ring-buffer.md)：下一篇，用绕圈的数组把出队的搬家费免掉
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::vector::pop_back"
+    publisher="cppreference.com"
+    chapter="复杂度 Constant"
+    url="https://en.cppreference.com/w/cpp/container/vector/pop_back"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::queue::pop"
+    publisher="cppreference.com"
+    chapter="pop 等效调用 c.pop_front()"
+    url="https://en.cppreference.com/w/cpp/container/queue/pop"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::vector"
+    publisher="cppreference.com"
+    chapter="成员函数列表中没有 pop_front"
+    url="https://en.cppreference.com/w/cpp/container/vector"
+  />
+  <ReferenceItem
+    :id="4"
+    author="cppreference.com"
+    title="std::queue"
+    publisher="cppreference.com"
+    chapter="模板参数 Container = std::deque<T>，底层容器须提供 front()、back()、push_back()、pop_front()"
+    url="https://en.cppreference.com/w/cpp/container/queue"
+  />
+  <ReferenceItem
+    :id="5"
+    author="cppreference.com"
+    title="std::stack"
+    publisher="cppreference.com"
+    chapter="模板参数 Container = std::deque<T>，栈在底层容器的尾部做推入与弹出"
+    url="https://en.cppreference.com/w/cpp/container/stack"
+  />
+</ReferenceCard>

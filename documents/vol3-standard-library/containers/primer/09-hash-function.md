@@ -1,6 +1,6 @@
 ---
 title: "哈希函数：把 key 算成下标"
-description: "数据结构 primer 第 9 篇。std::hash 把整数、字符串或任意类型的 key 变成一个 size_t，libstdc++ 对整数原样返回（宏定义在 functional_hash.h 第 118 到 125 行，int 的特化在第 157 行），再对桶数取模压进下标范围。实测本机 libstdc++ 默认策略下桶数是一串质数（13、29、59、127 起步），1000 个 100 的倍数对 100 取模全部落进下标 0，对 101 取模则铺满 101 个下标，手写 32 位 FNV-1a 与 std::hash<std::string> 对照。全部输出为 g++ 16.2.1 本机真跑。"
+description: "数据结构 primer 第 9 篇。std::hash 把整数、字符串或任意类型的 key 变成一个 size_t，libstdc++ 对整数原样返回（宏定义在 functional_hash.h 第 118 到 125 行，int 的特化在第 157 行），再对桶数取模压进下标范围。实测 libstdc++ 默认策略下桶数是一串质数（13、29、59、127 起步），1000 个 100 的倍数对 100 取模全部落进下标 0，对 101 取模则铺满 101 个下标，手写 32 位 FNV-1a 与 std::hash<std::string> 对照。"
 chapter: 7
 order: 9
 tags:
@@ -36,11 +36,11 @@ current_status:
 
 ## 标准库把现成的哈希函数备好了
 
-接口小得出奇。`std::hash` 是个类模板，标准库给它备好了常见类型的特化，cppreference 的 std::hash 页列着全部不带 cv 限定的算术类型、枚举、指针、`std::nullptr_t`，外加 `std::string`、`std::string_view` 等一批库类型。每个特化是个函数对象，构造一个，拿 key 调用它，返回值是 `size_t`。咱们在实验里照它写，`std::hash<int>{}(17)`。
+接口小得出奇。`std::hash` 是个类模板，标准库给它备好了常见类型的特化，cppreference 的 std::hash 页 <RefLink :id="1" preview="cppreference, std::hash 页面" /> 列着全部不带 cv 限定的算术类型、枚举、指针、`std::nullptr_t`，外加 `std::string`、`std::string_view` 等一批库类型。每个特化是个函数对象，构造一个，拿 key 调用它，返回值是 `size_t`。咱们在实验里照它写，`std::hash<int>{}(17)`。
 
-有一件事您得记牢。标准只保证同一次程序执行里，相同的 key 给出相同的哈希值。cppreference 页面的 Notes 写明，哈希函数除了满足 Hash 要求，不需要满足任何别的质量标准，有的实现干脆对整数用恒等映射，有的库还会往哈希里加盐防哈希拒绝服务攻击，实现之间、进程之间都不保证一致。所以哈希值算完就用，别写进文件，别存进数据库当数据。
+有一件事您得记牢。标准只保证同一次程序执行里，相同的 key 给出相同的哈希值。cppreference 页面的 Notes <RefLink :id="1" preview="cppreference, std::hash 页面" /> 写明，哈希函数除了满足 Hash 要求，不需要满足任何别的质量标准，有的实现干脆对整数用恒等映射，有的库还会往哈希里加盐防哈希拒绝服务攻击，实现之间、进程之间都不保证一致。所以哈希值算完就用，别写进文件，别存进数据库当数据。
 
-咱们拿 g++ 16.2.1（`-std=c++23 -O2`）跑实验一，完整程序在 `code/examples/vol3/primer_09_hash_fn.cpp`：
+咱们跑实验一，完整程序在 `code/examples/vol3/primer_09_hash_fn.cpp`：
 
 ```terminal
 $ g++ -std=c++23 -O2 primer_09_hash_fn.cpp -o primer_09_hash_fn
@@ -72,13 +72,13 @@ size = 89  bucket_count = 127
 <OnlineCompilerDemo
   title="哈希函数现场：取值、取模与桶数生长"
   source-path="code/examples/vol3/primer_09_hash_fn.cpp"
-  description="您在线跑一遍：三个实验依次输出。整数 key 的哈希值与 key 相同是本机 libstdc++ 的实现选择，桶数 13、29、59、127 全是质数，对 100 与 101 取模的对照也直接摆在屏幕上。"
+  description="您在线跑一遍：三个实验依次输出。整数 key 的哈希值与 key 相同是 libstdc++ 的实现选择，桶数 13、29、59、127 全是质数，对 100 与 101 取模的对照也直接摆在屏幕上。"
   allow-run
 />
 
 咱们逐行读一遍输出。整数 key 算出来的哈希值和 key 本身一模一样，0 给 0，17 给 17。字符串就完全是另一回事，“hello” 给出 2762169579135187400，只把字母倒过来写成 “olleh”，值就跳到 7066071907862712611，末列对 7 取模的结果也各不相同。
 
-整数拿到原样返回的待遇，出处写在 libstdc++ 的头文件里。咱们翻开 `/usr/include/c++/16/bits/functional_hash.h`，第 118 到 125 行有一个宏：
+整数拿到原样返回的待遇，出处写在 libstdc++ 的头文件里。咱们翻开 `bits/functional_hash.h`，第 118 到 125 行有一个宏：
 
 ```cpp
 #define _Cxx_hashtable_define_trivial_hash(_Tp) 	\
@@ -91,13 +91,13 @@ size = 89  bucket_count = 127
     };
 ```
 
-咱们再看第 157 行，拿它生成了 `int` 的特化，`operator()` 的函数体只有一句 `return static_cast<size_t>(__val)`，吃进什么给什么。恒等是有意的分工，cppreference 的 Notes 同样提到部分实现采用恒等哈希：哈希函数只管把 key 变成 `size_t`，下标怎么压进格子范围由哈希表自己管。表管到了什么程度，咱们到下一节看。
+咱们再看第 157 行，拿它生成了 `int` 的特化，`operator()` 的函数体只有一句 `return static_cast<size_t>(__val)`，吃进什么给什么。恒等是有意的分工，cppreference 的 Notes <RefLink :id="1" preview="cppreference, std::hash 页面" /> 同样提到部分实现采用恒等哈希：哈希函数只管把 key 变成 `size_t`，下标怎么压进格子范围由哈希表自己管。表管到了什么程度，咱们到下一节看。
 
 ## 取模：把大整数压进下标范围
 
 哈希值动辄是十几位的整数，可表里只有 N 个格子，最常见的压缩办法是对 N 取模，结果落在 0 到 N 减 1 之间。上面输出的末列就是拿 7 当模数算的。您自己动手时，模数就是表的桶数，表里的格子，标准库管它叫桶，个数问 `bucket_count()`。
 
-桶数不随便挑。实验一的后半段，咱们往 `std::unordered_map<int, int>` 里按 1、2、3、5、8、13、21、34、55、89 个元素的节奏插值，每插一批打印一次 `bucket_count()`。13 个桶撑到 13 个元素，到 21 个元素时换成 29，再往后是 59、127。13、29、59、127 全是质数，相邻两次大约翻倍。咱们要说明，质数桶数是 libstdc++ 在本机默认策略下的选择，标准没有规定桶数怎么取，别的标准库实现另有策略。
+桶数不随便挑。实验一的后半段，咱们往 `std::unordered_map<int, int>` 里按 1、2、3、5、8、13、21、34、55、89 个元素的节奏插值，每插一批打印一次 `bucket_count()`。13 个桶撑到 13 个元素，到 21 个元素时换成 29，再往后是 59、127。13、29、59、127 全是质数，相邻两次大约翻倍。咱们要说明，质数桶数是 libstdc++ 默认策略下的选择，标准没有规定桶数怎么取，别的标准库实现另有策略。
 
 ## 好的哈希函数让 key 散开
 
@@ -120,7 +120,7 @@ mod 101 : keys landing at index 0 = 10  distinct indices used = 101
 
 libstdc++ 给字符串准备的哈希在头文件里只留了个接口。`functional_hash.h` 第 213 到 218 行的 `_Hash_impl::hash` 拿默认种子 `0xc70f6907` 调 `_Hash_bytes`，声明在 `bits/hash_bytes.h` 第 49 行，函数体藏在库的二进制里，它具体用的算法咱们不猜。有意思的是同文件第 231 到 238 行还有一个 `_Fnv_hash_impl`，注释写明 similar to FNV-1a，默认种子 2166136261，逐字节异或再乘质数的写法在实现里确实有一席之地。
 
-FNV-1a 本身短得出奇。IETF 草案 draft-eastlake-fnv 给出的流程是拿 offset_basis 当初值，每个字节异或进哈希，再乘 FNV_Prime，32 位版本的基数是 2166136261，质数是 16777619。咱们照它写，十来行够了：
+FNV-1a 本身短得出奇 <RefLink :id="2" preview="Landon Curt Noll, FNV 页面" />。IETF 草案 draft-eastlake-fnv 给出的流程是拿 offset_basis 当初值，每个字节异或进哈希，再乘 FNV_Prime，32 位版本的基数是 2166136261，质数是 16777619 <RefLink :id="3" preview="IETF, draft-eastlake-fnv-21, 2024" />。咱们照它写，十来行够了：
 
 ```cpp
 // 32 位 FNV-1a，常数出自 IETF draft-eastlake-fnv
@@ -149,11 +149,31 @@ fnv1a("olleh") = 2266170555  % 7 = 5
 
 实验二已经给出了证据，对 101 取模还有 10 个 key 落在同一个下标里，格子就那么多，挤是躲不掉的常态。冲突的处理办法有两套路数，咱们在 [冲突：链地址与开放寻址](10-hash-collision.md) 展开，装填因子和扩容的节奏是它的下一篇 [装填因子与 rehash](11-load-factor-and-rehash.md) 的事。
 
-## 参考资源
+上一篇 [deque 的分块](08-deque-blocks.md) 讲的是两步算术定位的下标查找，没读过的您可以回头翻一翻。
 
-- [cppreference：std::hash](https://en.cppreference.com/w/cpp/utility/hash)：特化清单，Notes 里哈希函数只需在同一次程序执行内对相同输入给出相同结果、部分实现用恒等哈希、非密码学用途的说明
-- [IETF：draft-eastlake-fnv](https://www.ietf.org/archive/id/draft-eastlake-fnv-21.txt)：FNV-1a 伪代码，32 位 offset_basis 2166136261（0x811C9DC5）与 FNV_Prime 16777619（0x01000193）
-- [FNV 作者 Landon Curt Noll 的 FNV 页面](https://www.isthe.com/chongo/tech/comp/fnv/)
-- 本卷 [deque 的分块](08-deque-blocks.md)：上一篇，两步算术定位的下标查找
-- 下一篇 [冲突：链地址与开放寻址](10-hash-collision.md)：链地址与开放寻址两套路数
-- 再下一篇 [装填因子与 rehash](11-load-factor-and-rehash.md)：装填因子与扩容的节奏
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::hash"
+    publisher="cppreference.com"
+    chapter="特化清单，Notes 里哈希函数只需在同一次程序执行内对相同输入给出相同结果、部分实现用恒等哈希、非密码学用途的说明"
+    url="https://en.cppreference.com/w/cpp/utility/hash"
+  />
+  <ReferenceItem
+    :id="2"
+    author="Landon Curt Noll"
+    title="FNV Hash"
+    publisher="isthe.com"
+    url="https://www.isthe.com/chongo/tech/comp/fnv/"
+  />
+  <ReferenceItem
+    :id="3"
+    author="IETF"
+    title="draft-eastlake-fnv-21, The FNV Non-Cryptographic Hash Algorithm"
+    publisher="IETF"
+    :year="2024"
+    chapter="Internet-Draft，2024 年 1 月 7 日，FNV-1a 伪代码，32 位 offset_basis 2166136261（0x811C9DC5）与 FNV_Prime 16777619（0x01000193）"
+    url="https://www.ietf.org/archive/id/draft-eastlake-fnv-21.txt"
+  />
+</ReferenceCard>

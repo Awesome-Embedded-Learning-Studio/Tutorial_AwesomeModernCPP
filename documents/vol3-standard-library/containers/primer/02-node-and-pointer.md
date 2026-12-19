@@ -103,9 +103,4 @@ head = a;                         // 入口指向头节点
 
 节点串起来了，麻烦看着也攒下了：找个元素得一家家问路。那往头部插一个新人呢？要动谁的纸条，要惊动哪家的房子？下一篇咱们就去干这件事，见 [插删只改指针](03-linked-list-insert-erase.md)。
 
-## 参考资源
-
-- [cppreference：std::list](https://en.cppreference.com/w/cpp/container/list)：标准库的双向链表，本篇手工串的链就是它的简化版
-- [cppreference：std::forward_list](https://en.cppreference.com/w/cpp/container/forward_list)：标准库的单向链表，只带 `next` 一张纸条
-- 本系列上一篇 [动态数组：一块会搬家的内存](01-dynamic-array.md)：连续存储与它的搬运代价
-- 本系列下一篇 [插删只改指针](03-linked-list-insert-erase.md)：往头部插一个人究竟要动谁
+上一篇 [动态数组：一块会搬家的内存](01-dynamic-array.md) 讲的是连续存储和它的搬运代价，没读过的您可以回头翻一翻。

@@ -30,7 +30,7 @@ current_status:
 
 上一篇咱们把动态数组的连续格子拿掉了，数据住进散落堆上的节点，`next` 是写着下一家在哪的纸条，`head` 是攥在手里的入口。链子搭好了，咱们回头收上一篇留下的搬家问题：往头部插一个元素，vector 得让全体老元素右移一格，插得越靠前挪得越多。链表这边答案是两行代码，咱们从它说起。
 
-补充一句身世：`std::list` 是标准库给出的双向链表。正式用法与容器间的取舍，咱们往后放，在本卷 [deque、list 与 forward_list](../05-deque-list-forward-list.md) 里展开。本篇拿手工链表把插删的动作看清楚，末尾再拿 `std::list` 真跑一轮计时。
+补充一句身世：`std::list` 是标准库给出的双向链表 <RefLink :id="1" preview="cppreference, std::list 页面" />。正式用法与容器间的取舍，咱们往后放，在本卷 [deque、list 与 forward_list](../05-deque-list-forward-list.md) 里展开。本篇拿手工链表把插删的动作看清楚，末尾再拿 `std::list` 跑一轮计时。
 
 ## 头插：改两张纸条，没人搬家
 
@@ -60,7 +60,7 @@ void erase_after(Node* prev) {
 }
 ```
 
-咱们在本地真跑了一遍：串起 10、20、30 三个节点，拿掉 20，再传一个空指针进去确认判空生效（g++ 16.2.1，`-std=c++23`）。完整程序在 `code/examples/vol3/primer_03_erase_after.cpp`，上面只列了函数本体：
+咱们串起 10、20、30 三个节点，拿掉 20，再传一个空指针进去确认判空生效。完整程序在 `code/examples/vol3/primer_03_erase_after.cpp`，上面只列了函数本体：
 
 ```terminal
 $ g++ -std=c++23 -O2 primer_03_erase_after.cpp -o erase_after_demo
@@ -86,7 +86,7 @@ $ ./erase_after_demo
 
 ## 头插计时：O(n) 对 O(1)
 
-纸条换来的差距有多大？咱们拿 `std::list` 跟 `std::vector` 对着跑，各自往头部插 10 万元素，三轮计时（MSVC x64 `/O2` 真跑）：
+纸条换来的差距有多大？咱们拿 `std::list` 跟 `std::vector` 对着跑，各自往头部插 10 万元素，三轮计时：
 
 ```text
 run 1: front-insert 100000 elems | vector =   317366 us | list =   2783 us
@@ -94,7 +94,7 @@ run 2: front-insert 100000 elems | vector =   316133 us | list =   2785 us
 run 3: front-insert 100000 elems | vector =   317236 us | list =   2546 us
 ```
 
-咱们看三轮的趋势，稳稳当当，vector 是 list 的百倍上下。差距有出处，而且上一篇就拆过。vector 每次头插都要挪走当时已有的全部元素，已有的越多单次挪得越多，单次就是 O(n)，插满 10 万次下来，总共约 50 亿次元素移动。list 每次头插都是分配一个节点加改两张纸条，常数个动作，跟链上已经住了多少人没有关系，这是 O(1)。
+咱们看三轮的趋势，稳稳当当，vector 是 list 的百倍上下。差距有出处，而且上一篇就拆过。vector 每次头插都要挪走当时已有的全部元素，已有的越多单次挪得越多，单次就是 O(n)，插满 10 万次下来，总共约 50 亿次元素移动。list 每次头插都是分配一个节点加改两张纸条，常数个动作，跟链上已经住了多少人没有关系，这是 O(1) <RefLink :id="1" preview="cppreference, std::list 页面" />。
 
 ## O(1) 的主语是什么
 
@@ -108,9 +108,15 @@ run 3: front-insert 100000 elems | vector =   317236 us | list =   2546 us
 
 本篇比的是头插，也就是两家结构各自的贵项对便宜项：vector 的头插要搬全体，list 的头插只写两张纸条。所以它说明不了综合胜负，list 自己的代价还有三份没有算，分别是没有下标、吃缓存的亏、每个节点多背的指针开销。咱们下一篇挨个算，见 [三份代价：没有下标、缓存、指针开销](04-linked-list-three-costs.md)。
 
-## 参考资源
+对照组 [动态数组：一块会搬家的内存](01-dynamic-array.md) 讲的是连续存储的搬运义务，节点和纸条的来历在 [节点与指针：把连续拿掉](02-node-and-pointer.md)，没读过的您可以回头翻一翻。
 
-- [cppreference：std::list](https://en.cppreference.com/w/cpp/container/list)：复杂度承诺与 `push_front`、`erase` 的语义
-- 本卷 [动态数组：一块会搬家的内存](01-dynamic-array.md)：连续存储的搬运义务，本篇的对照组
-- 本卷 [节点与指针：把连续拿掉](02-node-and-pointer.md)：节点、`next` 纸条与 `head` 入口的来历
-- 本卷 [三份代价：没有下标、缓存、指针开销](04-linked-list-three-costs.md)：下一篇
+<ReferenceCard title="参考文献">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::list"
+    publisher="cppreference.com"
+    chapter="复杂度承诺与 push_front、erase 的语义"
+    url="https://en.cppreference.com/w/cpp/container/list"
+  />
+</ReferenceCard>
