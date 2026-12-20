@@ -77,6 +77,8 @@ key 4 的值地址变了: 0
 
 数组首地址没动，`capacity` 是 4，三个元素插一个用不着重新分配。可键 4 的值还是从 `...68` 搬到了 `...6c`，往后挪了一个 `int`。键 3 要插在下标 2，下标 2 上原来的元素和它后面的全部往后让一格，这就是线性开销的样子。最坏情况发生在插到最前面：位置 0 进一个新元素，整个数组全部要搬。cppreference 写明 `insert` 的复杂度与 `size()` 成线性 <RefLink :id="1" preview="cppreference, std::flat_map::insert 页面" />，`erase` 同样是通常线性 <RefLink :id="2" preview="cppreference, std::flat_map::erase 页面" />。这边笔者只装了三个元素，搬一次是四个字节的事。装一百万个元素往最前面插，就是一百万次搬移，`map` 上同一个操作只花对数次。
 
+<StructureTrace kind="shift" />
+
 ## 搬一个 int 和搬一个 string 花的力气不一样
 
 上面实验里的元素是两个 `int`，实现搬它就是按字节挪。元素换成带资源的类型，事情变了。标准给类型分了两类，判据是 `std::is_trivially_copyable` <RefLink :id="3" preview="cppreference, std::is_trivially_copyable 页面" />，咱们直接问编译器：

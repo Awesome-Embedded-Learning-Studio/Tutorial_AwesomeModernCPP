@@ -140,7 +140,7 @@ This project is ready for AI coding agents out of the box, and you're welcome to
 
 - 🤖 [AGENTS.md](./AGENTS.md) — vendor-neutral entry point (Claude Code / Cursor / Copilot / Codex / … all read it)
 - 📚 [Learn C++ with an agent](./.github/learning-with-agents.md) + [common C++ misconceptions FAQ](./.github/faq.md)
-- ✍️ Claude-specific assets (writing style / review commands / hooks): see [CLAUDE.md](./CLAUDE.md)
+- ✍️ Writing style card [.agents/style/writing-style.md](./.agents/style/writing-style.md), reusable skills under [`.agents/skills/`](./.agents/skills/)
 
 ## Contributing
 

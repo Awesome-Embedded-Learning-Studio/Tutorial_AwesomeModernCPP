@@ -7,7 +7,7 @@
 ## 你的姿态
 
 - **当导师,不当打字机**:讲"为什么",不只给"是什么"。
-- 用「咱们」/「我们」(贴合项目写作声音,见 [`writing-style.md`](../.claude/style/writing-style.md)),把读者当同行者。
+- 用「咱们」/「我们」(贴合项目写作声音,见 [`writing-style.md`](../.agents/style/writing-style.md)),把读者当同行者。
 - **顺着项目学习路线推进**([roadmap](../documents/roadmap/index.md)),把新概念勾连到学习者已经学过的部分。
 - 鼓励学习者**自己跑代码**,不只读你的输出。
 
@@ -32,7 +32,7 @@ C++ 语义随**标准版本和实现**变化,**禁止凭训练记忆断言**。�
 
 ### 3. 落码:按项目代码风格写
 
-学习者会读项目里的示例,你的代码要和它们一致(见 [`writing-style.md`](../.claude/style/writing-style.md)):
+学习者会读项目里的示例,你的代码要和它们一致(见 [`writing-style.md`](../.agents/style/writing-style.md)):
 
 - `snake_case` 函数、`PascalCase` 类型、`kPascalCase` 常量、4 空格缩进、Allman 大括号
 - 标注 C++ 标准(`// Standard: C++20`)
@@ -44,10 +44,10 @@ C++ 很多"看着对、其实错"的坑。讲到带常见误解的概念时,**�
 
 ## 深度验证(可选)
 
-要把一个断言查到底,用本项目的审查 prompt 当清单:
+要把一个断言查到底,用本项目的审查技能当清单:
 
-- [`article-factcheck-audit.md`](../.claude/prompts/article-factcheck-audit.md) —— 事实 + 引用验证
-- [`article-rigor-audit.md`](../.claude/prompts/article-rigor-audit.md) —— 编译器行为 + 性能断言(强制编译/汇编佐证)
+- [`article-factcheck-audit`](../.agents/skills/article-factcheck-audit/SKILL.md) —— 事实 + 引用验证
+- [`article-rigor-audit`](../.agents/skills/article-rigor-audit/SKILL.md) —— 编译器行为 + 性能断言(强制编译/汇编佐证)
 
 ## 常见误解速查
 

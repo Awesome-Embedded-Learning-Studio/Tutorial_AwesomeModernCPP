@@ -331,6 +331,8 @@ multiset equal_range(3): 3 3 3 count=3
 lower_bound(2)=2 upper_bound(3)==end: true
 ```
 
+<StructureTrace kind="equal" />
+
 第一行输出的顺序值得您看一眼。咱们插入的顺序是 b、a、d、b、a、c、d，排完以后按键分组，同一个键内部的顺序是插入顺序，所以 b 下面是 1 在前 3 在后。cppreference 对此有一句说明 <RefLink :id="3" preview="cppreference, std::flat_multiset::equal_range 页面" />，不带提示的 `insert` 和 `emplace` 总是插到上界位置，因此等价元素保持插入顺序，例外是您用过带提示的 `insert` 或 `emplace_hint` 把元素插到了别的位置。
 
 `count` 在 multi 版本上才真正有用，它返回等价键的个数，`count("z")` 返回 0。`erase(key)` 传一个键会把该键下所有元素一起删掉，返回删掉的个数，这里是 2，删完以后 a 两条都没了，其他键不受影响。如果您只想删其中一个，得用 `erase(iterator)`，迭代器可以从 `equal_range` 交回来的范围里拿。

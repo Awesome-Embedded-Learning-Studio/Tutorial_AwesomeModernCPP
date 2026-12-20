@@ -165,7 +165,7 @@ And one big thing is left for even later: this chapter covered only "where data 
 
 ## References
 
-- Agner Fog, *The microarchitecture of Intel, AMD and VIA CPUs*, §23 *AMD Zen 3*: Zen 3's cache latency table (L1=4, L2=14, L3=47 cycles), pipeline width, branch throughput: `.claude/drafts/books/optimazation_in_cpp/microarchitecture.md`
+- Agner Fog, *The microarchitecture of Intel, AMD and VIA CPUs*, §23 *AMD Zen 3*: Zen 3's cache latency table (L1=4, L2=14, L3=47 cycles), pipeline width, branch throughput.
 - Bakhvalov, D., *Performance Analysis and Tuning on Modern CPUs*, Chapter 3 *CPU Microarchitecture*: an engineering perspective on the memory hierarchy and latency figures
 - Bryant & O'Hallaron, *Computer Systems: A Programmer's Perspective* (CSAPP), Chapter 6 *The Memory Hierarchy*: the origin of the memory mountain experiment, plus the formal definitions of "spatial/temporal locality"
 - This article's measurement code: `code/volumn_codes/vol6-performance/ch02/memory_mountain.cpp`

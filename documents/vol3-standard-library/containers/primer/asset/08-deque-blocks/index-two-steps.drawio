@@ -1,67 +1,56 @@
 <mxfile host="app.diagrams.net">
   <diagram id="index-two-steps" name="页面-1">
-    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="430" math="0" shadow="0">
+    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="480" pageHeight="443" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-        <mxCell id="title" value="d[421] 怎么两步落到格子（每块 128 个）" style="text;html=1;fontSize=20;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="60" y="20" width="420" height="30" as="geometry"/>
+        <mxCell id="title" value="deque：怎样定位 d[421]？" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=25;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="480" height="46" as="geometry"/>
         </mxCell>
-        <mxCell id="step1" value="第 1 步：421 / 128 = 3，要地图第 3 格" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
-          <mxGeometry x="80" y="80" width="320" height="50" as="geometry"/>
+        <mxCell id="n49" value="假设首元素在块 0 的第 0 格，每块 128 格。" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="4" y="49" width="472" height="38" as="geometry"/>
         </mxCell>
-        <mxCell id="step2" value="第 2 步：421 % 128 = 37，要块内第 37 格" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="80" y="160" width="320" height="50" as="geometry"/>
+        <mxCell id="n107" value="① 421 / 128 = 3，读出块 3 的地址。" style="html=0;align=center;verticalAlign=middle;fillColor=#e1ecff;strokeColor=#6991ce;fontColor=#194786;fontSize=21;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="4" y="107" width="472" height="38" as="geometry"/>
         </mxCell>
-        <mxCell id="maplbl" value="地图" style="text;html=1;fontSize=12;fontColor=#666666" vertex="1" parent="1">
-          <mxGeometry x="470" y="66" width="60" height="24" as="geometry"/>
+        <mxCell id="r160_0" value="块 0" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="8" y="160" width="116" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="m0" value="块 0 地址" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#f5f5f5;strokeColor=#999999;" vertex="1" parent="1">
-          <mxGeometry x="560" y="60" width="100" height="36" as="geometry"/>
+        <mxCell id="r160_1" value="块 1" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="124" y="160" width="116" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="m1" value="块 1 地址" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#f5f5f5;strokeColor=#999999;" vertex="1" parent="1">
-          <mxGeometry x="670" y="60" width="100" height="36" as="geometry"/>
+        <mxCell id="r160_2" value="块 2" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="240" y="160" width="116" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="m2" value="块 2 地址" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#f5f5f5;strokeColor=#999999;" vertex="1" parent="1">
-          <mxGeometry x="780" y="60" width="100" height="36" as="geometry"/>
+        <mxCell id="r160_3" value="块 3" style="html=0;align=center;verticalAlign=middle;fillColor=#e1ecff;strokeColor=#6991ce;fontColor=#194786;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="356" y="160" width="116" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="m3" value="块 3 地址" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="890" y="60" width="100" height="36" as="geometry"/>
+        <mxCell id="n237" value="② 421 % 128 = 37，访问块内第 37 格。" style="html=0;align=center;verticalAlign=middle;fillColor=#dcf5ea;strokeColor=#45a58a;fontColor=#105b4d;fontSize=21;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="4" y="237" width="472" height="38" as="geometry"/>
         </mxCell>
-        <mxCell id="blklbl" value="块 3：128 格，地址连着数" style="text;html=1;fontSize=12;fontColor=#666666" vertex="1" parent="1">
-          <mxGeometry x="560" y="130" width="220" height="24" as="geometry"/>
+        <mxCell id="r290_0" value="0" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="8" y="290" width="77" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="c0" value="第 0 格" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="560" y="160" width="90" height="50" as="geometry"/>
+        <mxCell id="r290_1" value="1" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="85" y="290" width="78" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="c1" value="第 1 格" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="655" y="160" width="90" height="50" as="geometry"/>
+        <mxCell id="r290_2" value="…" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="163" y="290" width="77" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="cdots" value="……" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="750" y="160" width="60" height="50" as="geometry"/>
+        <mxCell id="r290_3" value="37" style="html=0;align=center;verticalAlign=middle;fillColor=#dcf5ea;strokeColor=#45a58a;fontColor=#105b4d;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="240" y="290" width="77" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="cell37" value="第 37 格&#10;d[421]" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;fillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="815" y="160" width="110" height="50" as="geometry"/>
+        <mxCell id="r290_4" value="…" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="317" y="290" width="78" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="cdots2" value="……" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="930" y="160" width="60" height="50" as="geometry"/>
+        <mxCell id="r290_5" value="127" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="395" y="290" width="77" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="e13" style="edgeStyle=none;html=1;strokeColor=#d79b00;strokeWidth=2;endArrow=blockThin;exitX=1;exitY=0.5;entryX=0.5;entryY=1;" edge="1" parent="1" source="step1" target="m3">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="940" y="105"/>
-            </Array>
-          </mxGeometry>
+        <mxCell id="n352" value="下标从 0 开始，块内地址连续。" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="4" y="352" width="472" height="38" as="geometry"/>
         </mxCell>
-        <mxCell id="e2c" style="edgeStyle=none;html=1;strokeColor=#6c8ebf;strokeWidth=2;endArrow=blockThin;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" edge="1" parent="1" source="step2" target="cell37">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="870" y="245"/>
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="note" value="一次除法、一次求余、两次解引用，常数时间。块与块之间的地址断开，所以比 vector 的一次解引用多一跳。" style="text;html=1;fontSize=13;fontStyle=2;align=left;verticalAlign=middle;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry x="80" y="310" width="900" height="40" as="geometry"/>
+        <mxCell id="n397" value="先查地图，再读元素，访问时间 O(1)。" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="4" y="397" width="472" height="38" as="geometry"/>
         </mxCell>
       </root>
     </mxGraphModel>

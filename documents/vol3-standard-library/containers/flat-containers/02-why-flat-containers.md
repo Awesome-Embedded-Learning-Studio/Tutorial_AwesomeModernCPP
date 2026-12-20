@@ -193,6 +193,8 @@ $ ./cmp
 
 嗯？为什么是这个结果呢？红黑树的比较要沿着树高走，1024 个元素在 libstdc++ 上按顺序插入，最坏要走到 19 次比较。二分每比较一次就砍掉一半，log₂1024 是 10，本机实测最坏 12 次。计数只回答比较次数这一件事，缓存命中情况和真正的计时实测在 [查找为什么快](03-why-lookup-is-fast.md)。
 
+<StructureTrace kind="lookup" />
+
 ## 代价：增删要搬元素，迭代器跟着失效
 
 连续数组不是白来的，笔者把代价分成两条讲。往排好序的数组中间插一个元素，后面的元素全部得往后挪一格，删除反过来往前挪。标准对这一点写得很直白：`insert` 的复杂度与 `size()` 成线性 <RefLink :id="2" preview="cppreference, std::flat_map::insert 页面" />，`erase` 同样 <RefLink :id="3" preview="cppreference, std::flat_map::erase 页面" />。而 `map` 的增删是对数复杂度。

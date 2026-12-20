@@ -27,7 +27,7 @@ description: TAMCPP 年度目标、分卷规划与专题待办清单
 
 ## 现在的位置
 
-年度定位与验收目标已定，仓内执行计划按十卷加编译与链接卷铺开，十六个分区。下一代的五条线已定：卷六、卷七、卷八重写，STM32 加机器学习、Chrome 深入研读两个新项目。五条线的大纲都有了草稿，全部 draft 待审，卷六那份是盘点稿、等重写动机。卷七是当前重心，必读二十篇里十八篇已上线。全仓一百七十四篇正文标「打磨中」，一篇都还没审过。路线表还没写（2026-12）。
+年度定位与验收目标已定，仓内执行计划按十卷加编译与链接卷铺开，十六个分区，另有仓库基建的 Agent 协作入口一个分区。下一代的五条线已定：卷六、卷七、卷八重写，STM32 加机器学习、Chrome 深入研读两个新项目。五条线的大纲都有了草稿，全部 draft 待审，卷六那份是盘点稿、等重写动机。卷七是当前重心，必读二十篇里十八篇已上线。全仓一百七十四篇正文标「打磨中」，一篇都还没审过。路线表还没写（2026-12）。
 
 ## 分区
 
@@ -51,6 +51,7 @@ description: TAMCPP 年度目标、分卷规划与专题待办清单
 | 阅读与选路 | [todo/reading/README.md](reading/README.md) | 富组件大纲 draft，路线表未写 |
 | 验证与发布 | [todo/verification-release/README.md](verification-release/README.md) | PDF 打磨大纲 draft，持续集成未接 Renode 检查 |
 | 站点外观 | [todo/site/README.md](site/README.md) | 2026-12 默认主题架构等效、四项顺手修复与 `TerminalDemo` 体验修复已验收，剩余外部主题模板、浏览器导入与 MC 示例待后续推进 |
+| Agent 协作入口 | [todo/agents/README.md](agents/README.md) | 2026-12 从 `CLAUDE.md` 加 `.claude/` 迁到 `AGENTS.md` 加 `.agents/`，八个技能、规则与风格卡到位，公开仓库不再有厂商专属入口 |
 
 ## 不做什么
 

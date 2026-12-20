@@ -84,6 +84,8 @@ push 10            head=2 tail=1  [ 9 . 3 4 5 6 7 8 ]
 
 ![环形缓冲区绕圈现场：head 指向出队位置，tail 指向入队位置](./asset/07-ring-buffer/ring-loop.drawio)
 
+<StructureTrace kind="ring" />
+
 ## head 和 tail 重合：空还是满
 
 麻烦跟着来了。head 等于 tail 时数组是空的，可 tail 绕一整圈追上 head 时数组又是满的，空和满在两个整数上长得一模一样，光看 head 和 tail 咱们分不出来。常见的路有两条。一条是牺牲一个格子不用，让 tail 永远追不上 head，能装 N 减 1 个，代价是浪费一格，本篇实验用的就是它，push 10 被拒收就是它生效的现场。另一条是另存一个计数器，记下当前装了几个，一格不浪费，代价是进出都要多维护一个整数。

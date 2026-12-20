@@ -117,6 +117,8 @@ keys().data()=0x61d8288fe060 values().data()=0x61d8288fe020
 
 `static_assert` 那两行没有在终端里留下任何痕迹，编译通过本身就是它们的输出。两个 `data()` 地址不同，说明键和值确实是两个各自独立的容器对象，地址相邻只是分配器碰巧把它们放在了同一块内存里，您那边跑出来的具体数值会不一样，有两个不同的地址就够了。
 
+<StructureTrace kind="adaptor" />
+
 <ReferenceCard title="参考文献">
   <ReferenceItem
     :id="1"

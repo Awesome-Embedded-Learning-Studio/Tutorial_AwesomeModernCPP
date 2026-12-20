@@ -1,44 +1,65 @@
 <mxfile host="app.diagrams.net">
   <diagram id="rb-btree-timeline" name="页面-1">
-    <mxGraphModel dx="1100" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="480" math="0" shadow="0">
+    <mxGraphModel dx="1100" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="480" pageHeight="865" math="0" shadow="0">
       <root>
-        <mxCell id="0"/>
-        <mxCell id="1" parent="0"/>
-        <mxCell id="title" value="从 B 树到红黑树的十年：四次发表，一脉相承" style="text;html=1;fontSize=20;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="60" y="20" width="760" height="30" as="geometry"/>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="txt2" value="从 B 树到红黑树" style="text;fontSize=25;fontStyle=1;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="480" height="42" as="geometry" />
         </mxCell>
-        <mxCell id="t1970" value="1970 年 11 月&#10;SIGFIDET 会议（休斯敦）&#10;Bayer 与 McCreight&#10;B 树首次公开发表" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="60" y="120" width="190" height="110" as="geometry"/>
+        <mxCell id="date0" value="1970 年 11 月　B 树首次公开发表" style="rounded=1;arcSize=15;fillColor=#DFEBFF;strokeColor=#5981BA;fontColor=#17324D;strokeWidth=1.5;fontSize=22;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="5" y="58" width="470" height="43" as="geometry" />
         </mxCell>
-        <mxCell id="t1971" value="1971 年 11 月&#10;SIGFIDET 会议（圣迭戈）&#10;Bayer 单独署名&#10;二叉 B 树（虚拟内存）" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="290" y="120" width="190" height="110" as="geometry"/>
+        <mxCell id="txt4" value="Bayer 与 McCreight" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="109" width="480" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="t1972b" value="1972 年 12 月&#10;Acta Informatica 1(4):290–306&#10;Bayer 单独署名&#10;对称二叉 B 树" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
-          <mxGeometry x="520" y="80" width="200" height="110" as="geometry"/>
+        <mxCell id="txt5" value="SIGFIDET 会议，休斯敦" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="141" width="480" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="t1978" value="1978 年 10 月&#10;FOCS 第 19 届，8 到 21 页&#10;Guibas 与 Sedgewick&#10;染色框架：红黑两色" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
-          <mxGeometry x="790" y="80" width="200" height="110" as="geometry"/>
+        <mxCell id="date1" value="1971 年 11 月　二叉 B 树" style="rounded=1;arcSize=15;fillColor=#D5F6EA;strokeColor=#188873;fontColor=#064D43;strokeWidth=1.5;fontSize=22;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="5" y="195" width="470" height="43" as="geometry" />
         </mxCell>
-        <mxCell id="t1972a" value="1972 年 9 月&#10;Acta Informatica 1(3):173–189&#10;Bayer 与 McCreight&#10;同一工作的期刊版，会议版近两年后才见刊" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="60" y="330" width="210" height="120" as="geometry"/>
+        <mxCell id="txt7" value="Bayer 面向虚拟内存提出二叉 B 树" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="246" width="480" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="note72" value="1972 年那篇单作者论文的摘要自述：对称 B 树是对 Bayer 与 McCreight 早先描述的 B 树的改造" style="text;html=1;fontSize=12;fontColor=#d79b00;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry x="520" y="215" width="220" height="70" as="geometry"/>
+        <mxCell id="txt8" value="SIGFIDET 会议，圣迭戈" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="278" width="480" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="note78" value="红黑两色与染色条件在此文给出，文中点名前身就是对称二叉 B 树" style="text;html=1;fontSize=12;fontColor=#b85450;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry x="790" y="215" width="220" height="70" as="geometry"/>
+        <mxCell id="date2" value="1972 年 9 月　B 树期刊版" style="rounded=1;arcSize=15;fillColor=#DFEBFF;strokeColor=#5981BA;fontColor=#17324D;strokeWidth=1.5;fontSize=22;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="5" y="332" width="470" height="43" as="geometry" />
         </mxCell>
-        <mxCell id="e70_71" style="edgeStyle=none;html=1;fontSize=12;strokeColor=#6c8ebf;strokeWidth=2;endArrow=blockThin;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t1970" target="t1971">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="txt10" value="Bayer 与 McCreight，距会议版近两年" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="383" width="480" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="e71_72b" style="edgeStyle=none;html=1;fontSize=12;strokeColor=#82b366;strokeWidth=2;endArrow=blockThin;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t1971" target="t1972b">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="txt11" value="Acta Informatica 1(3): 173–189" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="415" width="480" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="e72b_78" style="edgeStyle=none;html=1;fontSize=12;strokeColor=#d79b00;strokeWidth=2;endArrow=blockThin;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="t1972b" target="t1978">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="txt12" value="十万键的索引，IBM 360/44 配 2311 磁盘" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="447" width="480" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="e70_72a" value="摘要有实测数字：十万键，IBM 360/44 配 2311 磁盘" style="edgeStyle=none;html=1;fontSize=12;fontColor=#6c8ebf;strokeColor=#6c8ebf;strokeWidth=2;endArrow=blockThin;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="t1970" target="t1972a">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="date3" value="1972 年 12 月　对称二叉 B 树" style="rounded=1;arcSize=15;fillColor=#FFF0D3;strokeColor=#CF912F;fontColor=#76430B;strokeWidth=1.5;fontSize=22;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="5" y="501" width="470" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="txt14" value="Bayer，Acta Informatica 1(4): 290–306" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="552" width="480" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="txt15" value="论文摘要说明它改自先前的 B 树。" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="584" width="480" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="date4" value="1978 年 10 月　红黑树" style="rounded=1;arcSize=15;fillColor=#FFE4E3;strokeColor=#CA5361;fontColor=#942238;strokeWidth=1.5;fontSize=22;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="5" y="638" width="470" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="txt17" value="Guibas 与 Sedgewick" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="689" width="480" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="txt18" value="第 19 届 FOCS，第 8 至 21 页" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="721" width="480" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="txt19" value="论文给出红黑染色条件，" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="753" width="480" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="txt20" value="并指出前身是对称二叉 B 树。" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="785" width="480" height="34" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

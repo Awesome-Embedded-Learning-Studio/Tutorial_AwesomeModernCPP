@@ -44,6 +44,8 @@ contributors:
 
 Austern 在文章里给过数字，用 g++ 对一百万个元素做一百万次查找，排好序的 `vector<double>` 比 `set` 快，内存只用大概三分之一，代价是插入要从对数时间涨回线性时间。
 
+<StructureTrace kind="sorted" />
+
 ## Boost.Container 的 flat_map：跑了十年的现成实现
 
 `AssocVector` 把想法变成了能用的代码，把它变成大规模生产环境里现成实现的是 Boost。Zach Laine 在 2016 年的提案 P0429R0 <RefLink :id="4" preview="Zach Laine, A Standard flat_map, P0429R0, 2016" /> 里写道，这个提案代表的是广泛使用的现成实践，`Boost.FlatMap` 从 2011 年（Boost 1.48）起就可用了。

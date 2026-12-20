@@ -194,7 +194,7 @@ But a program's performance does not depend only on data movement: the way the C
 
 ## References
 
-- Agner Fog, *The microarchitecture of Intel, AMD and VIA CPUs*, §22.16 *Cache and memory access*: Zen-family cache parameters (64 B lines, ways/sets at each level), hardware prefetch behavior: `.claude/drafts/books/optimazation_in_cpp/microarchitecture.md`
+- Agner Fog, *The microarchitecture of Intel, AMD and VIA CPUs*, §22.16 *Cache and memory access*: Zen-family cache parameters (64 B lines, ways/sets at each level), hardware prefetch behavior.
 - Bryant & O'Hallaron, *CSAPP*, Chapter 6 *The Memory Hierarchy*: formal definitions of cachelines and spatial/temporal locality, plus the memory mountain
 - Drepper, U., *What Every Programmer Should Know About Memory*: engineering details of cachelines, alignment, and prefetching (the classic long read)
 - This article's measurement code: `code/volumn_codes/vol6-performance/ch02/cacheline_locality.cpp`

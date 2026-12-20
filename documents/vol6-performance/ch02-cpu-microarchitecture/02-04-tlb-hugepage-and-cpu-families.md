@@ -107,7 +107,7 @@ madvise(a2, SZ, MADV_HUGEPAGE);   // 请求透明大页
 ## 参考资源
 
 - Bryant & O'Hallaron《CSAPP》第 9 章 *Virtual Memory*:页表、TLB、页表漫游的概念与代价
-- Agner Fog《The microarchitecture of Intel, AMD and VIA CPUs》§22 *AMD Ryzen* 与各 Intel 章:TLB、流水线、执行端口的架构级细节:`.claude/drafts/books/optimazation_in_cpp/microarchitecture.md`
+- Agner Fog《The microarchitecture of Intel, AMD and VIA CPUs》§22 *AMD Ryzen* 与各 Intel 章:TLB、流水线、执行端口的架构级细节。
 - Wikichip *Microarchitectures*:各 CPU 族(Intel / AMD / Apple / ARM)精确参数速查,跨平台调优的案头入口
 - Drepper, U.《What Every Programmer Should Know About Memory》:TLB、huge page、页表的工程视角
 - 本篇实测代码:`code/volumn_codes/vol6-performance/ch02/tlb_hugepage.cpp`

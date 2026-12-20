@@ -1,59 +1,77 @@
 <mxfile host="app.diagrams.net">
   <diagram id="rb-properties" name="页面-1">
-    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="560" math="0" shadow="0">
+    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="480" pageHeight="614" math="0" shadow="0">
       <root>
-        <mxCell id="0"/>
-        <mxCell id="1" parent="0"/>
-        <mxCell id="title" value="一棵合法的红黑树：插入 1 到 7 之后的实物（b 黑，r 红）" style="text;html=1;fontSize=20;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="60" y="20" width="760" height="30" as="geometry"/>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="txt2" value="依次插入 1 到 7 后的红黑树" style="text;fontSize=25;fontStyle=1;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="480" height="42" as="geometry" />
         </mxCell>
-        <mxCell id="n2" value="2 b" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#000000;fontColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="400" y="80" width="80" height="44" as="geometry"/>
+        <mxCell id="txt3" value="b 表示黑色，r 表示红色" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="45" width="480" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="n1" value="1 b" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#000000;fontColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="240" y="160" width="80" height="44" as="geometry"/>
+        <mxCell id="n2" value="2b" style="ellipse;fillColor=#172639;strokeColor=#172639;fontColor=#FFFFFF;strokeWidth=1.5;fontSize=22;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="124" y="93" width="52" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="n4" value="4 r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
-          <mxGeometry x="560" y="160" width="80" height="44" as="geometry"/>
+        <mxCell id="n1" value="1b" style="ellipse;fillColor=#172639;strokeColor=#172639;fontColor=#FFFFFF;strokeWidth=1.5;fontSize=22;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="34" y="169" width="52" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="n3" value="3 b" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#000000;fontColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="480" y="240" width="80" height="44" as="geometry"/>
+        <mxCell id="n4" value="4r" style="ellipse;fillColor=#B81E3B;strokeColor=#B81E3B;fontColor=#FFFFFF;strokeWidth=1.5;fontSize=22;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="231" y="169" width="52" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="n6" value="6 b" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#000000;fontColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="640" y="240" width="80" height="44" as="geometry"/>
+        <mxCell id="n3" value="3b" style="ellipse;fillColor=#172639;strokeColor=#172639;fontColor=#FFFFFF;strokeWidth=1.5;fontSize=22;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="146" y="245" width="52" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="n5" value="5 r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
-          <mxGeometry x="580" y="320" width="80" height="44" as="geometry"/>
+        <mxCell id="n6" value="6b" style="ellipse;fillColor=#172639;strokeColor=#172639;fontColor=#FFFFFF;strokeWidth=1.5;fontSize=22;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="316" y="245" width="52" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="n7" value="7 r" style="rounded=0;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
-          <mxGeometry x="720" y="320" width="80" height="44" as="geometry"/>
+        <mxCell id="n5" value="5r" style="ellipse;fillColor=#B81E3B;strokeColor=#B81E3B;fontColor=#FFFFFF;strokeWidth=1.5;fontSize=22;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="248" y="321" width="52" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="e21" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="n2" target="n1">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="n7" value="7r" style="ellipse;fillColor=#B81E3B;strokeColor=#B81E3B;fontColor=#FFFFFF;strokeWidth=1.5;fontSize=22;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="384" y="321" width="52" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="e24" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="n2" target="n4">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="n2-n1" edge="1" parent="1" source="n2" target="n1" style="endArrow=none;endFill=1;endSize=7;strokeColor=#48637F;strokeWidth=2;dashed=0;">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e43" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="n4" target="n3">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="n2-n4" edge="1" parent="1" source="n2" target="n4" style="endArrow=none;endFill=1;endSize=7;strokeColor=#48637F;strokeWidth=2;dashed=0;">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e46" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="n4" target="n6">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="n4-n3" edge="1" parent="1" source="n4" target="n3" style="endArrow=none;endFill=1;endSize=7;strokeColor=#48637F;strokeWidth=2;dashed=0;">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e65" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="n6" target="n5">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="n4-n6" edge="1" parent="1" source="n4" target="n6" style="endArrow=none;endFill=1;endSize=7;strokeColor=#48637F;strokeWidth=2;dashed=0;">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e67" style="edgeStyle=none;html=1;strokeColor=#666666;strokeWidth=2;endArrow=none;" edge="1" parent="1" source="n6" target="n7">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="n6-n5" edge="1" parent="1" source="n6" target="n5" style="endArrow=none;endFill=1;endSize=7;strokeColor=#48637F;strokeWidth=2;dashed=0;">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="note1" value="非红即黑，根 2 是黑的，图里没画的空指针也算黑的，红节点的孩子全是黑的（1、3、6、空位）" style="text;html=1;fontSize=14;align=left;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry x="60" y="400" width="820" height="30" as="geometry"/>
+        <mxCell id="n6-n7" edge="1" parent="1" source="n6" target="n7" style="endArrow=none;endFill=1;endSize=7;strokeColor=#48637F;strokeWidth=2;dashed=0;">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="note2" value="黑高一致：从根走到任何一个空位，路上黑节点都是 3 个，最长路 4 层，最短路 2 层，没超过两倍" style="text;html=1;fontSize=14;align=left;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry x="60" y="440" width="820" height="30" as="geometry"/>
+        <mxCell id="txt17" value="根 2 是黑色" style="text;fontSize=21;fontStyle=1;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="2" y="245" width="140" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="note3" value="中序读出来还是 1 2 3 4 5 6 7，颜色不碰次序，二叉搜索树的约束原样还在" style="text;html=1;fontSize=14;align=left;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry x="60" y="480" width="820" height="30" as="geometry"/>
+        <mxCell id="txt18" value="空位也算黑色" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="4" y="286" width="155" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="txt19" value="红节点的孩子都是黑色" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="331" width="240" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="note20" value="从根走到任一空位，都经过 3 个黑节点" style="rounded=1;arcSize=15;fillColor=#EFF4FA;strokeColor=#BDCCDC;fontColor=#17324D;strokeWidth=1.5;fontSize=21;fontStyle=1;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="6" y="390" width="468" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="txt21" value="最短：2b → 1b → 空位" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="444" width="480" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="txt22" value="最长：2b → 4r → 6b → 7r → 空位" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="481" width="480" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="txt23" value="不计空位，最长 4 层，最短 2 层" style="text;fontSize=21;fontStyle=0;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="518" width="480" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="txt24" value="中序遍历：1　2　3　4　5　6　7" style="text;fontSize=21;fontStyle=1;fontColor=#17324D;html=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="560" width="480" height="34" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

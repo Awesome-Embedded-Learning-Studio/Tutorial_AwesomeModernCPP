@@ -1,65 +1,65 @@
 <mxfile host="app.diagrams.net">
   <diagram id="deque-blocks" name="页面-1">
-    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="520" math="0" shadow="0">
+    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="480" pageHeight="515" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-        <mxCell id="title" value="deque = 一张地图 + 一串定长的块（libstdc++ 对 int 每块 128 个）" style="text;html=1;fontSize=20;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="60" y="20" width="800" height="30" as="geometry"/>
+        <mxCell id="title" value="deque：地图记录每块的首地址" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=25;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="480" height="46" as="geometry"/>
         </mxCell>
-        <mxCell id="maplbl" value="地图：小数组，按顺序记每块首地址" style="text;html=1;fontSize=13;fontStyle=1;fontColor=#666666" vertex="1" parent="1">
-          <mxGeometry x="80" y="60" width="360" height="20" as="geometry"/>
+        <mxCell id="n51" value="本例用 libstdc++，每块能放 128 个 int。" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="4" y="51" width="472" height="38" as="geometry"/>
         </mxCell>
-        <mxCell id="m0" value="块 0 地址" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
-          <mxGeometry x="80" y="90" width="120" height="40" as="geometry"/>
+        <mxCell id="m0" value="地址 0" style="html=0;align=center;verticalAlign=middle;fillColor=#e1ecff;strokeColor=#6991ce;fontColor=#194786;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="12" y="109" width="108" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="m1" value="块 1 地址" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
-          <mxGeometry x="220" y="90" width="120" height="40" as="geometry"/>
+        <mxCell id="v0" value="块 0　头部可向前写" style="html=0;align=center;verticalAlign=middle;fillColor=#fff0d6;strokeColor=#db963e;fontColor=#8a470e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="188" y="109" width="279" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="m2" value="块 2 地址" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
-          <mxGeometry x="360" y="90" width="120" height="40" as="geometry"/>
-        </mxCell>
-        <mxCell id="m3" value="块 3 地址" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
-          <mxGeometry x="500" y="90" width="120" height="40" as="geometry"/>
-        </mxCell>
-        <mxCell id="m4" value="块 4 地址" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
-          <mxGeometry x="640" y="90" width="120" height="40" as="geometry"/>
-        </mxCell>
-        <mxCell id="mb" value="新块地址记在地图末尾" style="text;html=1;fontSize=12;fontColor=#999999;dashed=1" vertex="1" parent="1">
-          <mxGeometry x="770" y="95" width="180" height="30" as="geometry"/>
-        </mxCell>
-        <mxCell id="b0" value="块 0：128 个 int，连续&#10;（头部的空格子在这块开头）" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="80" y="250" width="200" height="70" as="geometry"/>
-        </mxCell>
-        <mxCell id="b1" value="块 1：128 个 int，连续" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="300" y="250" width="200" height="70" as="geometry"/>
-        </mxCell>
-        <mxCell id="b2" value="块 2：128 个 int，连续" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="520" y="250" width="200" height="70" as="geometry"/>
-        </mxCell>
-        <mxCell id="b3" value="块 3：128 个 int，连续&#10;（尾部的空格子在这块末尾）" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="740" y="250" width="200" height="70" as="geometry"/>
-        </mxCell>
-        <mxCell id="e0" style="edgeStyle=none;html=1;strokeColor=#d79b00;strokeWidth=2;endArrow=blockThin;" edge="1" parent="1" source="m0" target="b0">
+        <mxCell id="m0-v0" style="endArrow=block;endFill=1;strokeWidth=2;endSize=7;strokeColor=#496784;" edge="1" parent="1" source="m0" target="v0">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e1" style="edgeStyle=none;html=1;strokeColor=#d79b00;strokeWidth=2;endArrow=blockThin;" edge="1" parent="1" source="m1" target="b1">
+        <mxCell id="m1" value="地址 1" style="html=0;align=center;verticalAlign=middle;fillColor=#e1ecff;strokeColor=#6991ce;fontColor=#194786;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="12" y="170" width="108" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="v1" value="块 1　块内连续" style="html=0;align=center;verticalAlign=middle;fillColor=#dcf5ea;strokeColor=#45a58a;fontColor=#105b4d;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="188" y="170" width="279" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="m1-v1" style="endArrow=block;endFill=1;strokeWidth=2;endSize=7;strokeColor=#496784;" edge="1" parent="1" source="m1" target="v1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e2" style="edgeStyle=none;html=1;strokeColor=#d79b00;strokeWidth=2;endArrow=blockThin;" edge="1" parent="1" source="m2" target="b2">
+        <mxCell id="m2" value="地址 2" style="html=0;align=center;verticalAlign=middle;fillColor=#e1ecff;strokeColor=#6991ce;fontColor=#194786;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="12" y="231" width="108" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="v2" value="块 2　块内连续" style="html=0;align=center;verticalAlign=middle;fillColor=#dcf5ea;strokeColor=#45a58a;fontColor=#105b4d;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="188" y="231" width="279" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="m2-v2" style="endArrow=block;endFill=1;strokeWidth=2;endSize=7;strokeColor=#496784;" edge="1" parent="1" source="m2" target="v2">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e3" style="edgeStyle=none;html=1;strokeColor=#d79b00;strokeWidth=2;endArrow=blockThin;" edge="1" parent="1" source="m3" target="b3">
+        <mxCell id="m3" value="地址 3" style="html=0;align=center;verticalAlign=middle;fillColor=#e1ecff;strokeColor=#6991ce;fontColor=#194786;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="12" y="292" width="108" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="v3" value="块 3　尾部可向后写" style="html=0;align=center;verticalAlign=middle;fillColor=#fff0d6;strokeColor=#db963e;fontColor=#8a470e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="188" y="292" width="279" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="m3-v3" style="endArrow=block;endFill=1;strokeWidth=2;endSize=7;strokeColor=#496784;" edge="1" parent="1" source="m3" target="v3">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="headlbl" value="头部：push_front 往块 0 开头写，写满就在地图开头再记一块" style="text;html=1;fontSize=13;fontStyle=1;fontColor=#6c8ebf" vertex="1" parent="1">
-          <mxGeometry x="80" y="340" width="440" height="30" as="geometry"/>
+        <mxCell id="m4" value="地址 4" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="12" y="353" width="108" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="taillbl" value="尾部：push_back 往块 3 末尾写，写满就新要一块" style="text;html=1;fontSize=13;fontStyle=1;fontColor=#6c8ebf" vertex="1" parent="1">
-          <mxGeometry x="520" y="340" width="380" height="30" as="geometry"/>
+        <mxCell id="v4" value="块 4　需要时再分配" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="188" y="353" width="279" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="note" value="块内的地址连着数，块与块之间地址断开，要经过地图跳一次。已有的元素从头到尾不搬家。" style="text;html=1;fontSize=13;fontStyle=2;align=left;verticalAlign=middle;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry x="80" y="420" width="860" height="40" as="geometry"/>
+        <mxCell id="m4-v4" style="endArrow=block;endFill=1;strokeWidth=2;endSize=7;strokeColor=#496784;dashed=1;" edge="1" parent="1" source="m4" target="v4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="n425" value="各块不必相邻，头尾都能增加新块。" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="4" y="425" width="472" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="n469" value="加块时不用搬动已有元素。" style="html=0;align=center;verticalAlign=middle;fillColor=#dcf5ea;strokeColor=#45a58a;fontColor=#105b4d;fontSize=21;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="4" y="469" width="472" height="38" as="geometry"/>
         </mxCell>
       </root>
     </mxGraphModel>

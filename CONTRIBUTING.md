@@ -81,7 +81,7 @@ documents/vol2-modern-features/     # 卷二目录
 
 ### 写作风格
 
-写作人格、语气要点、文章骨架与代码风格见 [`.claude/style/writing-style.md`](.claude/style/writing-style.md)(公开风格卡;建议！当然如果您是投稿随意！毕竟这个文章是您的！但是通用教程还请保持文风的一致性！)。
+写作人格、语气要点、文章骨架与代码风格见 [`.agents/style/writing-style.md`](.agents/style/writing-style.md)(公开风格卡;建议！当然如果您是投稿随意！毕竟这个文章是您的！但是通用教程还请保持文风的一致性！)。
 
 ## 自定义 Vue 组件
 
@@ -346,8 +346,8 @@ QA 不替代正文，只负责解答常见分叉问题和高频误区。
 
 用不用 AI 都欢迎贡献。如果你或你的 AI agent 想辅助开发、写教程或验证技术概念,把 agent 指向仓库根的 [`AGENTS.md`](AGENTS.md) —— 它是跨工具(Claude Code / Cursor / Copilot 等)的通用入口,包含项目结构、构建校验命令,以及一条核心纪律:**断言 C++ 行为前先编译实测或查 cppreference,并标注标准版本**。
 
-- 写作人格与风格:[`.claude/style/writing-style.md`](.claude/style/writing-style.md)
-- 文章审查(事实核查 / 编译验证)的 prompt 在 `.claude/prompts/`
+- 写作人格与风格:[`.agents/style/writing-style.md`](.agents/style/writing-style.md)
+- 文章审查(事实核查 / 编译验证)是 `.agents/skills/` 下的 `article-factcheck-audit` 和 `article-rigor-audit` 两个技能,验证断言、讲解概念、起新文章、提交前自检的技能也在那里
 - 这些资产本身就是我们开发流程的一部分,公开供参考与复用。
 
 ## 行为准则
