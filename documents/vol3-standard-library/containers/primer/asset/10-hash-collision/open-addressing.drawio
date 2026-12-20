@@ -1,44 +1,107 @@
 <mxfile host="app.diagrams.net">
   <diagram id="open-addressing" name="页面-1">
-    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="400" math="0" shadow="0">
+    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="480" pageHeight="461" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-        <mxCell id="title" value="开放寻址：表里没有链，冲突就按探测序列找下一格" style="text;html=1;fontSize=20;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="60" y="20" width="820" height="30" as="geometry"/>
+        <mxCell id="title" value="线性探测：遇到冲突就向后找" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=25;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="480" height="46" as="geometry"/>
         </mxCell>
-        <mxCell id="s0" value="0&#10;空" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
-          <mxGeometry x="80" y="120" width="100" height="70" as="geometry"/>
+        <mxCell id="n53" value="查 15：从下标 1 开始，比较三次。" style="html=0;align=center;verticalAlign=middle;fillColor=#e1ecff;strokeColor=#6991ce;fontColor=#194786;fontSize=21;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="4" y="53" width="472" height="38" as="geometry"/>
         </mxCell>
-        <mxCell id="s1" value="1&#10;1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="210" y="120" width="100" height="70" as="geometry"/>
+        <mxCell id="r104_0" value="0" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="8" y="104" width="66" height="34" as="geometry"/>
         </mxCell>
-        <mxCell id="s2" value="2&#10;8" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="340" y="120" width="100" height="70" as="geometry"/>
+        <mxCell id="r104_1" value="1" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="74" y="104" width="67" height="34" as="geometry"/>
         </mxCell>
-        <mxCell id="s3" value="3&#10;15" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=3;" vertex="1" parent="1">
-          <mxGeometry x="470" y="120" width="100" height="70" as="geometry"/>
+        <mxCell id="r104_2" value="2" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="141" y="104" width="66" height="34" as="geometry"/>
         </mxCell>
-        <mxCell id="s4" value="4&#10;2" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="600" y="120" width="100" height="70" as="geometry"/>
+        <mxCell id="r104_3" value="3" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="207" y="104" width="66" height="34" as="geometry"/>
         </mxCell>
-        <mxCell id="s5" value="5&#10;空" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
-          <mxGeometry x="730" y="120" width="100" height="70" as="geometry"/>
+        <mxCell id="r104_4" value="4" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="273" y="104" width="66" height="34" as="geometry"/>
         </mxCell>
-        <mxCell id="s6" value="6&#10;空" style="rounded=0;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
-          <mxGeometry x="860" y="120" width="100" height="70" as="geometry"/>
+        <mxCell id="r104_5" value="5" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="339" y="104" width="67" height="34" as="geometry"/>
         </mxCell>
-        <mxCell id="e12" value="占着" style="edgeStyle=none;html=1;fontSize=12;strokeColor=#d79b00;strokeWidth=2;endArrow=blockThin;" edge="1" parent="1" source="s1" target="s2">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="r104_6" value="6" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="406" y="104" width="66" height="34" as="geometry"/>
         </mxCell>
-        <mxCell id="e23" value="占着" style="edgeStyle=none;html=1;fontSize=12;strokeColor=#d79b00;strokeWidth=2;endArrow=blockThin;" edge="1" parent="1" source="s2" target="s3">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="r142_0" value="空" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="8" y="142" width="66" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="lblr" value="查 15（15 % 7 = 1）：从下标 1 出发，格子里的 key 不是 15 就往下一格，下标 1、2、3 三格，在 3 找到" style="text;html=1;fontSize=13;fontColor=#d79b00;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="80" y="230" width="880" height="26" as="geometry"/>
+        <mxCell id="r142_1" value="1" style="html=0;align=center;verticalAlign=middle;fillColor=#e1ecff;strokeColor=#6991ce;fontColor=#194786;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="74" y="142" width="67" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="note" value="下标 1 到 4 连着被占，9 % 7 = 2，插 9 得一路探到空的下标 5。连着的格子越长，后来的 key 多走的格数越多，这是线性探测的扎堆" style="text;html=1;fontSize=13;fontStyle=2;align=left;verticalAlign=middle;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry x="80" y="270" width="880" height="46" as="geometry"/>
+        <mxCell id="r142_2" value="8" style="html=0;align=center;verticalAlign=middle;fillColor=#e1ecff;strokeColor=#6991ce;fontColor=#194786;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="141" y="142" width="66" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="r142_3" value="15" style="html=0;align=center;verticalAlign=middle;fillColor=#dcf5ea;strokeColor=#45a58a;fontColor=#105b4d;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="207" y="142" width="66" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="r142_4" value="2" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="273" y="142" width="66" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="r142_5" value="空" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="339" y="142" width="67" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="r142_6" value="空" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="406" y="142" width="66" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="n201" value="1 → 2 → 3，在下标 3 找到 15。" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="4" y="201" width="472" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="n263" value="插 9：9 % 7 = 2，从下标 2 开始。" style="html=0;align=center;verticalAlign=middle;fillColor=#fff0d6;strokeColor=#db963e;fontColor=#8a470e;fontSize=21;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="4" y="263" width="472" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="r314_0" value="0" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="8" y="314" width="66" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="r314_1" value="1" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="74" y="314" width="67" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="r314_2" value="2" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="141" y="314" width="66" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="r314_3" value="3" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="207" y="314" width="66" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="r314_4" value="4" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="273" y="314" width="66" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="r314_5" value="5" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="339" y="314" width="67" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="r314_6" value="6" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="406" y="314" width="66" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="r352_0" value="空" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="8" y="352" width="66" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="r352_1" value="1" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="74" y="352" width="67" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="r352_2" value="8" style="html=0;align=center;verticalAlign=middle;fillColor=#fff0d6;strokeColor=#db963e;fontColor=#8a470e;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="141" y="352" width="66" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="r352_3" value="15" style="html=0;align=center;verticalAlign=middle;fillColor=#fff0d6;strokeColor=#db963e;fontColor=#8a470e;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="207" y="352" width="66" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="r352_4" value="2" style="html=0;align=center;verticalAlign=middle;fillColor=#fff0d6;strokeColor=#db963e;fontColor=#8a470e;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="273" y="352" width="66" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="r352_5" value="9" style="html=0;align=center;verticalAlign=middle;fillColor=#dcf5ea;strokeColor=#45a58a;fontColor=#105b4d;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="339" y="352" width="67" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="r352_6" value="空" style="html=0;align=center;verticalAlign=middle;fillColor=#f0f4f9;strokeColor=#a5b6ca;fontColor=#2b4058;fontSize=23;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="406" y="352" width="66" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="n415" value="2 → 3 → 4 → 5，在下标 5 写入 9。" style="html=0;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#1e354e;fontSize=21;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="4" y="415" width="472" height="38" as="geometry"/>
         </mxCell>
       </root>
     </mxGraphModel>

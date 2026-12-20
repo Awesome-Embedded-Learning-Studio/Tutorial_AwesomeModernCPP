@@ -186,6 +186,6 @@ CI 主要由这几个 workflow 组成,对应不同的检查:
 
 - `CONTRIBUTING.md` — 完整贡献指南,本手册是它的快速通道。
 - [网站迭代节奏](01-iteration-cadence.md) — 项目维护和发版节奏。
-- `.claude/style/writing-style.md` — 写作人格与代码风格,写正文内容时参考。
+- `.agents/style/writing-style.md` — 写作人格与代码风格,写正文内容时参考。
 - `scripts/tags.py` — tag 白名单,唯一数据源。
 - `AGENTS.md` — 用 AI agent 辅助开发时的通用入口。

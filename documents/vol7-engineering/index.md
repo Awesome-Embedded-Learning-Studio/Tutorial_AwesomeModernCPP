@@ -25,6 +25,7 @@ tags:
   <ChapterLink num="5" href="chapter05-code-quality/" desc="交给别人之前，怎么自动查一遍">代码质量</ChapterLink>
   <ChapterLink num="6" href="chapter06-ci-release/" desc="怎么让前面的检查每次提交自动跑">持续集成与发布</ChapterLink>
   <ChapterLink href="practical01-bootstrap-with-config-file/" desc="程序里会变的值为什么放到代码外面，配置文件长什么样">实践话题 · 配置文件处理</ChapterLink>
+  <ChapterLink href="practical02-logging/" desc="从 greet 读配置失败查起，用 spdlog 过滤消息、轮换文件，再看异步队列满了怎么办">实践话题 · 日志</ChapterLink>
 </ChapterNav>
 
 想拿这些工具从零做一个完整的项目，去姊妹仓库 engineering_cpp：<https://github.com/Awesome-Embedded-Learning-Studio/engineering_cpp>。

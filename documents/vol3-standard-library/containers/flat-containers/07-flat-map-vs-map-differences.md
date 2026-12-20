@@ -150,6 +150,8 @@ $ ./iter_arith
 
 `it + 2`、`it += 1` 都能编过，`end() - begin()` 也能编过、结果是 3，通过迭代器改 `second` 也能落到容器里。键就不能碰了，`first` 的类型是 `const Key&`。您要是写 `m.begin()->first = 10;`，g++ 会报 `assignment of read-only location`，报错信息的尾巴上就是 `std::pair<const int&, int&>::first`。这跟 map 是一样的，键参与排序，改了顺序就乱了。
 
+<StructureTrace kind="proxy" />
+
 ## 没有 extract(key)：节点句柄不存在
 
 map 有一个很顺手的操作，`extract(key)` 把节点从树里摘下来，返回一个节点句柄，您可以在句柄上改 `mapped()`，再 `insert` 接回去，全程不拷贝值。flat_map 的 `extract` 是另一个东西，它不带参数，掏的是整个底层容器，下一节就会看到。带 key 的那个重载根本不存在，您写 `std::flat_map<int, int> m{{1, 1}}; auto nh = m.extract(1);`，g++ 报的是 `no matching function for call to ‘std::flat_map<int, int>::extract(int)’`。

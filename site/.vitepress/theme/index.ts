@@ -1,5 +1,5 @@
 import DefaultTheme from 'vitepress/theme'
-import { h } from 'vue'
+import { defineAsyncComponent, h } from 'vue'
 import type { Theme } from 'vitepress'
 import ReadingProgress from './components/ReadingProgress.vue'
 import ScreenshotCarousel from './components/ScreenshotCarousel.vue'
@@ -113,6 +113,8 @@ export default {
     app.component('ConcurrencyTimeline', ConcurrencyTimeline)
     app.component('IssueBoard', IssueBoard)
     app.component('Anim', Anim)
+    app.component('StructureTrace', defineAsyncComponent(() => import('./components/StructureTrace.vue')))
+    app.component('LoggingLab', defineAsyncComponent(() => import('./components/LoggingLab.vue')))
     app.component('BookmarkList', BookmarkList)
     app.use(AsmExecutorPlugin, { workerUrl: withBase('/asm-engine/executor-worker.js') })
   }

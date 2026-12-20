@@ -53,6 +53,8 @@ R0 走不通之后，R2 换了什么方向？您往下读就知道：键和值�
 
 咱们看修订记录，它也能对上时间线。R9 的 Revisions 一节 <RefLink :id="4" preview="Zach Laine, A Standard flat_map, P0429R9, 2022" /> 就是提案的修订记录，它是倒着排的，Changes from R0 那一栏记的是从 R0 到下一版 R1 之间的改动，里面记着 R1 加入了分开存键和值的分析，原文是 `Add analysis of separated key and value storage`。另一栏 Changes from R1 记着 R2 把方案换了，原文是 `Split storage of keys and values`。也就是说提案者在 R1 做了分析，看到数据以后到 R2 才分开。查找那头的收益，P1727R0 替分开存储说了好话 <RefLink :id="5" preview="Denis Yaroshevskiy, Issues with current flat_map proposal, P1727R0, 2019" />：它说把键和值分进两条数组，目的是让键挤在一起、贴着缓存，从而提高查找速度。键挨着键，二分的每一步都在同一小段内存里跳，值再大也不拖累这一趟。
 
+<StructureTrace kind="split" />
+
 ## 为什么不干脆做两个容器
 
 既然各有各的好，留着两个名字行不行？一条数组的叫 flat_map，两条数组的叫 split_flat_map。提案者自己否了这个想法。R2 的原话是：分开的 flat_map 和 split_flat_map 做得出来，但用的时候很容易选到次优的那个，维护代码时尤其如此。他举的例子是，代码里原本写着 `flat_map<std::string, int>`，后来键上引入了哈希，要换成 `flat_map<int, int>`，这时候您就得记得 split_flat_map 才是更优的那个。这件事全凭记性，靠不住。只剩一个名字，用户就没有选错的机会了。

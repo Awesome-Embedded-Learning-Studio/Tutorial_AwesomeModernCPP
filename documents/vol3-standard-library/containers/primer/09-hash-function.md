@@ -116,6 +116,8 @@ mod 101 : keys landing at index 0 = 10  distinct indices used = 101
 
 咱们把好哈希函数的标准从实验里收拢出来。散得开，key 的规律再明显，压进格子后也要尽量各归各格。算得快，查询每次都要过它一遍，它慢一点，整张表的查询跟着慢。整数恒等映射算得极快，散不散交给表挑质数模数去兜底，字符串没有现成的整数，就得真混合，往下看。
 
+<StructureTrace kind="modulo" />
+
 ## 字符串怎么办：手写一个 FNV-1a
 
 libstdc++ 给字符串准备的哈希在头文件里只留了个接口。`functional_hash.h` 第 213 到 218 行的 `_Hash_impl::hash` 拿默认种子 `0xc70f6907` 调 `_Hash_bytes`，声明在 `bits/hash_bytes.h` 第 49 行，函数体藏在库的二进制里，它具体用的算法咱们不猜。有意思的是同文件第 231 到 238 行还有一个 `_Fnv_hash_impl`，注释写明 similar to FNV-1a，默认种子 2166136261，逐字节异或再乘质数的写法在实现里确实有一席之地。

@@ -84,6 +84,12 @@ void fix_after_insert(Node*& root, Node* z) {
 
 ![叔叔是黑的时候旋转前后：左旋一次，2 升 1 降，新根涂黑](./asset/14-red-black-tree/uncle-black.drawio)
 
+<StructureTrace kind="rb">
+
+![逐层打印插入 1 到 7 后的红黑树，插入 3、5、7 时各左旋一次，插入 4、6 时变色修复](./asset/14-red-black-tree/trace.png)
+
+</StructureTrace>
+
 ## 两个实验修法看得见，数字对着 AVL 念
 
 光读代码您可能不信两案都会出场，咱们让它们自己站出来。完整程序在 `code/examples/vol3/primer_14_rbtree.cpp`，实验一按顺序插入 1 到 7，每插一个按层打印树，红的标 r、黑的标 b，顺手报出这一回用了哪一案。实验二拿同一副插入代码量一千个节点，再逐项验证三条不变量。编译运行，输出如下：

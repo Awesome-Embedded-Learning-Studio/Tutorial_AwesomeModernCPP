@@ -1,4 +1,4 @@
-# AI agent infra — 公开(AGENTS.md / CLAUDE.md / .claude 资产库),仅以下保持私有
+# AI agent infra — 公开入口是 AGENTS.md 和 .agents/,以下 .claude/ 内容保持私有
 .claude/settings.local.json
 .claude/cache/
 .claude/drafts/

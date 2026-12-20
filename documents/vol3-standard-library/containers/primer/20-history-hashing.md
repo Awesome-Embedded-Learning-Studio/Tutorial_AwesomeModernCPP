@@ -52,6 +52,8 @@ current_status:
 
 术语的名字也有交待。维基 Hash table 条目引 Konheim 的书说，open addressing 这个词出自 Peterson，就是他在上面的文章里造的 <RefLink :id="2" preview="维基 Hash table History 节引 Konheim p.15，open addressing 一词出自 Peterson" />。这句是二手转述，Konheim 的书笔者没有读过，照实标给您。
 
+<StructureTrace kind="probe" />
+
 ## 同一个年代，IBM 里头不止一双手在动
 
 Luhn 之外，1950 年代中期的 IBM 里哈希已经多处冒头，维基同节引 Goodrich 与 Tamassia 教科书，给了一份群像，咱们抄给您：开放寻址最早的例子出自 A. D. Linh，依据是 Luhn 的备忘录。同期 Gene Amdahl、Elaine M. McGraw、Nathaniel Rochester、Arthur Samuel 为 IBM 701 的汇编器实现了哈希，线性探测归于 Amdahl，Andrey Ershov 独立地想到了它 <RefLink :id="2" preview="维基 Hash table History 节引 Goodrich–Tamassia 教科书，二手群像" />。整段全是转述，原文笔者一份都没摸着，抄在这里只为您知道，当年 IBM 里不止 Luhn 一个人在往这个方向想，谁早谁晚咱们不替他们排座次。

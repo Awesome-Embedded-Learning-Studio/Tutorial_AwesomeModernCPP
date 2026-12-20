@@ -194,6 +194,6 @@ One high-frequency trap: a heading ending in curly braces (`{...}`) gets parsed 
 
 - `CONTRIBUTING.md` — the complete contributing guide; this handbook is its fast lane.
 - [Website Iteration Cadence](01-iteration-cadence.md) — the project's maintenance and release rhythm.
-- `.claude/style/writing-style.md` — the writing persona and code style; consult it when writing prose.
+- `.agents/style/writing-style.md` — the writing persona and code style; consult it when writing prose.
 - `scripts/tags.py` — the tag whitelist, the single source of truth.
 - `AGENTS.md` — the general entry point when developing with AI agents.

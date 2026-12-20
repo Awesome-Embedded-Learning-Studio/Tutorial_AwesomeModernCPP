@@ -71,6 +71,8 @@ Floyd sort phase: 2912571 comparisons, ascending order: yes
 
 围栏咱们逐行念。Williams 一边 99999 次，正好 n 减 1，升序输入对最小堆的逐个插入是顺局，每个新元素都比堆里所有元素大，跟父亲比一回就停，一回不多花。Floyd 一边建堆 199946 次，两个数差着一倍。建堆循环照原文写到 2 为止，根上要等排序循环的首次 siftup 才修好，程序把建堆后根上的值 1 照实打了出来，没替它圆场。方向要是掉过来，拿最大堆逐个插入升序输入，[堆：数组里的完全二叉树](15-heap.md)量过，比较次数涨到 147 万，输入是升序还是乱序，对比较次数的影响比选哪种建法更大。Floyd 的排序循环跑了 2912571 次比较，n = 100000 时，约 2n(log₂n−1) 折出来是 312 万，291 万落在它之内。末两行，ascending order: yes 是程序逐对验出来的，M[n] 的 100000 是排完后的尾格。
 
+<StructureTrace kind="directions" />
+
 ## 从算法通讯到标准库
 
 两页纸到今天走了多远，路标是现成的，咱们挨个指给您。数组加下标算术成了 `<algorithm>` 里的 `std::make_heap`、`std::push_heap`、`std::pop_heap`。`std::priority_queue` 把出入堆包成 push 和 pop，底下的等效调用，讲堆机制那篇照 cppreference 写过。用法细节、换底层容器的办法，[容器适配器：stack、queue、priority_queue](../09-container-adapters.md)里收着。1964 年的两份建法咱们这篇各称了一遍，一把建好与逐个插入的价钱差，讲机制那篇的实测给的是十倍，来源是一样的结构。挑结构看场景的总表收在[怎么选：一张表收尾](16-how-to-choose.md)。

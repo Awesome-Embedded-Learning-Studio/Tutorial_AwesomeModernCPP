@@ -178,6 +178,8 @@ push #29 : size=29  capacity=42  data=0000016D1A7AF490
   allow-run
 />
 
+<StructureTrace kind="growth" />
+
 ## 翻倍，还是加一：搬家的价钱差三个数量级
 
 回到 `grow` 里那个倍数。直觉上似乎 `cap + 1` 更省内存：要几个借几个，一格不多占。咱们把两种策略各自塞 20 万个数，计时（各三轮）：

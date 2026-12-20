@@ -91,6 +91,12 @@ slot 6: empty
 
 ![开放寻址：1、8、15、2 挤在下标 1 到 4，查 15 走过三格](./asset/10-hash-collision/open-addressing.drawio)
 
+<StructureTrace kind="hash">
+
+![查找 15 时两种方法都比较三次，插入 9 时依次探测下标 2、3、4、5](./asset/10-hash-collision/trace.png)
+
+</StructureTrace>
+
 扎堆就摆在开放寻址的示意图里。下标 1 到 4 连着被占，后来插的 9 明明该落 2，却得从 2 走到 5 才碰上空格。连着的格子越长，后来的 key 越容易走进连着被占的段，走过去还得走得更远。NIST 的 linear probing 条目给扎堆起了名字叫主聚集（primary clustering），并写明即便装填因子不高，主聚集也会拖慢查找 <RefLink :id="3" preview="NIST 词典 linear probing 条目" />。两条路都有查找代价，链地址付给链长，线性探测付给扎堆，代价的形式不同，谁也不比谁天然便宜。要不要比速度得拿实测说话，本篇没做计时，咱们不替它们下判断。
 
 两个实验的程序是确定性的，输出每次一样，您也可以在线亲手跑：

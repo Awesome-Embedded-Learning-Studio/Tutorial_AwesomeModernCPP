@@ -20,7 +20,7 @@
 ![Build](https://img.shields.io/github/actions/workflow/status/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/deploy.yml?branch=main)
 ![AI agent ready](https://img.shields.io/badge/AI%20agent-ready-7C3AED)
 <!-- COVERAGE_START -->
-![English Coverage](https://img.shields.io/badge/en_coverage-100%25_%C2%B7_872%2F872_docs-green.svg)
+![English Coverage](https://img.shields.io/badge/en_coverage-100%25_%C2%B7_877%2F877_docs-green.svg)
 <!-- COVERAGE_END -->
 
 <p align="center">
@@ -142,7 +142,7 @@ cmake -S code/examples/chapter05/06_array_vs_stdarray -B build && cmake --build 
 
 - 🤖 [AGENTS.md](./AGENTS.md) —— 跨 agent 通用入口（Claude Code / Cursor / Copilot / Codex 等都读它）
 - 📚 [用 agent 辅助 C++ 学习](./.github/learning-with-agents.md) + [C++ 常见误解 FAQ](./.github/faq.md)
-- ✍️ Claude 专属资产（写作风格 / 审查命令 / hooks）见 [CLAUDE.md](./CLAUDE.md)
+- ✍️ 写作风格卡 [.agents/style/writing-style.md](./.agents/style/writing-style.md)，可复用技能在 [`.agents/skills/`](./.agents/skills/)
 
 ## 贡献
 

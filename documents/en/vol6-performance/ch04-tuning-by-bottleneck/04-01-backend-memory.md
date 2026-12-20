@@ -139,7 +139,7 @@ In the next article we move the battlefield from "data layout" to "the computati
 
 ## References
 
-- Fabian, R., *Data-Oriented Design* — the wellspring of DOD thinking; local copy under `.claude/drafts/books/`
+- Fabian, R., *Data-Oriented Design* — the wellspring of DOD thinking.
 - Agner Fog, *Optimizing software in C++*, §7 *Making containers/objects efficient* — the engineering treatment of AoS/SoA, alignment, and padding
 - Bakhvalov, *Performance Analysis and Tuning on Modern CPUs*, Chapter 9, *Memory Optimizations*.
 - Measured code for this article: `code/volumn_codes/vol6-performance/ch04/backend_memory.cpp`

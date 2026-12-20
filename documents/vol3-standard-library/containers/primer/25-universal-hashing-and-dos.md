@@ -54,6 +54,8 @@ $ g++ -std=c++23 -O2 code/examples/vol3/primer_25_universal_hash.cpp -o /tmp/pri
 
 咱们念实验二。弱哈希三行的比较次数分别是 n(n−1)/2，n=8000 时是 31996000 次，整条链走到底才查完。好哈希那三行随 n 只涨了几千次，3000 多个节点分到 4096 个桶，平均每条链不到一个节点。两边的插入顺序完全一样，差别只在哈希函数输出落到了哪些桶。攻击者要做的事，就是对着咱们程序里用的哈希函数离线搜出一批落进同一个桶的输入，再由网络请求送进来。
 
+<StructureTrace kind="chains" />
+
 ## Carter 与 Wegman 的通用哈希族
 
 咱们能不能换一组哈希函数，让攻击者不管怎么挑输入，都保证不了冲突比例？Carter 与 Wegman 在 1979 年发表了论文，题为 Universal Classes of Hash Functions <RefLink :id="1" preview="Carter, Wegman, Universal Classes of Hash Functions, 1979" />，里面给了构造。取一个比 key 取值范围大的素数 p，再取一个桶数 m，咱们从下面这组函数里随机挑一个：

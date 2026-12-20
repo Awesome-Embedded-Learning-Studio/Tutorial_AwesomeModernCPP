@@ -116,7 +116,7 @@ These are the hardware foundation behind every recommendation in ch04, "optimize
 ## References
 
 - Bryant & O'Hallaron, *CSAPP*, chapter 9 *Virtual Memory*: the concepts and costs of page tables, the TLB, and page-table walks
-- Agner Fog, *The microarchitecture of Intel, AMD and VIA CPUs*, §22 *AMD Ryzen* and the various Intel chapters: architecture-level detail on the TLB, pipeline, and execution ports: `.claude/drafts/books/optimazation_in_cpp/microarchitecture.md`
+- Agner Fog, *The microarchitecture of Intel, AMD and VIA CPUs*, §22 *AMD Ryzen* and the various Intel chapters: architecture-level detail on the TLB, pipeline, and execution ports.
 - Wikichip *Microarchitectures*: exact parameters for every CPU family (Intel / AMD / Apple / ARM); the desk-side entry point for cross-platform tuning
 - Drepper, U., *What Every Programmer Should Know About Memory*: an engineering perspective on the TLB, huge pages, and page tables
 - The code measured for this article: `code/volumn_codes/vol6-performance/ch02/tlb_hugepage.cpp`
