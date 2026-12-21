@@ -434,7 +434,7 @@ N=1000000000 次间接调用(同样 noinline 目标):
 体积上 `move_only_function` 略大（`sizeof` 40 字节 vs `function` 32 字节，libstdc++）。所以选型规则很清晰：**可调用对象是 copyable 的、且你需要拷贝整个包装（比如拷贝容器），用 `std::function`；可调用对象是 move-only（持有 `unique_ptr`、`promise`、文件句柄等独占资源），用 `move_only_function`**。
 
 ::: warning function_ref 还没进 C++23
-你可能听过一个「非拥有、零分配、纯引用」的轻量可调用包装 `std::function_ref`。它在 C++23 的时间窗里被讨论过，但最终没赶上 C++23，被推迟到 C++26。所以在 C++23 下，你只有 `std::function` 和 `move_only_function` 两个「拥有式」选择；想要非拥有的轻量视图，目前得自己写或用第三方（如 `tl::function_ref`）。这点别被老资料带歪——我们实测在 GCC 16.1.1 下 `std::function_ref` 直接报 `'function_ref' is not a member of 'std'`。
+你可能听过一个「非拥有、零分配、纯引用」的轻量可调用包装 `std::function_ref`。它在 C++23 的时间窗里被讨论过，但最终没赶上 C++23，被推迟到 C++26。所以在 C++23 下，你只有 `std::function` 和 `move_only_function` 两个「拥有式」选择；想要非拥有的轻量视图，目前得自己写或用第三方（如 `tl::function_ref`）。这点您别被老资料带歪。咱们实测 GCC 16.1.1 下 `std::function_ref` 直接报 `'function_ref' is not a member of 'std'`，到 16.2.1 的时候它就合进去了：`-std=c++26` 下 `__cpp_lib_function_ref` 的值是 `202603L`，GCC 和 Clang 都能编过（Clang 23.1.5 链接的也是 libstdc++）。不过标准没变过，它仍然是 C++26 的东西，`-std=c++23` 下照样是没有的（是的，最近的话进了C++26了）！
 :::
 
 ## 何时用、何时别用

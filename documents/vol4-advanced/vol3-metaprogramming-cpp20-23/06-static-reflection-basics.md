@@ -26,8 +26,8 @@ title: 静态反射基础:反射运算符与 splice 重组
 
 上一篇讲编译期字符串时提了一句:C++26 的反射要让「枚举转字符串」这类苦活变成语言内建的能力。这一篇就来兑现这个话头。反射(reflection)指的是程序在编译期「自省」自身结构的能力,某个类有哪些成员、某个枚举有哪些值、某个函数签名长什么样。C++ 等这项能力等了二十多年,直到 P2996 提案在 2025 年 6 月的 WG21 Sofia 会议上投票进入 C++26 工作草案。这一篇讲清反射运算符、splice、几个核心 API,以及两个最直观的用例:遍历 struct 成员、枚举转字符串。
 
-::: warning 这是 C++26,本机主流编译器还跑不了
-P2996 虽然进了 C++26 草案,但实现现状很初期。截至 2026 年 7 月,GCC 和 MSVC 都还没 shipping,能跑的只有 Bloomberg 开源的 clang-p2996 实验分支和 EDG 的预览实现。本机的 GCC 16.1.1 和 clang 22.1.8 都不支持,实测 GCC 即便带 `-freflection` 标志、有空的 `<meta>` 头,见到 `^^Point` 还是会报 `expected primary-expression before '^'`;clang 则根本不认 `-freflection-latest` 这个参数。所以这一篇里所有反射代码的运行输出,都是在 Godbolt 的 `clang_bb_p2996`(Bloomberg 分支 trunk-20260701)上实跑出来的,编译参数 `-std=c++2c -freflection-latest`。您手头要验证,也请去 Godbolt 选这个编译器。
+::: warning 这是 C++26,本机只能跑到一半
+P2996 虽然进了 C++26 草案,但实现现状很初期。截至 2026 年 12 月,GCC 和 MSVC 都还没 shipping,能完整跑的只有 Bloomberg 开源的 clang-p2996 实验分支和 EDG 的预览实现。本机 GCC 16.2.1 带 `-freflection` 的时候,`^^Point` 和 `std::meta::identifier_of` 已经能解析了,但 `nonstatic_data_members_of` 的内部用了 `operator new` 进不了 constexpr,`enumerators_of` 也还是单参数的老签名,所以这一篇里遍历 struct 成员和枚举转字符串的用例在本机 GCC 上都跑不通。clang 23.1.5 是没有实现反射的,也不认 `-freflection-latest` 这个参数。所以这一篇里所有反射代码的运行输出,都是在 Godbolt 的 `clang_bb_p2996`(Bloomberg 分支 trunk-20260701)上实跑出来的,编译参数 `-std=c++2c -freflection-latest`。您手头要验证,也请去 Godbolt 选这个编译器。
 :::
 
 ## 反射运算符 ^^ 和 splice [: :]
