@@ -4,7 +4,8 @@ cpp_standard:
 - 11
 - 14
 - 17
-description: 从语法要素到 STL 配合，掌握 C++ lambda 表达式的核心用法
+- 23
+description: 从语法要素到 STL 配合，掌握 C++ lambda 表达式的核心用法，附 C++23 的 static lambda
 difficulty: intermediate
 order: 1
 platform: host
@@ -354,6 +355,28 @@ std::function<int(int)> g = [](int x) { return x * 2; };
 ```
 
 差异摆在性能关键的路径上，就可能很重要了，不过咱们也别急着过早优化：代码不在热点路径上的时候，`std::function` 的便利性可能反而更重要。
+
+### C++23：无捕获 lambda 可以标 `static`
+
+上面说的“无捕获 lambda 只有 1 字节”，背后还有一件语言层面上的小事。无捕获的 lambda 是不碰 `this` 的，但它的 `operator()` 在 C++23 之前仍然必须是非静态成员函数，调用的时候编译器照样要传一个对象指针进去，哪怕咱们根本用不上。P1169 的动机里说得很直白：Ranges 的那些定制点对象(CPO)都没有成员，可调用运算符还是非静态的，`operator()` 没被内联的时候就要多占一个寄存器来传 `this`。
+
+C++23 允许您把它显式标成 `static`，`static` 这个词要放在参数列表的后面：
+
+```cpp
+auto square = [](int x) static { return x * x; };   // C++23
+
+// 手写的仿函数也可以
+struct Cube {
+    static int operator()(int x) { return x * x * x; }
+};
+
+// 泛型 lambda 的 static 放在 auto 参数列表后面
+auto id = [](const auto& v) static { return v; };
+```
+
+标了 `static` 之后编译器就知道这个 lambda 肯定不捕获任何东西，咱们想捕获它就报错。咱们试着写 `[n]() static { return n; }`，GCC 报的是 `'static' lambda specifier with lambda capture`，Clang 报的是 `a static lambda cannot have any captures`。
+
+无捕获的 lambda 本来就能转函数指针，`static` 的版本一样可以，`int (*fp)(int) = square;` 直接就过了。上面这段代码咱们在 GCC 16.2.1 和 Clang 23.1.5 上都编出可执行文件跑过了，arm-none-eabi-g++ 16.2.0 那边只做了 `-fsyntax-only` 的语法检查。
 
 ---
 

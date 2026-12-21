@@ -4,7 +4,8 @@ cpp_standard:
 - 11
 - 14
 - 17
-description: C++11-17 标准属性的语义、用法与最佳实践
+- 26
+description: C++11-17 标准属性的语义、用法与最佳实践，附 C++26 的 _ 占位变量
 difficulty: intermediate
 order: 1
 platform: host
@@ -146,22 +147,34 @@ void sensor_task([[maybe_unused]] void* param) {
 
 ### 结构化绑定中的未使用成员
 
-当你只需要结构化绑定的部分成员时，其他成员可以标记 `[[maybe_unused]]`。不过更常见的做法是用下划线 `_` 作为"我不关心这个"的占位符：
+当您只需要结构化绑定的部分成员时，其他的成员可以打上 `[[maybe_unused]]` 的标记。不过更常见的做法是用下划线 `_` 作为“我不关心这个”的占位符。C++26 之前它不过是个约定，`_` 就是个普通的变量名，同一作用域里声明了两次的话会报重定义。C++26 的 P2169 把它正式定成了占位变量，咱们看它能做什么：
 
 ```cpp
 std::map<int, std::string> cache;
 
-for (const auto& [key, value] : cache) {
-    // 如果你只关心 value，不关心 key
+for (const auto& [_, value] : cache) {   // 只要 value
+    // ...
 }
 
-// 或者用 _ 占位（C++20 引入）
-// 但注意 _ 在全局命名空间可能有特殊含义
+// 同一作用域里可以重复声明，不用再起 _1、_2 这种名字
+auto _ = lock_a.try_lock();
+auto _ = lock_b.try_lock();
+
+// 结构化绑定里出现两次也行
+auto [_, middle, _] = std::tuple{1, 2, 3};
 ```
+
+有两个边界咱们实测过。只声明一次的时候 `_` 还是能正常读的，它并没有变成完全不可见的东西。但同一作用域声明了两次再去读它，GCC 报的是 `reference to '_' is ambiguous`，Clang 报的是 `ambiguous reference to placeholder '_', which is defined multiple times`，两家都是不让读的。
+
+另外您在函数参数列表里写两次 `_` 是重定义错误，`void f(int _, int _)` 编不过。它的特性测试宏是 `__cpp_placeholder_variables`，GCC 16.2.1 和 Clang 23.1.5 上报的值都是 `202306`。
+
+笔者以前听过一种说法，说全局命名空间里的 `_` 可能有特殊含义，指的是 POSIX 的 `<ctype.h>` 在全局定义过一个叫 `_` 的函数。咱们把 `<cctype>` 包进来再写 `auto _ = 1;`，两家编译器都是没报冲突的。不过这是实测结果，不是标准保证的，您换编译器的时候留意一下。
 
 ### 与传统方法的对比
 
 以前消除未使用警告的几种方式各有缺点：`(void)param` 是一个运行时无操作的语句混在代码里，看起来像遗漏了什么；把参数名注释掉 `/*param*/` 在修改参数类型时容易忘记更新注释；编译器特定属性 `__attribute__((unused))` 不可移植。`[[maybe_unused]]` 是标准化的、语义明确的解决方案。
+
+上一小节里的 `_` 占位符在 C++26 之前也有它的局限，它只是个普通的变量名，同一作用域里用了两次就得换名字。上面的 P2169 正好把这个局限补上了，所以咱们说从 C++26 起 `_` 才算是跟 `[[maybe_unused]]` 并列的正经工具。
 
 ------
 

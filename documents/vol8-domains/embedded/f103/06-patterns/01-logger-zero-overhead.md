@@ -13,7 +13,7 @@ tags:
   - 实战
 difficulty: intermediate
 platform: stm32f1
-cpp_standard: [17, 20, 23]
+cpp_standard: [17, 20, 23, 26]
 reading_time_minutes: 25
 prerequisites:
   - "起步：为什么是 C++，凭什么？"
@@ -180,6 +180,20 @@ void append(T) = delete;   // logger: no formatter for T; provide append_to or H
 ```
 
 `= delete` 带注释这个姿势比 `static_assert` 拒绝**更好用**：两种拒绝各占一行、各说各的理由，编译错误直接指到对应行——`float` 的错误指着 float 那行，没实现 `append_to` 的类型指着兜底那行，读者看错误信息就知道该改哪。
+
+C++26 把这个做法往前推了一步：理由可以直接写进 `= delete` 的括号里，编译器报错的时候会把理由一起打出来。咱们照 P2573 的写法改一下：
+
+```cpp
+template <std::floating_point T>
+void append(T) = delete("logger: float rejected (FP tables cost flash)");
+
+template <typename T>
+void append(T) = delete("logger: no formatter for T; provide append_to or Hex");
+```
+
+咱们拿 `append(1.5f)` 试了一下，GCC 报的是 `use of deleted function 'void append(T) [with T = float]': logger: float rejected (FP tables cost flash)`，理由字符串原样地跟在报错后面。注释只有翻到源码的时候才看得见，报错是编译器直接送到眼前的，对读报错的人来说后者更直接。
+
+板端这边咱们也查了一下。arm-none-eabi-g++ 16.2.0 在 `-std=c++26` 下用 `-fsyntax-only` 做语法检查是能过的，完整编译和链接咱们没跑。不过这一篇其余的代码在 C++23 下就能跑，只有这个括号里的理由要 C++26，它的特性测试宏是 `__cpp_deleted_function`，GCC 16.2.1 报的值是 `202403L`。老一点的工具链不认这个语法，写进板端代码之前您确认一下工具链版本。
 
 还有一个"要不要模板化到底"的问题值得单独说：`append(char)`/`append(bool)` 保持**非模板**不是偷懒。模板是给"类型在变"的场合的，这两个类型定死，普通函数就是最简正确解；而且"非模板优先于模板"是重调决议里最硬的平手规则，零推理成本。反过来，如果你把它们也写成 `template<std::same_as<char> T>`，它和 `integral` 模板互不蕴含，`append('x')` 当场歧义——我们又实测了一次才敢把这句话写进注释。
 
