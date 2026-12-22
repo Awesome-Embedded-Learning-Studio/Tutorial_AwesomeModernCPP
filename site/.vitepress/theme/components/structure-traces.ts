@@ -37,6 +37,15 @@ const pair = (keys: string, values: string) => [row('键', keys), row('值', val
 const cuckoo = (action: string, a: string, b: string, note: string) =>
   step(action, note, row('表一', a, true, 'table'), row('表二', b, true, 'table'))
 
+export const buildList = scene(
+  '从链尾开始建链',
+  step('Node* head = nullptr;', '现在是空链。咱们从链尾开始，先创建装着 30 的节点。'),
+  step('Node* c = new Node{30, nullptr};', 'c 指向刚创建的节点。它在链尾，next 里存的是 nullptr。'),
+  step('Node* b = new Node{20, c};', '把 c 存的地址写进新节点的 next。现在从 20 就能找到 30。'),
+  step('Node* a = new Node{10, b};', '新节点的 next 指向装着 20 的节点。三个节点已经串好了，可 head 还是空的。'),
+  step('head = a;', '把 a 存的地址复制给 head。现在从 head 出发，就能依次读到 10、20 和 30。')
+)
+
 export const traces = {
   growth: scene(
     '容量从 2 增到 4',
@@ -60,22 +69,11 @@ export const traces = {
     )
   ),
   next: scene(
-    '沿 next 访问三个节点',
-    ...['A', 'C', 'B'].map(
-      (name, i) => {
-        const pos = [0, 2, 1][i]
-        return step(
-          `当前节点 ${name}`,
-          [
-            '从 head 找到 A。它的 next 指向 C，跳过了图中的 B。',
-            'C 的 next 指向 B。沿指针走，方向可以反过来。',
-            'B 的 next 为空，遍历结束。访问顺序是 A、C、B。'
-          ][i],
-          row('节点 · 按地址从小到大排列', mark(['A', 'B', 'C'], pos), false),
-          row('各节点的 next', mark(['C', '空', 'B'], pos), false)
-        )
-      }
-    )
+    '沿 next 遍历链表',
+    step('Node* p = head;', '用另一个指针 p 来走这条链。起初它和 head 指向同一个节点，读到的值是 10。'),
+    step('p = p->next;', '把 10 的 next 里存的地址交给 p。顺着箭头看，这正是 20 所在的地址。'),
+    step('p = p->next;', '再读一次 next，p 就指向了 30。咱们从头走了两步，head 还指着 10。'),
+    step('p = p->next;', '从链尾读到 nullptr，遍历结束。现在 p 为空，不能再读它指向的节点了。')
   ),
   front: scene(
     '把 99 插到链表头部',
