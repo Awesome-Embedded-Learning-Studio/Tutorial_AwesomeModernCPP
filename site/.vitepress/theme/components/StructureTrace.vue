@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
-import { traces } from './structure-traces'
+import { buildList, traces } from './structure-traces'
+import LinkedListBoard from './LinkedListBoard.vue'
 import TraceBoard from './TraceBoard.vue'
 
 const props = defineProps<{ kind: 'hash' | 'avl' | 'rb' | keyof typeof traces }>()
@@ -57,7 +58,11 @@ const scenes = {
   ].map(note => tree(note, [])),
 }
 const titles = { hash: '查找 15，再插入 9', avl: '左右型双旋', rb: '红黑树依次插入 1 到 7' }
-const board = computed(() => props.kind in traces ? traces[props.kind as keyof typeof traces] : null)
+const building = ref(false)
+const board = computed(() => {
+  if (props.kind === 'next' && building.value) return buildList
+  return props.kind in traces ? traces[props.kind as keyof typeof traces] : null
+})
 const title = computed(() => board.value?.title ?? titles[props.kind as keyof typeof titles])
 const step = ref(0)
 const frames = computed(() => scenes[props.kind as keyof typeof scenes])
@@ -90,14 +95,26 @@ function toggle() {
     if (last.value) stop()
   }, 2600)
 }
-watch(() => props.kind, () => jump(0))
+function selectListMode(build: boolean) {
+  jump(0)
+  building.value = build
+}
+watch(() => props.kind, () => selectListMode(false))
 onUnmounted(stop)
 </script>
 
 <template>
   <section class="trace" :aria-label="title">
-    <div class="heading"><strong>{{ title }}</strong><span>{{ step + 1 }} / {{ count }}</span></div>
-    <TraceBoard v-if="board" :scene="board" :step="step" />
+    <div class="heading">
+      <div v-if="kind === 'next'" class="modes" role="group" aria-label="链表演示">
+        <button type="button" :aria-pressed="!building" @click="selectListMode(false)">沿 next 遍历</button>
+        <button type="button" :aria-pressed="building" @click="selectListMode(true)">从尾部建链</button>
+      </div>
+      <strong v-else>{{ title }}</strong>
+      <span>{{ step + 1 }} / {{ count }}</span>
+    </div>
+    <LinkedListBoard v-if="kind === 'next'" :building="building" :step="step" />
+    <TraceBoard v-else-if="board" :scene="board" :step="step" />
     <svg v-else-if="kind === 'hash'" viewBox="0 0 420 224" role="img" :aria-label="frame.note">
       <text x="14" y="30">链地址 · 桶 1</text>
       <path d="M159 68H335" />
@@ -165,6 +182,10 @@ button { flex: 1; max-width: 116px; border-radius: 9px; background: var(--vp-c-b
 button:disabled { opacity: .45 }
 button:enabled:hover { filter: brightness(.9) }
 .play { background: var(--accent); color: white }
+.modes { display: flex; padding: 3px; border-radius: 11px; background: var(--vp-c-bg-soft) }
+.modes button { flex: auto; font-size: 14px; padding: 0 8px; min-height: 34px; color: var(--vp-c-text-2); white-space: nowrap }
+.modes + span { font-size: 13px }
+.modes [aria-pressed=true] { background: var(--vp-c-bg); color: var(--ink); box-shadow: 0 1px 4px #132e4326 }
 details { padding: 10px 18px; border-top: 1px solid var(--vp-c-divider) }
 summary { cursor: pointer; color: var(--vp-c-text-2); font-size: 14px }
 @media (prefers-reduced-motion: reduce) { .node, path, circle, rect { transition: none; animation: none } }
