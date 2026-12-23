@@ -27,7 +27,7 @@ description: TAMCPP 年度目标、分卷规划与专题待办清单
 
 ## 现在的位置
 
-年度定位与验收目标已定，仓内执行计划按十卷加编译与链接卷铺开，十六个分区，另有仓库基建的 Agent 协作入口一个分区。下一代的五条线已定：卷六、卷七、卷八重写，STM32 加机器学习、Chrome 深入研读两个新项目。五条线的大纲都有了草稿，全部 draft 待审，卷六那份是盘点稿、等重写动机。卷七是当前重心，必读二十篇里十八篇已上线。全仓一百七十四篇正文标「打磨中」，一篇都还没审过。路线表还没写（2026-12）。
+年度定位与验收目标已定，仓内执行计划按十卷加编译与链接卷铺开。Ineffective C++ 和重读经典 C 两个系列按选题逐篇推进。下一代的五条线已定：卷六、卷七、卷八重写，STM32 加机器学习、Chrome 深入研读两个新项目。五条线的大纲都有了草稿，全部 draft 待审，卷六那份是盘点稿、等重写动机。卷七是当前重心，必读二十篇里十八篇已上线。全仓一百七十四篇正文标「打磨中」，一篇都还没审过。路线表还没写（2026-12）。
 
 ## 分区
 
@@ -48,6 +48,8 @@ description: TAMCPP 年度目标、分卷规划与专题待办清单
 | 卷九 开源项目学习 | [todo/vol9-open-source-project-learn/README.md](vol9-open-source-project-learn/README.md) | 现有 Chromium 系列可核对源码版本，新主线待审。JSON 系列由他人推进 |
 | 卷十 课程与演讲笔记 | [todo/vol10-open-lecture-notes/README.md](vol10-open-lecture-notes/README.md) | CppCon 2026 首批三篇已选题，尚未动笔。《CPU 眼里的 C/C++》35 篇仍标「打磨中」 |
 | 编译与链接卷、参考卡 | [todo/compilation/README.md](compilation/README.md) | 16 篇已完成，只接受勘误。参考卡的 C++26 段落过时 |
+| Ineffective C++ | [低效实现与工程反例](ineffective-cpp/README.md) | 从具体实现出发，比较改动前后的行为与代价。崩溃排查留给崩溃实验室 |
+| 重读经典 C：从 C 到现代 C++ | [四本经典书的对照实验](traditional-to-modern-cpp/README.md) | 沿用原书提出的问题，用 C 和现代 C++ 分别实现，按主题选写 |
 | 阅读与选路 | [todo/reading/README.md](reading/README.md) | 富组件大纲 draft，路线表未写 |
 | 验证与发布 | [todo/verification-release/README.md](verification-release/README.md) | PDF 打磨大纲 draft，持续集成未接 Renode 检查 |
 | 站点外观 | [todo/site/README.md](site/README.md) | 2026-12 默认主题架构等效、四项顺手修复与 `TerminalDemo` 体验修复已验收，剩余外部主题模板、浏览器导入与 MC 示例待后续推进 |
