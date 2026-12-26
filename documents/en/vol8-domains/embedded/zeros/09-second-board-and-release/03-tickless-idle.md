@@ -1,6 +1,6 @@
 ---
-title: "Sleeping Slows the Heartbeat: Tickless, Reading and Clearing Race Conditions, and 24-bit分期续杯"
-description: "The second half of commit fb9072b: when all tasks are sleeping, the 1kHz heartbeat is still spinning, we let idle sleep by reprogramming SysTick to one-shot aligned with the next due point. The main body explains how next_due_in asks the expiry queue for remaining time, the economics of a 2-pulse threshold, 24-bit LOAD clamping and分期续杯, and the three-piece set of race conditions: reading and clearing COUNTFLAG, clearing pending ICPR, and manually settling elapsed time. In Renode, the same firmware runs 2000 periodic interrupts with the macro closed, and 0 periodic plus 12 one-shot with the macro open, four small sleeps with no discrepancies. CI only compiles the default configuration, the macro-open version is left for your experiments."
+title: "Tickless Idle: Handling Races and the 24-Bit SysTick Limit"
+description: "When all tasks sleep, idle can replace the 1 kHz tick with a one-shot for the next deadline. We examine next_due_in, the two-tick threshold, the 24-bit LOAD limit, COUNTFLAG, pending interrupts, and elapsed time. Four naps in Renode take 2000 periodic interrupts by default or 12 one-shots and no periodic interrupts with tickless enabled. CI builds only the default configuration."
 chapter: 9
 order: 3
 tags:
@@ -25,16 +25,16 @@ current_status:
   icon: 🌙
 translation:
   source: documents/vol8-domains/embedded/zeros/09-second-board-and-release/03-tickless-idle.md
-  source_hash: 289fec0d1fdb19451111edb6bb4df4a10f8855600de1da2a23d9a2eef94ad162
-  translated_at: '2026-11-22T14:09:25+00:00'
+  source_hash: 4b5332fe89c5850dffa7c059f89343460ebfd967c53167f21776a8e180b0cd08
+  translated_at: '2026-12-26T11:33:23+00:00'
   engine: qwen3:14b
   token_count: 15627
 ---
-# Sleeping Slows the Heartbeat: Tickless, Reading and Clearing Race Conditions, and 24-bit分期续杯
+# Tickless Idle: Handling Races and the 24-Bit SysTick Limit
 
 When we wrapped up the previous section, the software timer was already able to call people on the expiry queue at the right time. Our tasks slept for 500 milliseconds, and when the time came, the callback would speak up, and the cost of waiting was reduced to three flags and an embedded waiter. However, if you think a bit deeper about the firmware at that time, you will find a component that is still spinning: during the 500 milliseconds when the task is sleeping, the SysTick periodic heartbeat has not stopped at all. The 1kHz heartbeat still comes in every millisecond, and we counted 500 milliseconds, which means we had to endure 500 interrupts. And each time we woke up, only the idle task could take on the work. When someone is waiting, the heartbeat is a metronome for the tasks, but when no one is waiting, it becomes a spinning machine.
 
-`fb9072b` changed this. It was a commit that introduced two features, with the subject being "feat: stack watermark, tickless", modifying 13 files, adding 431 lines, and deleting 7 lines. The half related to stack watermark belongs to the previous article "Filling the Stack with Magic Numbers", and today we are dealing with the other half: tickless idle. The approach is simple, but the implementation is full of race conditions. Before sleeping, the idle task asked the kernel a question: when is the next expiry due? Then it reprogrammed SysTick from periodic mode to one-shot (single trigger, stops after one trigger) aligned with that expiry point. After the one-shot triggered, it settled the elapsed ticks into the expiry queue in one go, and then restored the periodic ticks. When no one is waiting, it simply stops the counter, saving the heartbeat as well. As you read further, you will find that the most valuable part of this code is the three actions the author used to settle the race conditions when the defense and expiry are chasing each other.
+We’ll stop those redundant ticks with tickless idle. Before sleeping, the idle task asks the kernel when the next deadline falls. It switches SysTick from periodic mode to a one-shot timer set for that deadline. When it fires, we advance the expiry queue by the elapsed ticks in one go, then restore the periodic tick. If no one is waiting, we can stop the counter altogether. The tricky part is handling a tick that expires just as we reprogram the timer. We’ll look at the three operations that handle that race.
 
 ## Calculating the Cost of the Spinning Heartbeat
 
@@ -44,7 +44,7 @@ Let's look at the cost in terms of frequency. From power-on to the end of the de
 
 ## Asking the Expiry Queue for Remaining Time: next_due_in
 
-Before sleeping, idle has only one question to answer: how long until the next expiry. Previously, the kernel could not answer this question, but `fb9072b` added a query interface to `Kernel<Driver>`. Let's look at the 15 lines added in `include/ZerOS/kernel/clock/kernel.hpp`:
+Before sleeping, idle needs to know how long it has until the next deadline. To answer that question we add a query to `Kernel<Driver>`. Let’s look at the 15 new lines in `include/ZerOS/kernel/clock/kernel.hpp`:
 
 ```cpp
     // How far away the head of the wait queue fires, counted from now —
@@ -94,7 +94,7 @@ We continue to ask the head of the queue, and the main branch of the precautions
         one_shot_ticks_ = due;
 ```
 
-After getting `due`, the path splits into three branches. Only if the remaining time is greater than `kTicklessThreshold` is it worth reprogramming. The value of this threshold is 2, and the comment clearly explains the economics: it is not worth reprogramming a one-shot for an expiry point that is too close. The periodic tick itself is an extreme form of a one-shot split into one tick per period. Anyway, within one tick, there will be an interrupt to take our place, and the cost of reprogramming the register is wasted. If the threshold is passed, there is still a hardware barrier, and the comment gives it: `clamp to the 24-bit LOAD width`. The SysTick counter has only 24 bits, and the maximum value that can be written is `0xFFFFFF`. On this board, the main frequency is 72MHz, and one tick takes 72000 cycles. Dividing `0xFFFFFF` by that gives an upper limit of 233 ticks, which translates to 233 milliseconds. If the desired sleep is longer than 233 milliseconds, one one-shot cannot be loaded, and the code clamps it to the upper limit. The remaining span is not handled by hardware, but by the idle loop itself, which is divided into periods: one trigger, one wake-up, re-asking the head of the queue, and loading a new one. The comment calls this approach "分期续杯", and our title borrows the original wording from the comment. The honest cost is more wake-ups between periods, but each wake-up only does one thing: re-precaution. Compared to the periodic heartbeat that hits once every millisecond, it still saves two orders of magnitude.
+Once we know `due`, there are three branches. Reprogramming is worthwhile only when the remaining time exceeds `kTicklessThreshold`, which is 2. For a nearby deadline, the next periodic interrupt is at most one tick away. Reprogramming the registers would be wasted work. Beyond that threshold we hit another limit: `clamp to the 24-bit LOAD width`. The largest value the 24-bit SysTick counter can hold is `0xFFFFFF`. At 72 MHz, each tick takes 72000 cycles, so dividing `0xFFFFFF` by 72000 gives us 233 whole ticks, or 233 milliseconds. For longer sleeps, we cap the one-shot at that limit. The idle loop handles the remaining time in chunks. Each time the timer fires we wake up, check the head of the queue again, and reload the timer. These intermediate wake-ups cost us a little work, but we still wake up about two orders of magnitude less often than with a periodic interrupt every millisecond.
 
 We continue with the tail of the branch, which is three lines of register writes, followed by the two unselected branches and `wfi`:
 
@@ -135,7 +135,7 @@ Now we take `drain_pending_expiry` out separately; it is the most important part
 
 To understand what race conditions it is preventing, we arrange the incident process. When the precautions are halfway through, a periodic tick expires: the counter counts to zero, COUNTFLAG is raised, and the pending bit in the NVIC for SysTick is set. However, we are currently holding the critical section, and interrupts cannot enter. We can only wait. The precautions continue with the second half, and `one_shot_ticks_` is written as 500, and RVR is changed to the reload value of 500 ticks. When our critical section is released, the pending SysTick interrupt enters, and the service routine sees the value of `one_shot_ticks_` as 500, treating it as a one-shot of 500 ticks that has expired, and settles 500 ticks in one go for the kernel. However, only one periodic tick has actually elapsed. Time is arbitrarily fast-forwarded by 499 ticks, the head of the waiting queue expires early, and the task that should sleep is awakened early. This error is deadly to find on the board, as it occurs with an unpredictable amount each time, and only occurs when the precautions and the expiry are squeezed into the same window.
 
-The three-piece set is to block the path step by step. The first is to read bit 16 of CSR, which is where COUNTFLAG is located. Its semantics are defined by the ARMv7-M architecture manual: the counter has counted to zero since the last read. We read it and return 1, and the read itself clears it. So the local variable `wrapped` receives a one-time answer. This question of whether the tick has counted to zero is answered once, and the evidence will not be taken by others. We state the boundary of the口径 honestly: reading and clearing is the semantics defined in the manual, writing CSR and CVR also clears it, and our restore order depends on it. As for whether it is cleared during exception entry, the manual does not list exception entry as one of the behaviors that clear it. I understand it as "only read and write affect it", and this is the part of the entire article where I most want you to see it with your own eyes on a real development board. The NVIC model of the simulator may not replicate every edge case as per the manual.
+To prevent that race, we start by reading `COUNTFLAG`, bit 16 of `CSR`. The ARMv7-M Architecture Reference Manual says the bit reads as 1 if the counter has reached zero since the last read. The read itself clears the flag, so we save the result in `wrapped`. A second read won’t tell us about the same tick. The order in which we restore the registers also matters because writing to `CSR` or `CVR` clears the flag. What about exception entry? The manual doesn’t list it as an operation that clears `COUNTFLAG`. My reading is that only those register accesses clear it. If you have a board handy, this is the detail I’d most like you to check on the hardware. The simulator’s NVIC model may not reproduce every behavior described in the manual.
 
 The second is to clear pending. We continue to look. SysTick is numbered 15 in the NVIC exception list, and the ICPR register pointed to by `kNvicIcpr` clears the pending status bit by bit. Writing `1u << 15` clears the pending SysTick interrupt that has already been triggered. Why clear it? Because this expired tick is not going to take the normal interrupt path anymore, and its consequences are handled by the third piece: manual settlement. As long as the counter has actually wrapped around, we manually settle the elapsed ticks into the kernel, and `on_elapsed(settle_ticks)` is called once. The head of the queue expires, and the task that should be awakened is awakened, and the result is exactly the same as if it had taken the interrupt path itself. Clearing pending and manually settling ensures that nothing remains on the interrupt path, and there is no reason for later service routines to exist, and the misread entry is sealed.
 
@@ -208,11 +208,11 @@ extern "C" void SysTick_Handler() {
 
 The periodic path is still the old way, time is reported to the kernel, and the beat is handed over to the scheduler to switch tasks. The one-shot path does different things: it takes the number of ticks in flight, clears it to zero, restores the periodic table, and settles the entire number of ticks into the kernel in one go, and returns after that. The periodic path's `on_tick()` is intentionally skipped, and the comment gives three reasons: at this moment, only idle can run, and no one needs us to slice. If the settlement wakes up a sleeping task, the ready bitmap moves, and the PendSV pending bit is already set. The handover of switching does not need the service routine to worry about it, and PendSV itself takes over on our way out. This is the division of labor between timing and scheduling under tickless: the one-shot is an alarm clock, only responsible for settling the time and waking up the sleeping people, and it does not schedule.
 
-The two counters `zeros_tick_periodic` and `zeros_tick_oneshot` are also added by this commit, and `extern "C"` hangs them out, so any demo can read their values by the bare symbol. They do not do any work for the kernel, their existence is to serve as evidence for observers, and we rely on them for our comparative experiments.
+We also add two counters, `zeros_tick_periodic` and `zeros_tick_oneshot`. With `extern "C"`, any demo can read them by their unmangled names. The kernel doesn’t use these counts. We use them to compare the two modes.
 
 ## Host Exam and Its Boundaries
 
-The commit also submitted the white-box testing of the host, `test/test_stack_watermark.cpp` has four test cases and 41 assertions, verifying the stack watermark part, and the details are left to "Filling the Stack with Magic Numbers" to explain. We ran the full test on our local machine at `fb9072b`, using the toolchain GCC 16.2.1, and all 15 targets passed:
+All 15 targets passed when we ran the full host suite with `ctest`:
 
 ```text
 100% tests passed out of 15
@@ -228,7 +228,7 @@ The settlement of the one-shot runs in the context of the SysTick interrupt, `on
 
 ## Renode Comparison: Numbers on the Table
 
-Our experimental chain remains the same, the approach is to export the tree from `git archive fb9072b` into a copy in /tmp, and copy STM32CubeF1 from the local third_party. The cross-toolchain used is arm-none-eabi-g++ 16.2.0, and we use four cmake commands to configure each other, all switches are concentrated on the same CMake option:
+We’ll configure and build both versions with four CMake commands. A single CMake option selects the mode:
 
 ```shell
 cmake -B build-off -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
@@ -240,7 +240,7 @@ cmake --build build-on  --target zeros-demo-tickless
 The size comparison is real, the cost of the macro-on is displayed in two size reports, we look:
 
 ```text
-FLASH:        4656 B        64 KB      7.10%      # 默认配置
+FLASH:        4656 B        64 KB      7.10%      # Default configuration
 FLASH:        4864 B        64 KB      7.42%      # ZEROS_TICKLESS=ON
 ```
 
@@ -274,9 +274,9 @@ We count for two seconds and get 2000 periodic interrupts, and the one-shot neve
 [INFO] usart1: [host: 2.09s (+0.2ms)|virt:     2s (+0s)] one-shot fires: 12
 ```
 
-The periodic interrupts drop from 2000 to zero, and the one-shot fires 12 times. We break this number down for you: a 500-tick sleep, the single-shot maximum is 233 ticks, when it cannot be loaded, it is divided into periods. The first two shots each take 233 ticks, and we add a short 34-tick shot, three shots make up a full sleep, and we add up the four sleeps, exactly 12 shots. The saved is 2000, the cost is 12, the reduction is more than 99%. More importantly, the rhythm of the lines above: four small sleeps stamped with 500, 1000, 1500, 2000ms, no discrepancy with the macro-closed firmware. The timeline of sleep is not scattered by the分期, the settlement is realized here, and if the error of fast-forwarding 499 ticks is really there, these stamps would have been messed up.
+The periodic interrupt count drops from 2000 to zero, and the one-shot timer fires 12 times. Why 12? Each nap lasts 500 ticks, but we can program at most 233 ticks at a time. So the timer covers each nap in three installments: 233 ticks, another 233, then the remaining 34. That’s 12 interrupts across four naps, a reduction of more than 99% compared with 2000 interrupts. Now look at the wake-up times: 500, 1000, 1500, and 2000 ms, exactly as in the periodic build. The timer works in installments, but the task still gets its full 500 ms of sleep. If we’d accidentally advanced the clock by 499 ticks, we’d have seen it in those timestamps.
 
-We turn back to the simulator side and have two things to report honestly. The first is that my local Renode 1.17.0 cannot recognize the `I2C.STM32F4_I2C` type in `bluepill.repl`, and we comment out the two nodes i2c1 and i2c2 connected to the interrupt wiring in the copy. The demo does not go through the i2c path, and the behavior is unaffected. This hurdle was also encountered in the acceptance of "The Definition of a Second", and the same solution was used. The second is that all the numbers today come from the Renode model, and I have not run this layer of comparison on the real development board yet. The narrow window race condition where the precautions and expiry are squeezed into the same window may not be replicated by the simulator, and I mark this honestly.
+If Renode 1.17.0 doesn’t recognize `I2C.STM32F4_I2C` in `bluepill.repl`, comment out `i2c1` and `i2c2` along with their interrupt connections. This demo doesn’t use I2C. All measurements here come from the Renode model. We haven’t repeated the comparison on a physical board, and the simulator may not reproduce the precise hardware timing when a tick expires just as we arm the timer.
 
 We also honestly draw the boundary of CI. `scripts/ci.sh` added two smoke marks, one of which is "tickless: witnessed" for tickless, but ci.sh's configure never passed `-DZEROS_TICKLESS=ON`, so the tickless demo run in CI is actually in periodic mode, and the macro-on path is not covered by CI. This is intentionally left as your homework by the repository, not a mistake: you run the four cmake commands above, compare the two serial port outputs, and the difference between 2000 and 12 is right in your hands, the numbers are more persuasive than any of our verbal descriptions.
 
@@ -284,12 +284,12 @@ We also honestly draw the boundary of CI. `scripts/ci.sh` added two smoke marks,
 
 The verifiable facts of this article are summarized into three items, and we go through them one by one.
 
-The first is the two sets of builds and full testing. You check out to `fb9072b`, and compile the firmware with both switches on and off using the four commands above. The size reports should give you two numbers: 4656 and 4864 bytes. The host-side build runs with `-DZEROS_BUILD_TESTS=ON`, and all 15 targets pass, with `test_stack_watermark` having a scorecard of four test cases and 41 assertions.
+Use the four commands above to build the firmware with tickless idle off and on. The size reports should show 4656 and 4864 bytes. In the host build with `-DZEROS_BUILD_TESTS=ON`, all 15 targets passed, including four cases and 41 assertions in `test_stack_watermark`.
 
-The second is the Renode comparison. We are still in the same copy, and the macro-closed firmware runs 2000 periodic ticks and 0 one-shot fires, while the macro-open firmware runs 0 periodic ticks and 12 one-shot fires, with the four small sleeps stamped with no discrepancies. If you also encounter an I2C type error on Renode 1.17.0, comment out the two i2c nodes, and it will start. The composition of the 12 one-shots is 233 plus 233 plus 34. You can verify it yourself by calculating `0xFFFFFF / 72000`.
+In Renode, the default firmware reports 2000 periodic ticks and no one-shots. With tickless idle enabled we get no periodic ticks and 12 one-shots. All four naps end on time. If Renode 1.17.0 reports an I2C type error, comment out the two I2C nodes. Each 500-millisecond nap takes three one-shots of 233, 233, and 34 milliseconds. Check the limit yourself by calculating `0xFFFFFF / 72000`.
 
 The third is the source code of the three-piece set of race conditions. You check the original text line by line in `src/arch/arm_cortex_m3/time_kernel_cm3.cpp`: COUNTFLAG is bit 16 of CSR, ICPR clears the pending bit for exception 15, and the settlement goes through `on_elapsed`. If you want to see the consequences of missing one of the three, delete the `drain_pending_expiry(1)` at the entrance of the precautions path and run it, the suspended periodic ticks will start to be lost, and this kind of change's destructive impact can be seen in Renode.
 
 ## Next Article
 
-The heartbeat can now sleep, and the kernel's capabilities are complete. The next article, "Listing v0.1.0", is the final chapter of our handcrafted journey. `6c0a4f7` does not change any line of the kernel, but deals with the door-facing engineering before leaving: the structure of the README, bilingual and badges, the boundary of dual licenses, and the full-chain verification of the v0.1.0 tag. The host's ctest must run, and it must also run on Renode, QEMU, and the real development board, and all four exams must be covered. The endpoint is waiting for us there, see you there.
+If you’ve just downloaded [ZerOS v0.1.0](./04-release-v010.md), which example in the README will make the onboard LED blink? Next we’ll rerun the host tests from the release, compare the heartbeats in both simulators, and build the LED firmware for the Blue Pill.

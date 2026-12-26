@@ -1,6 +1,6 @@
 ---
 title: "The Right to Define a Second: Ticks, Wraparound Arithmetic, and Expiry Queues"
-description: "This article discusses the time subsystem: the Ticks value type uses signed differences to compare uint32 values even after wraparound, SelfList intrusive linked list sorts by deadlines and FIFO for same deadlines, Kernel<Driver> template with BASEPRI nested critical sections, the same code runs on host mock and Blue Pill; the host test for commit 54817f3 failed due to missing self_list.hpp, after checking out 4f12867, all 340 lines of time tests passed, in Renode, the periodic ticker simulation prints one line per second"
+description: "Ticks uses signed differences to handle uint32 wraparound. An intrusive SelfList orders deadlines and preserves FIFO order for ties. Kernel<Driver> uses nested BASEPRI critical sections. The same code runs with a host mock and on the Blue Pill, the 340-line time test suite passes, and the periodic ticker prints once per simulated second in Renode."
 chapter: 2
 order: 1
 tags:
@@ -14,19 +14,19 @@ platform: stm32f1
 cpp_standard: [23]
 reading_time_minutes: 24
 prerequisites:
-  - "No Heap World · Part 4: Make/Destroy: Type-Specific Birth and Death and Compile-Time Defense"
+  - "Moving the Pool to the Blue Pill: From Link Errors to Serial Output"
 related:
-  - "No Heap World: First Assign Memory Correctly"
+  - "A World Without a Heap: Managing a Fixed-Size Block Pool with a Bitmap"
 translation:
   source: documents/vol8-domains/embedded/zeros/02-time-kernel/01-ticks-and-timer-queue.md
-  source_hash: dbae35d3ae908ed291a57aec121cfff26065f9a9ba78779daa9c1198db786493
-  translated_at: '2026-11-22T13:31:50+00:00'
+  source_hash: f695341c0d92edd95b9e7eb4661de91feb94623ee48de7bad5f07a3f7f303031
+  translated_at: '2026-12-26T05:58:45+00:00'
   engine: qwen3:14b
   token_count: 22137
 ---
 # The Right to Define a Second: Ticks, Wraparound Arithmetic, and Expiry Queues
 
-What we're going to do next is time. Let's think: the RTOS scheduler will definitely ask the hardware friend: "Hey, my hardware friend, tell me, have you reached the **200ms time** set by the user? You can't be silent. Right? So memory is there, the next real responsibility of the kernel is time. However, before writing about time, we'll do a small experiment on our hands, which ties up the tail of the memory stack. We'll complete it before moving on to the main topic, because the problem in the experiment is exactly answered by the code we're going to present in this article.
+In the [pool experiment](../01-heapless-memory/05-pool-on-blue-pill.md), you saw the serial port report whether the block was reused, then keep printing `tick` counts. If a task wants to sleep for 200 milliseconds, how do we know when to wake it up?
 
 ## Ticks: Putting a Second into a Type
 
@@ -102,7 +102,7 @@ The `operator+` at the end is written as a free function, marked as `constexpr`,
 
 ## Clock and TimeWaiter: Current Time and When to Act
 
-Ticks put a beat into a type, and the time kernel still needs two things: one answers the question of what time it is now, and the other records what to do when the time comes. In the same directory, `clock.hpp`, 54817f3 handed over two roles here: Clock holds the current Ticks, and the answer to the time is in its hands. TimeWaiter has a deadline and an action to perform when the time comes. All the entries in the queue are it. We'll split the file into two parts, and first we'll look at Clock:
+Now that we have a type for ticks, the time kernel still has two jobs: keeping the current time and recording what to do at each deadline. In the same directory, `clock.hpp` defines `Clock`, which holds the current `Ticks`, and `TimeWaiter`, which pairs a deadline with an action. Each queue entry is a `TimeWaiter`. Let’s look at `Clock` first:
 
 ```cpp
 #pragma once
@@ -151,7 +151,7 @@ The callback and node are up to you to arrange. The kernel doesn't manage the li
 
 ## How These Base Tools Came About
 
-`clock.hpp` includes `borrowed_ptr.hpp`, and 54817f3 also handed over several base layer small tools together. We'll look at them one by one.
+`clock.hpp` includes `borrowed_ptr.hpp`. We also need a few helpers from the base layer. Let’s look at them in turn.
 
 We look at `BorrowedPtr`, which is a wrapper for non-owning pointers. The sentence in the header comment, "Bro I borrowed this :)", clearly states the stance:
 
@@ -289,7 +289,7 @@ The other answer on the exit, let's look at the remaining part together:
 
 ## Kernel\<Driver\>: One Template, Two Worlds
 
-4f12867 was submitted on the same day at 10:10 AM, with the subject "feat: clock subsys finished", and the time subsystem took shape in this commit. The main item we need to look at is `include/ZerOS/kernel/clock/kernel.hpp`'s `Kernel<Driver>` template. Why is the kernel made into a template? Because we want it to run the same code in two worlds: the computer we use for development is one world, and the other world is where Blue Pill is located. The two worlds provide time in different ways, and the kernel's way of trusting is to hand over the defense and disable interrupt actions to a replaceable driver parameter, and the kernel itself doesn't need to change a single line. The parameters are not given at will, and the access conditions are `TimePortable`. Drivers that don't meet the conditions can't even compile, and we see the contract from the implementation.
+The pieces now come together in the `Kernel<Driver>` template in `include/ZerOS/kernel/clock/kernel.hpp`. Why a template? We want the same kernel code to run on our development computer and the Blue Pill. They provide time differently, so we delegate arming the timer and masking interrupts to a replaceable driver. The `TimePortable` concept checks the driver’s interface at compile time. Let’s see how the implementation uses it.
 
 ### The Contract Comes First
 
@@ -587,7 +587,7 @@ On the board, we cross-compile the firmware:
     752	     16	     28	    796	    31c
 ```
 
-The time kernel and demo are fully loaded into the firmware, and the flash only uses 768 bytes, and the RAM only takes 44 bytes, and most of the runtime state is in the 28 bytes of bss, because the global objects in the kernel are `constinit`, and the zero-initialized things don't take up flash. The intuitive cost we mentioned in the previous experiment has now been given a number here.
+Add the `data` and `bss` columns: `16 + 28 = 44`, exactly the static RAM usage reported by the linker. As in the pool experiment, the startup code clears `.bss`. For flash we add only `text` and `data`, giving us `752 + 16 = 768` bytes.
 
 Then we go to Renode, we run the simulation for 6 seconds, and the output of the serial port window is as follows:
 

@@ -1,6 +1,6 @@
 ---
-title: "A World Without a Heap: Getting Memory Allocation Right First"
-description: "Why memory is the first real code in a heapless kernel: first think through the ways of handing out memory and the bookkeeping intuition of bitmaps, then write the bitmap, the fixed-size block pool, and the Make/Destroy facade one article at a time, push the defenses into compile time, and finally move onto a -nostdlib target and run into three gates in a row"
+title: "A World Without a Heap: Managing a Fixed-Size Block Pool with a Bitmap"
+description: "Manage a fixed-size block pool with a bitmap, test Make and Destroy on the host, then check bare-metal linking and memory use in Blue Pill firmware."
 chapter: 1
 order: 0
 tags:
@@ -14,19 +14,23 @@ platform: stm32f1
 cpp_standard: [23]
 translation:
   source: documents/vol8-domains/embedded/zeros/01-heapless-memory/index.md
-  source_hash: 33c9257c368e1670edc3ee5e7b6b6d916a251d6d1f4918f24514f3eb325c8ff5
-  translated_at: '2026-11-22T16:45:44+00:00'
+  source_hash: b8ee38dea49502237254a75068193b46f07f60797638f8cb718e3b3b29557866
+  translated_at: '2026-12-26T05:58:45+00:00'
   engine: glm-5.3-refresh
   token_count: 975
 ---
 
-# A World Without a Heap: Getting Memory Allocation Right First
-
-> Status: rolling out progressively
+# A World Without a Heap: Managing a Fixed-Size Block Pool with a Bitmap
 
 ## Overview
 
-In a kernel with no heap, no exceptions, and no RTTI, where do the task control blocks and the messages live? That is the first real question the smoke test left behind. At this station we first think things through: what ways there are to hand out memory, why the fixed-size block pool is the pick, and what makes a bitmap a good bookkeeping scheme. Then we get hands-on, one article at a time — the bitmap, the pool, the typed facade — with each article bringing one new mechanism and one test gate, and the defenses written into compile time as negative compilation tests. Finally we haul the pool onto a `-nostdlib` target and run into three gates in a row. The closing article leaves behind a question — "even adding `constinit` won't compile" — and we settle it on the spot, right there, with a pair of braces.
+Where do task control blocks and messages live in a kernel without a heap? We reserve a region of memory, divide it into equal-sized blocks, and track free blocks with a bitmap. Once you’ve written `Make` and `Destroy`, you can construct objects in the pool and return the storage when you’re done.
+
+The host tests pass. What else do we need on the Blue Pill? We build the same pool into the firmware, see who provides `memset`, and use the linker’s output to check how much RAM the pool takes up.
+
+## Lab Setup
+
+We build the C++23 firmware with the Arm GNU toolchain (`arm-none-eabi-g++` 16.2.0) and the project’s CMake settings (`-Os`), then read the serial output from the Blue Pill model in Renode 1.17.1.
 
 ## Articles at This Station
 
@@ -35,6 +39,5 @@ In a kernel with no heap, no exceptions, and no RTTI, where do the task control 
   <ChapterLink href="02-write-the-bitmap">Writing the Bitmap: A Fixed-Capacity Bitmap</ChapterLink>
   <ChapterLink href="03-block-pool">Fixed-Size Block Pool: An Allocator with One Bit per Block</ChapterLink>
   <ChapterLink href="04-make-destroy-and-guards">Make/Destroy: Typed Birth and Death, and the Compile-Time Line of Defense</ChapterLink>
+  <ChapterLink href="05-pool-on-blue-pill">Moving the Pool to the Blue Pill: From Link Errors to Serial Output</ChapterLink>
 </ChapterNav>
-
-The next article hits the -nostdlib wall: memset goes missing, nobody picks up the bill for global constructors, and `__cxa_guard_*` has nowhere to call home — three gates, taken one at a time. Rolling out progressively.
