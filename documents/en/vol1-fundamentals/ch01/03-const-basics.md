@@ -22,8 +22,8 @@ tags:
 title: A First Look at const
 translation:
   source: documents/vol1-fundamentals/ch01/03-const-basics.md
-  source_hash: 6a5cf88631916bd1f5f9609feefea08e996805f64655fdd9ab7e65287b1a6641
-  translated_at: '2026-11-22T16:44:54+00:00'
+  source_hash: 6dbd7cafa3ae749ef3db42810e44bb8e5952fd1df310161f1fc08cb23a85a003
+  translated_at: '2026-12-26T11:26:55+00:00'
   engine: glm-5.3-refresh
   token_count: 13182
 ---
@@ -45,7 +45,7 @@ Once `const` is attached, the variable becomes "read-only"—we must give it an 
 
 ```cpp
 const int kMaxBufferSize = 1024;
-kMaxBufferSize = 2048;  // 编译错误！
+kMaxBufferSize = 2048;  // Compile error!
 ```
 
 The compiler will produce a very explicit error message:
@@ -90,8 +90,8 @@ int x = 10;
 int y = 20;
 const int* p = &x;
 
-*p = 100;   // 编译错误！不能通过 const int* 修改数据
-p = &y;     // 没问题，指针本身可以指向别的地方
+*p = 100;   // Compile error! You can't change the value through a const int*.
+p = &y;     // OK: the pointer can point elsewhere.
 ```
 
 Note one detail: although you cannot modify `x` through `p`, `x` itself is not `const`. Modifying it directly with `x = 100;` is perfectly legal—`const int*` only says "I won't modify through this pointer"; it does not mean the target data is actually immutable.
@@ -103,15 +103,15 @@ int value = 42;
 int* const p = &value;
 ```
 
-Here, let me parenthesize it this way: int* (const p)—`p` itself is the pointer, and it is the `const` one. **So just look to the right and see what it binds to first.** This time `const` applies to the pointer variable `p` itself. That is, once the pointer is initialized, it is glued to that one address and cannot point anywhere else. Modifying the target data through `p`, however, is completely allowed.
+Here, let me parenthesize it this way: int* (const p)—`p` itself is the pointer, and it is the `const` one. **So just look to the right and see what it binds to first**. This time `const` applies to the pointer variable `p` itself. That is, once the pointer is initialized, it is glued to that one address and cannot point anywhere else. Modifying the target data through `p`, however, is completely allowed.
 
 ```cpp
 int x = 10;
 int y = 20;
 int* const p = &x;
 
-*p = 100;   // 没问题，可以修改数据
-p = &y;     // 编译错误！指针本身是 const 的，不能改指向
+*p = 100;   // OK: you can change the value.
+p = &y;     // Compile error! The pointer itself is const, so you can't redirect it.
 ```
 
 You can think of it as a "one-track-minded pointer"—once it has settled on an address it will not budge, but the contents at that address are fair game for it to modify.
@@ -137,7 +137,7 @@ A reference is **giving an already-existing variable another name**. The notatio
 
 ```cpp
 int x = 42;
-int& alias = x;   // alias 是 x 的别名，它和 x 是同一块内存的两个名字
+int& alias = x;   // alias and x are two names for the same object in memory.
 ```
 
 Wait—that's it? Yes! That's it!
@@ -149,8 +149,8 @@ From this line on, modifying `alias` is modifying `x`. And the other way around:
 ```cpp
 int CharlieChen114514 = 42;
 int& Charlie = CharlieChen114514;
-Charlie = 100;                          // 通过别名赋值，等价于 CharlieChen114514 = 100
-std::cout << Charlie << std::endl;      // 输出 100，alias 动的就是 CharlieChen114514 本尊
+Charlie = 100;                          // Same as assigning 100 to CharlieChen114514.
+std::cout << Charlie << std::endl;      // Prints 100. We changed CharlieChen114514 through its alias.
 ```
 
 References have three properties worth getting right from day one. First, a reference **must be initialized at the moment it is declared**; `int& alias;` doesn't even compile—without an underlying object, the alias has nowhere to live. Second, **once bound, a reference cannot rebind**; when you later write `alias = y;`, what that does is assign `y`'s value to the variable behind `alias` (that is, `x`), not make `alias` switch allegiance to `y`. Third, any operation performed on a reference is equivalent to performing it on the variable behind it. The next chapter, "A First Look at Value Categories" (which discusses whether an expression uses the variable itself or a temporary value), will expand on all this in detail; for now, assembling this minimal working set is enough—the main topic right after leans on it.
@@ -195,15 +195,15 @@ void print(const std::string& s)
 So far, the `const` we have been talking about only means "this value will not change during execution." But some constants have values that are already settled at the compile stage—`5 * 5` is definitely `25`, so there is no need to wait for the program to run to compute it. C++11 introduced `constexpr` to tell the compiler explicitly: "this is a value you can work out at compile time." If you are familiar with assembly, the meaning becomes plain—the compiler works the result out into a constant baked right into the instruction (assembly calls it an immediate), with nothing left to compute at runtime.
 
 ```cpp
-constexpr int kSquare = 5 * 5;           // 编译期就算好了，值为 25
-constexpr int kBufferSize = 1024 * 64;   // 同样在编译期计算
+constexpr int kSquare = 5 * 5;           // Evaluated at compile time, giving 25.
+constexpr int kBufferSize = 1024 * 64;   // Also evaluated at compile time.
 ```
 
 Now, what happens if we swap `constexpr` for an ordinary `const`? Written out, it looks almost identical:
 
 ```cpp
-const int kSquare = 5 * 5;           // 只承诺"不许改"，没承诺"必须提前算好"
-const int kBufferSize = 1024 * 64;   // 提前算还是运行时算，标准没规定，看编译器的心情
+const int kSquare = 5 * 5;           // const promises no changes, not compile-time evaluation.
+const int kBufferSize = 1024 * 64;   // The standard leaves the timing of the calculation to the compiler.
 ```
 
 "Eh? Charliechen114514, let me ask you: isn't `const` also unmodifiable? Why does C++ come up with something so redundant?"
@@ -211,9 +211,9 @@ const int kBufferSize = 1024 * 64;   // 提前算还是运行时算，标准没�
 It is not redundant—the difference lies in **whether the initializing value can be settled at compile time**. Let's use array sizes as the touchstone: C++ requires an array's size to be a compile-time constant (arrays whose length varies with input are C's variable-length arrays; in C++ they only get through on compiler extensions):
 
 ```cpp
-int x = 10;                // 普通 int，x 不是常量表达式
-const int cx = x;          // 合法，但 cx 跟着当不了编译期常量
-int data[cx];              // g++ 默认放行，开 -pedantic 才提醒一句；严格按标准来的编译器直接拒绝
+int x = 10;                // A plain int. Reading x isn't a constant expression.
+const int cx = x;          // Valid, but cx isn't a compile-time constant either.
+int data[cx];              // g++ accepts this by default and warns with -pedantic. Strict ISO C++ rejects it.
 ```
 
 Swap in `constexpr` and the ambiguity disappears. `constexpr int k = x;` fails to compile outright; the compiler reports that "the value of x cannot be used in a constant expression," forcing you to declare your position on the spot—this value must be settled at compile time. Conversely, as long as the initializer really is a constant expression, `const int n = 10;` works just as well as an array size (I tested it myself; even `-pedantic` stays silent).
@@ -228,14 +228,14 @@ constexpr int square(int x)
     return x * x;
 }
 
-constexpr int kResult = square(5);  // 编译期就算好了，kResult = 25。不信的话，让 AI 教你怎么用 objdump 或者 dumpbin 看汇编，这里不教了
+constexpr int kResult = square(5);  // kResult is 25 at compile time. Want proof? Ask an AI how to inspect the assembly with objdump or dumpbin. We won't cover that here.
 ```
 
 Values computed at compile time come with another big benefit: they can be used in the places that must be written as constant expressions. For instance, if you want to declare an array, the array's size must be a compile-time constant:
 
 ```cpp
 constexpr int kArraySize = square(3);  // 9
-int data[kArraySize];                   // 合法，因为 kArraySize 是编译期常量
+int data[kArraySize];                   // Valid because kArraySize is a compile-time constant.
 ```
 
 Even here, swapping `constexpr` for an ordinary `const` still passes—`square(3)` is a constant expression, so the `const` variable it initializes keeps full compile-time-constant status; that's exactly the rule described a moment ago. But that status rides on one premise: the initializer must always be a constant expression. The day your hand slips and the initializer becomes a quantity whose value only exists at runtime, the `const` version gets quietly waved through by g++'s variable-length-array extension, and the point of failure moves to runtime. On a compiler that follows the standard strictly, it simply fails to compile. `constexpr` has none of this dangling uncertainty: at the language level it enforces "the initializer must be a constant expression" all the way, so the ambiguity never exists in the first place.
@@ -247,13 +247,13 @@ Here we have only exchanged a first glance with `constexpr`. It is one of the mo
 Book knowledge only goes so far. Let's now string together every `const` usage discussed above into one complete example program. The logic will not be anything complex, but it covers each `const` combination and verifies the compiler's behavior.
 
 ```cpp
-// const_demo.cpp —— 演示 const 变量、指针、引用和 constexpr 的各种用法
+// const_demo.cpp: Using const with variables, pointers, and references, plus constexpr
 
 #include <iostream>
 
-/// @brief constexpr 函数：计算平方
-/// @param x 被平方的值
-/// @return x 的平方
+/// @brief Compute a square with a constexpr function.
+/// @param x The value to square.
+/// @return The square of x.
 constexpr int square(int x)
 {
     return x * x;
@@ -261,46 +261,46 @@ constexpr int square(int x)
 
 int main()
 {
-    // --- const 变量 ---
+    // --- const variables ---
     const int kMaxSize = 100;
-    // kMaxSize = 200;  // 取消注释会编译错误
+    // kMaxSize = 200;  // Uncomment for a compile error.
     std::cout << "kMaxSize = " << kMaxSize << std::endl;
 
     // --- constexpr ---
-    constexpr int kArraySize = square(5);  // 编译期计算，结果为 25
+    constexpr int kArraySize = square(5);  // Evaluates to 25 at compile time.
     std::cout << "kArraySize = " << kArraySize << std::endl;
 
-    // --- 指向常量的指针 ---
+    // --- Pointer to const ---
     int a = 10;
     int b = 20;
     const int* p_to_const = &a;
-    // *p_to_const = 100;  // 取消注释会编译错误
-    p_to_const = &b;       // 没问题，指针可以改指向
+    // *p_to_const = 100;  // Uncomment for a compile error.
+    p_to_const = &b;       // OK: the pointer can point elsewhere.
     std::cout << "*p_to_const = " << *p_to_const << std::endl;
 
-    // --- 常量指针 ---
+    // --- Const pointer ---
     int* const const_p = &a;
-    *const_p = 100;        // 没问题，可以改数据
-    // const_p = &b;       // 取消注释会编译错误
+    *const_p = 100;        // OK: we can change the value.
+    // const_p = &b;       // Uncomment for a compile error.
     std::cout << "*const_p = " << *const_p << std::endl;
 
-    // --- 两个都 const ---
+    // --- Const pointer to const ---
     const int* const double_const = &a;
-    // *double_const = 1;  // 编译错误
-    // double_const = &b;  // 编译错误
+    // *double_const = 1;  // Compile error.
+    // double_const = &b;  // Compile error.
     std::cout << "*double_const = " << *double_const << std::endl;
 
-    // --- 引用 ---
+    // --- References ---
     int x = 42;
-    int& ref2 = x;         // ref2 是 x 的别名（起名叫 ref2，是把 ref 这个名字留给下面的 const 引用）
-    ref2 = 100;            // 通过别名改，等价于 x = 100
-    std::cout << "x = " << x << std::endl;      // 输出 100
+    int& ref2 = x;         // ref2 is an alias for x. We're saving the name ref for the const reference below.
+    ref2 = 100;            // Assigning through the alias is the same as x = 100.
+    std::cout << "x = " << x << std::endl;      // Prints x = 100.
 
-    // --- const 引用 ---
+    // --- Const references ---
     const int& ref = x;
-    // ref = 200;          // 编译错误！通过 const 引用改不动
-    x = 200;               // 直接改 x 是可以的
-    std::cout << "ref = " << ref << std::endl;  // 输出 200
+    // ref = 200;          // Compile error! We can't change x through a const reference.
+    x = 200;               // We can still change x directly.
+    std::cout << "ref = " << ref << std::endl;  // Prints ref = 200.
 
     return 0;
 }
@@ -363,20 +363,20 @@ int main()
     int a3 = 0;
 
     const int* p1 = &a1;
-    // *p1 = 5;   // 编译错误！不能通过 const int* 修改数据
-    p1 = &a2;     // 没问题，指针本身可以指向别的地方
+    // *p1 = 5;   // Compile error! We can't change the value through a const int*.
+    p1 = &a2;     // OK: the pointer itself can point elsewhere.
     std::cout << "*p1 = " << *p1 << std::endl;
 
     int* const p2 = &a2;
-    *p2 = 5;      // 没问题，int* const 指向的数据可以修改
-    // p2 = &a3;  // 编译错误！int* const 指针本身不能改变指向
+    *p2 = 5;      // OK: we can change the value through an int* const.
+    // p2 = &a3;  // Compile error! The pointer itself is const.
     std::cout << "*p2 = " << *p2 << std::endl;
 
-    p1 = &a3;     // 没问题，const int* 指针本身可以指向别的地方
+    p1 = &a3;     // OK: a const int* can point elsewhere.
 
     const int* const p3 = &a3;
-    // *p3 = 5;   // 编译错误！const int* const 既不能修改数据，也不能改变指向
-    // p3 = &a1;  // 编译错误！const int* const 指针本身不能改变指向
+    // *p3 = 5;   // Compile error! With const int* const, we can neither change the value through p3 nor redirect p3.
+    // p3 = &a1;  // Compile error! The pointer itself is const.
     std::cout << "*p3 = " << *p3 << std::endl;
 
     return 0;

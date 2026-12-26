@@ -1,6 +1,6 @@
 ---
 title: "第二块板与出门:QEMU、tickless、v0.1.0"
-description: "单板证明能跑,四考场才是主张:QEMU mps2-an385 内核零改动补上第三格,栈水位回答用多少、tickless 回答省多少,最后在 v0.1.0 上做全链路终验,挂牌出门"
+description: "把 ZerOS 移植到 QEMU 的 MPS2-AN385，测量栈水位和空闲时的中断次数，再从 v0.1.0 构建心跳与点灯示例。"
 chapter: 9
 order: 0
 tags:
@@ -19,7 +19,13 @@ cpp_standard: [23]
 
 ## 概述
 
-单板的能跑只是第一步,四个考场的全跑通才是主张。本章咱们把同一个 RTOS 搬上了 QEMU 的 mps2-an385,靠的是当初去掉 CMSIS 换来的薄 port,内核的一行都没改。接下来两篇分别解决两个硬问题:栈水位这一篇回答的是用多少的问题,咱们按证据来定栈深,而不是按感觉来;tickless 这一篇回答的是省多少的问题,咱们让睡着的心跳调慢,对准了下一到期点再醒。收尾落在 v0.1.0,做一趟全链路的终验,host、Renode、QEMU 与真正的开发板各走一遍,给整条手搓线挂上牌、出了门。
+换一块板，内核要改多少？咱们把心跳程序移到 QEMU 模拟的 MPS2-AN385 上，再用栈水位看任务用过多少栈，打开 tickless 看空闲时少了多少次中断。
+
+到了 `v0.1.0`，咱们重新跑桌面测试，对照 Renode 和 QEMU 的串口输出。您没有开发板也能编译点灯固件，想看 LED 闪起来才需要烧录。
+
+## 实验环境
+
+复验发布版时，咱们在 Linux 上用 GCC 16.2.1 跑桌面测试，用 `arm-none-eabi-g++` 16.2.0 编译 C++23 固件。两个仿真器分别是 Renode 1.17.1 和 QEMU 11.1.4。
 
 ## 站内文章
 
@@ -27,7 +33,7 @@ cpp_standard: [23]
   <ChapterLink href="01-qemu-mps2-second-board">QEMU 里的同款心跳:第二块板零改,兑现薄 port</ChapterLink>
   <ChapterLink href="02-stack-watermark">把栈刷满魔法数:金丝雀升级成水印,栈深按证据定</ChapterLink>
   <ChapterLink href="03-tickless-idle">睡着就调慢心跳:tickless、读清竞态与 24 位分期续杯</ChapterLink>
-  <ChapterLink href="04-release-v010">挂牌 v0.1.0:README 即大门,四个考场挨个走到</ChapterLink>
+  <ChapterLink href="04-release-v010">发布 ZerOS v0.1.0：从桌面测试到开发板点灯</ChapterLink>
 </ChapterNav>
 
 咱们从超级循环一路走到了 v0.1.0,手搓线到这儿就齐了。您跟着复现出来的每一行代码,和参考答案是同一棵树上的果实。再往深处走的时候,内核就在您自己的手里了。

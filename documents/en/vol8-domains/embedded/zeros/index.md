@@ -1,6 +1,6 @@
 ---
-title: "Hand-Rolling ZerOS: From Bare Metal to an RTOS, One Commit at a Time"
-description: "Take a real, existing C++23 bare-metal RTOS — one whose every commit you can check out — and follow it from an empty repository all the way to the v0.1.0 release; the articles anchor to the repository's actual 26 commits"
+title: "Hand-Rolling ZerOS: From Bare Metal to an RTOS"
+description: "Build a C++23 bare-metal RTOS from an empty repository through the release of ZerOS v0.1.0."
 platform: stm32f1
 tags:
   - stm32f1
@@ -11,19 +11,19 @@ difficulty: advanced
 cpp_standard: [23]
 translation:
   source: documents/vol8-domains/embedded/zeros/index.md
-  source_hash: 981e5c4af27e39fea9f6411077a392ce5a43d9d4a0dec632c26c79796c58b0d6
-  translated_at: '2026-11-22T16:46:41+00:00'
+  source_hash: 32463891d6aa4da44931bb13ef9edadfa8637d265c7e055d2916717eeab6dfb3
+  translated_at: '2026-12-26T05:58:45+00:00'
   engine: glm-5.3-refresh
   token_count: 2298
 ---
 
-# Hand-Rolling ZerOS: From Bare Metal to an RTOS, One Commit at a Time
+# Hand-Rolling ZerOS: From Bare Metal to an RTOS
 
 Coming out of the earlier F103 tutorial, you can already write bare-metal applications fluently on top of libestdx, and ZerOS sits in `third_party` as a ready-made dependency to reach for. What we are going to do is implement its internals with our own hands. ZerOS is a C++23 bare-metal RTOS that keeps the heap, RTTI, exceptions, and the C ABI outside the door. And the real development board is simply the Blue Pill (STM32F103C8T6) at your side.
 
-We do not maintain a separate teaching edition of the code; we teach along the repository's actual 26 commits. Each article anchors to one or a few of those states: you reproduce the code by hand in your own directory, and the files you end up writing match the reference answer character for character. The repository steps down to being the reference answer — whenever you get stuck or want to compare a diff, check out the corresponding state and read it. The same kernel code we verify in four environments — host desktop unit tests, the Renode simulator, QEMU mps2-an385, and the real development board. Each article is accepted in at least one of them, and the Renode serial console is the primary acceptance tool along the whole way.
+We build the kernel alongside the ZerOS source. Host tests let us check the bitmap and queues. To see the firmware run, you can watch the Blue Pill’s serial output in Renode or run another board model, `mps2-an385`, in QEMU.
 
-Our route advances in commit order: we first get the repository running (project setup, heapless memory, time and critical sections), then come the scheduler and the first context switch, then the leg on synchronization primitives and kernel services (semaphores, mutexes, queues, timers, event groups), and finally performance measurements on real silicon, a second board, and the v0.1.0 release. We publish each station as soon as it is written; a station not yet written gets no link.
+We set up the project, implement the memory pool and clock, and get the scheduler to switch tasks. Once tasks can run, you’ll use semaphores, mutexes, queues, timers, and event groups. In the last two chapters we measure context switches, port the kernel to a second platform, and rebuild the examples from `v0.1.0`.
 
 ## How to Follow Along
 
@@ -31,11 +31,9 @@ Our route advances in commit order: we first get the repository running (project
 git clone https://github.com/Awesome-Embedded-Learning-Studio/ZerOS.git
 cd ZerOS
 git submodule update --init
-# 每篇开头会给这一篇的 commit,例如:
-# git checkout fe5a0e8
 ```
 
-A few things we had better make clear up front, so you don't start suspecting midway that your clone is broken. A few intermediate commits do not compile on host — interface first, implementation later is the real rhythm — and the corresponding articles spell out exactly which commit to check out for the run to go green; there is even an exercise left for you, filling in two empty functions. The performance station, second to last, needs real silicon (Blue Pill + ST-Link/OpenOCD); still, the three environments — host, Renode, and QEMU — are enough for you to follow the entire track, and for numbers taken on real silicon, we will flag in the text that they were verified on a real chip only.
+Keep your own project separate from the reference checkout. The [bare-metal pool experiment](01-heapless-memory/05-pool-on-blue-pill.md) uses an early heartbeat program, while the [release walkthrough](09-second-board-and-release/04-release-v010.md) uses `v0.1.0`. They have different build targets. To repeat the timing measurements on silicon or watch the onboard LED, you’ll also need a Blue Pill, ST-Link, and OpenOCD.
 
 If you have been through the getting-started stations of the earlier F103 tutorial, entering our hand-rolling track will be the smoothest path: the toolchain, Renode, and cross-builds are all old friends of yours, and the relevant articles cover only what ZerOS does differently. Coming in without that background works too — keep the getting-started stations as a reference and consult them as you go.
 
@@ -43,7 +41,7 @@ If you have been through the getting-started stations of the earlier F103 tutori
 
 <ChapterNav>
   <ChapterLink num="0" href="00-why-rtos/">Why an RTOS: From the Superloop to ZerOS</ChapterLink>
-  <ChapterLink num="1" href="01-heapless-memory/">A World Without a Heap: Handing Out Memory Correctly First</ChapterLink>
+  <ChapterLink num="1" href="01-heapless-memory/">A World Without a Heap: Managing a Fixed-Size Block Pool with a Bitmap</ChapterLink>
   <ChapterLink num="2" href="02-time-kernel/">Give the Kernel a Second: Time and Critical Sections</ChapterLink>
   <ChapterLink num="3" href="03-first-scheduler/">Who Owns the CPU: From Ready Bitmaps to Interrupt Wakeups</ChapterLink>
   <ChapterLink num="4" href="04-sync-and-inheritance/">Correct Waiting: Counting Semaphores and Priority Inheritance</ChapterLink>
