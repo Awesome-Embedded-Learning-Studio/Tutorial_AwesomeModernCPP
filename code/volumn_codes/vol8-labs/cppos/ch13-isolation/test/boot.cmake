@@ -1,0 +1,63 @@
+cmake_minimum_required(VERSION 3.22)
+
+# Record commands and their ordered serial events together. The shell echoes each line.
+function(step line)
+    set(commands ${commands} "${line}" PARENT_SCOPE)
+    set(expected ${expected} "cppos> ${line}\n" ${ARGN} PARENT_SCOPE)
+endfunction()
+
+step(ps "1 waiting init" "2 waiting shell" "3 running ps")
+step(mem "free pages:")
+step(hello "hello from user")
+step(test "busy: begin" "mark: running" "busy: end" "test: both children exited")
+step("write probe keep")
+step("cat probe" "keep\n")
+step("write hello no" "write: save failed")
+step(fault "fault: pid " "cause 13 address 0" "exit 141")
+step("fault kernel" "fault: pid " "cause 13 address 2149580800" "exit 141")
+step("fault text" "fault: pid " "cause 15 address 65536" "exit 143")
+step(hello "hello from user")
+step(unknown "unknown command or spawn failed")
+step(ls "shell" "probe")
+foreach(index RANGE 0 6)
+    step("write f${index} x")
+endforeach()
+step("write ninth x" "write: save failed")
+step(check "child slots: 5" "check: ok")
+step("cat probe" "keep\n")
+step(shell)
+step(check "child slots: 4" "check: ok")
+step(exit)
+step(mem "free pages:")
+step(exit "all processes reaped, free pages: 256")
+
+# The two COMMANDs form a pipeline. Each image has its own transcript for parallel CTest.
+math(EXPR limit "256 * 1024")
+execute_process(
+    COMMAND "${CMAKE_COMMAND}" "-DLOG=${LOG}" "-DLIMIT=${limit}" "-DCOMMANDS=${commands}"
+            -P "${CMAKE_CURRENT_LIST_DIR}/console.cmake"
+    COMMAND ${MACHINE}
+    OUTPUT_FILE "${LOG}" RESULTS_VARIABLE results TIMEOUT 20)
+
+# 和发送端一样读取文本，不能让固件横幅中的 NUL 截断提示符计数。
+file(STRINGS "${LOG}" output LIMIT_INPUT ${limit} NEWLINE_CONSUME NO_HEX_CONVERSION)
+file(SIZE "${LOG}" size)
+if(NOT results STREQUAL "0;0" OR size GREATER_EQUAL limit OR output MATCHES "panic:")
+    message(FATAL_ERROR "Boot failed (${results}, ${size} bytes):\n${output}")
+endif()
+foreach(marker IN ITEMS "cppos> " "fault: pid ")
+    string(REGEX MATCHALL "${marker}" wanted "${expected}")
+    string(REGEX MATCHALL "${marker}" seen "${output}")
+    if(NOT seen STREQUAL wanted)
+        message(FATAL_ERROR "Unexpected number of '${marker}' events:\n${output}")
+    endif()
+endforeach()
+foreach(event IN LISTS expected)
+    string(FIND "${output}" "${event}" position)
+    if(position EQUAL -1)
+        message(FATAL_ERROR "Missing or out-of-order event '${event}' in ${LOG}:\n${output}")
+    endif()
+    string(LENGTH "${event}" length)
+    math(EXPR next "${position} + ${length}")
+    string(SUBSTRING "${output}" ${next} -1 output)
+endforeach()

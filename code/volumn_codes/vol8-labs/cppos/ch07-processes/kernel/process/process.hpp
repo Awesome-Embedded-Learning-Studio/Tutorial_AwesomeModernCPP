@@ -1,0 +1,42 @@
+/** @file process.hpp
+ *  @brief Single CPU process slots. A ready slot owns its context and address space. */
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include <array>
+
+#include "kernel/device/rv64/trap.hpp"
+#include "kernel/memory/space.hpp"
+#include "kernel/process/elf.hpp"
+#include "kernel/process/process_config.h"
+
+enum class State : uint8_t {
+    kFree,
+    kReady,
+    kRunning,
+};
+struct Process {
+    Space   space{};
+    Context context{};
+    long    pid   = 0;
+    State   state = State::kFree;
+    char    name[process::kNameSize]{};
+};
+
+class Processes {
+public:
+    /** @brief Commit the slot only after the whole image and stack are mapped. */
+    [[nodiscard]] long        spawn(Image image, const char* name, const char* args);
+    /** @brief Select the next ready process in round-robin order. */
+    [[nodiscard]] Process*    next();
+    /** @brief Release all pages when the process exits. */
+    void                      finish(Process& caller);
+    [[nodiscard]] const auto& entries() const { return slots_; }
+
+private:
+    std::array<Process, process::kProcessCount> slots_{};
+    size_t                                      cursor_   = 0;
+    long                                        next_pid_ = process::kInitPid;
+};
