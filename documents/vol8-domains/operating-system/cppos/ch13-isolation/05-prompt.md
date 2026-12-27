@@ -30,13 +30,10 @@ hello from user
 
 ## 把帮助消息补上
 
-请您打开 WSL 的 Ubuntu 24.04，回到上一回已经能连续运行三次 `fault` 的工程。咱们照旧用 Clang 编译 C++23，这回要改的是用户程序 `user/system/shell.cpp`。
+请您打开 Linux 终端，回到上一回已经能连续运行三次 `fault` 的工程。咱们照旧用 Clang 编译 C++23，这回要改的是用户程序 `user/system/shell.cpp`。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano user/system/shell.cpp
 ```
 
 请您在 `Shell::execute` 里找到 `command.matches("help")`，把这个分支里的 `Print` 改成下面这样。原来的 `exit` 分支别动，底下调用 `run_child` 的地方也不用加判断了。
@@ -54,7 +51,7 @@ nano user/system/shell.cpp
 
 ## 咱们拿两个数字和一个文件作比较
 
-请您回到 Ubuntu 运行下面的命令。笔者把发给 cppos 的内容跟串口回显放在一起，您只敲 `cppos>` 右边的字。每回等新的提示符出来了，咱们再敲下一行。
+请您回到终端 运行下面的命令。笔者把发给 cppos 的内容跟串口回显放在一起，您只敲 `cppos>` 右边的字。每回等新的提示符出来了，咱们再敲下一行。
 
 ```bash
 cd ~/cppos-lab/mine
@@ -133,12 +130,11 @@ case Edit::kReady:
 
 ## 把三次访问放进上回的串口测试
 
-手工试完了，咱们给第十二站留下来的 `test/boot.cmake` 加几句。请您在 Ubuntu 敲下面的命令看看两个脚本怎么读串口记录。只要两边读到的都是 `file(STRINGS` 就行，行号跟笔者的不一样没关系。
+手工试完了，咱们给第十二站留下来的 `test/boot.cmake` 加几句。请您在终端敲下面的命令看看两个脚本怎么读串口记录。只要两边读到的都是 `file(STRINGS` 就行，行号跟笔者的不一样没关系。
 
 ```bash
 cd ~/cppos-lab/mine
 grep -n 'file(STRINGS' test/console.cmake test/boot.cmake
-nano test/boot.cmake
 ```
 
 > 要是上面的 `grep` 少找了一行，请您打开对应的脚本看看。旧版用的是 `file(READ ...)`，咱们可以对照 `~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch12-shell/test/` 里的同名脚本来改。您眼前打开的是 `test/boot.cmake`，咱们在 `execute_process` 完成以后用这一行读结果：

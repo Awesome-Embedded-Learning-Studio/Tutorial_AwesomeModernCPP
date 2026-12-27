@@ -2,7 +2,7 @@
 title: "从一个小写的 c 开始，给内核写个控制台"
 description: "给 RV64 内核写一个能逐字节输出的控制台，在 GDB 里把第一个 c 改成 C，看看 OpenSBI 怎么接到内核的请求。"
 chapter: 1
-order: 7
+order: 4
 tags: [host, cpp-modern, beginner, 实战]
 difficulty: beginner
 platform: host
@@ -15,7 +15,7 @@ current_status:
 
 # 从一个小写的 c 开始，给内核写个控制台
 
-[上回咱们给全局对象做初始化](./06-static-init.md)，为了看个 `42`，咱们开了两个 WSL 窗口，还请出了调试器 GDB 来读 `witness` 的值。要是您在写一个普通的 C++ 程序，估计早就拿 `std::cout` 把它打印出来了。
+[上回咱们清零 `.bss`](./03-boot-asm.md)，为了看 `witness` 是不是 0，咱们开了两个终端窗口，还请出了调试器 GDB 来读它的值。要是您在写一个普通的 C++ 程序，估计早就拿 `std::cout` 把它打印出来了。
 
 不过您再瞧瞧运行 QEMU 的那个窗口。咱们一行输出都没写呢，怎么上面密密麻麻的全是字？
 
@@ -29,7 +29,7 @@ Platform Console Device     : uart8250
 
 ## 串口在哪儿，终端又在哪儿
 
-咱们在 WSL 的 Ubuntu 24.04 里编译一个普通的 C++ 程序时，标准库替咱们实现了 `std::cout`。等程序运行起来了，往标准输出写数据的活儿还可以请 Linux 帮忙。比如您从终端启动程序，又保留了默认的输出去向，那通常您就在这个终端里看到它打印的字。
+咱们在 Linux 里编译一个普通的 C++ 程序时，标准库替咱们实现了 `std::cout`。等程序运行起来了，往标准输出写数据的活儿还可以请 Linux 帮忙。比如您从终端启动程序，又保留了默认的输出去向，那通常您就在这个终端里看到它打印的字。
 
 现在咱们用 Clang 编译的还是 C++23，程序却要在 QEMU 模拟的 64 位 RISC-V 机器上跑。您看工程里的 `-nostdlib`，咱们链接的时候连默认的标准库都没带上。就算您给它找来了 `iostream` 头文件，虚拟机里也没有一个跑在 cppos 底下的 Linux，等着替咱们把字写出去。
 
@@ -57,7 +57,7 @@ mkdir -p kernel/drivers kernel/device/rv64
 
 您应该能在 `boot` 里找到 `boot.S` 和 `kernel.cpp`，而 `rv64.cmake` 在 `cmake` 里。如果您没找到这些文件，咱们就回上篇核对工程目录。`mkdir -p` 会把路径里缺的目录一并建好，已经有的目录咱们照常用。
 
-笔者习惯从调用的地方往下写。请您执行 `nano boot/kernel.cpp`，把上篇为了观察初始化写的 `BootValue` 和 `witness` 一起换掉，整个文件就剩下这么几行了。
+笔者习惯从调用的地方往下写。请您打开 `boot/kernel.cpp`，把上篇为了观察清零写的 `witness` 一起换掉，整个文件就剩下这么几行了。
 
 ```cpp
 #include "kernel/drivers/console.hpp"
@@ -68,7 +68,7 @@ extern "C" void KernelMain() {
 }
 ```
 
-您在 nano 里按 `Ctrl+O`，看清了文件名就按回车，保存好了再按 `Ctrl+X` 退出。后面的文件咱们也这样保存。如果您这时候就编译，编译器当然找不到 `console.hpp`，因为咱们还没写嘛。请您用 `nano kernel/drivers/console.hpp` 新建这个头文件。
+改好保存。如果您这时候就编译，编译器当然找不到 `console.hpp`，因为咱们还没写嘛。请新建 `kernel/drivers/console.hpp`。
 
 ```cpp
 #pragma once
@@ -80,7 +80,7 @@ void              Print(const char* text);
 
 您可能已经注意到了，笔者在这里把下一篇要用的 `Shutdown` 也声明了。咱们用 `[[noreturn]]` 告诉编译器这个函数不会正常返回。因为今天咱们用不到它，所以定义也留到下篇再写。笔者特意保留了 `KernelMain` 末尾的 `return`，待会儿还有个地方要请您回去看一眼。
 
-咱们要打印的这串英文，开头的几个字节依次是 `c`、`p`、`p`。如果固件愿意替咱们输出一个字节，那写 `Print` 可就容易了。请您用 `nano kernel/drivers/console.cpp` 新建下面这个文件。
+咱们要打印的这串英文，开头的几个字节依次是 `c`、`p`、`p`。如果固件愿意替咱们输出一个字节，那写 `Print` 可就容易了。请新建 `kernel/drivers/console.cpp`。
 
 ```cpp
 #include "kernel/drivers/console.hpp"
@@ -124,7 +124,7 @@ Standard SBI Extensions     : time,rfnc,ipi,base,hsm,srst,pmu,dbcn,fwft,legacy,d
 咱们用的传统接口已经弃用，新版规范给调试控制台另设了 DBCN 扩展。您换了固件，不能光看 SBI 的版本号就断定它还提供传统接口。有的启动信息也不列扩展，您可以用第一篇能正常打印的参考工程，在相同的固件上对照着跑。如果您打算改用 DBCN，咱们还得按新接口准备扩展号和功能号，不能只把下面的 `1` 换掉。<RefLink :id="4" preview="新版调试控制台提供了写字节和成批读写的接口。" />
 :::
 
-知道了固件要什么，咱们就能把 `Firmware` 补上了。请您用 `nano kernel/device/rv64/cpu.hpp` 新建这个头文件。
+知道了固件要什么，咱们就能把 `Firmware` 补上了。请新建 `kernel/device/rv64/cpu.hpp`。
 
 ```cpp
 #pragma once
@@ -157,7 +157,7 @@ inline long Firmware(Service service, uintptr_t value = 0) {
 
 为什么呢？咱们从 C++ 调一个汇编函数，编译器把参数放在了哪里，写汇编的人就得去哪里取。这是普通函数的调用约定。对咱们这儿的 RV64 目标来说，`uintptr_t` 是一个能装下指针数值的无符号整数，跟一个通用寄存器的宽度相同。咱们连续传了四个这样的整数，编译器就按顺序用了 `a0` 到 `a3`。<RefLink :id="5" preview="RISC-V 的整数调用约定从 a0 开始分配参数寄存器。" />
 
-您看出问题了吧？字符已经在 `a0` 了，可排在第四个位置的服务号在 `a3` 里，而固件却要到 `a7` 去找。咱们缺的就是这么一次寄存器之间的复制。请您执行 `nano kernel/device/rv64/cpu.S`，注意后缀是大写的 `S`。
+您看出问题了吧？字符已经在 `a0` 了，可排在第四个位置的服务号在 `a3` 里，而固件却要到 `a7` 去找。咱们缺的就是这么一次寄存器之间的复制。请新建 `kernel/device/rv64/cpu.S`，注意后缀是大写的 `S`。
 
 ```asm
 # 两个函数分别放进独立的输入节，链接时可以去掉没用到的函数。
@@ -202,7 +202,7 @@ Domain0 Next Mode           : S-mode
 
 咱们已经在 `kernel.cpp` 里包含了头文件，可编译器读到 `Print` 的声明，只能知道该怎么调用它。您要是忘了告诉 CMake 还有个 `console.cpp`，链接的时候就找不到 `Print` 的定义。要是只加了它，漏了 `cpu.S`，这回找不到的就成了 `EnvironmentCall`。
 
-请您用 `nano cmake/rv64.cmake` 整份替换成下面的内容。跟上篇的配置比，咱们只在 `add_executable` 里多写了两个文件名，原来跟在 `boot/kernel.cpp` 后面的右括号也挪到了 `console.cpp` 后面。
+请把 `cmake/rv64.cmake` 整份换成下面的内容。跟上篇的配置比，咱们只在 `add_executable` 里多写了两个文件名，原来跟在 `boot/kernel.cpp` 后面的右括号也挪到了 `console.cpp` 后面。
 
 ```cmake
 add_library(rv64 INTERFACE)
@@ -263,11 +263,11 @@ cd ~/cppos-lab/mine
 cmake --build build --target debug
 ```
 
-您再开一个 WSL 的 Ubuntu 窗口，咱们用刚编出来的内核文件启动 GDB。
+您再开一个终端窗口，咱们用刚编出来的内核文件启动 GDB。
 
 ```bash
 cd ~/cppos-lab/mine
-gdb-multiarch -q build/kernel.elf
+gdb -q build/kernel.elf
 ```
 
 下面的命令请您在第二个窗口的 GDB 里逐行输入。咱们用 `tbreak` 设临时断点，停过一回它自己就取消了。要是您给 `EnvironmentCall` 设了个普通断点，这一行字够咱们按上 25 回继续了。
@@ -367,7 +367,7 @@ Cppos: supervisor online
 
 如果您想重来一遍，从两个窗口启动调试的地方重新做就行，连编译都不用了。只要您不改寄存器，咱们又会看到小写的 `cppos`。
 
-可笔者每次看完输出都得手动结束 QEMU。要是咱们想让电脑代劳，编译完了自动跑一下内核，检查打印出来的字对不对，总得让它跑完能退出来吧？[下一篇咱们就把关机函数补上，再给内核的启动过程写个测试](./08-shutdown.md)。
+可笔者每次看完输出都得手动结束 QEMU。要是咱们想让电脑代劳，编译完了自动跑一下内核，检查打印出来的字对不对，总得让它跑完能退出来吧？[下一篇咱们就把关机函数补上，再给内核的启动过程写个测试](./05-shutdown.md)。
 
 <ReferenceCard title="参考文献">
 <ReferenceItem :id="1" author="QEMU Project" title="QEMU User Documentation: Invocation" url="https://www.qemu.org/docs/master/system/qemu-manpage.html" />

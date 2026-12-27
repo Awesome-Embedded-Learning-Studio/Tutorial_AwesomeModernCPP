@@ -158,11 +158,10 @@ void Print(const char* text) {
 
 上面列用户程序的地方咱们还没动，您还得留着 `user/diagnostics/probe.cpp`。
 
-咱们用 WSL2 的 Bash 构建，顺便看看链接以前两个文件里的符号。请您留意两次 `llvm-nm` 分别指向哪个目标的目录。
+咱们用 Bash 构建，顺便看看链接以前两个文件里的符号。请您留意两次 `llvm-nm` 分别指向哪个目标的目录。
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-06 -G Ninja
 cmake --build build-06 --target kernel
 llvm-nm -C build-06/CMakeFiles/kernel_runtime.dir/user/runtime/runtime.cpp.o | grep ' T Print'
@@ -230,7 +229,7 @@ int main() {
 
 您要是刚看见 `data` 只有三个字节，后面的 `512` 看着是不是有点吓人？咱们并没有交给 `WriteConsole` 一个指向 `data` 的指针。`Space::map` 已经把源数组的三个字节复制到了新页的开头，剩余的位置也是页池分给咱们的内存。咱们从页首读 512 个字节，哪怕再多读一个凑成了 513 个字节，也没出这一页的范围。这就能把长度超限和地址无效分开试了。
 
-请您回到 WSL2 的手写工程目录，跟上回一样用本机的 Clang 编译。比起上回编译 `address.cpp` 用的命令，咱们这回多带了刚写好的 `kernel/drivers/output.cpp`。
+请您回到手写工程目录，跟上回一样用本机的 Clang 编译。比起上回编译 `address.cpp` 用的命令，咱们这回多带了刚写好的 `kernel/drivers/output.cpp`。
 
 ```bash
 cd ~/cppos-lab/mine

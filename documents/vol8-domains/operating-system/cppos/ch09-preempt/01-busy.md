@@ -29,19 +29,16 @@ const long kHello = Spawn("hello");
 
 ## 咱们给这个循环留个头尾
 
-请您打开 WSL 里的 Ubuntu 终端，回到第八站写完的工程。咱们再让原来的测试跑一遍，尤其看看末尾的 `wait: reaped once` 还在不在。上回咱们试过等错了子进程会怎么样。要是您还留在 `lab/wait-errors` 里，可别在实验用的副本里接着写。
+请您打开 Linux 终端，回到第八站写完的工程。咱们再让原来的测试跑一遍，尤其看看末尾的 `wait: reaped once` 还在不在。上回咱们试过等错了子进程会怎么样。要是您还留在 `lab/wait-errors` 里，可别在实验用的副本里接着写。
 
 ```bash
 cd ~/cppos-lab/mine
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-08 --target check
 tail -n 6 build-08/kernel.elf.serial.log
-nano user/diagnostics/busy.cpp
 ```
 
-咱们在新文件里写这样一个 C++23 程序。跟上回的 `worker` 一样，咱们写的是 `Main`，负责把返回值交给 `Exit` 的那段启动代码还在 `boot/user.cpp` 里。您写完按 `Ctrl+O` 保存，回车确认了文件名再按 `Ctrl+X` 就能回到终端了。
+咱们在新文件里写这样一个 C++23 程序。跟上回的 `worker` 一样，咱们写的是 `Main`，负责把返回值交给 `Exit` 的那段启动代码还在 `boot/user.cpp` 里。写完保存。
 
 ```cpp
 #include "user/runtime/runtime.hpp"
@@ -70,7 +67,7 @@ int Main([[maybe_unused]] const char* args) {
 
 ## 谁去启动这两个程序？
 
-请您再敲 `nano user/diagnostics/mark.cpp`。咱们给同伴取名 `mark`，好让您一眼看出串口上的字出自谁。它只要进了 `Main` 就可以打印了，用不着等 `busy` 的通知。
+请您再新建 `user/diagnostics/mark.cpp`。咱们给同伴取名 `mark`，好让您一眼看出串口上的字出自谁。它只要进了 `Main` 就可以打印了，用不着等 `busy` 的通知。
 
 ```cpp
 #include "user/runtime/runtime.hpp"
@@ -158,14 +155,10 @@ int Main([[maybe_unused]] const char* args) {
 
 这些名字是按字母排的，您看 `busy` 都排到 `parent` 前头去了。可咱们开机运行的头一个程序仍然是 `parent`。因为这里决定的是哪些文件编成独立的用户程序，也就决定了 `find_image` 能找到哪些名字。您想知道执行的次序，还得看内核启动了谁，后面又是谁调了 `Spawn`。
 
-咱们在 Ubuntu 终端里新建 `build-09`。为了以后能把两份输出放在一起看，笔者在这里直接把 QEMU 的命令写出来了。`-smp 1` 让里面的系统只有一个硬件执行线程，咱们暂时管它叫一个处理器。`-icount` 这一项沿用自动测试的设置，让模拟的时间跟运行过的指令数一起走，到了[对照两份串口记录](./04-round-robin.md)的时候咱们再细看。<RefLink :id="2" preview="QEMU 的 -smp 和 -icount 参数。" />
-
-要是您上回自己指定了 OpenSBI 的文件，咱们这次配置新目录也得带上 `-DCPPOS_SBI`，等号后填原来的绝对路径。后面咱们在副本里新建目录也一样。要是咱们直接运行 QEMU，请您把 `-bios default` 里的 `default` 换成同一个绝对路径。
+咱们在终端里新建 `build-09`。为了以后能把两份输出放在一起看，笔者在这里直接把 QEMU 的命令写出来了。`-smp 1` 让里面的系统只有一个硬件执行线程，咱们暂时管它叫一个处理器。`-icount` 这一项沿用自动测试的设置，让模拟的时间跟运行过的指令数一起走，到了[对照两份串口记录](./04-round-robin.md)的时候咱们再细看。<RefLink :id="2" preview="QEMU 的 -smp 和 -icount 参数。" />
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-09 -G Ninja -DBUILD_TESTING=ON
 cmake --build build-09 --target kernel
 qemu-system-riscv64 -machine virt -m 128M -smp 1 -bios default \
@@ -202,7 +195,7 @@ all processes reaped, free pages: 256
 llvm-objdump -d --no-show-raw-insn build-09/kernel-programs/busy.elf | tail -n 24
 ```
 
-笔者这里用 Clang 23.1.7 编出来的循环只占了下面几行。您在 Ubuntu 24.04 用的是第一站装的 Clang 20，寄存器和指令地址都可能跟笔者的不同。咱们找一条往低地址跳的分支，再往回看看它跳到了哪里。
+笔者这里用 Clang 23.1.7 编出来的循环只占了下面几行。您用的 Clang 版本不同，寄存器和指令地址都可能跟笔者的不同。咱们找一条往低地址跳的分支，再往回看看它跳到了哪里。
 
 ```text
 1009e:       sw      a0, 0x4(sp)
@@ -224,9 +217,6 @@ mkdir -p lab
 mkdir lab/busy-loop && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/busy-loop/
 cd ~/cppos-lab/lab/busy-loop
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano user/diagnostics/busy.cpp
 ```
 
 请您找到定义 `progress` 的那一行，只去掉前面的 `volatile`。改完以后您看到的就是 `unsigned progress = 0;`，别的地方都不动。尤其是末尾读 `progress` 判断结果的那一句，笔者还特地把它留着了。要是把它也删了，咱们就光顾着给 `progress` 赋值却从来不读它，您可能连前面的编译都过不了。

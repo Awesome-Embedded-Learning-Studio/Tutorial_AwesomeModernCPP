@@ -1,6 +1,5 @@
 find_program(CPPOS_QEMU qemu-system-riscv64 REQUIRED)
-set(CPPOS_SBI default CACHE STRING "OpenSBI 固件路径或 default")
-set(machine "${CPPOS_QEMU}" -machine virt -m 128M -smp 1 -bios "${CPPOS_SBI}"
+set(machine "${CPPOS_QEMU}" -machine virt -m 128M -smp 1 -bios default
     -display none -serial stdio -monitor none -nic none -no-reboot)
 
 add_custom_target(run

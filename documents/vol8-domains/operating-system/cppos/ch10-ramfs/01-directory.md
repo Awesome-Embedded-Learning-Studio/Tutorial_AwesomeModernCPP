@@ -25,14 +25,10 @@ current_status:
 
 ## 找一下上回的 hello
 
-请您打开 WSL 的 Ubuntu 24.04，回到第九站写完的工程。咱们用原来的代码生成一次内核，不过这回把构建目录换成 `build-10`。等咱们改动了源码，您还有上一站的构建结果可以比较。每次新开终端都请您重新敲一遍下面的两行 `export`，咱们用的还是第一站装好的 LLVM 20。编译 C++23 的活儿照旧交给 Clang。
-
-要是您自己指定了 OpenSBI 固件，咱们新建 `build-10` 时也得给配置命令加上 `-DCPPOS_SBI`，等号后填上回用的绝对路径。以后您要是直接敲 QEMU 命令，记得把 `-bios default` 里的 `default` 换成同一个绝对路径。
+请您打开 Linux 终端，回到第九站写完的工程。咱们用原来的代码生成一次内核，不过这回把构建目录换成 `build-10`。等咱们改动了源码，您还有上一站的构建结果可以比较。每次新开终端都请您重新敲一遍下面的两行 `export`，咱们用的还是第一站装好的 LLVM 20。编译 C++23 的活儿照旧交给 Clang。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-10 -G Ninja -DBUILD_TESTING=ON
 cmake --build build-10 --target check
 grep -nE 'find_image|kPrograms' kernel/core/dispatch.cpp
@@ -45,20 +41,7 @@ grep -E 'hello|kPrograms|quad 0' build-10/kernel-programs/images.S
 less build-10/kernel.elf.serial.log
 ```
 
-如果配置的时候就提示检查头文件，咱们得看看刚才给的目录里能不能找到 `memory`：
-
-```bash
-ls "$CPPOS_RV64_CXX_HEADERS/memory"
-```
-
-等您改正了路径，咱们再配一次。这回咱们把路径直接交给 CMake，换掉它原来保存的值。您要是手动指定了固件，还用上面的绝对路径。
-
-```bash
-cmake -S . -B build-10 -G Ninja -DBUILD_TESTING=ON \
-    -DCPPOS_RV64_CXX_HEADERS="$CPPOS_RV64_CXX_HEADERS"
-```
-
-要是您刚才重新配过了，记得从上面的构建命令开始再跑一遍。咱们回到查 `images.S` 的输出，看看 `name_hello` 后面写了什么。笔者略过了带有本地绝对路径的一行，您那里应该还能看到 `data_hello:`。紧跟着它的就是 `.incbin`，后面写着 `hello.elf` 的路径。
+咱们回到查 `images.S` 的输出，看看 `name_hello` 后面写了什么。笔者略过了带有本地绝对路径的一行，您那里应该还能看到 `data_hello:`。紧跟着它的就是 `.incbin`，后面写着 `hello.elf` 的路径。
 
 ```asm
 name_hello: .asciz "hello"
@@ -99,7 +82,7 @@ struct Program {
 
 您可能要问，这样岂不是凭空多了一张表，还得把每个名字查两遍？确实多占了一点内存。咱们开机登记的时候要查重，以后每次启动的时候还得查找。笔者连查找的算法都没换，咱们还是从第一项开始挨个儿比名字。好处是往后咱们要问“这个名字有没有人用”，再也不用知道汇编是怎样在表尾补零的了。等下一站能存自己的文件，登记过的程序名也有地方可以查了。
 
-咱们给这个放在内存里的目录取名叫 `RamFs`。平常您在 Ubuntu 里敲 `ls /usr/bin`，得从根目录下的 `usr` 找到它下面的 `bin`。咱们把这两级都省了，所有的名字都放在同一个目录里。这就是您常听到的扁平目录。您看咱们把 `hello` 写在了 `user/commands` 里，`busy` 却写在了 `user/diagnostics` 里。哪怕源码放在不同的目录，咱们编进内核的程序也不能重名。
+咱们给这个放在内存里的目录取名叫 `RamFs`。平常您在终端里敲 `ls /usr/bin`，得从根目录下的 `usr` 找到它下面的 `bin`。咱们把这两级都省了，所有的名字都放在同一个目录里。这就是您常听到的扁平目录。您看咱们把 `hello` 写在了 `user/commands` 里，`busy` 却写在了 `user/diagnostics` 里。哪怕源码放在不同的目录，咱们编进内核的程序也不能重名。
 
 > 您要是查到了 Linux 的 ramfs，会看到内核怎样利用缓存保存文件和目录项的介绍。咱们写的 `RamFs` 小得多，用的也只有内存。咱们在写类的时候就定好了目录的大小，它也就用不着随着文件增多而不断向页池申请内存了。笔者把 Linux 的原文放在文末，您可以对比着看。<RefLink :id="2" preview="Rob Landley 介绍 Linux ramfs 如何使用页缓存和目录项缓存。" />
 
@@ -110,7 +93,6 @@ struct Program {
 ```bash
 cd ~/cppos-lab/mine
 mkdir -p kernel/fs ~/cppos-lab/lab
-nano kernel/fs/fs_config.h
 ```
 
 ```cpp
@@ -125,7 +107,7 @@ inline constexpr size_t kListCapacity = kMounts * kNameSize;
 }
 ```
 
-请您按 `Ctrl+O`、回车保存，再按 `Ctrl+X` 就退出了。这里的两个 `16` 恰好一样大，笔者建议您给它们各带一个单位。咱们给一个名字留了 16 **字节**，扣掉结尾的 `\0`，能写的就只剩 15 个可见的 ASCII 字符了。而 `kMounts` 管的是目录能放多少个程序，咱们给它留了 16 **项**。将来您想多放几个程序，改第二个数就行了。
+改好保存。这里的两个 `16` 恰好一样大，笔者建议您给它们各带一个单位。咱们给一个名字留了 16 **字节**，扣掉结尾的 `\0`，能写的就只剩 15 个可见的 ASCII 字符了。而 `kMounts` 管的是目录能放多少个程序，咱们给它留了 16 **项**。将来您想多放几个程序，改第二个数就行了。
 
 那咱们要把所有名字排成一行，得准备多大的数组呢？您拿两个最长的名字试试。光字母就占了 30 字节，还得算上中间的一个空格和末尾的一个零。咱们还是用了 32 字节，跟原来两个名字各带一个零的时候一样。您再添一个名字试试，原来末尾的零换成了空格，新添的名字后面照旧留一个零。所以咱们把前两个数乘起来就得到了 `kListCapacity`。等写 `ls` 的时候咱们再看看，目录写到哪儿就停了，剩下的那个零又该由谁来补。
 
@@ -171,7 +153,7 @@ private:
 要是您在函数里临时建一个字节数组，把它的地址交给 `mount`，出了函数再去启动，咱们就有麻烦了。C++23 里普通局部数组的存储期到所在块结束就到头了。您把指针写成 `const unsigned char*`，只是说咱们不能通过它改字节，数组的存储期可不会跟着延长。<RefLink :id="3" preview="C++ 的自动存储期与静态存储期。" />
 :::
 
-咱们不着急给几个函数写定义。笔者想请您在 Ubuntu 上试试，复制名字和复制指针到底有什么区别？咱们把实验写在这里：
+咱们不着急给几个函数写定义。笔者想请您在 Linux 上试试，复制名字和复制指针到底有什么区别？咱们把实验写在这里：
 
 ```text
 ~/cppos-lab/lab/entry.cpp
@@ -202,7 +184,6 @@ int main() {
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 clang++ -std=c++23 -I. ../lab/entry.cpp -o ../lab/ramfs-entry
 ../lab/ramfs-entry
 ```

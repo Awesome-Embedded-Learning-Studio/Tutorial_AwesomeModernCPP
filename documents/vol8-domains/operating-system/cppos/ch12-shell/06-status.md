@@ -27,13 +27,10 @@ cppos>
 
 ## 只写一句 Wait，原来已经做了不少事
 
-请您敲 `exit` 回到 Ubuntu，打开手写工程里的 `user/system/shell.cpp`。上回咱们刚在 `run_child` 末尾写了一句 `Wait(kPid);`，它的返回值就丢在这里了。
+请您敲 `exit` 回到终端，打开手写工程里的 `user/system/shell.cpp`。上回咱们刚在 `run_child` 末尾写了一句 `Wait(kPid);`，它的返回值就丢在这里了。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano user/system/shell.cpp
 ```
 
 既然咱们没用返回值，干脆把 `Wait` 也去掉行不行？您敲了 `hello`，只要 `Spawn` 把孩子创建好了，父进程就拿到了编号。可这时孩子说不定连自己的第一条指令都还没执行。要是 `run_child` 就这么回到 `execute`，外面的 `run()` 马上又会打印 `"cppos> "`。等您准备敲下一行，孩子的 `hello from user` 才跑出来，那可就热闹了。
@@ -189,9 +186,6 @@ mkdir -p lab
 mkdir lab/no-wait && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/no-wait/
 cd ~/cppos-lab/lab/no-wait
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano user/system/shell.cpp
 ```
 
 请您在副本的 `run_child` 里找到等孩子的那一句 `const long kStatus = Wait(kPid);`。咱们只把等号右边的 `Wait(kPid)` 暂时换成 `0`。这么一来，咱们根本就没等孩子，却当它每回都交回了零。千万别动 `init.cpp` 里面名字很像的那一句，咱们还得靠它把最后的 `shell` 收掉。
@@ -228,7 +222,7 @@ all processes reaped, free pages: 256
 
 请您把副本里那个 `0` 换回 `Wait(kPid)`，咱们再敲 `cmake --build build-12 --target run` 重新开机。这回咱们连敲七次 `ps`，还会有哪一次建不出进程吗？笔者这里从 `3 running ps` 一直看到了 `9 running ps`，每张表里都找不到上一次的 `ps` 了。
 
-这时您还在 `cppos>` 后面，咱们得再敲一次 `exit`。等您看到 `all processes reaped, free pages: 256`，回到了 Ubuntu 的提示符后面，咱们再从原工程取下一份副本。
+这时您还在 `cppos>` 后面，咱们得再敲一次 `exit`。等您看到 `all processes reaped, free pages: 256`，回到了 Shell 的提示符后面，咱们再从原工程取下一份副本。
 
 ## 真让 hello 交回一个三位数
 
@@ -240,9 +234,6 @@ mkdir -p lab
 mkdir lab/shell-status && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/shell-status/
 cd ~/cppos-lab/lab/shell-status
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano user/commands/hello.cpp
 ```
 
 请您把副本里 `Main` 末尾的 `return 0;` 换成 `return 137;`，上面打印的字不改。咱们等提示符出来就敲一次 `hello`，等它跑完了再敲 `exit`。

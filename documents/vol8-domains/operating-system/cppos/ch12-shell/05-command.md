@@ -23,13 +23,10 @@ current_status:
 
 ## 拿到一行字，咱们还得找出名字
 
-请您回到 Ubuntu 终端。要是还在上回的 `"cppos> "` 后面，在空行上按一下回车就能退出来了。咱们在本篇改过代码以后，空行就不能再用来退出了。
+请您回到终端。要是还在上回的 `"cppos> "` 后面，在空行上按一下回车就能退出来了。咱们在本篇改过代码以后，空行就不能再用来退出了。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano user/runtime/line.hpp
 ```
 
 这次请您别去动刚写好的 `Line`。咱们往上找 `Command::parse`，第十一站 `write` 收到文件名和正文的时候就用过它。现在笔者想把整行都交给它，您看看会得到什么。
@@ -174,7 +171,7 @@ usage: cat NAME
 
 ## 多敲一个字母，报错的地方也换了
 
-笔者还想请您再数一遍进程编号。咱们用 `exit` 结束刚才那一回，请您回到 Ubuntu 终端敲 `cmake --build build-12 --target run` 重新开机。这回您可以放心地按几次空行，也可以试试只敲了几个空格就按回车。看到新的提示符以后，请您顺着字母表从 `a` 敲到 `o`，下一行再把末尾的 `p` 也添上去。
+笔者还想请您再数一遍进程编号。咱们用 `exit` 结束刚才那一回，请您回到终端敲 `cmake --build build-12 --target run` 重新开机。这回您可以放心地按几次空行，也可以试试只敲了几个空格就按回车。看到新的提示符以后，请您顺着字母表从 `a` 敲到 `o`，下一行再把末尾的 `p` 也添上去。
 
 ```text
 cppos> abcdefghijklmno
@@ -185,7 +182,7 @@ name or arguments too long
 
 您看咱们明明挑了两个都没写过的程序名，报错的地方却不同。从 `a` 到 `o` 咱们正好敲了十五个字母，`Command::parse` 补上结尾的零就把名字的数组装满了。接着 `run_child` 真去调了 `Spawn`，只不过目录里没有这个程序。等您又添了个 `p`，整行才用了 16 个字节，离 143 个字节的上限还远，`Line` 照样交出了 `kReady`。可 `parse` 在准备放下 `p` 的时候就已经返回 `false` 了。咱们根本没去查目录。
 
-不妨请您再敲几行。笔者这回在 `write` 后面留了两个空格，正文两头还加了一对英文双引号。您在 Ubuntu 终端里运行命令，双引号常常用来让带空格的内容成为一个参数，咱们的 `Command` 会不会也这样做呢？
+不妨请您再敲几行。笔者这回在 `write` 后面留了两个空格，正文两头还加了一对英文双引号。您在终端里运行命令，双引号常常用来让带空格的内容成为一个参数，咱们的 `Command` 会不会也这样做呢？
 
 ```text
 cppos> write  x "a b"
@@ -208,7 +205,7 @@ pid state name
 
 现在咱们再来数一数。空行没走到创建孩子的 `run_child`，十五个字母的名字没建成功，十六个字母的名字连 `parse` 都没过。后面两次 `write` 和两次 `cat` 却都建成了，哪怕有一次只打印了一句用法，也用掉了一个编号。所以最后 `ps` 拿到了 7。请您再看那次打印用法的地方，跟在 `Print` 后面的明明还有一句 `return 1;`，可是串口怎么没告诉咱们这个 1 呢？
 
-请您敲 `exit` 回 Ubuntu，咱们下一篇[把 Wait 交回来的数打印出来](./06-status.md)。
+请您敲 `exit` 回终端，咱们下一篇[把 Wait 交回来的数打印出来](./06-status.md)。
 
 <ReferenceCard title="参考文献">
 <ReferenceItem :id="1" author="GNU Project" title="Bash Reference Manual: Shell Builtin Commands" url="https://www.gnu.org/software/bash/manual/bash.html#Shell-Builtin-Commands" />

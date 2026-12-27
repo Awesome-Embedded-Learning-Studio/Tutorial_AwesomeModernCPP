@@ -1,6 +1,6 @@
 ---
 title: "敲错了一个字母，能退回去吗？"
-description: "在 Ubuntu 上逐个字节试写行编辑器，把退格、回车换行和整行过长的处理放进 Line，跟原来的 Command 配合。"
+description: "在 Linux 上逐个字节试写行编辑器，把退格、回车换行和整行过长的处理放进 Line，跟原来的 Command 配合。"
 chapter: 12
 order: 2
 tags: [host, cpp-modern, beginner, 实战]
@@ -19,17 +19,14 @@ current_status:
 
 咱们得找个地方把敲进去的字存起来。只要您还没按回车，咱们就能接着往后写，也能退回去改掉刚才的错字。等您真的按了回车，咱们才把整行交给上回写 `write` 时用过的 `Command` 去分出名字和参数。
 
-您看光标往回挪了一格，能看出终端送来的退格是哪个数吗？按一下回车又能收到几个字节呢？笔者打算在 Ubuntu 里给编辑器喂一串咱们自己选的字节，让它每读完一个就告诉咱们准备干什么。
+您看光标往回挪了一格，能看出终端送来的退格是哪个数吗？按一下回车又能收到几个字节呢？笔者打算在终端里给编辑器喂一串咱们自己选的字节，让它每读完一个就告诉咱们准备干什么。
 
 ## 咱们给一行字留多长的地方？
 
-请您回到 `mine`，上回用 `K` 做实验的 `one-key` 副本就留在原处。咱们只用 Ubuntu 上的 C++23 编译器就能试行编辑，连 QEMU 都不用开了。
+请您回到 `mine`，打开 `user/runtime/line_config.h`。上回用 `K` 做实验的 `one-key` 副本就留在原处。咱们只用本机的 C++23 编译器就能试行编辑，连 QEMU 都不用开了。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano user/runtime/line_config.h
 ```
 
 您看 `namespace shell` 里已经有 `kNameLimit` 和 `kArgsLimit` 了。咱们在它们下面添两行，把命令名和参数之间的一个空格也算上。原来的头文件都保留，您改完对照一下整个命名空间。
@@ -63,7 +60,7 @@ enum class Edit : uint8_t {
 };
 ```
 
-拿咱们刚才敲错的 `hex` 来试。您按一次退格，数组里要留下的就只有 `he`，可屏幕上的 `x` 还在。笔者要是让编辑器直接调 `Write` 去擦掉它，等会儿咱们在 Ubuntu 里试这个类，就得替它准备一个能用的系统调用。这里让编辑器回个 `kErase` 就够了。它已经从这一行里退掉了一个字，至于屏幕上的字怎么擦，放到写提示符的时候再做。
+拿咱们刚才敲错的 `hex` 来试。您按一次退格，数组里要留下的就只有 `he`，可屏幕上的 `x` 还在。笔者要是让编辑器直接调 `Write` 去擦掉它，等会儿咱们在终端里试这个类，就得替它准备一个能用的系统调用。这里让编辑器回个 `kErase` 就够了。它已经从这一行里退掉了一个字，至于屏幕上的字怎么擦，放到写提示符的时候再做。
 
 您往数组里添了一个能显示的字，编辑器就用 `kEcho` 请外面的程序原样显示它。可要是您在空行上按退格呢？数组里已经没有能退的字了，您也不希望光标退到 `cppos>` 里面去，所以编辑器只回 `kNone`。等到了行尾，咱们才用 `kReady` 表示有一行可以取了，或者用 `kOverflow` 告诉外面的程序整行都作废了。
 
@@ -129,13 +126,12 @@ private:
 
 要是您把头两句颠倒，刚收到的 `\n` 和 `\r` 当然不相等，上回留下的 `true` 马上就没了。这么一来终端每送一回 CRLF，咱们就会多交出一个空行。以后您写命令循环时得一直用同一个 `Line`。如果您每交一行就重新造一个对象，刚才记下来的 `after_cr_` 也跟着没了。
 
-## 让 Ubuntu 替咱们敲几个不好敲的字节
+## 让 Linux 替咱们敲几个不好敲的字节
 
-请您在 `~/cppos-lab/lab/` 里新建 `edit-line.cpp`。下面的 `std::printf` 和 `std::string_view` 咱们只在 Ubuntu 上用，别把这个小程序放进给 RISC-V 编译的清单里。
+请您在 `~/cppos-lab/lab/` 里新建 `edit-line.cpp`。下面的 `std::printf` 和 `std::string_view` 咱们只在 Linux 上用，别把这个小程序放进给 RISC-V 编译的清单里。
 
 ```bash
 cd ~/cppos-lab/lab
-nano edit-line.cpp
 ```
 
 ```cpp
@@ -199,7 +195,7 @@ cmake --build build-12 --target host_line
 ctest --test-dir build-12 -R '^host\.line$' --output-on-failure
 ```
 
-两份文件有差别时 `diff` 的退出码是 1，您对完改动再决定要不要复制。如果您已经自己合并过了，碰到 `cp -i` 询问是否覆盖就答 `n` 好了。笔者特地只编了 `host_line`，因为咱们直接在 Ubuntu 上把字节交给 `push` 就能试，用不着另外编读串口的用户程序。
+两份文件有差别时 `diff` 的退出码是 1，您对完改动再决定要不要复制。如果您已经自己合并过了，碰到 `cp -i` 询问是否覆盖就答 `n` 好了。笔者特地只编了 `host_line`，因为咱们直接在 Linux 上把字节交给 `push` 就能试，用不着另外编读串口的用户程序。
 
 > 如果您拿的是早些时候的工程，明明编过了 `host_line`，CTest 却报了 `Not Run`，请您在 `mine` 里对照一下两份测试配置：
 >
@@ -215,16 +211,13 @@ ctest --test-dir build-12 -R '^host\.line$' --output-on-failure
 
 ## 让刚才猜的那个错误真发生一回
 
-咱们在 Ubuntu 上就能跑 `host.line`，正好拿它试试刚才调换两行的猜想。笔者不想把故意写错的代码留在原工程里，您可以把上篇的副本放在一边，另外做一份只试行编辑的副本。如果目录已经用过了，请您另外取个名字。
+咱们在 Linux 上就能跑 `host.line`，正好拿它试试刚才调换两行的猜想。笔者不想把故意写错的代码留在原工程里，您可以把上篇的副本放在一边，另外做一份只试行编辑的副本。如果目录已经用过了，请您另外取个名字。
 
 ```bash
 cd ~/cppos-lab
 mkdir lab/line-cr && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/line-cr/
 cd ~/cppos-lab/lab/line-cr
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano user/runtime/line.hpp
 ```
 
 请您把 `push` 开头的两句改成这样，后面的 `if (kSkip)` 还留在原来的位置。只有两次赋值的次序换了，咱们可没改过测试的输入。

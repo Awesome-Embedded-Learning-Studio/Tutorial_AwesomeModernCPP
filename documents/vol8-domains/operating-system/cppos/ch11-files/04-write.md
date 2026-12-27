@@ -17,11 +17,9 @@ current_status:
 
 咱们[刚刚在实验副本里](./03-transfer.md)调用了一回 `Save`，文件名给的是 `note`，要写的内容是 `abc`。您还记得咱们给用户程序留的入口长什么样吗？您看 `int Main(const char* args)`，留给参数的只有一个指针。笔者现在想让 `write` 把 `hello from RAM` 存到 `note` 里面，那咱们该怎么把名字和内容一起递进去呀？
 
-请您回到 WSL 的 Ubuntu 终端，咱们要改的是自己的工程，别在上回那个做越界实验的目录里接着写。笔者把 `parent` 里打算写的那句调用摆在这里，咱们等子程序写完再加进去。
+请您回到终端，咱们要改的是自己的工程，别在上回那个做越界实验的目录里接着写。笔者把 `parent` 里打算写的那句调用摆在这里，咱们等子程序写完再加进去。
 
 ```bash
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cd ~/cppos-lab/mine
 pwd
 ```
@@ -69,7 +67,7 @@ inline constexpr size_t kArgsLimit = process::kArgumentSize - 1;
 
 ## 名字得抄一份，正文可以就地取
 
-请您新建 `user/runtime/line.hpp`。咱们把下面这个小类完整写进去。笔者没把它放到 `runtime.cpp` 里面，因为稍后咱们还想在 Ubuntu 上单独试试，没必要为分几个字母把 RISC-V 的 `ecall` 也编进来。
+请您新建 `user/runtime/line.hpp`。咱们把下面这个小类完整写进去。笔者没把它放到 `runtime.cpp` 里面，因为稍后咱们还想在 Linux 上单独试试，没必要为分几个字母把 RISC-V 的 `ecall` 也编进来。
 
 ```cpp
 /** @file line.hpp
@@ -141,15 +139,14 @@ private:
 咱们得给 `parse` 一串能正常读到结尾的字符，所以不能传空指针。等解析成功了，`args()` 还指向原来的输入，您不能把原数组改作别的用途再来取正文。要是 `parse` 返回了 `false`，咱们也别再拿只填了一半的名字去保存文件。
 :::
 
-## 咱们在 Ubuntu 上分一分
+## 咱们在 Linux 上分一分
 
-笔者备了一份专门检查这个类的测试。请您回到手写工程，把新的测试拿过来，再打开测试目录的构建文件。要是您之前已经自己写过同名文件，等 `cp -i` 问起来的时候请选 `n`，咱们对照参考文件把用例补进去就好。
+笔者备了一份专门检查这个类的测试。请您回到手写工程，把新的测试拿过来，再打开测试目录的构建文件 `test/CMakeLists.txt`。要是您之前已经自己写过同名文件，等 `cp -i` 问起来的时候请选 `n`，咱们对照参考文件把用例补进去就好。
 
 ```bash
 cd ~/cppos-lab/mine
 ref="$HOME/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch11-files"
 cp -i "$ref/test/line.cpp" test/line.cpp
-nano test/CMakeLists.txt
 ```
 
 您把原来以 `ramfs)` 收尾的那一行换成下面这样，循环里的其他代码都不用改。咱们重新配置一次，让 CMake 加上新的 `host_line` 目标。
@@ -191,7 +188,7 @@ int Main(const char* args) {
 }
 ```
 
-您要是只给一个 `note`，或者只在它后面加了一串普通空格，咱们就会看到 `usage: write NAME TEXT`。前面咱们在 Ubuntu 上试过写空文件，明明是可以的呀？这是笔者特意给 `write` 加的限制，怕您少写了正文，一回车就把原来的内容清空了。直接用 `Save` 写空文件的本事咱们还留着。
+您要是只给一个 `note`，或者只在它后面加了一串普通空格，咱们就会看到 `usage: write NAME TEXT`。前面咱们在 Linux 上试过写空文件，明明是可以的呀？这是笔者特意给 `write` 加的限制，怕您少写了正文，一回车就把原来的内容清空了。直接用 `Save` 写空文件的本事咱们还留着。
 
 咱们把 `Save` 的结果跟准备交出去的长度比。您别只检查它是不是 0，成功写入 `hello from RAM` 的时候应该得到 14。等 `Main` 自己返回的时候，咱们才用 0 告诉父进程文件存好了。`Save` 的返回值和子进程的退出状态，您可得分清楚。
 

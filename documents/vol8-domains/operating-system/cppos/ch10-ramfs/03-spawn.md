@@ -15,7 +15,7 @@ current_status:
 
 # 启动进程时，内核改去目录里找程序
 
-上回咱们在 Ubuntu 上给同一份内容起了好几个名字。现在笔者打算给 `hello` 再起一个名字叫 `hi`。咱们不建 `hi.cpp`，自然也就没有 `hi.elf` 可供内核装入了。那咱们让父进程执行 `Spawn("hi")`，串口上能不能照样出现 `hello from user`？
+上回咱们在 Linux 上给同一份内容起了好几个名字。现在笔者打算给 `hello` 再起一个名字叫 `hi`。咱们不建 `hi.cpp`，自然也就没有 `hi.elf` 可供内核装入了。那咱们让父进程执行 `Spawn("hi")`，串口上能不能照样出现 `hello from user`？
 
 笔者想做这个实验是有点私心的。假如咱们今天写完了代码，重新启动了一次，原来的程序全都跑通了，您怎么知道内核已经改去问刚写完的 `RamFs` 了？`kPrograms` 可还好好地留着呢。万一咱们忘了换掉一个 `find_image`，平时用的名字又恰好两边都有，恐怕要等好久才知道改漏了。
 
@@ -31,14 +31,11 @@ Kernel{}.run("parent");
 
 您当然可以把目录放进 `run` 的局部变量里，不过 `system_call` 里也要用它，咱们还得想办法把它一路传进去。笔者干脆把它跟进程表放在一块儿。您看那个临时的 `Kernel` 对象，C++23 里它会活到包含这次调用的完整表达式结束。只要 `run` 还没调度完所有的进程，咱们就能用它的两个成员。等它返回了，咱们也就要关机了。<RefLink :id="1" preview="C++ 临时对象在完整表达式结束时的销毁时机。" />
 
-请您回到 Ubuntu，接着前两篇写的 C++23 工程改。下面的 `grep` 能帮咱们把还在用旧名字长度的地方找出来。
+请您回到终端，接着前两篇写的 C++23 工程改。下面的 `grep` 能帮咱们把还在用旧名字长度的地方找出来。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 grep -rnE 'process::kNameSize|kNameSize.*16|find_image' kernel test
-nano kernel/core/dispatch.hpp
 ```
 
 咱们现在打开的是 `kernel/core/dispatch.hpp`。您看下面的 `files_`，它跟进程表一样都是 `Kernel` 的成员。咱们在文件开头包含了目录的头文件，又给开机登记添了个 `mount_programs`，原来的几个函数声明都还在。
@@ -182,7 +179,7 @@ void Kernel::run(const char* initial) {
 
 您看，`initial` 是咱们开头在 `KernelMain` 里传进来的 `"parent"`。咱们连第一个用户进程都还没创建，当然也就没有 `caller.space` 可以读。所以咱们直接把内核自己的字符串交给 `files_.find`。您再看传给 `spawn` 的头一个参数，咱们用 `kNoParent` 表示它没有父进程。等 `spawn` 返回了，咱们还要核对新进程的编号是不是 1。如果您把 `mount_programs()` 放在 `Require` 后面，第一次查的就是一份空目录，您会看到 `panic: initial process`。
 
-咱们还得让链接器找到新写的几个函数。请您打开根目录下的 `CMakeLists.txt`，咱们要找的是 `set(PORTABLE_SOURCES`。咱们往下翻到 `process.cpp`，把末尾的右括号挪到新添的那一行。因为目录的实现用不到串口，咱们在 Ubuntu 和 RISC-V 上都能用它。
+咱们还得让链接器找到新写的几个函数。请您打开根目录下的 `CMakeLists.txt`，咱们要找的是 `set(PORTABLE_SOURCES`。咱们往下翻到 `process.cpp`，把末尾的右括号挪到新添的那一行。因为目录的实现用不到串口，咱们在 Linux 和 RISC-V 上都能用它。
 
 ```cmake
     kernel/process/process.cpp
@@ -210,7 +207,7 @@ all processes reaped, free pages: 256
 
 ## 试试只在目录里才有的 hi
 
-咱们给这次实验单独留一份源码，因为下一篇还要接着改 `mine` 里的工程。请您在 Ubuntu 里敲下面的命令。假如 `alias` 目录已经有了，请您另外取个名字，后面几处用到它的地方也跟着换。
+咱们给这次实验单独留一份源码，因为下一篇还要接着改 `mine` 里的工程。请您在终端里敲下面的命令。假如 `alias` 目录已经有了，请您另外取个名字，后面几处用到它的地方也跟着换。
 
 ```bash
 cd ~/cppos-lab
@@ -230,8 +227,6 @@ pwd
 
 ```bash
 cd ~/cppos-lab/lab/alias
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-10 -G Ninja -DBUILD_TESTING=ON
 cmake --build build-10 --target check
 grep -a 'hello from user' build-10/kernel.elf.serial.log

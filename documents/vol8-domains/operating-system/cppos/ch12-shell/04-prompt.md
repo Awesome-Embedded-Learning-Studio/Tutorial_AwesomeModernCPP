@@ -15,7 +15,7 @@ current_status:
 
 # 让 cppos> 留在屏幕上，等咱们敲一行字
 
-请您看看现在这个 Ubuntu 终端。上一条命令跑完了，下一行开头多了一串字，光标大概就停在 `$` 的后面。咱们平时敲 `cmake`，不用把前面的 `$` 一块儿敲进去。那么这串字是谁写到终端上的呢？
+请您看看现在这个终端。上一条命令跑完了，下一行开头多了一串字，光标大概就停在 `$` 的后面。咱们平时敲 `cmake`，不用把前面的 `$` 一块儿敲进去。那么这串字是谁写到终端上的呢？
 
 咱们把它叫作提示符。命令解释程序打出它来就是告诉您，已经可以敲下一行了。这回笔者用 `"cppos> "`，末尾特地留了一个空格。请您等它出来再敲 `hello`。眼下咱们只想知道收到的字对不对，所以要把收到的整行放进一对方括号里再念一遍。
 
@@ -24,9 +24,6 @@ current_status:
 ```bash
 cd ~/cppos-lab/mine
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano user/system/shell.cpp
 ```
 
 ## 把编辑到一半的字放在哪里？
@@ -48,7 +45,7 @@ private:
 };
 ```
 
-这里的 `Line` 是咱们[在 Ubuntu 上试过的行编辑器](./02-line.md)。笔者把它放在了 `Shell` 的成员里面。虽说每次 `Read` 拿回来的只有一个字节，可只要咱们还在用同一个 `Shell`，下一回就能找到前面已经敲好的字。您还记得上回打完一行以后，有什么东西得留给下一行用吗？
+这里的 `Line` 是咱们[在 Linux 上试过的行编辑器](./02-line.md)。笔者把它放在了 `Shell` 的成员里面。虽说每次 `Read` 拿回来的只有一个字节，可只要咱们还在用同一个 `Shell`，下一回就能找到前面已经敲好的字。您还记得上回打完一行以后，有什么东西得留给下一行用吗？
 
 请您回头看看 `after_cr_`。终端送来的是 `\r\n`，咱们看到 `\r` 就得交出一行。等 `execute` 做完了，后面的 `\n` 可能还没取出来。哪怕两次 `Read` 之间隔了一个程序的运行时间，咱们也得靠原来那个 `Line` 留下的 `after_cr_` 认出这个换行。
 
@@ -147,7 +144,7 @@ all processes reaped, free pages: 256
 
 笔者想请您在纸上写下 `hex`，再在 `x` 的右边画个光标。头一个 `\b` 把光标移到 `x` 的位置上，纸上的 `x` 并没有自己消失。接下来咱们写一个空格，原来的 `x` 终于不见了，光标却跟着向右走了一格。所以还得补上末尾的 `\b`，咱们才回到了刚想补 `l` 的地方。<RefLink :id="2" preview="终端控制字符中 BS 的作用是向左移动光标。" />
 
-您光看屏幕上来回挪动的光标，恐怕数不清到底写了几个字节。咱们在空行上按回车退回 Ubuntu，再用下面的 `tee` 把串口输出另存一份。请您照刚才的按法敲 `hex`、退格、`llo` 和回车，最后再按一次回车就能退出了。咱们接着用 `od` 看看刚写进 `edit.log` 的字节，跟您在屏幕上看到的 `hello` 对一对。
+您光看屏幕上来回挪动的光标，恐怕数不清到底写了几个字节。咱们在空行上按回车退回终端，再用下面的 `tee` 把串口输出另存一份。请您照刚才的按法敲 `hex`、退格、`llo` 和回车，最后再按一次回车就能退出了。咱们接着用 `od` 看看刚写进 `edit.log` 的字节，跟您在屏幕上看到的 `hello` 对一对。
 
 ```bash
 cd ~/cppos-lab/mine
@@ -181,7 +178,7 @@ cppos>
 all processes reaped, free pages: 256
 ```
 
-笔者可不想让您在屏幕上一个一个地数 143 个 `a`。咱们把行的上限临时改成 4，只敲五个字母就能看到整行作废的过程。请您回到 Ubuntu，在实验目录里给目前的工程另做一份副本。目录要是已经有了，请您换个名字。
+笔者可不想让您在屏幕上一个一个地数 143 个 `a`。咱们把行的上限临时改成 4，只敲五个字母就能看到整行作废的过程。请您回到终端，在实验目录里给目前的工程另做一份副本。目录要是已经有了，请您换个名字。
 
 ```bash
 cd ~/cppos-lab
@@ -189,12 +186,9 @@ mkdir -p lab
 mkdir lab/short-line && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/short-line/
 cd ~/cppos-lab/lab/short-line
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano user/runtime/line_config.h
 ```
 
-请您把副本的 `kLineLimit` 改成 `4`，`kNameLimit` 和 `kArgsLimit` 还用原来的值。咱们这回只想让放整行的数组小一点儿，省得按那么多次键。
+请您把副本 `user/runtime/line_config.h` 里的 `kLineLimit` 改成 `4`，`kNameLimit` 和 `kArgsLimit` 还用原来的值。咱们这回只想让放整行的数组小一点儿，省得按那么多次键。
 
 ```bash
 cmake -S . -B build-12 -G Ninja -DBUILD_TESTING=ON

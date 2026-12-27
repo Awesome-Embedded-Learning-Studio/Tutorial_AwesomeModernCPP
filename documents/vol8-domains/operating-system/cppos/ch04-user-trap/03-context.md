@@ -37,11 +37,10 @@ const auto kTrap = RunUser(&context, space.satp());
 
 ## 让汇编能按编号找到 a0
 
-请您在 Ubuntu 里新建头文件，咱们分两段写。第一段把寄存器在内存里面的位置定下来。
+请您在终端里新建头文件，咱们分两段写。第一段把寄存器在内存里面的位置定下来。
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/device/rv64/trap.hpp
 ```
 
 ```cpp
@@ -100,13 +99,11 @@ extern "C" Trap RunUser(Context* context, uintptr_t satp);
 
 咱们在 `Context` 和 `Arguments` 这样的标准布局结构体上用 `offsetof`，得到的是成员离对象开头的字节数，编译器为了对齐而填进去的字节也算在内。您看第三个检查，`call` 在 `Arguments` 里面偏了 56 字节，还得加上 `args` 在 `Context` 里面的 80 字节，才是汇编要用的 136 字节。<RefLink :id="2" preview="C++23 的 offsetof 以字节计入成员前面的填充。" />
 
-这几个检查也有管不到的地方。比如您把 `ra` 和 `sp` 两行对调，后面的 `args` 仍然在原处，刚才写的三个断言都会放行。所以笔者想请您在 Ubuntu 里单独验算一下 `sp` 和末尾的 `t6`，用的是工程外的小文件：
+这几个检查也有管不到的地方。比如您把 `ra` 和 `sp` 两行对调，后面的 `args` 仍然在原处，刚才写的三个断言都会放行。所以笔者想请您在终端里单独验算一下 `sp` 和末尾的 `t6`，用的是工程外的小文件：
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 mkdir -p ~/cppos-lab/lab
-nano ~/cppos-lab/lab/layout-04.cpp
 ```
 
 ```cpp
@@ -164,7 +161,6 @@ clang++ --target=riscv64-unknown-elf -march=rv64imac_zicsr_zifencei \
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-04 --target run
 ```
 

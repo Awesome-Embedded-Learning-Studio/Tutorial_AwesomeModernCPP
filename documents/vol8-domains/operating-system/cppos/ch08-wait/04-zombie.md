@@ -19,11 +19,10 @@ current_status:
 
 ## 咱们故意晚一点再问
 
-请您回到 Ubuntu 终端，打开刚才写的父程序：
+请您回到终端，打开刚才写的父程序 `user/diagnostics/parent.cpp`：
 
 ```bash
 cd ~/cppos-lab/mine
-nano user/diagnostics/parent.cpp
 ```
 
 咱们把 `Main` 里检查 `worker` 的那几行都留着。您往下翻到函数末尾，刚才打印出 `37` 的地方就挨着返回语句：
@@ -52,12 +51,10 @@ nano user/diagnostics/parent.cpp
 
 笔者把 `Wait` 的返回值存进了 `kResult`，因为咱们想对同一次调用得到的值做两次判断。要是您在两个 `if` 里面分别写一次 `Wait(kHello)`，那可就真的去收了两次退出码，下一篇咱们还要专门试这个问题。
 
-请您在 Ubuntu 终端重新启动内核，咱们仍然用上一回只会当场交付退出码的 `finish`。
+请您在终端重新启动内核，咱们仍然用上一回只会当场交付退出码的 `finish`。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-08 --target run
 ```
 
@@ -192,7 +189,7 @@ void Processes::wait(Process& caller, long child) {
 
 您看中间那两行，这回正在运行的就是父进程，咱们把现成的结果写进它的寄存器副本，再把 `hello` 的位置空出来就可以了。咱们从头到尾都没改过 `caller.state`，它的值仍是 `kRunning`，所以不必绕回外层再请调度器选一次。至于子进程的 `space.reset()`，刚才已经在退出时做过了。
 
-现在请您保留开头那次 `Yield`，回到 Ubuntu 的终端重新运行内核：
+现在请您保留开头那次 `Yield`，回到终端重新运行内核：
 
 ```bash
 cmake --build build-08 --target run
@@ -228,12 +225,10 @@ pwd
         Print("\n");
 ```
 
-副本里的 `build-08` 是新建的。您要是手动指定了 OpenSBI，别忘了在配置命令末尾加上 `-DCPPOS_SBI=`，等号后面仍然填固件文件的绝对路径。用 `default` 的话就不用改了。
+副本里的 `build-08` 是新建的。
 
 ```bash
 cd ~/cppos-lab/lab/wait
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-08 -G Ninja
 cmake --build build-08 --target run
 ```
@@ -263,11 +258,7 @@ all processes reaped, free pages: 256
 
 ## 页还够用，怎么启动不了 hello 了？
 
-咱们在 `lab/wait` 里再试一次。请您保留刚加的数页代码，打开副本里的父程序：
-
-```bash
-nano user/diagnostics/parent.cpp
-```
+咱们在 `lab/wait` 里再试一次。请您保留刚加的数页代码，打开副本里的父程序 `user/diagnostics/parent.cpp`：
 
 这回咱们只把 `Main` 换成下面的函数。开机进程占了一个位置，咱们让余下七个位置都留给已经退出的 `hello`，等到表里没空位了才调 `Wait`。
 

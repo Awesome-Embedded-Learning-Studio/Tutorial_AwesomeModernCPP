@@ -28,11 +28,10 @@ child: resumed
 
 ## 给 worker 换个返回值
 
-请您回到 Ubuntu 终端，打开咱们上次写的 `worker`：
+请您回到终端，打开咱们上次写的 `worker`：
 
 ```bash
 cd ~/cppos-lab/mine
-nano user/diagnostics/worker.cpp
 ```
 
 上次咱们检查进程编号有没有变过，检查失败的时候就返回 `1`。这个分支请您保留，只把最后的 `return 0;` 换成下面两行：
@@ -86,8 +85,6 @@ long Wait(long pid) {
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-08 --target kernel_app_parent kernel_app_worker
 llvm-objdump -d build-08/kernel-programs/parent.elf | grep -A1 ecall
 ```
@@ -218,12 +215,10 @@ void Kernel::system_call(Process& caller) {
 
 ## worker 让出了处理器，怎么又轮到了自己？
 
-请您在 Ubuntu 终端运行下面的命令。要是刚才单独编译了用户程序，咱们这里还要把它们重新装进内核映像里，直接构建 `run` 就会连这一步也做了。
+请您在终端运行下面的命令。要是刚才单独编译了用户程序，咱们这里还要把它们重新装进内核映像里，直接构建 `run` 就会连这一步也做了。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-08 --target run
 ```
 

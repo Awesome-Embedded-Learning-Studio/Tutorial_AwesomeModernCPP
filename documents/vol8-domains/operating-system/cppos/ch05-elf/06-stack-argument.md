@@ -21,13 +21,12 @@ current_status:
 
 ## 从栈顶往回数多少
 
-咱们在 WSL2 的 Ubuntu 终端里回到 `mine`，翻一下第三站留的配置。笔者想请您把 `kUserTop`、`kStackPages` 和 `kPageSize` 这几个数写在手边。
+咱们在终端里回到 `mine`，翻一下第三站留的配置。笔者想请您把 `kUserTop`、`kStackPages` 和 `kPageSize` 这几个数写在手边。
 
 ```bash
 cd ~/cppos-lab/mine
 grep -E 'kUserTop|kStackPages|kPageSize|kStackAlignment' kernel/memory/page_config.h
 grep kArgumentSize kernel/process/process_config.h
-nano kernel/process/load.cpp
 ```
 
 咱们准备给用户栈分四张页，每页的大小是 `0x1000` 字节。您从 `0x800000` 往低地址减一次，才得到第一页的起点 `0x7ff000`。再减两次就到了 `0x7fe000` 和 `0x7fd000`，第四页的起点是 `0x7fc000`。所以咱们能用的最高地址其实是 `0x7fffff`，要是往 `0x800000` 写一个字节就已经越界了。
@@ -173,7 +172,6 @@ set(PORTABLE_SOURCES
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-05 -G Ninja
 cmake --build build-05 --target kernel
 ```

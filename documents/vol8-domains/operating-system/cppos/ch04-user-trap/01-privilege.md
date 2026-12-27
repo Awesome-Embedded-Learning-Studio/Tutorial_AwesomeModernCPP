@@ -23,14 +23,10 @@ current_status:
 
 ## 到关机前看一眼
 
-请您在 WSL 的 Ubuntu 24.04 终端里回到自己的工程。这时候 `mine` 里的源码应该和第 3 站末尾的一样。咱们另开一个构建目录，仍然用第一站选好的 Clang 编译 C++23 内核，然后交给 QEMU 模拟的 RV64 计算机运行。
-
-如果您上回手动指定过 OpenSBI，咱们新建的 `build-04` 可不会去 `build-03` 里找固件路径。请您在下面 `cmake -S` 那行末尾再加上 `-DCPPOS_SBI=...`，把省略号换成原来用的固件绝对路径。往后咱们每换一个构建目录都得加一回。要是您直接运行 QEMU，就把 `-bios default` 里的 `default` 换成同一个绝对路径。
+请您在 Linux 终端 24.04 终端里回到自己的工程。这时候 `mine` 里的源码应该和第 3 站末尾的一样。咱们另开一个构建目录，仍然用第一站选好的 Clang 编译 C++23 内核，然后交给 QEMU 模拟的 RV64 计算机运行。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-04 -G Ninja -DBUILD_TESTING=ON
 cmake --build build-04 --target check
 tail -n 2 build-04/kernel.elf.serial.log
@@ -43,19 +39,17 @@ page tables released
 
 如果您看到的是更早的 `free pages`，不妨看看 `boot/kernel.cpp` 里写到了哪儿。上回咱们在 `KernelMain` 里写了 `Space first` 和 `Space second`，在退出那对花括号以后才检查余下的页数。
 
-要是 CMake 没找到交叉工具链的头文件，您可以用 `ls "$CPPOS_RV64_CXX_HEADERS/memory"` 确认文件还在。然后咱们给配置命令补上 `-DCPPOS_RV64_CXX_HEADERS="$CPPOS_RV64_CXX_HEADERS"`，这样能把上回缓存的路径一并改过来。
-
 咱们不改源码，就拿刚才通过检查的内核来调试。请您在原窗口敲：
 
 ```bash
 cmake --build build-04 --target debug
 ```
 
-请您另开一个 Ubuntu 窗口来操作调试器。因为编译的事情已经做完了，咱们在这里不必再设头文件路径。
+请您另开一个终端窗口来操作调试器。因为编译的事情已经做完了，咱们在这里不必再设头文件路径。
 
 ```bash
 cd ~/cppos-lab/mine
-gdb-multiarch -q build-04/kernel.elf
+gdb -q build-04/kernel.elf
 ```
 
 咱们把临时断点下在 `Space::string` 的开头。等调试器停下来的时候，咱们还没读出第一个字符，两棵树可都活得好好的。
@@ -81,7 +75,7 @@ quit
 
 笔者故意把问题分了两回问。假使咱们已经让处理器按第一棵树翻译地址了，再往下执行一条普通的函数调用，处理器凭什么知道被调用的函数是个应用程序呢？
 
-您在 Ubuntu 里写的程序可以调用自己写的函数，也可以调用库里的函数。假如每次调用都能改变程序的权限，那咱们只要找到内核里某段代码的地址，岂不就能随意使唤内核了？RISC-V 把处理器当前拥有的权限另作记录。普通的调用能改下一条指令的地址，能留下返回地址，却不改变当前的特权级。
+您在终端里写的程序可以调用自己写的函数，也可以调用库里的函数。假如每次调用都能改变程序的权限，那咱们只要找到内核里某段代码的地址，岂不就能随意使唤内核了？RISC-V 把处理器当前拥有的权限另作记录。普通的调用能改下一条指令的地址，能留下返回地址，却不改变当前的特权级。
 
 咱们回到第一个终端，翻翻开机时的串口记录。笔者用 OpenSBI 1.3 跑的时候，开机消息里夹了个零字节，`grep` 只告诉咱们二进制文件里有匹配的内容。可咱们还得看清楚固件打印的数呀。请您给 `grep` 加上 `-a`，就能让它按文本来读了。
 
@@ -112,7 +106,7 @@ Boot HART MEDELEG           : 0x0000000000f4b509
 
 这就有意思了。要是咱们自己往 `sepc` 里填一个 `0x10000`，再把 `SPP` 清成零以后执行 `sret` 呢？处理器不要求咱们证明这个用户程序以前来过。至于程序第一次用的栈在哪儿、寄存器里放些什么，咱们还得另外安排，`sret` 连 `sp` 都不替咱们改。
 
-那用户程序办完了事情，怎么通知内核呢？笔者打算请它执行 `ecall`。您要是记得[上回请求关机](../ch01-boot/08-shutdown.md)用的也是它，那咱们就得弄清这回会不会又跑到固件里面去。
+那用户程序办完了事情，怎么通知内核呢？笔者打算请它执行 `ecall`。您要是记得[上回请求关机](../ch01-boot/05-shutdown.md)用的也是它，那咱们就得弄清这回会不会又跑到固件里面去。
 
 ## 同一条 ecall，交给谁处理？
 

@@ -23,13 +23,10 @@ current_status:
 
 ## 有个地方咱们得用两条汇编指令
 
-如果您眼前还是 `cppos>`，请敲 `exit` 回到 Ubuntu 的提示符。咱们要改的是自己工程里给 RV64 用的汇编文件，接着还会用到前面写的 C++23 用户程序入口。
+如果您眼前还是 `cppos>`，请敲 `exit` 回到 Shell 的提示符。咱们要改的是自己工程里给 RV64 用的汇编文件，接着还会用到前面写的 C++23 用户程序入口。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano kernel/device/rv64/cpu.hpp
 ```
 
 笔者想试的头一个地址是零。您可能会想到在 C++ 里写个空指针，解引用读一下不就行了吗？咱们这里要观察的是 RV64 处理器执行读指令时页表会不会拦下它。可咱们要是解引用空指针取值，按 C++23 的规定就已经是未定义行为了。编译器也没有义务给咱们留下一条指定的读指令。您把指针指向的类型改成 `volatile`，也不能把原本无效的访问变成合法的 C++ 操作。<RefLink :id="1" preview="C++ 未定义行为及空指针解引用示例。" />
@@ -101,7 +98,7 @@ int Main(const char* args) {
 
 ## 把编出来的程序翻回来看看
 
-请您打开 `cmake/rv64.cmake`，在上回新添的 `user/diagnostics/check.cpp` 后面，写上这回的 `user/diagnostics/fault.cpp`。咱们要加的是用户程序 `foreach` 里面的一行，可别写进了内核源文件的清单里。保存好了就回到 Ubuntu 编译：
+请您打开 `cmake/rv64.cmake`，在上回新添的 `user/diagnostics/check.cpp` 后面，写上这回的 `user/diagnostics/fault.cpp`。咱们要加的是用户程序 `foreach` 里面的一行，可别写进了内核源文件的清单里。保存好了就回到终端 编译：
 
 ```bash
 cd ~/cppos-lab/mine
@@ -137,7 +134,7 @@ cppos> fault
 panic: unexpected user trap
 ```
 
-咱们连第二条命令都还没机会敲，已经回到 Ubuntu 了。要是您看到的是 `unknown command or spawn failed`，可以用 `ls` 查查目录里有没有刚加的 `fault`，再回去核对用户程序的清单。如果您在链接时就遇到找不到 `ProbeLoad` 的错误，请核对 `cpu.S` 里的 `.global`、标签的大小写和头文件里的 `extern "C"`，改好了再重新构建 `kernel`。
+咱们连第二条命令都还没机会敲，已经回到终端 了。要是您看到的是 `unknown command or spawn failed`，可以用 `ls` 查查目录里有没有刚加的 `fault`，再回去核对用户程序的清单。如果您在链接时就遇到找不到 `ProbeLoad` 的错误，请核对 `cpu.S` 里的 `.global`、标签的大小写和头文件里的 `extern "C"`，改好了再重新构建 `kernel`。
 
 可 `unexpected user trap` 到底是哪种意外呀？咱们连是读出错了还是写出错了都不知道。请您把刚才的程序留着，下一篇咱们[把处理器交给内核的原因和地址打印出来](./03-report.md)，再来试试带参数的两条命令。
 

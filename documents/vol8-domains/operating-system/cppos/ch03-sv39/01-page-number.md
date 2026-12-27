@@ -47,12 +47,10 @@ current_status:
 
 ## 把这几个数写回上一站的工程
 
-请您在 WSL 的 Ubuntu 终端里打开上回和链接脚本共用的头文件。咱们继续用 C++23。要是您新开了终端，别忘了把第一站用的 LLVM 20 加回搜索路径。
+请您在终端里打开上回和链接脚本共用的头文件。咱们继续用 C++23。要是您新开了终端，别忘了把第一站用的 LLVM 20 加回搜索路径。
 
 ```bash
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 cd ~/cppos-lab/mine
-nano kernel/memory/page_config.h
 ```
 
 请您在 `#    include <stdint.h>` 下面添上 `#    include <bit>`，让它留在 `#ifdef __cplusplus` 保护的范围里，这样链接脚本就看不到 C++ 的头文件了。咱们再在 `kStackAlignment` 和 `kKernelText` 之间插入下面的定义，给将来要装的用户程序留出从 `0x10000` 开始、到 `0x400000` 之前的地方。
@@ -93,7 +91,6 @@ static_assert(kImageEnd < kUserTop - (kStackPages * kPageSize));
 
 ```bash
 mkdir -p ~/cppos-lab/lab
-nano ~/cppos-lab/lab/vpn.cpp
 ```
 
 ```cpp

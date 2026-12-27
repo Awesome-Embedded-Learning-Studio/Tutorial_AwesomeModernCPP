@@ -25,7 +25,6 @@ current_status:
 
 ```bash
 cd ~/cppos-lab/mine
-nano base/bytes.hpp
 ```
 
 ```cpp
@@ -45,7 +44,7 @@ inline void CopyBytes(void* target, const void* source, size_t size) noexcept {
 
 您看 `Page::words` 里一个元素就占了 8 字节，要是咱们直接拿它的元素个数当字节数，复制出来的长度可就不对了。这里把两端都转成了指向 `unsigned char` 的指针，`std::copy_n` 复制的元素数就跟字节数相同了。请您保证源和目标是两段不重叠的有效内存。要是调用 `map` 时省略了初始数据和长度，咱们用的默认长度就是 0，连 `std::copy_n` 也用不着调用了。<RefLink :id="1" preview="C++23 使用 copy_n 从起点复制指定数量的元素。" />
 
-现在请您用 `nano kernel/memory/space.cpp` 打开实现文件。等您找到 `#include "kernel/drivers/console.hpp"`，咱们在它前面补上一行：
+现在请您打开 `kernel/memory/space.cpp`。等您找到 `#include "kernel/drivers/console.hpp"`，咱们在它前面补上一行：
 
 ```cpp
 #include "base/bytes.hpp"
@@ -153,7 +152,7 @@ bool Space::map(uintptr_t address, Access access, const void* bytes, size_t size
 
 ## 故意少留一页
 
-请您用 `nano ~/cppos-lab/lab/short.cpp` 新建下面的实验。笔者特意把 `Check(root->words[0] == 0)` 放在归还别的页之前。因为就算空页数回到了 2，咱们也得防着根表里还留着一个指向已归还页的地址。
+请在 `~/cppos-lab/lab/` 里新建 `short.cpp`，写下面的实验。笔者特意把 `Check(root->words[0] == 0)` 放在归还别的页之前。因为就算空页数回到了 2，咱们也得防着根表里还留着一个指向已归还页的地址。
 
 ```cpp
 #include "kernel/memory/space.hpp"

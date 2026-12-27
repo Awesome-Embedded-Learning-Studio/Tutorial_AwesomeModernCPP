@@ -25,15 +25,13 @@ hello from RAM
 
 要是笔者只给您看这三行，您大概会觉得咱们已经试过了，第二次没写成也照样能读回原来的字。可您打开 `user/diagnostics/parent.cpp` 看看，失败的那次给的是 `hello denied`，两次读的却都是 `note`。咱们试出来的是拿程序的名字去保存会失败，旁边的 `note` 还能读。要是咱们给 `note` 自己写了半截才失败，刚才的程序还真看不出来。
 
-笔者想请您从头到尾只用 `note` 这个名字。在 Ubuntu 里咱们给它存一份中间带零的内容，再让同一个文件的第二次保存失败。等您把 `note` 读回来，长度得跟第一次写入的一样，连零后面的字母也不能变。回到自己的内核里，咱们就用 `write` 已经存好的 `hello from RAM` 再试一遍。
+笔者想请您从头到尾只用 `note` 这个名字。在终端里咱们给它存一份中间带零的内容，再让同一个文件的第二次保存失败。等您把 `note` 读回来，长度得跟第一次写入的一样，连零后面的字母也不能变。回到自己的内核里，咱们就用 `write` 已经存好的 `hello from RAM` 再试一遍。
 
 ## 咱们得让哪一句失败
 
 请您回到手写工程，咱们打开 `kernel/fs/ramfs.cpp`。笔者建议您从 `storage_[entry.slot][i]` 这一行倒着找，看看哪些地方还来得及返回 `-1`。咱们是从已经写好一份 `note` 的时候开始看的，所以这次 `index_of` 能找到这个名字，目录项里的 `external` 也是空指针。
 
 ```bash
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cd ~/cppos-lab/mine
 less kernel/fs/ramfs.cpp
 ```
@@ -44,11 +42,10 @@ less kernel/fs/ramfs.cpp
 
 ## 让下一回读把改过的地方显出来
 
-请您按 `q` 回到终端，在咱们的实验目录里新建 `preserve.cpp`。咱们这次只用 `RamFs` 和前面写好的 `Check`，所以不用启动模拟器。下面是完整的 Ubuntu 小程序，咱们用 C++23 编译。
+请您按 `q` 回到终端，在咱们的实验目录里新建 `preserve.cpp`。咱们这次只用 `RamFs` 和前面写好的 `Check`，所以不用启动模拟器。下面是完整的 Linux 小程序，咱们用 C++23 编译。
 
 ```bash
 cd ~/cppos-lab/lab
-nano preserve.cpp
 ```
 
 ```cpp
@@ -119,12 +116,11 @@ note: 3 bytes, x 0 y, next: !
 
 ## 把长度提前改了会怎么样
 
-光看通过的结果有点没意思，咱们试着让测试失败一次。请您在 Ubuntu 里另复制一份 `ramfs.cpp` 到实验目录，下面编译命令的最后一个源文件也得换成副本。要是您以前做过这个实验，就给副本换个没用过的名字，免得覆盖前面做过的改动。
+光看通过的结果有点没意思，咱们试着让测试失败一次。请您在终端里另复制一份 `ramfs.cpp` 到实验目录，下面编译命令的最后一个源文件也得换成副本。要是您以前做过这个实验，就给副本换个没用过的名字，免得覆盖前面做过的改动。
 
 ```bash
 cd ~/cppos-lab/lab
 cp -i ../mine/kernel/fs/ramfs.cpp early.cpp
-nano early.cpp
 ```
 
 在副本的 `int RamFs::write(...)` 左花括号后面、原来检查参数的第一句以前，您暂时插进下面这几行。笔者只想模拟一个人打算替换旧内容，所以找到了原来的可写文件，还没检查参数就把长度清成了零。后面本来的检查和复制都不要删。
@@ -151,16 +147,15 @@ clang++ -std=c++23 -I../mine preserve.cpp early.cpp -o early
 
 ## 用户交来的地址也可能有问题
 
-现在请您想一下，刚才 513 个字节的例子，咱们如果移到用户程序里去做，能不能试到同一行代码？您打开 `kernel/fs/files.cpp`，`TransferFile` 的开头就有一句 `kSize > sizeof(data)`。这次内核连文件的名字都不用取，就把请求退回去了。咱们在 Ubuntu 上单独试目录，正好能查到被这一层挡在后面的代码。
+现在请您想一下，刚才 513 个字节的例子，咱们如果移到用户程序里去做，能不能试到同一行代码？您打开 `kernel/fs/files.cpp`，`TransferFile` 的开头就有一句 `kSize > sizeof(data)`。这次内核连文件的名字都不用取，就把请求退回去了。咱们在 Linux 上单独试目录，正好能查到被这一层挡在后面的代码。
 
-可咱们要是在 Ubuntu 里直接调 `files.write`，又试不到内核会怎么处理用户给错的地址。所以咱们再弄一份副本，让自己的 `parent` 去交一次长度合适、地址却越过上界的请求。您要是还记得第三篇，咱们在那里试过读文件时往用户的内存里放不下，这回咱们倒过来试试写文件时取不全正文会怎么样。
+可咱们要是在终端里直接调 `files.write`，又试不到内核会怎么处理用户给错的地址。所以咱们再弄一份副本，让自己的 `parent` 去交一次长度合适、地址却越过上界的请求。您要是还记得第三篇，咱们在那里试过读文件时往用户的内存里放不下，这回咱们倒过来试试写文件时取不全正文会怎么样。
 
 ```bash
 cd ~/cppos-lab
 mkdir lab/save-again && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/save-again/
 cd ~/cppos-lab/lab/save-again
 pwd
-nano user/diagnostics/parent.cpp
 ```
 
 请您确认这是个新建成功的实验目录。咱们在 `parent.cpp` 开头原来的头文件旁边加上下面这几行。笔者要用 `Invoke` 直接传地址的数值，所以把前面用户调用那一小段也包含进来。
@@ -229,7 +224,7 @@ all processes reaped, free pages: 256
 
 这时您给它一个新名字 `overflow`，`write` 返回的就该是 `-1`。紧接着咱们还得用 `find` 看这个名字有没有留在目录里。要是您在检查空位以前就调用 `append`，此时连目录项都已经用光了，咱们就会写到目录数组的外面去。可您再拿 `ok` 去改第一份文件试试，咱们照样能读回刚写进去的两个字节。明明一个空位都没有了，为什么还能写？因为咱们改的是已有文件，用的还是头一次写入时分给它的那一行。
 
-现在请您在手写工程里把整站跑一遍。笔者用来核对下面输出的是 WSL2 里的 Arch Linux，编译和链接用的是 Clang 和 LLD 23.1.7，构建用的 CMake 是 4.5.2。笔者这里还用了 QEMU 11.2.0 和 OpenSBI 1.8.1。您在 Ubuntu 24.04 里继续用第一站装好的 LLVM 20 就行，程序编号和耗时不用照着笔者的数去调。
+现在请您在手写工程里把整站跑一遍。笔者用来核对下面输出的是 Arch Linux，编译和链接用的是 Clang 和 LLD 23.1.7，构建用的 CMake 是 4.5.2。笔者这里还用了 QEMU 11.2.0 和 OpenSBI 1.8.1。程序编号和耗时不用照着笔者的数去调。
 
 ```bash
 cd ~/cppos-lab/mine
@@ -244,7 +239,7 @@ tail -n 6 build-11/kernel.elf.serial.log
 100% tests passed out of 8
 ```
 
-您在 Ubuntu 24.04 用 CTest 3.28.3 时，末行的统计可能写成 `100% tests passed, 0 tests failed out of 8`。咱们只看是不是八项都过了，不必让标点也跟上面的输出一样。
+旧一点的 CTest，比如 3.28.3，末行的统计可能写成 `100% tests passed, 0 tests failed out of 8`。咱们只看是不是八项都过了，不必让标点也跟上面的输出一样。
 
 如果您只跑到了七项，咱们用 `ctest --test-dir build-11 -N` 列一下名字，看看是不是少了后来加进去的 `host.line`。如果您看见了八项，偏偏两份内核都在找同一句旧的目录内容，请您检查 `mine/test/boot.cmake` 有没有把 `cat` 和 `write` 加进程序名那一行。您也得核对一下第二次读文件的消息有没有漏写。
 

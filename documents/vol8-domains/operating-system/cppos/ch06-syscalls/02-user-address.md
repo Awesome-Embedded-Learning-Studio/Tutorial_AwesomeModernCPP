@@ -36,7 +36,7 @@ current_status:
 
 ## 让第二个字节落到没有映射的页上
 
-这个实验咱们在 WSL2 里就能做，连 QEMU 都省了。请您打开 `~/cppos-lab/mine/test/space.cpp` 里的 `test_ranges`。上回咱们给 `first` 映射了下面这页，开头写的是 `rx`，后面还剩下好大一片的零。
+这个实验咱们在 Linux 上就能做，连 QEMU 都省了。请您打开 `~/cppos-lab/mine/test/space.cpp` 里的 `test_ranges`。上回咱们给 `first` 映射了下面这页，开头写的是 `rx`，后面还剩下好大一片的零。
 
 ```cpp
 Check(first.map(kCode, Access::kExecute, "rx", sizeof("rx")));
@@ -59,7 +59,6 @@ Check(first.map(kCode, Access::kExecute, "rx", sizeof("rx")));
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-06 --target host_space
 ctest --test-dir build-06 -R '^host\.space$' --output-on-failure
 ```
@@ -70,7 +69,7 @@ ctest --test-dir build-06 -R '^host\.space$' --output-on-failure
 100% tests passed out of 1
 ```
 
-要是您用的是 Ubuntu 的 CMake 3.28.3，最后的汇总行里还会多出 `0 tests failed` 这几个字。您要是发现读一个字节就失败了，请看看试验代码是不是放在了 `first.reset()` 之后，那里咱们已经收回了映射。要是只有检查 `A` 的那句失败，咱们就去看复制发生在什么时候。
+要是您用的是 CMake 3.28.3，最后的汇总行里还会多出 `0 tests failed` 这几个字。您要是发现读一个字节就失败了，请看看试验代码是不是放在了 `first.reset()` 之后，那里咱们已经收回了映射。要是只有检查 `A` 的那句失败，咱们就去看复制发生在什么时候。
 
 ## 找到一页，怎么还不动手复制
 
@@ -113,12 +112,11 @@ for (uintptr_t cursor = address; cursor < address + size;
 
 ## 明明给的是同一个地址，怎么读出了两个字母
 
-请您在 WSL2 里另开一个实验文件。咱们只借用手写工程的内存管理代码，这样既不用动内核的源码，也省得咱们每试一个字母就重编一次 RV64 程序。
+请您另开一个实验文件。咱们只借用手写工程的内存管理代码，这样既不用动内核的源码，也省得咱们每试一个字母就重编一次 RV64 程序。
 
 ```bash
 mkdir -p ~/cppos-lab/lab/ch06
 cd ~/cppos-lab/lab/ch06
-nano address.cpp
 ```
 
 下面两段请您连着写。咱们打算从 `0x1fff` 读两个字节，正好读到 `0x1000` 这一页的末尾和 `0x2000` 那一页的开头。笔者特意让两个地址空间的头一页都可写，方便咱们在页尾各放一个不同的字母。
@@ -161,7 +159,7 @@ int main() {
 }
 ```
 
-要是您用的是 nano，按 `Ctrl+O` 再回车就保存好了，接着按 `Ctrl+X` 就能回到终端了。这里笔者故意用了两次 `%c`，让 `printf` 分别打印数组里的两个字符。因为 `pair` 里根本没放结尾的零，要是咱们拿 `%s` 去打印就会让它接着往后找。
+改好保存。这里笔者故意用了两次 `%c`，让 `printf` 分别打印数组里的两个字符。因为 `pair` 里根本没放结尾的零，要是咱们拿 `%s` 去打印就会让它接着往后找。
 
 接下来咱们在工程根目录编译，`-I.` 让编译器能从这里找到 `kernel` 和 `test` 开头的头文件。您还记得第二站本机测试里的 `test/poison.cpp` 吗？本机分配和回收页的时候，咱们靠里面的 `SetAccessible` 通知地址检查工具哪些页可以访问，所以编译时也得带上 `-fsanitize=address`。咱们用的是本机的 C++23 编译器，不要把给 RV64 准备的头文件加进来。
 

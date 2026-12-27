@@ -17,11 +17,10 @@ current_status:
 
 请您从咱们的 `probe.elf` 开头取 231 个字节。文件头是全的，前两个可装载段的记录也都在，连第三条都只差了最后一个字节。咱们[上回](./03-program-headers.md)明明说第三条不用装，那它少了一个字节，内核能不能就算了呢？
 
-咱们在 Ubuntu 里做一份短文件。请您在手写工程 `mine` 里启动命令，实验文件放进第二篇建好的 `../lab/elf`，这里的 231 按笔者手上的 `64 + 3 × 56 - 1` 算。要是您表里的数不一样，请按自己的结果改。
+咱们在终端里做一份短文件。请您在手写工程 `mine` 里启动命令，实验文件放进第二篇建好的 `../lab/elf`，这里的 231 按笔者手上的 `64 + 3 × 56 - 1` 算。要是您表里的数不一样，请按自己的结果改。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 head -c 231 build-05/kernel-programs/probe.elf > ../lab/elf/short.elf
 stat -c %s ../lab/elf/short.elf
 ```
@@ -216,10 +215,8 @@ ok=0 entry=99 count=0
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 ref="$HOME/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch05-elf"
 cp "$ref/test/elf.cpp" test/elf.cpp
-nano CMakeLists.txt
 ```
 
 请您只把顶层的 `set(PORTABLE_SOURCES ...)` 换成下面这一段。咱们把 `elf.cpp` 放在这里，内核和 Linux 上的测试就都能用到刚才写的 `ParseElf` 了。
@@ -231,7 +228,7 @@ set(PORTABLE_SOURCES
     kernel/process/elf.cpp)
 ```
 
-等您保存退出了，咱们再用 `nano test/CMakeLists.txt` 打开测试的配置。请您找到 `foreach` 那一行，在 `space` 后面添上 `elf` 就行了，循环里面的代码都留着。
+等您保存退出了，咱们再打开 `test/CMakeLists.txt`。请您找到 `foreach` 那一行，在 `space` 后面添上 `elf` 就行了，循环里面的代码都留着。
 
 ```cmake
 foreach(suite IN ITEMS pages space elf)

@@ -15,18 +15,17 @@ current_status:
 
 # RV64 内核里，哪些 C++ 头文件还能用？
 
-[上回咱们让内核自己关了机](../ch01-boot/08-shutdown.md)。关机以前笔者还想找块地方，存上 512 个 64 位的整数。因为待会儿咱们要反复用这块内存，笔者就想到了平常写 C++ 时常用的 `std::array`。下回再用的时候，咱们调用一下 `fill` 就能把整块填成同一个数了。
+[上回咱们让内核自己关了机](../ch01-boot/05-shutdown.md)。关机以前笔者还想找块地方，存上 512 个 64 位的整数。因为待会儿咱们要反复用这块内存，笔者就想到了平常写 C++ 时常用的 `std::array`。下回再用的时候，咱们调用一下 `fill` 就能把整块填成同一个数了。
 
 结果笔者连定义数组的那一行都没编译到，Clang 就说找不到 `array` 了。可上回咱们明明用过 `<stdint.h>` 呀！
 
 ## 同一个 clang++，怎么换了个目标就找不到了
 
-咱们接着用 WSL 里的 Ubuntu。请您把[第一站第八篇能自己关机的工程](../ch01-boot/08-shutdown.md)留在 `~/cppos-lab/mine`，那里的 `build` 也不用删。如果您还做了[第九篇的清零实验](../ch01-boot/09-boot-lab.md)，这回咱们不用实验里改过的内核。眼下咱们在工程外面试一小段 C++23 代码。
+咱们接着用 Linux 终端。请您把[第一站第五篇能自己关机的工程](../ch01-boot/05-shutdown.md)留在 `~/cppos-lab/mine`，那里的 `build` 也不用删。如果您还做了[第六篇的清零实验](../ch01-boot/06-boot-lab.md)，这回咱们不用实验里改过的内核。眼下咱们在工程外面试一小段 C++23 代码。
 
 ```bash
 mkdir -p ~/cppos-lab/lab
 cd ~/cppos-lab/lab
-nano headers.cpp
 ```
 
 请您敲入下面这几行。除了 `<array>`，笔者还多带了一个 `<memory>`。等咱们写到自动归还内存的时候，里面的 `std::unique_ptr` 就派上用场了。眼下咱们只试试编译器能不能读懂它。
@@ -42,19 +41,18 @@ extern "C" unsigned long first(const Words& words) {
 }
 ```
 
-咱们在 64 位 Linux 和下面选用的 RV64 调用约定下做实验，两边的 `unsigned long` 都占 8 字节。`Words` 是这个数组类型的别名。咱们让编译器用 `static_assert` 核对整个数组占多少字节，`first` 做的事就更简单了，返回数组里的头一个数。您按 `Ctrl+O` 再按回车保存了文件，按 `Ctrl+X` 就能退出了。
+咱们在 64 位 Linux 和下面选用的 RV64 调用约定下做实验，两边的 `unsigned long` 都占 8 字节。`Words` 是这个数组类型的别名。咱们让编译器用 `static_assert` 核对整个数组占多少字节，`first` 做的事就更简单了，返回数组里的头一个数。保存好文件。
 
-如果您按第一站的办法在 Ubuntu 24.04 里装了 LLVM 20，每次新开终端都请您重新选一下工具。您要是沿用自己验证过的版本，下面设置 `PATH` 的一行就不用敲了。
+咱们先在 Linux 本地试一下，看编译器认不认这两个头文件。
 
 ```bash
 cd ~/cppos-lab/lab
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 command -v clang++ ld.lld llvm-nm
 clang++ --version
 clang++ -std=c++23 -fsyntax-only headers.cpp
 ```
 
-咱们用了 `-fsyntax-only`，编译器检查完源程序就停了。既然咱们没让它链接，当然也用不着写 `main`。如果您在这一步就遇到了找不到 `array` 的报错，请按[第一站的安装步骤](../ch01-boot/01-first-boot.md)补齐 `build-essential` 和 Clang。等您能在 Ubuntu 本地编译了，咱们再换成 RV64 目标试试。
+咱们用了 `-fsyntax-only`，编译器检查完源程序就停了。既然咱们没让它链接，当然也用不着写 `main`。如果您在这一步就遇到了找不到 `array` 的报错，说明本机还缺 C++ 编译器，请回到[首页的工具清单](../index.md#动手之前要备好的工具)核对。等您能在 Linux 本地编译了，咱们再换成 RV64 目标试试。
 
 ```bash
 clang++ --target=riscv64-unknown-elf -march=rv64imac_zicsr_zifencei -mabi=lp64 \
@@ -93,26 +91,17 @@ mkdir -p ~/cppos-lab
 ln -sT "$PWD" "$HOME/cppos-lab/source"
 ```
 
-咱们要用的脚本叫 `prepare-headers.sh`。请您在 Ubuntu 里装上下载用的 `curl` 和解压用的 `zstd`。脚本用普通用户的身份跑就行了。
+请您按[首页的工具清单](../index.md#动手之前要备好的工具)装一套 RV64 裸机 GCC，multilib 里要有 `rv64imac` 配 `lp64`。咱们要的是它带的 C++ 标准库头文件，也就是 GCC 的 libstdc++ 给裸机准备的那一套，编译程序的还是刚才的 Clang，GCC 自己的命令一个都不用敲。
+
+装好以后，头文件就在这个 GCC 的 `include/c++/<版本>` 目录下面。笔者用的是 GCC 16.2.0，它在笔者的机器上把目录放在 `/usr/riscv64-elf/include/c++/16.2.0`，下面的命令里写的就是这个，您要换成自己那一套的。
 
 ```bash
-sudo apt update
-sudo apt install curl zstd
-cd ~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos
-bash prepare-headers.sh
+headers=/usr/riscv64-elf/include/c++/16.2.0
+ls "$headers/array" "$headers/memory"
+ls "$headers/riscv64-elf/rv64imac/lp64/bits/c++config.h"
 ```
 
-您会看到脚本下载了一个名字里带着 `x86_64` 的 Arch Linux 软件包。咱们在 Ubuntu 里要安装 Arch 的编译器吗？不用。笔者只取了包里 `usr/riscv64-elf/include/c++/16.2.0` 下面的文件。咱们用的是 GCC 的 C++ 标准库（libstdc++）给裸机准备的头文件，编译程序的还是刚才的 Clang。
-
-脚本会拿下载文件的 SHA-256 校验值跟脚本里给出的值比较。等您看到了校验成功的消息，别漏了末尾一行 `export`。明明脚本都知道头文件放在哪儿了，怎么还要咱们自己敲一遍？因为刚才运行脚本的是另一个 Bash 进程，咱们当前的终端可没跟着改环境变量。请您在这里执行一次：
-
-```bash
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-ls "$CPPOS_RV64_CXX_HEADERS/array" "$CPPOS_RV64_CXX_HEADERS/memory"
-ls "$CPPOS_RV64_CXX_HEADERS/riscv64-elf/rv64imac/lp64/bits/c++config.h"
-```
-
-咱们再运行同一个脚本，它会复用已经下载好的包，校验通过了再解压。如果您遇到校验失败，请看报错指向的文件。要是 `~/cppos-lab/toolchain` 里已有同名的损坏压缩包，请您把损坏的包改名留作检查。这样咱们再运行脚本时就会重新下载了，校验的几行可得留着。
+`headers` 只是 Bash 里的一个变量，后面几条命令靠它少敲几个字，新开终端就得再设一次。两行 `ls` 都列出了文件，咱们再往下找。
 
 ## 头文件明明在上面，怎么还要往下找那么深
 
@@ -120,11 +109,10 @@ ls "$CPPOS_RV64_CXX_HEADERS/riscv64-elf/rv64imac/lp64/bits/c++config.h"
 
 ```bash
 cd ~/cppos-lab/lab
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 clang++ --target=riscv64-unknown-elf -march=rv64imac_zicsr_zifencei -mabi=lp64 \
     -ffreestanding -fno-exceptions -fno-rtti -std=c++23 -O2 \
-    -isystem "$CPPOS_RV64_CXX_HEADERS" \
-    -isystem "$CPPOS_RV64_CXX_HEADERS/riscv64-elf/rv64imac/lp64" \
+    -isystem "$headers" \
+    -isystem "$headers/riscv64-elf/rv64imac/lp64" \
     -c headers.cpp -o headers.o
 llvm-nm headers.o
 ```
@@ -141,15 +129,15 @@ llvm-nm headers.o
 您要是把它们写进全局的 `CPLUS_INCLUDE_PATH`，连开头那个 Linux 程序也可能去读裸机的配置。咱们只在编 RV64 的 C++ 代码时加上两处 `-isystem`。
 :::
 
-咱们编过了 `array`，是不是就能确定这套头文件和编译器配得上了？笔者在 Arch WSL2 里解出了 Ubuntu 24.04 的 Clang 18.1.3，给它配的也是上面 GCC 16.2.0 的裸机头文件。等编到第三站用 `std::span` 的地方，笔者在 `bits/stl_iterator.h` 里读到了下面的报错：
+咱们编过了 `array`，是不是就能确定这套头文件和编译器配得上了？笔者拿 Clang 18.1.3 配上面 GCC 16.2.0 的裸机头文件试过。等编到第三站用 `std::span` 的地方，笔者在 `bits/stl_iterator.h` 里读到了下面的报错：
 
 ```text
 error: member access into incomplete type 'const __normal_iterator<unsigned char *, __iter_tag>'
 ```
 
-您要是也遇到了同样的错误，就不用再给 `-isystem` 添目录了。编译器都已经读到头文件里的代码了，咱们得检查实际用的是哪个版本。笔者保留了同一套裸机头文件，换用 Ubuntu 软件包里的 Clang 和 LLD 20.1.2 就编过了。请您按[第一站的安装说明](../ch01-boot/01-first-boot.md)补齐配套的工具，重新执行本篇开头的 `export PATH`，再分别试一下 Linux 和 RV64 的编译命令。您不用改标准库里的代码。
+您要是也遇到了同样的错误，就不用再给 `-isystem` 添目录了。编译器都已经读到头文件里的代码了，咱们得检查实际用的是哪个版本。笔者保留了同一套裸机头文件，换用 Clang 和 LLD 20.1.2 就编过了。请您按[首页的工具清单](../index.md#动手之前要备好的工具)换用 20 或更新的版本，再分别试一下 Linux 和 RV64 的编译命令。您不用改标准库里的代码。
 
-等咱们把 Linux 测试接进来，CMake 才会在第一次配置 `build-02` 的时候记下 `CPPOS_RV64_CXX_HEADERS` 指定的目录。眼下咱们还没动 `mine` 里的工程。请您收好刚才写的实验程序，[下一篇咱们把 512 个整数放进内核的一页里](./02-page.md)，看看占够 4096 字节还差什么。
+等咱们把 Linux 测试接进来，CMake 会自己向裸机 GCC 问这个目录，不用咱们再敲。眼下咱们还没动 `mine` 里的工程。请您收好刚才写的实验程序，[下一篇咱们把 512 个整数放进内核的一页里](./02-page.md)，看看占够 4096 字节还差什么。
 
 <ReferenceCard title="参考文献">
   <ReferenceItem :id="1" author="LLVM" title="Cross-compilation using Clang" url="https://clang.llvm.org/docs/CrossCompilation.html" />

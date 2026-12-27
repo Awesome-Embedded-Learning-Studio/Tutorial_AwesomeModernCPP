@@ -23,11 +23,10 @@ current_status:
 
 咱们从开机的地方往回找。`KernelMain` 调 `Kernel::run` 的时候，进程表里还没有一个正在运行的用户进程。笔者想沿用原来的习惯，把第一个编号 `1` 留给开机时要运行的程序。这样咱们正好能拿没用到的 `0` 表示没有父进程。
 
-请您在 WSL 的 Ubuntu 终端里回到工程目录，打开上回规定进程表大小的头文件。要是您用 `nano`，每改好一个文件就按 `Ctrl+O` 和回车保存您的改动，再按 `Ctrl+X` 就能退出了。
+请您在终端里回到工程目录，打开上回规定进程表大小的头文件。
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/process/process_config.h
 ```
 
 咱们在 `namespace process` 里找到 `kInitPid`，紧挨着它的上面加一行：
@@ -36,11 +35,7 @@ nano kernel/process/process_config.h
 inline constexpr long kNoParent = 0;
 ```
 
-您保存退出以后，咱们再打开定义进程的头文件：
-
-```bash
-nano kernel/process/process.hpp
-```
+您保存退出以后，咱们再打开定义进程的头文件 `kernel/process/process.hpp`：
 
 请您找到 `struct Process`，在原来存放 `pid` 的地方加上父进程的编号。这里笔者把原来的一行也列出来了，您只添第二行就好：
 
@@ -171,12 +166,10 @@ void Kernel::run(const char* initial) {
 Kernel{}.run("parent");
 ```
 
-咱们在 Ubuntu 终端里启动改好的内核：
+咱们在终端里启动改好的内核：
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-08 --target run
 ```
 
@@ -216,11 +209,7 @@ grep name_parent build-08/kernel-programs/images.S
 
 咱们已经知道 `Spawn` 会把用户给的两个地址交给内核，可到了 `Kernel::spawn`，装名字和参数的两个数组也都是局部变量。等到 `hello` 真能开始运行的时候，`Kernel::spawn` 早就返回了。您有没有担心过，子进程拿到的字符串会不会还在这个局部数组里呀？
 
-笔者想拿 `worker` 做个实验，因为它会把收到的字符串打印出来。您打开父程序的源文件：
-
-```bash
-nano user/diagnostics/parent.cpp
-```
+笔者想拿 `worker` 做个实验，因为它会把收到的字符串打印出来。您打开父程序的源文件 `user/diagnostics/parent.cpp`：
 
 咱们只把 `Main` 暂时换成下面的函数，头文件的包含保留着。您不用改 `worker.cpp`，这回咱们仍让它像上一站那样返回零。
 
@@ -253,11 +242,7 @@ old: resumed
 all processes reaped, free pages: 256
 ```
 
-咱们在 `Spawn` 返回之前就把映像和栈都装好了。您顺着 `ProcessBuilder::load` 里的 `LoadUser` 找到装载器的实现：
-
-```bash
-nano kernel/process/load.cpp
-```
+咱们在 `Spawn` 返回之前就把映像和栈都装好了。您顺着 `ProcessBuilder::load` 里的 `LoadUser` 打开装载器的实现 `kernel/process/load.cpp`：
 
 请您翻到 `map_stack` 的末尾，看看咱们把字符串写到了哪里：
 

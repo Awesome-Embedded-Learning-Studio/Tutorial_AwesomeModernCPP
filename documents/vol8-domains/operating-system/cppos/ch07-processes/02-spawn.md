@@ -21,27 +21,16 @@ current_status:
 
 ## 咱们手里已经有了 hello
 
-您看咱们手里不是还有个 `hello` 吗？`worker` 的事倒不忙。您在 WSL 的 Ubuntu 里进入上回的工程，暂时沿用第六站的构建配置。咱们另开一个构建目录，只让 CMake 帮咱们编译用户程序，顺便看看它替咱们写了什么汇编。
-
-要是您上回手动指定了 OpenSBI 固件，这回换了 `build-07`，CMake 可不会去读旧目录里的配置。请您在下面 `cmake -S` 那行末尾再加上 `-DCPPOS_SBI=`，等号后面接原来固件文件的绝对路径。您一直用的是 `default`，就不用改命令了。
+您看咱们手里不是还有个 `hello` 吗？`worker` 的事倒不忙。您在 Linux 里进入上回的工程，暂时沿用第六站的构建配置。咱们另开一个构建目录，只让 CMake 帮咱们编译用户程序，顺便看看它替咱们写了什么汇编。
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-cmake -S . -B build-07 -G Ninja -DCPPOS_RV64_CXX_HEADERS="$CPPOS_RV64_CXX_HEADERS"
+cmake -S . -B build-07 -G Ninja
 cmake --build build-07 --target kernel_app_hello
 cat build-07/kernel-programs/images.in
 ```
 
 咱们看 `images.in`，因为 CMake 在配置工程的时候就把它生成好了。您只编译 `hello`，不一定已经有了给内核汇编的 `images.S`。
-
-要是您连配置这一步都没过去，咱们看看 `cmake/rv64.cmake` 里报错的这一句：
-
-```cmake
-message(FATAL_ERROR "Check CPPOS_RV64_CXX_HEADERS: ${CPPOS_RV64_CXX_HEADERS}")
-```
-
-请您到报错里冒号后面给出的目录里找 `memory`。咱们还得往下找到 `rv64imac/lp64`，看看里面的 `bits/c++config.h` 在不在。您改好导出的目录以后，再带上刚才的 `-D` 参数配置一次，免得 CMake 继续用上回缓存的路径。
 
 您在 `images.in` 的末尾可以找到这几行。咱们还用着第六站的配置，所以 `hello` 后面就没别的程序了：
 
@@ -61,7 +50,6 @@ kPrograms:
 
 ```bash
 mkdir -p kernel/core
-nano kernel/core/dispatch.hpp
 ```
 
 ```cpp
@@ -135,11 +123,7 @@ Image find_image(const char* name) {
 
 咱们故意让头一次装载用空映像，第二次才给它真正的 ELF。笔者希望第二回还拿得到 1 号，您也别在表里找到一个只有名字、没有用户栈的进程。要是咱们一找到空位就把名字和编号往里面写，往后不管哪一步出了错，咱们都得回头把它们擦掉。上回写 `LoadUser` 的时候咱们怎么处理来着？
 
-您翻一翻 `kernel/process/load.cpp`，上回咱们拿局部变量 `pending` 试着装，等用户栈也有了，才把装好的地址空间交出去。咱们这回再往外多管一点，连同名字和编号一起准备好了才动进程表。请您新建一个文件：
-
-```bash
-nano kernel/process/process.cpp
-```
+您翻一翻 `kernel/process/load.cpp`，上回咱们拿局部变量 `pending` 试着装，等用户栈也有了，才把装好的地址空间交出去。咱们这回再往外多管一点，连同名字和编号一起准备好了才动进程表。请您新建 `kernel/process/process.cpp`：
 
 这里笔者用一个临时的 `ProcessBuilder` 准备一个进程，咱们暂时不用把它放到头文件里。
 
@@ -243,11 +227,7 @@ long Processes::spawn(Image image, const char* name, const char* args) {
 
 ## 问两个进程要同一个地址上的字节
 
-咱们新建一个 Ubuntu 上的 C++23 程序：
-
-```bash
-nano ~/cppos-lab/lab/twins.cpp
-```
+咱们在 `~/cppos-lab/lab/` 里新建一个 Linux 上的 C++23 程序 `twins.cpp`：
 
 笔者这里让它从命令行接收 ELF 的路径，再把整个文件的内容按字节读到 `bytes` 里。留意 `bytes` 得在咱们装载的时候还活着，因为 `Image` 里只存了数据的地址和长度。
 
@@ -301,7 +281,7 @@ pc=0x10000 sp=0x7fff80 free=236
 same sp: 1, same satp: 0
 ```
 
-咱们明明还没写 `next()`，怎么就有了 A 和 B？因为上面这几行是 Ubuntu 上的小程序自己打的。您甚至没调用过 `RunUser`。咱们只做了装载，`LoadUser` 里面的 `map_stack` 就已经把参数连同结尾的零复制到了新栈上，顺手还把这个地址同时填进了 `sp` 和准备交给用户的 `a0`。
+咱们明明还没写 `next()`，怎么就有了 A 和 B？因为上面这几行是 Linux 上的小程序自己打的。您甚至没调用过 `RunUser`。咱们只做了装载，`LoadUser` 里面的 `map_stack` 就已经把参数连同结尾的零复制到了新栈上，顺手还把这个地址同时填进了 `sp` 和准备交给用户的 `a0`。
 
 您看最后一行，两个栈指针的确相等。笔者这次读到的是 `0x7fff80`，它离用户地址上界 `0x800000` 正好差了预留的 128 字节。可您在上面读字符串时用的是 `p.space.string`，这一回的 `p` 和下一回的 `p` 管着不同的页表。所以咱们拿同一个数字去问，头一个给了 `A`，第二个却给了 `B`。
 
@@ -345,11 +325,7 @@ args: -1
 
 咱们创建失败只返回 `-1`，刚才递给它空映像的时候，您当然知道错在哪儿。要是同一份映像头几回都装进去了，到了后面某一次才不行了，您会不会下意识地去看页池还剩几页？
 
-咱们不改进程表，就拿刚才的 `hello` 试试。请您在 Ubuntu 终端里敲：
-
-```bash
-nano ~/cppos-lab/lab/full.cpp
-```
+咱们不改进程表，就拿刚才的 `hello` 试试。请您在 `~/cppos-lab/lab/` 里新建 `full.cpp`：
 
 开头读 ELF 的几行照旧，咱们故意让九次装载连名字和参数都一样，连刚才那次试错的空映像也不用了。您留下这个文件，到最后一篇笔者还想用上它。
 

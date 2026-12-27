@@ -23,17 +23,14 @@ current_status:
 
 ## 让父进程把第二次的结果也查一下
 
-如果您刚做完数页的实验，请回到 Ubuntu 的终端里敲下面几行。咱们要改回 `mine` 里的 C++23 工程了，别把实验目录里临时加的打印也带到下一站去。
+如果您刚做完数页的实验，请回到终端里敲下面几行，回到 `mine` 以后打开 `user/diagnostics/parent.cpp`。咱们要改回 `mine` 里的 C++23 工程了，别把实验目录里临时加的打印也带到下一站去。
 
 ```bash
 cd ~/cppos-lab/mine
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano user/diagnostics/parent.cpp
 ```
 
-请您把这个文件换成下面的样子。笔者把打印 `parent: got zero` 的地方换了一句话。您再数数两个 `if` 里的 `Wait`，每回等到了想要的退出码，咱们就拿着同一个编号再等一回。
+请把它换成下面的样子。笔者把打印 `parent: got zero` 的地方换了一句话。您再数数两个 `if` 里的 `Wait`，每回等到了想要的退出码，咱们就拿着同一个编号再等一回。
 
 ```cpp
 #include "user/runtime/runtime.hpp"
@@ -118,7 +115,7 @@ parent->waiting_for == caller.pid
 
 假如笔者现在把这个条件去掉，只要看见等着的父进程就叫醒它，上面的程序还真查不出来。因为每回咱们都只留了一个子进程给它等，哪里有机会叫错人呢？
 
-咱们把进程表单独拿到 Ubuntu 上试试。上一站的 `test/process.cpp` 已经准备好了从 ELF 读映像的代码。请您对照一下新版的测试，下面的 `diff` 只给您看差别，发现两边的内容不同时会以 `1` 退出。要是您自己加过练习，请按差别合并原有的测试，别用后面的 `cp` 覆盖了自己的改动。
+咱们把进程表单独拿到 Linux 上试试。上一站的 `test/process.cpp` 已经准备好了从 ELF 读映像的代码。请您对照一下新版的测试，下面的 `diff` 只给您看差别，发现两边的内容不同时会以 `1` 退出。要是您自己加过练习，请按差别合并原有的测试，别用后面的 `cp` 覆盖了自己的改动。
 
 ```bash
 cd ~/cppos-lab/mine
@@ -126,13 +123,13 @@ ref="$HOME/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch08-wait"
 diff -u test/process.cpp "$ref/test/process.cpp"
 ```
 
-如果您用的是上一站原有的测试，没有额外的改动，就可以在 Ubuntu 的终端里执行这一句。咱们只换这个长测试，前面手写的进程表和内核代码都不动。
+如果您用的是上一站原有的测试，没有额外的改动，就可以在终端里执行这一句。咱们只换这个长测试，前面手写的进程表和内核代码都不动。
 
 ```bash
 cp ~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch08-wait/test/process.cpp test/process.cpp
 ```
 
-请您找到里面的 `wait_order`。咱们把同一份映像用了两次，创建了 `a` 以后又创建了 `b`，可是父进程要等的偏偏是 `b`。这里拿到的 `Image` 来自 `hello.elf`，测试不会在 Ubuntu 上执行里面的 RISC-V 指令，咱们自己调 `next()` 和 `finish()` 来安排谁更早退出。
+请您找到里面的 `wait_order`。咱们把同一份映像用了两次，创建了 `a` 以后又创建了 `b`，可是父进程要等的偏偏是 `b`。这里拿到的 `Image` 来自 `hello.elf`，测试不会在 Linux 上执行里面的 RISC-V 指令，咱们自己调 `next()` 和 `finish()` 来安排谁更早退出。
 
 ```cpp
     tasks.wait(*parent, kSecond);
@@ -174,8 +171,6 @@ cp ~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch08-wait/test/process.c
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-08 --target host_process
 ctest --test-dir build-08 -R '^host\.process$' --output-on-failure
 ```
@@ -198,8 +193,6 @@ mkdir -p lab
 mkdir lab/wait-errors && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/wait-errors/
 cd ~/cppos-lab/lab/wait-errors
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-08 -G Ninja -DBUILD_TESTING=ON
 ```
 
@@ -283,17 +276,15 @@ set(expected
     "all processes reaped, free pages: 256")
 ```
 
-咱们在 Ubuntu 终端跑一回全部测试，再从串口日志里看一次打印的内容。第一次单独用 `run` 看到的字直接去了终端，下面的日志是跑 `check` 时另外生成的。
+咱们在终端跑一回全部测试，再从串口日志里看一次打印的内容。第一次单独用 `run` 看到的字直接去了终端，下面的日志是跑 `check` 时另外生成的。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-08 --target check
 tail -n 6 build-08/kernel.elf.serial.log
 ```
 
-笔者这边 `host.pages`、`host.space`、`host.elf` 和 `host.process` 都通过了，接着 QEMU 又跑了普通内核和带未定义行为检查的内核。笔者在同一个 Arch Linux（WSL2）环境里换了两套工具。下面这回用的是从 Ubuntu 24.04 软件包里单独解出来的 CMake 3.28.3，咱们看到的汇总是：
+笔者这边 `host.pages`、`host.space`、`host.elf` 和 `host.process` 都通过了，接着 QEMU 又跑了普通内核和带未定义行为检查的内核。笔者在同一个 Arch Linux环境里换了两套工具。下面这回用的是 CMake 3.28.3，咱们看到的汇总是：
 
 ```text
 100% tests passed, 0 tests failed out of 6

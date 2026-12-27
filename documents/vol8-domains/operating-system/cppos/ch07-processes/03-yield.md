@@ -30,13 +30,12 @@ Print(": running\n");
 
 笔者想把让出处理器的动作单独写成一个函数，名字就叫 `Yield` 好了。您在两次 `Print` 都结束以后才调用它，咱们就到这儿停一停。等下一回轮到您，用户程序看见的还是一次普普通通的函数返回，拿到的返回值是 0。至于中间让谁跑了，甚至有没有别的进程可选，咱们写用户程序的时候都不用替内核操心。
 
-您在 Linux 的手册里也能找到 `sched_yield` 这个名字。咱们只借它主动让出处理器的意思，Linux 里还得看线程具体用的调度策略，您不能靠在两个 Ubuntu 程序里各写一次 `sched_yield`，就要求它们按咱们这回的次序打印。<RefLink :id="1" preview="Linux 手册说明了 sched_yield 和调度策略的关系，也提到可能再次选回自己。" />
+您在 Linux 的手册里也能找到 `sched_yield` 这个名字。咱们只借它主动让出处理器的意思，Linux 里还得看线程具体用的调度策略，您不能靠在两个 Linux 程序里各写一次 `sched_yield`，就要求它们按咱们这回的次序打印。<RefLink :id="1" preview="Linux 手册说明了 sched_yield 和调度策略的关系，也提到可能再次选回自己。" />
 
-咱们回到 WSL 的 Ubuntu 终端，把用户程序请求让出处理器的办法写出来。笔者还想顺便给 `GetPid` 留个号，等程序恢复了就能问问内核，我还是刚才那个进程吗？
+咱们回到终端，打开 `kernel/abi/syscall.hpp`，把用户程序请求让出处理器的办法写出来。笔者还想顺便给 `GetPid` 留个号，等程序恢复了就能问问内核，我还是刚才那个进程吗？
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/abi/syscall.hpp
 ```
 
 您保留开头的头文件和 `#pragma once`，把原来的 `Call` 枚举补成下面这样。这里 `kGetPid` 的 2 是请求的号码，可别把它和第二个进程的 2 号弄混了。哪怕咱们让第一个进程来问，发出的请求也得是 2 号。
@@ -51,7 +50,7 @@ enum class Call : uintptr_t {
 };
 ```
 
-您敲 `nano user/runtime/runtime.hpp`，在 `Exit` 的声明下面添加两行。咱们不用从用户程序传一个进程号进去，因为内核接到请求的时候就知道刚才运行的是谁。
+您打开 `user/runtime/runtime.hpp`，在 `Exit` 的声明下面添加两行。咱们不用从用户程序传一个进程号进去，因为内核接到请求的时候就知道刚才运行的是谁。
 
 ```cpp
 long GetPid();
@@ -88,7 +87,7 @@ EnvironmentCall:
 
 咱们从请求进来的时候往下走。CPU 因为用户态的 `ecall` 进了内核，汇编已经把当时的寄存器往 A 的 `Context` 里存好了。咱们在 C++ 里看见的 `context.args.first` 就是那一刻的 `a0`。等咱们下次要进用户态了，汇编还要从选中进程的 `Context` 把寄存器装回去。既然 A 再运行时还得来自己的 `Context` 取数，咱们趁 A 还在手里，直接把 A 留下的 `a0` 改成 0 就行了。至于什么时候才装回处理器，咱们可以等等再决定。
 
-您敲 `nano kernel/core/dispatch.cpp`，找到上回 `find_image` 所在的匿名命名空间。咱们在它结束以后添上下面的成员函数。原来 `run_image` 里判断请求号的几句，咱们这回集中放在这里，等启动入口换过来就不用留两份了。
+您打开 `kernel/core/dispatch.cpp`，找到上回 `find_image` 所在的匿名命名空间。咱们在它结束以后添上下面的成员函数。原来 `run_image` 里判断请求号的几句，咱们这回集中放在这里，等启动入口换过来就不用留两份了。
 
 ```cpp
 void Kernel::system_call(Process& caller) {
@@ -141,7 +140,7 @@ RISC-V 在处理这次异常的时候，留给咱们的 `sepc` 指向引发异�
 
 ## 不启动 QEMU，咱们能看到准备好的返回值吗？
 
-笔者想专门测测刚才那个 `&`。这回咱们故意在保存的 `a0` 里塞一个不相干的 99，再假装用户程序问了一次自己的编号，紧接着又请求让出了处理器。您敲 `nano ~/cppos-lab/lab/yield.cpp`，把下面的程序放在实验目录里，千万别把它加进内核的 CMake 配置。
+笔者想专门测测刚才那个 `&`。这回咱们故意在保存的 `a0` 里塞一个不相干的 99，再假装用户程序问了一次自己的编号，紧接着又请求让出了处理器。您在 `~/cppos-lab/lab/` 里新建 `yield.cpp`，把下面的程序放进去，千万别把它加进内核的 CMake 配置。
 
 ```cpp
 #include "kernel/core/dispatch.hpp"
@@ -198,7 +197,6 @@ ready=1 pc=0x2008 a0=0
 ```bash
 cd ~/cppos-lab/mine
 cp kernel/core/dispatch.cpp ~/cppos-lab/lab/by-value.cpp
-nano ~/cppos-lab/lab/by-value.cpp
 ```
 
 您用 `Ctrl+W` 搜 `caller.context.args`，在等号左边只删掉 `auto` 后面的 `&`。别把函数参数 `Process& caller` 也改掉了，咱们还得靠它直接改到进程记录。保存以后您照着下面编译：
@@ -220,7 +218,7 @@ ready=1 pc=0x2008 a0=99
 
 您还可以让这个试验更接近用户程序刚进来的样子。把 `yield.cpp` 里的 99 改成 0，重新编译错误的版本，第二行是不是看着又对了？咱们没修任何地方，只不过写错地方的返回值刚巧跟原来的值相等罢了。等您把 `yield.cpp` 改回去，出错的 `by-value.cpp` 就留在实验目录里，往后咱们的正式工程仍旧编译 `kernel/core/dispatch.cpp`。
 
-您在 `yield.cpp` 里找找，刚才那个 99 是咱们写进 `a.context.args.first` 的。它就是此刻处理器里的 `a0` 吗？咱们眼下用的是 Ubuntu 上的普通 C++ 对象，连它存放的地址都跟将来 QEMU 里的内核无关。您可以把这个试验看成刚才汇编已经替咱们把寄存器存好以后，单独调用中间的 C++ 函数。它能查出咱们有没有改对内存里的数，至于汇编能不能按同样的位置把数装回来，还得等用户程序真的用上这个结果才知道。
+您在 `yield.cpp` 里找找，刚才那个 99 是咱们写进 `a.context.args.first` 的。它就是此刻处理器里的 `a0` 吗？咱们眼下用的是 Linux 上的普通 C++ 对象，连它存放的地址都跟将来 QEMU 里的内核无关。您可以把这个试验看成刚才汇编已经替咱们把寄存器存好以后，单独调用中间的 C++ 函数。它能查出咱们有没有改对内存里的数，至于汇编能不能按同样的位置把数装回来，还得等用户程序真的用上这个结果才知道。
 
 ## 真让每次打印都换人试试看
 
@@ -257,7 +255,7 @@ all processes reaped, free pages: 256
 
 如果您做到第四篇又回来重新编译模拟调用的程序，可能会看到链接器报 `Kernel::run` 重复定义的错误。因为咱们后面要给它写真的实现，这个小试验只适合眼下的工程。您把这回编好的 `~/cppos-lab/lab/yield` 留着就行，后面用真实的用户程序接着验证。
 
-您再看咱们在 Ubuntu 里写的模拟程序，明明只建了一个 A，它也照样把状态改回了就绪。那咱们要是在进程表里也只放一个 A，接下来轮到谁跑？咱们让 `cursor_` [顺着空位绕一圈](./04-round-robin.md)，看看还能不能找到刚才让出处理器的 A。
+您再看咱们在终端里写的模拟程序，明明只建了一个 A，它也照样把状态改回了就绪。那咱们要是在进程表里也只放一个 A，接下来轮到谁跑？咱们让 `cursor_` [顺着空位绕一圈](./04-round-robin.md)，看看还能不能找到刚才让出处理器的 A。
 
 <ReferenceCard title="参考文献">
 <ReferenceItem :id="1" author="Linux man-pages" title="sched_yield(2)" url="https://man7.org/linux/man-pages/man2/sched_yield.2.html" />

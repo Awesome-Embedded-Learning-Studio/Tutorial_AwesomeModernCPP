@@ -1,6 +1,6 @@
 ---
 title: "按段填好物理页，再建立用户映射"
-description: "用 Space::map 把段逐页装进内存，在 Ubuntu 上读回数据、试写代码页，再让一段跨过两道页边界。"
+description: "用 Space::map 把段逐页装进内存，在 Linux 上读回数据、试写代码页，再让一段跨过两道页边界。"
 chapter: 5
 order: 5
 tags: [host, cpp-modern, beginner, 实战]
@@ -17,11 +17,10 @@ current_status:
 
 咱们才决定不许往代码页里写，转过头来就要往里面填一百多字节的机器指令。您要是用 `space.map` 建好了可执行的映射，等您再拿 `space.write` 往里填的时候，第三站写的检查就该跟您过不去了。
 
-笔者想请您在 WSL2 的 Ubuntu 终端里打开 `kernel/memory/space.cpp`，从 `Space::map` 的末尾往上看。咱们其实已经把这件事做了一半。
+笔者想请您在终端里打开 `kernel/memory/space.cpp`，从 `Space::map` 的末尾往上看。咱们其实已经把这件事做了一半。
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/memory/space.cpp
 ```
 
 ```cpp
@@ -116,7 +115,7 @@ bool map_segment(Space& space, const Segment& segment) {
 
 ## 不用切换页表也能读出 40 吗
 
-请您在 `../lab/elf/map.cpp` 里写下面这个实验。咱们沿用上回的办法，从 Ubuntu 里把真正的 `probe.elf` 读出来。为了单独调匿名命名空间里的 `map_segment`，笔者临时把还没写完的 `load.cpp` 包含进来。咱们让 `Space::read` 用软件查刚建好的页表，在 Ubuntu 里就能读出用户地址对应的内容，用不着让处理器执行里面的 RISC-V 指令。
+请您在 `../lab/elf/map.cpp` 里写下面这个实验。咱们沿用上回的办法，从终端里把真正的 `probe.elf` 读出来。为了单独调匿名命名空间里的 `map_segment`，笔者临时把还没写完的 `load.cpp` 包含进来。咱们让 `Space::read` 用软件查刚建好的页表，在终端里就能读出用户地址对应的内容，用不着让处理器执行里面的 RISC-V 指令。
 
 ```cpp
 #include <cassert>

@@ -21,12 +21,10 @@ current_status:
 
 ## 这次请两棵树都查 0x10000
 
-请您在 WSL 的 Ubuntu 终端里回到手写工程。上回咱们把 `ReleasePage` 和 `OwnedPage` 写进了 `kernel/memory/space.cpp`，现在可以拿掉启动程序里的定义了。请您把 `boot/kernel.cpp` 整个换成下面的代码，别再保留旧的匿名命名空间。
+请您在终端里回到手写工程。上回咱们把 `ReleasePage` 和 `OwnedPage` 写进了 `kernel/memory/space.cpp`，现在可以拿掉启动程序里的定义了。请您把 `boot/kernel.cpp` 整个换成下面的代码，别再保留旧的匿名命名空间。
 
 ```bash
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 cd ~/cppos-lab/mine
-nano boot/kernel.cpp
 ```
 
 ```cpp
@@ -65,16 +63,15 @@ extern "C" void KernelMain() {
 
 ## 在第一行里查一次错
 
-请您沿用[给 Linux 测试配置的 `build-03`](./05-two-spaces.md)。如果您之前要手动给 `CPPOS_SBI` 指定固件，新建配置目录时也请在 `cmake -S` 那行加上当时用的 `-DCPPOS_SBI=...` 参数。
+请您沿用[给 Linux 测试配置的 `build-03`](./05-two-spaces.md)。
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-cmake -S . -B build-03 -G Ninja -DCPPOS_RV64_CXX_HEADERS="$CPPOS_RV64_CXX_HEADERS"
+cmake -S . -B build-03 -G Ninja
 cmake --build build-03 --target run
 ```
 
-笔者在 Arch WSL2 上，用 Clang 和 LLD 23.1.7 构建了 C++23 内核，又用 QEMU 11.2.0 跑了一遍。您看 OpenSBI 1.8.1 的消息后面多了两行字：
+笔者在 Arch Linux 上，用 Clang 和 LLD 23.1.7 构建了 C++23 内核，又用 QEMU 11.2.0 跑了一遍。您看 OpenSBI 1.8.1 的消息后面多了两行字：
 
 ```text
 Sv39 ok: private frames, read-only page protected
@@ -101,7 +98,7 @@ Print("\n");
 
 ## 让自动测试也认识新输出
 
-请您用 `nano test/boot.cmake` 打开第二站的启动测试，保留文件第一行和后面从 `math(EXPR limit ...)` 开始的部分，只改 `set(expected ...)` 里的预期输出。
+请打开 `test/boot.cmake`，保留文件第一行和后面从 `math(EXPR limit ...)` 开始的部分，只改 `set(expected ...)` 里的预期输出。
 
 ```cmake
 set(expected
@@ -130,7 +127,7 @@ tail -n 2 build-03/kernel.elf.serial.log build-03/kernel_ubsan.elf.serial.log
 100% tests passed out of 4
 ```
 
-您用 Ubuntu 24.04 的工具跑，末尾的字样可能略有不同。笔者用 Clang 20.1.2 复测时看到的是 `100% tests passed, 0 tests failed out of 4`。咱们还要看看两份串口日志的末尾，普通内核和带检查的内核都应该打印刚才的两行字。
+您用的工具版本不同，末尾的字样可能略有不同。笔者用 Clang 20.1.2 复测时看到的是 `100% tests passed, 0 tests failed out of 4`。咱们还要看看两份串口日志的末尾，普通内核和带检查的内核都应该打印刚才的两行字。
 
 您要是只有三项，少了 `host.space`，请回去看[往测试循环里加 `space` 的地方](./05-two-spaces.md)。若只有内核的两项测试报找不到 `reused frame: zeroed`，那是启动脚本还在等上一站的输出。请您核对改的是不是手写工程里的 `test/boot.cmake`。
 

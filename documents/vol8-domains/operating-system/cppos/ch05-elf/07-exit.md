@@ -19,7 +19,7 @@ current_status:
 
 ## 从入口到退出，a0 改了几次
 
-请您在 WSL2 的 Ubuntu 终端里看用户程序的反汇编，别拿外面的 `kernel.elf` 去找 `UserStart`。咱们把整个用户文件放进了内核的只读数据区，要看里面的指令还得把 `probe.elf` 单独交给 `llvm-objdump`。
+请您在终端里看用户程序的反汇编，别拿外面的 `kernel.elf` 去找 `UserStart`。咱们把整个用户文件放进了内核的只读数据区，要看里面的指令还得把 `probe.elf` 单独交给 `llvm-objdump`。
 
 ```bash
 cd ~/cppos-lab/mine
@@ -183,7 +183,6 @@ set(expected
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-05 -G Ninja
 cmake --build build-05 --target run
 cmake --build build-05 --target check
@@ -236,7 +235,6 @@ cmake --build build-05 --target run
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-05 --target run
 ```
 
@@ -252,7 +250,7 @@ cmake --build build-05 --target run
 
 咱们改了 `probe.cpp`，自然得重新编译它并链接出新的 `probe.elf`。可是您打开 `build-05/kernel-programs/images.S` 看看，`data_probe` 后面的 `.incbin` 指向的还是原来的文件名呀，怎么连汇编都要重来一遍？
 
-因为咱们让汇编器读的是文件内容。汇编 `images.S` 的时候，汇编器已经把 `probe.elf` 的字节放进了 `images.S.o`，链接内核时用的就是目标文件里的副本。哪怕您把磁盘上的 `probe.elf` 换掉了，旧的目标文件里存的还是 40。咱们启动 QEMU 时交给它的又只有 `kernel.elf`，内核哪儿知道您在 Ubuntu 里把另一个文件改了呀？<RefLink :id="3" preview=".incbin 在汇编时把文件内容原样放到当前位置" />
+因为咱们让汇编器读的是文件内容。汇编 `images.S` 的时候，汇编器已经把 `probe.elf` 的字节放进了 `images.S.o`，链接内核时用的就是目标文件里的副本。哪怕您把磁盘上的 `probe.elf` 换掉了，旧的目标文件里存的还是 40。咱们启动 QEMU 时交给它的又只有 `kernel.elf`，内核哪儿知道您在终端里把另一个文件改了呀？<RefLink :id="3" preview=".incbin 在汇编时把文件内容原样放到当前位置" />
 
 请您回到 `cmake/rv64.cmake`。咱们往下找 `add_custom_command`，看哪一处的 `OUTPUT` 写的是 `images.S`。咱们在 `DEPENDS` 里除了写 `images.in`，还通过 `${programs}` 列出了用户程序的目标名。所以重新链接了 `probe.elf`，构建工具就会重新执行咱们写的复制命令，把 `images.in` 的内容写进 `images.S`。您看第四行又汇编出了 `images.S.o`，这回链接进内核的才是新内容。<RefLink :id="4" preview="DEPENDS 指定可执行目标时还会建立文件级依赖" />
 

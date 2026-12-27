@@ -19,11 +19,10 @@ current_status:
 
 ## 三条记录里面找出两段来
 
-请您在 Ubuntu 终端里回到手写工程。咱们给 `llvm-readelf` 传大写的 `-S` 看节头表，换成小写的 `-l` 再看程序头表。两回读的是同一个 `probe.elf`。
+请您在终端里回到手写工程。咱们给 `llvm-readelf` 传大写的 `-S` 看节头表，换成小写的 `-l` 再看程序头表。两回读的是同一个 `probe.elf`。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 llvm-readelf -S build-05/kernel-programs/probe.elf
 llvm-readelf -l build-05/kernel-programs/probe.elf
 ```

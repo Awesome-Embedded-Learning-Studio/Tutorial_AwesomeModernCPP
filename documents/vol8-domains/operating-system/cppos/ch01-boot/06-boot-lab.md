@@ -2,7 +2,7 @@
 title: "清零的代码删掉了，测试怎么还通过了？"
 description: "给启动汇编加一个非零的初值，让串口测试能分辨内核有没有清掉 witness，再故意停用清零指令验证两份镜像都会报错。"
 chapter: 1
-order: 9
+order: 6
 tags: [host, cpp-modern, beginner, 实战]
 difficulty: beginner
 platform: host
@@ -22,13 +22,13 @@ BSS: clear
 cppos: supervisor online
 ```
 
-要是咱们还用[刚写完的关机测试](./08-shutdown.md)，那倒是很好理解。咱们只要求模拟器正常退出，串口里有一句内核启动了的消息，至于内核有没有清掉全局变量里的内容，谁也没问过它呀。可现在笔者问了，怎么还是看不出区别呢？
+要是咱们还用[刚写完的关机测试](./05-shutdown.md)，那倒是很好理解。咱们只要求模拟器正常退出，串口里有一句内核启动了的消息，至于内核有没有清掉全局变量里的内容，谁也没问过它呀。可现在笔者问了，怎么还是看不出区别呢？
 
-您还记得咱们[用调试器查看清零循环](./05-zero-bss.md)时用的 `witness` 吗？咱们把它请回来。这回笔者想稍微偷点懒，省得咱们每改一次代码都得开调试器。往后要是有人把清零的指令删掉了，咱们在 WSL 的 Ubuntu 24.04 里敲一遍 `check` 就能知道。前面装好的 Clang、QEMU 和 CMake 就够用了，咱们写的内核还是 C++23。
+您还记得咱们[用调试器查看清零循环](./03-boot-asm.md)时用的 `witness` 吗？咱们把它请回来。这回笔者想稍微偷点懒，省得咱们每改一次代码都得开调试器。往后要是有人把清零的指令删掉了，咱们在 Linux 里敲一遍 `check` 就能知道。前面装好的 Clang、QEMU 和 CMake 就够用了，咱们写的内核还是 C++23。
 
 ## 留好已经能关机的内核
 
-咱们在 Ubuntu 终端里回到自己写的工程，看看上回交给模拟器的镜像。要是您还有一回调试没结束，就在 GDB 的提示符后敲 `kill`，等您用 `y` 确认了再敲 `quit`。下面这些命令都在 Ubuntu 的提示符后面敲：
+咱们在终端里回到自己写的工程，看看上回交给模拟器的镜像。要是您还有一回调试没结束，就在 GDB 的提示符后敲 `kill`，等您用 `y` 确认了再敲 `quit`。下面这些命令都在 Shell 的提示符后面敲：
 
 ```bash
 cd ~/cppos-lab/mine
@@ -37,7 +37,7 @@ cmake --build build --target check
 llvm-nm -nC build/kernel.elf
 ```
 
-如果您没有看到 `rv64.kernel` 和 `rv64.kernel_ubsan` 都通过，就回到[添加启动测试的地方](./08-shutdown.md)检查一下。特别是 `check` 这个目标都找不到的时候，您得看看根目录的 `CMakeLists.txt` 有没有包含 CTest，配置的时候也可以在 `-G Ninja` 后面加上 `-DBUILD_TESTING=ON`。
+如果您没有看到 `rv64.kernel` 和 `rv64.kernel_ubsan` 都通过，就回到[添加启动测试的地方](./05-shutdown.md)检查一下。特别是 `check` 这个目标都找不到的时候，您得看看根目录的 `CMakeLists.txt` 有没有包含 CTest，配置的时候也可以在 `-G Ninja` 后面加上 `-DBUILD_TESTING=ON`。
 
 咱们用 `llvm-nm` 把内核里面的符号按地址排好，笔者这里的末尾是这样的：
 
@@ -48,7 +48,7 @@ llvm-nm -nC build/kernel.elf
 0000000080410000 B stack_top
 ```
 
-咱们清零的范围从 `bss_begin` 开始，到 `bss_end` 所指的地址就停。您把起点和终点的地址放在一起看，居然一模一样！您还记得[第七篇写控制台时给 `KernelMain` 添上 `Print`](./07-console.md)的地方吗？咱们把 `boot/kernel.cpp` 整个换掉了，连定义在 `KernelMain` 外面的全局变量 `witness` 也一块儿拿掉了。现在循环里的 `bgeu` 一比较，起点就已经等于终点了，于是咱们连一次写零的机会都没有。
+咱们清零的范围从 `bss_begin` 开始，到 `bss_end` 所指的地址就停。您把起点和终点的地址放在一起看，居然一模一样！您还记得[第四篇写控制台时给 `KernelMain` 添上 `Print`](./04-console.md)的地方吗？咱们把 `boot/kernel.cpp` 整个换掉了，连定义在 `KernelMain` 外面的全局变量 `witness` 也一块儿拿掉了。现在循环里的 `bgeu` 一比较，起点就已经等于终点了，于是咱们连一次写零的机会都没有。
 
 那 `stack_top` 明明还在更高的地址上呀？您翻一下 `scripts/kernel.ld`，咱们在 `.bss` 这个输出节里定好 `bss_end` 以后，才给内核栈留了空间。咱们借 `.bss` 留的空间比清零循环负责的范围大，别把栈顶当成循环的终点了。
 
@@ -78,7 +78,7 @@ sha256sum ../../mine/boot/boot.S ../../mine/boot/kernel.cpp ../../mine/test/boot
 
 ## 咱们给测试加一句话试试
 
-您在实验目录里敲 `nano boot/kernel.cpp`，把文件改成下面的样子。`nano` 里按 `Ctrl+K` 可以剪掉光标所在的一行，您要是打算整段重写，就把原来的几行剪掉再输入。改好以后您用 `Ctrl+O` 和回车保存，再按 `Ctrl+X` 就能回到终端了。
+您在实验目录里打开 `boot/kernel.cpp`，把文件改成下面的样子。整段重写的话，把原来的几行删掉再输入，改好保存。
 
 ```cpp
 #include "kernel/drivers/console.hpp"
@@ -98,7 +98,7 @@ extern "C" void KernelMain() {
 
 咱们希望从内存里读一次 `witness`，所以还保留了 `volatile`。您从问号往两边看，如果读出来的值等于零，就用问号后面的字符串，否则就用冒号后面的字符串。不管选中了哪一个，咱们都会接着打印 `cppos: supervisor online` 然后关机。笔者故意保留了出错时的关机调用，因为咱们想知道测试能不能认出一个错误的值，光是程序停在那里等到超时可说明不了这个问题。
 
-咱们敲 `nano test/boot.cmake`。请您在 `set(expected` 下面加上一行 `"BSS: clear"`，原来的启动消息仍然放在后面。下面是改好的整个文件：
+咱们打开 `test/boot.cmake`。请您在 `set(expected` 下面加上一行 `"BSS: clear"`，原来的启动消息仍然放在后面。下面是改好的整个文件：
 
 ```cmake
 cmake_minimum_required(VERSION 3.22)
@@ -129,7 +129,7 @@ endforeach()
 
 还记得上回咱们在 `foreach` 里面截掉找过的那段文字吗？脚本找到了 `BSS: clear` 以后，接着找的就是后面的 `cppos: supervisor online`。即使您在日志里找齐了两句话，要是顺序颠倒了，脚本也会报错的。
 
-咱们来重现开头的现象。您敲 `nano boot/boot.S`，把循环里的 `sd zero, 0(t0)` 暂时换成 `nop`。请您保留上下两行的比较和加法，这时候汇编里还没有咱们专门写入非零值的代码。保存了修改以后，咱们在副本里头一回配置和构建：
+咱们来重现开头的现象。您打开 `boot/boot.S`，把循环里的 `sd zero, 0(t0)` 暂时换成 `nop`。请您保留上下两行的比较和加法，这时候汇编里还没有咱们专门写入非零值的代码。保存了修改以后，咱们在副本里头一回配置和构建：
 
 ```bash
 cd ~/cppos-lab/lab/bss
@@ -203,7 +203,7 @@ llvm-readelf -l build/kernel.elf
 
 笔者打算在汇编里动手。咱们等栈指针 `sp` 有了值，在加载 `bss_begin` 的地址以前，拿 `t2` 暂存 `witness` 的地址，再往 `t3` 里放一个咱们熟悉的数 `-1`。在咱们用的 64 位 RISC-V 上，`-1` 的 64 个二进制位全是 `1`。一条 `sd` 就能把 8 个字节全写进去了。<RefLink :id="3" preview="RV64I 的 SD 指令向内存存入 64 位数据。" />
 
-您在副本里敲 `nano boot/boot.S`，把文件改成下面的样子。除了 `la sp, stack_top` 后面的三行，咱们还要把刚才的 `nop` 恢复成 `sd zero, 0(t0)`。下面是这回要保存的完整内容：
+您在副本里打开 `boot/boot.S`，把文件改成下面的样子。除了 `la sp, stack_top` 后面的三行，咱们还要把刚才的 `nop` 恢复成 `sd zero, 0(t0)`。下面是这回要保存的完整内容：
 
 ```asm
 # OpenSBI 把控制权交给这里时，处理器已经进入主管态。
@@ -253,7 +253,7 @@ llvm-objdump -d -C build/kernel.elf
 
 ## 现在再把清零的指令拿掉
 
-咱们还差一步。假如笔者把准备初值的地址写错了，把非零值写到了别处，那么刚才的两项测试照样有可能通过。请您再敲一次 `nano boot/boot.S`，这回只把循环里的 `sd zero, 0(t0)` 改成 `nop`。上面的 `sd t3, 0(t2)` 得留着，连同测试脚本和 C++ 代码都别动了。
+咱们还差一步。假如笔者把准备初值的地址写错了，把非零值写到了别处，那么刚才的两项测试照样有可能通过。请您再打开一次 `boot/boot.S`，这回只把循环里的 `sd zero, 0(t0)` 改成 `nop`。上面的 `sd t3, 0(t2)` 得留着，连同测试脚本和 C++ 代码都别动了。
 
 ```bash
 cd ~/cppos-lab/lab/bss
@@ -288,7 +288,7 @@ cppos: supervisor online
 
 ## 把实验恢复好
 
-咱们在 `~/cppos-lab/lab/bss` 里用 `nano boot/boot.S` 把 `nop` 换回 `sd zero, 0(t0)`。用来写非零值的三行仍然保留，恢复以后的完整文件就是上面给出的汇编。您保存退出以后再跑一遍：
+咱们在 `~/cppos-lab/lab/bss` 里打开 `boot/boot.S`，把 `nop` 换回 `sd zero, 0(t0)`。用来写非零值的三行仍然保留，恢复以后的完整文件就是上面给出的汇编。您保存退出以后再跑一遍：
 
 ```bash
 cd ~/cppos-lab/lab/bss
@@ -297,7 +297,7 @@ tail -n 2 build/kernel.elf.serial.log build/kernel_ubsan.elf.serial.log
 sha256sum -c ../mine-before.sha256
 ```
 
-笔者恢复以后两项测试都通过了，两份日志里也都重新出现了 `BSS: clear`。请您再看一下校验的结果，三个原文件都应该和开始时记下的内容一致。要是有文件的校验值对不上，就保留自己的改动，回到[关机工程](./08-shutdown.md)和[清零循环](./05-zero-bss.md)核对您写的源码，别拿实验版直接盖过去了。
+笔者恢复以后两项测试都通过了，两份日志里也都重新出现了 `BSS: clear`。请您再看一下校验的结果，三个原文件都应该和开始时记下的内容一致。要是有文件的校验值对不上，就保留自己的改动，回到[关机工程](./05-shutdown.md)和[清零循环](./03-boot-asm.md)核对您写的源码，别拿实验版直接盖过去了。
 
 ### 要是只漏掉最后一次写零呢？
 

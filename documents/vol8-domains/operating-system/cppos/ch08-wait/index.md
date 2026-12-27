@@ -32,7 +32,7 @@ cpp_standard: [23]
 
 ## 从哪里接着写？
 
-咱们在 WSL2 的 Ubuntu 24.04 里接着改 `~/cppos-lab/mine`，请您把编译结果放在 `build-08`。要是您上回手动指定了 OpenSBI，新目录也得用 `-DCPPOS_SBI=` 传入固件文件的绝对路径。用 `default` 的话就不用改了。
+咱们在 Linux 里接着改 `~/cppos-lab/mine`，请您把编译结果放在 `build-08`。
 
 您可以到下面的目录里找本站的参考代码：
 
@@ -42,4 +42,4 @@ cpp_standard: [23]
 
 要是您想看看进程表里多了哪几项，不妨跟旁边的 `ch07-processes/` 对照。
 
-咱们仍用[第一站装好的工具](../ch01-boot/01-first-boot.md)和[第二站准备的头文件](../ch02-frames/01-headers.md)编译 C++23。您要是换了终端，记得把选工具和头文件的两句 `export` 都敲一遍。
+咱们仍用[首页清单里的工具](../index.md#动手之前要备好的工具)和[第二站准备的头文件](../ch02-frames/01-headers.md)编译 C++23。

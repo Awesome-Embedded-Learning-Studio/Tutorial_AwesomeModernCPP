@@ -21,11 +21,10 @@ current_status:
 
 ## 咱们下回从哪儿找？
 
-请您在 WSL 的 Ubuntu 终端里敲下面两行。咱们把 `next()` 写在上次刚写完的 `Processes::spawn` 下面。
+请您在终端里回到 `mine`，打开 `kernel/process/process.cpp`。咱们把 `next()` 写在上次刚写完的 `Processes::spawn` 下面。
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/process/process.cpp
 ```
 
 ```cpp
@@ -54,7 +53,6 @@ Process* Processes::next() {
 
 ```bash
 cd ~/cppos-lab/mine
-nano ~/cppos-lab/lab/round.cpp
 ```
 
 ```cpp
@@ -83,7 +81,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-您看 `p->state = State::kReady`，它只模仿上回 `Yield` 改状态的那一步。这里咱们还在 Ubuntu 上跑 C++23，没去执行 RV64 的 `ecall`。您要是删掉这句，`next()` 选中的进程就会一直留在 `kRunning`。咱们的真实内核不会让还在运行的进程就这么留在表里，等会儿您看内外两层循环就知道为什么了。
+您看 `p->state = State::kReady`，它只模仿上回 `Yield` 改状态的那一步。这里咱们还在 Linux 上跑 C++23，没去执行 RV64 的 `ecall`。您要是删掉这句，`next()` 选中的进程就会一直留在 `kRunning`。咱们的真实内核不会让还在运行的进程就这么留在表里，等会儿您看内外两层循环就知道为什么了。
 
 ```bash
 cd ~/cppos-lab/mine

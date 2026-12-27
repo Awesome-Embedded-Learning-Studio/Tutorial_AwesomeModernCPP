@@ -23,13 +23,7 @@ int Main([[maybe_unused]] const char* args) {
 }
 ```
 
-咱们接着在 WSL2 的 Bash 里改 `~/cppos-lab/mine`，沿用第五站能通过 `check` 的 C++23 工程。这回咱们把编译结果放在 `build-06`。笔者记录输出用的是 Arch WSL2，配的是 Clang 和 LLD 23.1.7，另用了 CMake 4.5.2、QEMU 11.2.0 和 OpenSBI 1.8.1。
-
-如果您按[第一站的安装方法](../ch01-boot/01-first-boot.md)在 Ubuntu 24.04 里装了 LLVM 20，每次新开 Bash 都请您执行下面的命令。咱们后面用到的 `clang++` 和 `llvm-objdump` 都没有版本后缀。
-
-```bash
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-```
+咱们接着在 Bash 里改 `~/cppos-lab/mine`，沿用第五站能通过 `check` 的 C++23 工程。这回咱们把编译结果放在 `build-06`。笔者记录输出用的是 Arch Linux，配的是 Clang 和 LLD 23.1.7，另用了 CMake 4.5.2、QEMU 11.2.0 和 OpenSBI 1.8.1。
 
 1. [给系统调用编号，内核和程序约好一张号码表](./01-call-numbers.md)。咱们还会碰见另一个编号同样是 1 的调用，它却能打印字符。
 2. [用户递来的地址，内核怎么知道能不能读](./02-user-address.md)。请您试着从一页的末尾读两个字节。

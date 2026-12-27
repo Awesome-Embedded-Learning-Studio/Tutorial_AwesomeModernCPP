@@ -23,16 +23,14 @@ current_status:
 
 ## 开机画面上，哪一个数能拿来算时间？
 
-咱们回到 Ubuntu 终端，还是从原来的 `mine` 里动手。要是您刚才没留下串口记录，请把[上回带 tee 的 QEMU 命令](./01-busy.md)再跑一次。
+咱们回到终端，还是从原来的 `mine` 里动手。要是您刚才没留下串口记录，请把[上回带 tee 的 QEMU 命令](./01-busy.md)再跑一次。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 grep -aE 'Platform Timer Device|Runtime SBI Version|Standard SBI Extensions' build-09/coop.log
 ```
 
-笔者在 QEMU 的 `virt` 上看到了这几行，您用 Ubuntu 自带的固件，后面的扩展清单和版本号可能跟这里不一样。
+笔者在 QEMU 的 `virt` 上看到了这几行，您用别的版本的固件，后面的扩展清单和版本号可能跟这里不一样。
 
 ```text
 Platform Timer Device       : aclint-mtimer @ 10000000Hz
@@ -217,7 +215,7 @@ llvm-objdump -drC --no-show-raw-insn build-09/CMakeFiles/kernel.dir/kernel/drive
       12:       add     a0, a0, a1
 ```
 
-说好加十万的，怎么连个 `100000` 都看不到？咱们拿 Ubuntu 终端算一下，`lui` 把 `0x18` 放到了高处，低十二位填的是零，接着 `addi` 又添了 `0x6a0`。
+说好加十万的，怎么连个 `100000` 都看不到？咱们拿终端算一下，`lui` 把 `0x18` 放到了高处，低十二位填的是零，接着 `addi` 又添了 `0x6a0`。
 
 ```bash
 printf '%d\n' "$(( (0x18 << 12) + 0x6a0 ))"
@@ -235,9 +233,6 @@ mkdir -p lab
 mkdir lab/read-clock && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/read-clock/
 cd ~/cppos-lab/lab/read-clock
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano kernel/core/dispatch.cpp
 ```
 
 请您确认改的是 `lab/read-clock` 里的文件。如果目录已经用过了，咱们另外起个名字再做。文件头部已经有了 `cpu.hpp` 和 `console.hpp`，请您在包含 `output.hpp` 的那一行下面添上这句：
@@ -291,7 +286,7 @@ all processes reaped, free pages: 256
 
 请您看 `test` 那一行。它要是用足了十毫秒，计时器的读数就该走到 `547102`。可您看下一行才 `449954`，咱们已经在给 `busy` 算时间了。因为 `test` 自己调了 `Wait`，内核早就可以把处理器给别的进程了。假如这回继续沿用原来的 `547102`，那就等于把 `test` 用剩下的时间给了 `busy`。咱们想每回选中进程都重新给足十毫秒，所以又从 `449954` 开始算了一次。
 
-您再往下看，咱们明明已经算出了 `549954`，怎么一直到了 `12451400` 才轮到 `mark` 呀？因为笔者只把这个数打出来了，压根没告诉固件该什么时候通知内核。咱们取出选中 `mark` 和选中 `busy` 时的两次读数，再到 Ubuntu 终端里算一下差了多少格：
+您再往下看，咱们明明已经算出了 `549954`，怎么一直到了 `12451400` 才轮到 `mark` 呀？因为笔者只把这个数打出来了，压根没告诉固件该什么时候通知内核。咱们取出选中 `mark` 和选中 `busy` 时的两次读数，再到终端里算一下差了多少格：
 
 ```bash
 echo $((12451400 - 449954))

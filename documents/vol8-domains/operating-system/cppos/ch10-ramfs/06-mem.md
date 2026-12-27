@@ -33,12 +33,10 @@ free pages: 236
 
 ## 这 256 页是从哪里来的
 
-请您在 Ubuntu 24.04 里面回到上回写完 `ps` 的工程。开机的时候咱们到底请 QEMU 配了多少内存？咱们把启动参数找出来，再看看第二站留下来的页池有多大。
+请您回到上回写完 `ps` 的工程。开机的时候咱们到底请 QEMU 配了多少内存？咱们把启动参数找出来，再看看第二站留下来的页池有多大。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 grep -n -- '-m ' cmake/qemu.cmake
 grep -nE 'kPageSize,|kPageCount |kStackPages ' kernel/memory/page_config.h
 grep -nE 'available|frames_|allocated_' kernel/memory/pages.hpp
@@ -52,7 +50,7 @@ grep -nE 'available|frames_|allocated_' kernel/memory/pages.hpp
 [[nodiscard]] size_t available() const { return memory::kPageCount - allocated_; }
 ```
 
-您在 `kernel/memory/pages.hpp` 里就能找到它，咱们不用再写一次。咱们在这里读不到固件用了多少内存，更别想拿它查 Ubuntu 里的空闲内存。您在 WSL 终端里敲的 `free` 会去读 Linux 的 `/proc/meminfo`。您看它把空闲的内存和估计还能供应用程序使用的内存分开列了出来，咱们这里却只问 `frames_` 里还有多少页是空闲的。<RefLink :id="1" preview="Linux 的 free 命令如何读取和解释内存统计。" />
+您在 `kernel/memory/pages.hpp` 里就能找到它，咱们不用再写一次。咱们在这里读不到固件用了多少内存，更别想拿它查终端里的空闲内存。您在终端里敲的 `free` 会去读 Linux 的 `/proc/meminfo`。您看它把空闲的内存和估计还能供应用程序使用的内存分开列了出来，咱们这里却只问 `frames_` 里还有多少页是空闲的。<RefLink :id="1" preview="Linux 的 free 命令如何读取和解释内存统计。" />
 
 ## 给父进程添最后一个孩子
 
@@ -158,7 +156,7 @@ cmake --build build-10 --target check
 tail -n 7 build-10/kernel.elf.serial.log
 ```
 
-您在 Ubuntu 24.04 里用的是第一站配好的 LLVM 20。笔者另外用 Clang 和 LLD 23.1.7 也跑了一遍，两边的五项本地测试和两项启动测试都通过了。您用的 CTest 版本不同，最后的统计消息可能略有出入。咱们看七项是不是都通过了，再来读普通内核的串口文件：
+笔者用 Clang 和 LLD 23.1.7 跑了一遍，五项本地测试和两项启动测试都通过了。您用的 CTest 版本不同，最后的统计消息可能略有出入。咱们看七项是不是都通过了，再来读普通内核的串口文件：
 
 ```text
 busy hello ls mark mem parent ps test worker
@@ -182,7 +180,7 @@ panic: initial process failed
 
 咱们刚才读到 `running ps` 的时候，表里另外一个进程是等着孩子退出的 `parent`。可是父进程启动 `mem` 之前已经等到了 `ps` 的退出码，所以等到 `available()` 真正执行，刚才占着位置的 `ps` 已经把页归还了。这时候咱们要算的是 `parent` 和 `mem` 两份地址空间。
 
-请您在 Ubuntu 里分别读两个程序的 ELF 程序头。您别急着用 `ls -l` 看文件一共多大，咱们第五站装入程序的时候，只给要装入的段分了页，文件头和段之间的空隙可不一定一起装了进去。<RefLink :id="2" preview="ELF 的 PT_LOAD 用 p_memsz 描述装入后需要的内存大小。" />
+请您在终端里分别读两个程序的 ELF 程序头。您别急着用 `ls -l` 看文件一共多大，咱们第五站装入程序的时候，只给要装入的段分了页，文件头和段之间的空隙可不一定一起装了进去。<RefLink :id="2" preview="ELF 的 PT_LOAD 用 p_memsz 描述装入后需要的内存大小。" />
 
 ```bash
 llvm-readelf -lW build-10/kernel-programs/parent.elf
@@ -225,7 +223,6 @@ mkdir -p lab
 mkdir lab/mem-parent && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/mem-parent/
 cd ~/cppos-lab/lab/mem-parent
 pwd
-nano user/diagnostics/parent.cpp
 ```
 
 请您在副本里找到刚才那段运行 `ls` 的 `if`，咱们在它前面插入下面几行。接着您往下找到打印 `directory ok` 的那句 `Print`，在它前面也放一份相同的代码。中间的 `run_child("mem")` 不动，咱们要留着它作比较。
@@ -238,8 +235,6 @@ nano user/diagnostics/parent.cpp
 
 ```bash
 cd ~/cppos-lab/lab/mem-parent
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-10 -G Ninja -DBUILD_TESTING=ON
 cmake --build build-10 --target check
 grep -a 'free pages:' build-10/kernel.elf.serial.log

@@ -24,9 +24,9 @@ B: resumed
 all processes reaped, free pages: 256
 ```
 
-您继续在 WSL 的 Ubuntu 里改 `~/cppos-lab/mine`，接着第六站的 C++23 工程往下写。咱们用 `build-07` 构建。临时试验咱们放在 `~/cppos-lab/lab`，这样您改坏了试验也不耽误接着写内核。
+您继续在 Linux 里改 `~/cppos-lab/mine`，接着第六站的 C++23 工程往下写。咱们用 `build-07` 构建。临时试验咱们放在 `~/cppos-lab/lab`，这样您改坏了试验也不耽误接着写内核。
 
-1. [同一个程序跑两回，进程表里记几份？](./01-process-table.md) 咱们在 Ubuntu 里同时启动两次 `sleep`，再动手给内核加一张进程表。
+1. [同一个程序跑两回，进程表里记几份？](./01-process-table.md) 咱们在终端里同时启动两次 `sleep`，再动手给内核加一张进程表。
 2. [按名字找程序，给第一个进程发 1 号](./02-spawn.md) 您用一份 `hello.elf` 装出两个进程，读读同一个栈地址里写了什么。
 3. [调用 Yield，把处理器让给别人](./03-yield.md) 咱们把系统调用的返回值留给原来的进程。
 4. [轮到谁了？换上它的寄存器和页表](./04-round-robin.md) 您用一个循环试试，只剩自己能运行的时候会怎么样。

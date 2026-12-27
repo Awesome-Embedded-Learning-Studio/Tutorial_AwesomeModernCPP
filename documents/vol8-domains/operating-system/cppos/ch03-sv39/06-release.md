@@ -38,7 +38,7 @@ current_status:
 
 ## 把这几笔减法交给程序算
 
-请您用 `nano ~/cppos-lab/lab/release.cpp` 新建一个小实验，咱们让程序把刚才算过的页数打印出来。笔者特意在 `second` 的 `0x200000` 放了个 `B`，等 `first` 的树销毁了再去读它。
+请在 `~/cppos-lab/lab/` 里新建 `release.cpp`，咱们让程序把刚才算过的页数打印出来。笔者特意在 `second` 的 `0x200000` 放了个 `B`，等 `first` 的树销毁了再去读它。
 
 ```cpp
 #include "kernel/memory/space.hpp"
@@ -96,7 +96,7 @@ clang++ -std=c++23 -I. -g -fsanitize=address,undefined ../lab/release.cpp \
 
 ## 把删除器走慢一点
 
-请您用 `nano kernel/memory/space.cpp` 找到[建表时就放进去的 `ReleaseTree`](./02-kernel-tree.md)。如果您当时只跟着内核映射走过一次，这回咱们挑 `0x201000` 从根往下走。下面是您已经写过的代码，不用再往文件末尾添了。
+请打开 `kernel/memory/space.cpp`，找到[建表时就放进去的 `ReleaseTree`](./02-kernel-tree.md)。如果您当时只跟着内核映射走过一次，这回咱们挑 `0x201000` 从根往下走。下面是您已经写过的代码，不用再往文件末尾添了。
 
 ```cpp
 void Space::ReleaseTree::operator()(Page* table) const noexcept {

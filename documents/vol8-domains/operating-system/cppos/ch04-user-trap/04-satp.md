@@ -21,7 +21,7 @@ current_status:
 
 ## 让内核来调用 RunUser
 
-请您在 Ubuntu 终端里敲 `cd ~/cppos-lab/mine`，用 `nano kernel/device/rv64/cpu.hpp` 打开上回写的头文件。在原有的 `namespace rv64 {` 下面、`enum class Service` 上面加这一行：
+请您在终端里敲 `cd ~/cppos-lab/mine`，打开上回写的 `kernel/device/rv64/cpu.hpp`。在原有的 `namespace rv64 {` 下面、`enum class Service` 上面加这一行：
 
 ```cpp
 inline constexpr uintptr_t kUserEcall = 8;
@@ -71,7 +71,7 @@ extern "C" void KernelMain() {
 
 ## 内核把返回地址留在哪儿？
 
-咱们敲 `nano kernel/device/rv64/trap.S`，把下面的几段按顺序写进新文件。请您尤其留意汇编里的反斜杠，后面跟的是汇编器要替换的名字。
+咱们新建 `kernel/device/rv64/trap.S`，把下面的几段按顺序写进去。请您尤其留意汇编里的反斜杠，后面跟的是汇编器要替换的名字。
 
 ```asm
 .text
@@ -151,7 +151,7 @@ supervisor_fault:
 
 ## 写完 satp，下一条指令在哪儿？
 
-请您用 `nano cmake/rv64.cmake` 打开构建配置。咱们在 `cppos_image` 里找到原来编译 `cpu.S` 的那一行，把刚写的 `trap.S` 添到它上面。您改完了应该能看到这两行：
+请您打开 `cmake/rv64.cmake`。咱们在 `cppos_image` 里找到原来编译 `cpu.S` 的那一行，把刚写的 `trap.S` 添到它上面。您改完了应该能看到这两行：
 
 ```cmake
         kernel/device/rv64/trap.S
@@ -162,20 +162,18 @@ supervisor_fault:
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 ref=~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch04-user-trap
 diff -u "$ref/cmake/rv64.cmake" cmake/rv64.cmake
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-04 -G Ninja
 cmake --build build-04 --target debug
 ```
 
-请您在第二个 Ubuntu 窗口里查出写 `satp` 那一行的行号，咱们接着启动 GDB：
+请您在第二个终端窗口里查出写 `satp` 那一行的行号，咱们接着启动 GDB：
 
 ```bash
 cd ~/cppos-lab/mine
 grep -n 'csrw satp, a1' kernel/device/rv64/trap.S
-gdb-multiarch -q build-04/kernel.elf
+gdb -q build-04/kernel.elf
 ```
 
 笔者把前面两段之间留了一行空行，下面用 `grep` 查出的行号下断点。您要是多写了几行注释，请按自己查到的行号替换冒号后面的数字。

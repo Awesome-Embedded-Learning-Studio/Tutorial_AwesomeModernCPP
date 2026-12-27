@@ -38,7 +38,7 @@ free pages: 236
 
 咱们还要[请 mem 数一数还剩多少页](./06-mem.md)。等它退出了，您让父进程亲自数一回。光是为了查个页数，咱们多用了多少页？至于您编出来的程序段有多大，咱们用 `llvm-readelf` 查您手上的 ELF。
 
-请您在 WSL 的 Ubuntu 24.04 里接着改 `~/cppos-lab/mine`，沿用前面装好的 LLVM 20 和裸机头文件。咱们用 `build-10` 构建，额外的实验放进 `~/cppos-lab/lab/`。
+请您在 Linux 终端里接着改 `~/cppos-lab/mine`，沿用前面装好的 LLVM 20 和裸机头文件。咱们用 `build-10` 构建，额外的实验放进 `~/cppos-lab/lab/`。
 
 要是您想对照参考工程，咱们到下面这个目录里找：
 

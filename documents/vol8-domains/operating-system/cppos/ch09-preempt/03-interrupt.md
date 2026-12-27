@@ -21,12 +21,10 @@ current_status:
 
 ## 两个栈指针，能不能让内核也停在半路？
 
-咱们在 WSL 的 Ubuntu 里接着用上篇写好的 C++23 工程。这会儿还不用动原来的汇编，您在终端里把 `RunUser` 和 `from_user` 放到一起看看。
+咱们在 Linux 里接着用上篇写好的 C++23 工程。这会儿还不用动原来的汇编，您在终端里把 `RunUser` 和 `from_user` 放到一起看看。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 sed -n '/^RunUser:/,/^supervisor_fault:/p' kernel/device/rv64/trap.S
 ```
 
@@ -85,7 +83,7 @@ sed -n '/^RunUser:/,/^supervisor_fault:/p' kernel/device/rv64/trap.S
 
 可您千万别据此以为，用户程序之所以能让主管态中断打断，全靠这句把 `SIE` 恢复成了一。咱们现在跑的是权限更低的用户态，处理器判断要不要接收主管态中断的时候，并不看 `sstatus.SIE` 的值。只要这个中断交给了主管态，相应的一项也已经打开，又有待处理的请求，就可以从用户态陷入了。
 
-您要是想确认开机时有没有把这一项交给主管态，就在 Ubuntu 终端里查一查上回留下的开机记录：
+您要是想确认开机时有没有把这一项交给主管态，就在终端里查一查上回留下的开机记录：
 
 ```bash
 grep -a MIDELEG build-09/coop.log
@@ -162,9 +160,6 @@ mkdir -p lab
 mkdir lab/late-timer && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/late-timer/
 cd ~/cppos-lab/lab/late-timer
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano kernel/core/dispatch.cpp
 ```
 
 请您确认目录末尾是 `lab/late-timer`。要是刚才 `mkdir` 提示已经有了这个目录，请您给副本换个新名字再做。咱们在副本的 `dispatch.cpp` 开头添上配置头：
@@ -259,12 +254,9 @@ cd ~/cppos-lab
 mkdir lab/timer-mask && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/timer-mask/
 cd ~/cppos-lab/lab/timer-mask
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano kernel/drivers/timer.cpp
 ```
 
-请您找到 `StartSlice` 的最后一行调用，给它加上注释就行了。您在 `rv64::EnableTimer();` 前面写上 `//`。上面读计时器的部分，还有检查 `Firmware` 返回值的那一句都保留。咱们重新启动一次 QEMU，这样就能保证在 `busy` 运行之前的每一次调度里，内核都没执行过刚才注释掉的语句。
+请您打开副本的 `kernel/core/dispatch.cpp`，找到 `StartSlice` 的最后一行调用，给它加上注释就行了。您在 `rv64::EnableTimer();` 前面写上 `//`。上面读计时器的部分，还有检查 `Firmware` 返回值的那一句都保留。咱们重新启动一次 QEMU，这样就能保证在 `busy` 运行之前的每一次调度里，内核都没执行过刚才注释掉的语句。
 
 ```bash
 cmake -S . -B build-09 -G Ninja -DBUILD_TESTING=ON

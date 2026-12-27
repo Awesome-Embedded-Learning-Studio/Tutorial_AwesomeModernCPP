@@ -25,7 +25,6 @@ current_status:
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/memory/pages.hpp
 ```
 
 ```cpp
@@ -53,7 +52,7 @@ private:
 
 假如您把 `Pages pool;` 写进 `KernelMain`，光是里面的 `frames_` 就要占去 1 MiB。上回给内核栈留了多大来着？64 KiB。咱们哪怕只往栈里放 16 页，`16 × 4096` 字节也把它占满了，函数自己要用的栈空间又从哪儿来呢？
 
-请您保存好头文件，再敲 `nano kernel/memory/pages.cpp` 打开对应的实现文件。咱们在开头写一个返回引用的函数，以后大家就能用 `Pages::self()` 找到同一个页池了。
+请您保存好头文件，再打开 `kernel/memory/pages.cpp`。咱们在开头写一个返回引用的函数，以后大家就能用 `Pages::self()` 找到同一个页池了。
 
 ```cpp
 #include "kernel/memory/pages.hpp"
@@ -69,7 +68,7 @@ Pages& Pages::self() {
 }
 ```
 
-`static` 让函数里的 `g_pages` 有了静态存储期，您从 `self()` 返回以后它照样在。咱们又用上了[第一站试过的 `constinit`](../ch01-boot/06-static-init.md)，把静态初始化的要求交给编译器检查。至于最后链接到了哪儿，笔者想等内核编出来，跟您一起去符号表里认一认。<RefLink :id="1" preview="C++23 的 constinit 要求静态初始化，不要求对象以后只读。" />
+`static` 让函数里的 `g_pages` 有了静态存储期，您从 `self()` 返回以后它照样在。咱们又用上了[第一站试过的 `constinit`](../ch01-boot/03-boot-asm.md)，把静态初始化的要求交给编译器检查。至于最后链接到了哪儿，笔者想等内核编出来，跟您一起去符号表里认一认。<RefLink :id="1" preview="C++23 的 constinit 要求静态初始化，不要求对象以后只读。" />
 
 咱们返回的是 `Pages&`，请您接的时候也用 `auto& pool = Pages::self();`。如果忘了 `&`，那就要复制整个页池了。笔者在类里把复制构造和复制赋值都写成了 `= delete`，这样写错了编译器就会指出来。您当然还能另造一个 `Pages` 对象，因为默认构造函数是公开的。咱们在内核里只用 `self()` 返回的 `g_pages`。
 
@@ -96,7 +95,7 @@ Page* Pages::take() {
 
 这里笔者特意给 `take` 的声明加了 `[[nodiscard]]`。您要是只写一句 `pool.take();`，就算成功了，那一页也记成借出去了，手上却没留下地址。这个标记让编译器有机会提醒咱们别丢掉结果。还页的时候也有可能出错，所以等会儿咱们也要看 `release` 的返回值。
 
-中间多出来的 `SetAccessible` 是笔者给 Linux 测试留的。咱们把借出的那一页标成可以访问，还回来的时候再标成不能访问。眼下咱们还没用上检查工具，请您保存好 `pages.cpp`，然后敲 `nano kernel/memory/page_access.cpp` 新建内核用的空实现。笔者给两个参数加了 `[[maybe_unused]]`，让编译器知道咱们是有意不用它们的。
+中间多出来的 `SetAccessible` 是笔者给 Linux 测试留的。咱们把借出的那一页标成可以访问，还回来的时候再标成不能访问。眼下咱们还没用上检查工具，请您保存好 `pages.cpp`，然后新建 `kernel/memory/page_access.cpp`，给内核放一份空实现。笔者给两个参数加了 `[[maybe_unused]]`，让编译器知道咱们是有意不用它们的。
 
 ```cpp
 #include "kernel/memory/pages.hpp"
@@ -108,7 +107,7 @@ void SetAccessible([[maybe_unused]] const Page& page, [[maybe_unused]] bool enab
 
 要是每回都只还刚借出去的页，咱们拿指针减去 `frames_`，就能得到数组下标了。可您完全能另外写个 `Page foreign{};`，传给 `release` 的偏偏是 `&foreign`。咱们还没检查就去算 `&foreign - frames_` 可不行，因为它们压根儿就不指向同一个数组的元素。<RefLink :id="2" preview="C++23 中两个对象指针相减对所属数组的要求。" />
 
-请您敲 `nano kernel/memory/pages.cpp` 回到刚才的文件，咱们在 `take` 后面接着写 `resolve`。在目前的 Linux 和 RV64 环境里，笔者用 `uintptr_t` 存下指针转换成的整数，按字节地址算偏移。下一站从表里读出来的也是一个数，正好能交给 `resolve` 找回对应的 `Page`。
+请您回到 `kernel/memory/pages.cpp`，咱们在 `take` 后面接着写 `resolve`。在目前的 Linux 和 RV64 环境里，笔者用 `uintptr_t` 存下指针转换成的整数，按字节地址算偏移。下一站从表里读出来的也是一个数，正好能交给 `resolve` 找回对应的 `Page`。
 
 ```cpp
 Page* Pages::resolve(uintptr_t address) {
@@ -144,7 +143,7 @@ bool Pages::release(Page* page) {
 
 ## 同一页连着还两次
 
-咱们直接在 Linux 里试，这样改了几行 C++ 就能马上试一回，用不着每次都等 QEMU 把内核启动起来了。请您打开 `nano ../lab/pool.cpp`，写个很小的调用者。
+咱们直接在 Linux 里试，这样改了几行 C++ 就能马上试一回，用不着每次都等 QEMU 把内核启动起来了。请在 `../lab/` 里新建 `pool.cpp`，写个很小的调用者。
 
 ```cpp
 #include "kernel/memory/pages.hpp"

@@ -21,11 +21,9 @@ current_status:
 
 ## 咱们的查找函数只收一个名字
 
-请您在 Ubuntu 终端里回到手写工程。要是您刚做完上回的二进制实验，请您尤其留意 `pwd` 的输出，咱们这一次要改的是 `mine` 里面的 `parent`。
+请您在终端里回到手写工程。要是您刚做完上回的二进制实验，请您尤其留意 `pwd` 的输出，咱们这一次要改的是 `mine` 里面的 `parent`。
 
 ```bash
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cd ~/cppos-lab/mine
 pwd
 less kernel/fs/ramfs.cpp
@@ -116,14 +114,13 @@ all processes reaped, free pages: 256
 
 笔者得承认，刚才这段串口输出还回答不了开头那个问题。您看最后那回 `cat` 读的是什么？是 `note`。咱们想改的却是 `hello`。就算有人把 `hello` 的长度改坏了，只要 `note` 里的内容没动，两回读出来的字还会相同。至于您在前面看到的 `hello from user`，那会儿咱们还没试着往 `hello` 里写东西呢。
 
-那咱们给实验副本再加一回启动。请您在 Ubuntu 里执行下面几句，等新目录建好了再进去。要是您用过这个名字，就请换个没用过的名字。
+那咱们给实验副本再加一回启动。请您在终端里执行下面几句，等新目录建好了再进去。要是您用过这个名字，就请换个没用过的名字。
 
 ```bash
 cd ~/cppos-lab
 mkdir lab/readonly && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/readonly/
 cd ~/cppos-lab/lab/readonly
 pwd
-nano user/diagnostics/parent.cpp
 ```
 
 在副本的 `Print("file round-trip ok\n");` 前面，您加上下面这一段。笔者还顺带叫了一次 `ls`，咱们看看是不是有人又给同一个名字添了一条记录。
@@ -154,7 +151,7 @@ all processes reaped, free pages: 256
 
 ## 把登记的顺序调过来
 
-请您敲 `cd ~/cppos-lab/mine`，打开第二篇拿过来的 `test/ramfs.cpp`。您看里面的 `check_mounted_image`，咱们拿一段有 513 字节的数组当作只读映像，起了个名字叫 `sh`。您别到刚才的目录里去找这个程序，咱们只是在 Ubuntu 上试这个类，根本没把数组当作真的程序执行。
+请您敲 `cd ~/cppos-lab/mine`，打开第二篇拿过来的 `test/ramfs.cpp`。您看里面的 `check_mounted_image`，咱们拿一段有 513 字节的数组当作只读映像，起了个名字叫 `sh`。您别到刚才的目录里去找这个程序，咱们只是在 Linux 上试这个类，根本没把数组当作真的程序执行。
 
 咱们拿一个字母去写 `sh`，接着又试了一次写零个字节。您看两次都得返回 `-1`，随后 `find` 交回来的地址和长度还要跟原来一致。您再往下看，测试给了 `read` 一个够大的接收数组，把读到的字节和原件交给 `std::memcmp`。咱们给它的长度是原件的 513 字节，所以中间碰到零也不会停。C++23 里这次比较返回 0 才表示指定范围内的内容一样。<RefLink :id="1" preview="std::memcmp 比较两个内存区域开头指定数量的字节。" />
 

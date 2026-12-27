@@ -21,7 +21,6 @@ current_status:
 
 ```bash
 cd ~/cppos-lab/mine
-nano ../lab/stale.cpp
 ```
 
 ```cpp
@@ -47,7 +46,6 @@ int main() {
 ```bash
 cd ~/cppos-lab/mine
 cp -n ~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch02-frames/test/check.hpp test/
-nano test/poison.cpp
 ```
 
 请您把下面这段写进 `test/poison.cpp`。`Check` 来自刚才取回的头文件，它用 C++23 下可用的 `std::source_location` 记录调用它的位置。如果咱们传进去的条件不成立，您会在标准错误输出里看到文件名、行号和函数名，接着程序就终止了。
@@ -85,7 +83,7 @@ clang++ -std=c++23 -I. -g -O1 -fsanitize=address,undefined \
 
 笔者加了 `-g`，好让调试信息里带上源文件的名字和行号。咱们给 `-fsanitize` 传了 `address`，还带上了第一站用过的 `undefined`，这样编译器也能检查一部分未定义行为了。这里编译和链接用的是同一条 `clang++` 命令，链接时会带上 Linux 的检查运行库。
 
-如果您在 Ubuntu 上缺少 `sanitizer/asan_interface.h`，或者链接器找不到配套的 `libclang_rt.asan`，请您用 `clang++ --version` 看看当前的编译器版本。咱们在 Ubuntu 24.04 上选的是 Clang 20，补装运行库的命令就是 `sudo apt install libclang-rt-20-dev`。您要是新开了终端，还得用 `export PATH="/usr/lib/llvm-20/bin:$PATH"` 选回配套的工具。您如果用的是自己验证过的其他版本，运行库也得跟着编译器的版本选，咱们不能拿裸机的头文件来补。
+如果您缺少 `sanitizer/asan_interface.h`，或者链接器找不到配套的 `libclang_rt.asan`，请您用 `clang++ --version` 看看当前的编译器版本。这套运行库是 Clang 配套的，[首页的工具清单](../index.md#动手之前要备好的工具)里列了，版本要跟编译器对上，咱们不能拿裸机的头文件来补。
 
 ## 这一回，程序报错才对
 
@@ -114,7 +112,7 @@ SUMMARY: AddressSanitizer: use-after-poison /tmp/cppos-probes-y9x8d96q/ch02-fram
 
 ## 把 256 页都借出来
 
-请您用 `nano test/pages.cpp` 新建测试程序。笔者想等页池借空了再一页页还回去，总得记下每次借到的地址吧？所以咱们准备了一个数组 `all`，里面放的是 256 个指针，页本身还在原来的页池里。
+请您新建 `test/pages.cpp`。笔者想等页池借空了再一页页还回去，总得记下每次借到的地址吧？所以咱们准备了一个数组 `all`，里面放的是 256 个指针，页本身还在原来的页池里。
 
 ```cpp
 #include "kernel/memory/pages.hpp"
@@ -161,7 +159,7 @@ int main() {
 
 ## 别让 Linux 程序也编成 RISC-V 指令
 
-第一站咱们在顶层 `CMakeLists.txt` 里设置了 `CMAKE_TOOLCHAIN_FILE`，整个工程都是给 RV64 编的。您再看看刚写完的 `test/pages.cpp`，里面的 `main` 只给 Linux 测试用。可咱们写在 `kernel/memory/pages.cpp` 里的页池呢？您在 Ubuntu 里要用它跑测试，咱们在 RV64 内核里也要用它借页。笔者把 CMake 认编译器的办法改回了普通 Linux 工程的写法，只有编内核的时候才加 `--target=riscv64-unknown-elf`。
+第一站咱们在顶层 `CMakeLists.txt` 里设置了 `CMAKE_TOOLCHAIN_FILE`，整个工程都是给 RV64 编的。您再看看刚写完的 `test/pages.cpp`，里面的 `main` 只给 Linux 测试用。可咱们写在 `kernel/memory/pages.cpp` 里的页池呢？您在终端里要用它跑测试，咱们在 RV64 内核里也要用它借页。笔者把 CMake 认编译器的办法改回了普通 Linux 工程的写法，只有编内核的时候才加 `--target=riscv64-unknown-elf`。
 
 这回要改的构建文件有些长，笔者把重复的部分放在参考工程里了。请您在替换之前把第一站的构建文件备份到工程外面。咱们每次用 `mktemp -d` 都会新建一个目录，终端会显示它的位置，请您记下来。
 
@@ -193,16 +191,14 @@ done
 
 ## 只跑 host.pages
 
-请您新开一个构建目录 `build-02`。第一站的 `build` 里面已经记下过交叉编译的配置，您如果接着用它，CMake 可能以为咱们还在交叉编译，连 Linux 的测试目标都不会建。下面的命令可以在新开的 WSL 窗口里执行。您如果用的不是 Ubuntu 的 LLVM 20，设置 `PATH` 的一行请换成您自己的工具目录。
+请您新开一个构建目录 `build-02`。第一站的 `build` 里面已经记下过交叉编译的配置，您如果接着用它，CMake 可能以为咱们还在交叉编译，连 Linux 的测试目标都不会建。下面的命令可以在新开的终端里执行。
 
 要是您已经用旧编译器配置过 `build-02`，咱们把下面和下一篇用到的 `build-02` 都换成没用过的 `build-02-llvm20`。您不必删掉旧的编译结果，也不用改 `mine` 里写好的代码。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 clang++ --version
 ld.lld --version
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-02 -G Ninja
 cmake --build build-02 --target host_pages
 ctest --test-dir build-02 -R '^host\.pages$' --output-on-failure
@@ -217,13 +213,6 @@ ctest --test-dir build-02 -R '^host\.pages$' --output-on-failure
 100% tests passed out of 1
 ```
 
-如果您第一次配置时忘了导出头文件路径，后来才在终端里补了 `export`，CMake 缓存里仍然可能是原来的值。请您在 `mine` 里用下面的命令明确改掉缓存，再重跑上面的构建和测试。<RefLink :id="3" preview="CMake 用 -D 创建或更新缓存条目。" />
-
-```bash
-cmake -S . -B build-02 -G Ninja \
-    -DCPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-```
-
 要是您遇到 CTest 找不到测试的提示，可以敲 `ctest --test-dir build-02 -N` 看看注册的名字。要是列出来的名字里连 `host.pages` 都没有，就请检查自己是不是还在用第一站的工具链文件，或者把 `BUILD_TESTING` 关了。咱们把顶层文件换成新版以后，用空的构建目录重新配置，请您给配置命令加上 `-DBUILD_TESTING=ON`。
 
 您再看一眼 CTest 打印的 `host.pages` 那一行。开头的 `1/1` 是 CTest 给咱们报的进度。咱们这回只跑一项，哪怕测试失败了，您在开头看到的也还是 `1/1`。咱们顺着这一行往右看，看到 `Passed` 才是通过了，要是看到 `***Failed` 就是失败了。
@@ -235,5 +224,4 @@ cmake -S . -B build-02 -G Ninja \
 <ReferenceCard title="参考文献">
   <ReferenceItem :id="1" author="LLVM" title="AddressSanitizer" url="https://clang.llvm.org/docs/AddressSanitizer.html" />
   <ReferenceItem :id="2" author="LLVM compiler-rt" title="AddressSanitizer public interface" url="https://github.com/llvm/llvm-project/blob/main/compiler-rt/include/sanitizer/asan_interface.h" />
-  <ReferenceItem :id="3" author="CMake" title="cmake: Generate a Project Buildsystem" url="https://cmake.org/cmake/help/latest/manual/cmake.1.html" />
 </ReferenceCard>

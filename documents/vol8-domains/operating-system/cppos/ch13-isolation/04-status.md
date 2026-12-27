@@ -23,12 +23,10 @@ current_status:
 
 ## 能不能从下一条指令继续
 
-请您打开 WSL 的 Ubuntu 24.04，回到自己写的 C++23 工程。咱们把正常系统调用的处理和刚才的故障放在一起看看。
+请您打开 Linux 终端，回到自己写的 C++23 工程。咱们把正常系统调用的处理和刚才的故障放在一起看看。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 grep -nE 'context.pc|kExitMask|tasks_.finish|unexpected user trap' kernel/core/dispatch.cpp
 grep -nE 'waiting_for|space.reset|kZombie' kernel/process/process.cpp
 ```
@@ -57,7 +55,7 @@ grep -nE 'waiting_for|space.reset|kZombie' kernel/process/process.cpp
   10001101   141
 ```
 
-您把 13 换成 15，最低两位就都成了 1，得到的结果是 `10001111`，换成十进制就是咱们要找的 143。咱们在 Ubuntu 的 Bash 里面也能直接验算，`$((...))` 让 Bash 把括号里的算式算完，交给 `printf` 的就是算出来的数。
+您把 13 换成 15，最低两位就都成了 1，得到的结果是 `10001111`，换成十进制就是咱们要找的 143。咱们在 Bash 里也能直接验算，`$((...))` 让 Bash 把括号里的算式算完，交给 `printf` 的就是算出来的数。
 
 ```bash
 printf '%d\n' "$((128 | (13 & 127)))" "$((128 | (15 & 127)))"
@@ -69,7 +67,7 @@ printf '%d\n' "$((128 | (13 & 127)))" "$((128 | (15 & 127)))"
 
 ## 只改上回打印完以后的几行
 
-请您敲 `nano kernel/core/dispatch.cpp`，找到上回刚改完的 `Kernel::run_slice`。咱们保留从 `StartSlice` 到 `Print("\n");` 的所有代码，把临时的 `Require(false, ...)` 和下面那句 `return;` 换成以下内容，原有的右花括号都不动。
+请您打开 `kernel/core/dispatch.cpp`，找到上回刚改完的 `Kernel::run_slice`。咱们保留从 `StartSlice` 到 `Print("\n");` 的所有代码，把临时的 `Require(false, ...)` 和下面那句 `return;` 换成以下内容，原有的右花括号都不动。
 
 ```cpp
             constexpr uintptr_t kFaultFlag = 1U << 7U;
@@ -140,7 +138,7 @@ cppos> exit
 all processes reaped, free pages: 256
 ```
 
-咱们终于看到进程号接着往后数了。要是您仍然在第一回就回到了 Ubuntu，回头查查 `run_slice` 里临时写的 `Require(false, ...)` 还在不在。要是原因号底下多了句 `panic: unreaped process`，咱们得查 `finish` 有没有执行到，还有写回的究竟是 `parent` 还是 `caller` 的状态。要是 `fault` 的同一行消息不停重复，您按 `Ctrl+C` 停掉这一回模拟，检查是不是又把出错的进程送回了原来的 `pc`。
+咱们终于看到进程号接着往后数了。要是您仍然在第一回就回到了终端，回头查查 `run_slice` 里临时写的 `Require(false, ...)` 还在不在。要是原因号底下多了句 `panic: unreaped process`，咱们得查 `finish` 有没有执行到，还有写回的究竟是 `parent` 还是 `caller` 的状态。要是 `fault` 的同一行消息不停重复，您按 `Ctrl+C` 停掉这一回模拟，检查是不是又把出错的进程送回了原来的 `pc`。
 
 这里笔者还想请您多问一句。三次 `fault` 以后都出现了 `cppos>`，可第十二站咱们还让 `init` 在 Shell 异常退出的时候重新启动它呀。要是换了个 Shell，您从提示符上看得出来吗？[下一篇咱们查两回进程号](./05-prompt.md)，顺便看看出错以前写的文件还在不在。
 

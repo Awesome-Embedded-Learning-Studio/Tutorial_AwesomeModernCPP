@@ -15,13 +15,13 @@ current_status:
 
 # 用 Spawn 启动一个子进程
 
-咱们学写[第一个 C++ 程序](../../../../vol1-fundamentals/ch00/03-first-program.md)的时候，在 `main` 的末尾写了个 `return 0`。当时要是您问笔者，怎么知道程序确实返回了零？笔者大概会请您在 Ubuntu 的终端里再敲一句 `echo $?`。
+咱们学写[第一个 C++ 程序](../../../../vol1-fundamentals/ch00/03-first-program.md)的时候，在 `main` 的末尾写了个 `return 0`。当时要是您问笔者，怎么知道程序确实返回了零？笔者大概会请您在终端里再敲一句 `echo $?`。
 
 可咱们现在写到操作系统了，总该追问一句吧。刚才那个程序都已经退出了，连它用的栈都还给了页池，咱们问谁要这个数去？
 
-## 在 Ubuntu 里试一回
+## 在终端里试一回
 
-请您在 WSL2 里打开 Ubuntu 的 Bash 终端，下面的命令可以整段粘进去。如果您平时用的是别的命令行解释器，敲一次 `bash` 就能切过来了。咱们暂时不编译 C++，就让 Bash 自己启动一个返回 `37` 的小程序。
+请您打开 Bash 终端，下面的命令可以整段粘进去。如果您平时用的是别的命令行解释器，敲一次 `bash` 就能切过来了。咱们暂时不编译 C++，就让 Bash 自己启动一个返回 `37` 的小程序。
 
 ```bash
 (exit 37) &
@@ -50,13 +50,12 @@ now = 0
 
 ## 同一个可执行文件能有两个返回值吗？
 
-咱们写个 C++23 程序试试。这回请您在 Ubuntu 的终端里新建一个实验目录，和咱们平时写内核的 `mine` 分开放。如果目录名已经用过了，您可以给下面的 `status` 目录换个名字。
+咱们写个 C++23 程序试试。这回请您在终端里新建一个实验目录，和咱们平时写内核的 `mine` 分开放。如果目录名已经用过了，您可以给下面的 `status` 目录换个名字。
 
 ```bash
 mkdir -p ~/cppos-lab/lab
 mkdir ~/cppos-lab/lab/status
 cd ~/cppos-lab/lab/status
-nano status.cpp
 ```
 
 笔者只想知道启动的时候有没有额外带一个参数，至于参数里面写了什么，咱们这次用不上。所以 `main` 的第二个参数只写类型就够了。
@@ -71,7 +70,6 @@ int main(int argc, char**) {
 
 ```bash
 cd ~/cppos-lab/lab/status
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 clang++ -std=c++23 status.cpp -o status
 ./status &
 a=$!
@@ -106,7 +104,6 @@ printf 'a=%s b=%s\n' "$a" "$b"
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/core/dispatch.cpp
 ```
 
 您翻到 `Kernel::run` 的定义。上一站咱们把 `"A"` 和 `"B"` 都写在了这里。现在您哪怕只想跑一遍 `hello`，也得回来改内核的代码。笔者想把选什么程序、给什么参数这两件事交给一段普通的用户代码。
@@ -115,39 +112,21 @@ nano kernel/core/dispatch.cpp
 
 咱们给这个请求起名叫 `Spawn`。如果您以后在 Linux 的程序里见到 `posix_spawn`，也能看到由调用者指定程序映像、创建子进程的做法。不过 POSIX 的接口要通过指针带回进程编号，您还可以传进去一组参数和环境变量。咱们只有内核里现成的程序表，查找映像靠的是名字，传给 `Main` 的也只是一串字符。笔者干脆让 `Spawn` 直接返回新编号。<RefLink :id="1" preview="对照 posix_spawn 的 pid 参数、可执行文件路径和返回值。" />
 
-要是您刚换了一台电脑，请按[第一站的安装说明](../ch01-boot/01-first-boot.md)更新 Ubuntu 24.04 的软件包索引，把咱们要用的 `clang-20`、`lld-20`、`llvm-20` 和 `libclang-rt-20-dev` 等工具装好。咱们沿用[第二站的裸机头文件](../ch02-frames/01-headers.md)，确认上一站的程序还能跑。
+要是您刚换了一台电脑，请按[首页的工具清单](../index.md#动手之前要备好的工具)把工具备齐。咱们沿用[第二站的裸机头文件](../ch02-frames/01-headers.md)，确认上一站的程序还能跑。
 
-您用 `Ctrl+X` 退出编辑器，咱们换到新的 `build-08` 目录构建。要是上回手动指定了 OpenSBI，您得在下面 `cmake -S` 那行末尾加上 `-DCPPOS_SBI=`，等号后面仍然填固件文件的绝对路径。原来用 `default` 的话就不用改了。
+保存退出编辑器，咱们换到新的 `build-08` 目录构建。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-08 -G Ninja -DBUILD_TESTING=ON
 cmake --build build-08 --target check
 ```
 
-您该能看到 `host.process` 和两项 `rv64` 测试都通过。要是 CMake 报了 `Check CPPOS_RV64_CXX_HEADERS`，咱们就查查导出的目录里能不能找到 `memory`：
-
-```bash
-ls "$CPPOS_RV64_CXX_HEADERS/memory"
-```
-
-因为 CMake 第一次配置时就把目录写到了缓存里，所以您改好环境变量以后，还得把新的路径交给 CMake。咱们重新配置再跑测试：
-
-```bash
-cmake -S . -B build-08 -G Ninja -DBUILD_TESTING=ON \
-  -DCPPOS_RV64_CXX_HEADERS="$CPPOS_RV64_CXX_HEADERS"
-cmake --build build-08 --target check
-```
+您该能看到 `host.process` 和两项 `rv64` 测试都通过。
 
 ## 把 parent 编译出来
 
-咱们给这次调用挑个编号。请您打开内核和用户程序共用的头文件：
-
-```bash
-nano kernel/abi/syscall.hpp
-```
+咱们给这次调用挑个编号。请您打开内核和用户程序共用的头文件 `kernel/abi/syscall.hpp`：
 
 您找到 `Call` 的定义，把下面的枚举项插到 `kYield` 和 `kInvalid` 之间，末尾的逗号别漏了。
 
@@ -213,8 +192,6 @@ foreach(source IN ITEMS
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-08 --target kernel_app_parent
 ls build-08/kernel-programs/parent.elf
 llvm-objdump -d build-08/kernel-programs/parent.elf | grep -A1 ecall

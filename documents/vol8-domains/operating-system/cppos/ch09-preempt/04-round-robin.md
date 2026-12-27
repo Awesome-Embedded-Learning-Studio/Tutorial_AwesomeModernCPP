@@ -21,17 +21,14 @@ current_status:
 
 ## 让测试认一认这几行字的次序
 
-请您打开 WSL 里的 Ubuntu 终端，用下面的 `pwd` 确认咱们回到了 `mine`。您再看看原工程的 `run_slice`，开头应该已经有了 `StartSlice()`。上回打印的 `inside write` 和 `timer, pc=` 都留在 `lab/late-timer` 里。
+请您打开 Linux 终端，用下面的 `pwd` 确认咱们回到了 `mine`，再打开 `test/boot.cmake`。您再看看原工程的 `run_slice`，开头应该已经有了 `StartSlice()`。上回打印的 `inside write` 和 `timer, pc=` 都留在 `lab/late-timer` 里。
 
 ```bash
 cd ~/cppos-lab/mine
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano test/boot.cmake
 ```
 
-咱们在文件开头找到 `set(expected`，把原来的清单换成下面这样。以前检查父进程等待的几行都留下，您只要在 `wait: reaped once` 后面添四行就行了。
+咱们在它开头找到 `set(expected`，把原来的清单换成下面这样。以前检查父进程等待的几行都留下，您只要在 `wait: reaped once` 后面添四行就行了。
 
 ```cmake
 set(expected
@@ -60,7 +57,7 @@ tail -n 10 build-09/kernel.elf.serial.log
 100% tests passed out of 6
 ```
 
-您用 Ubuntu 24.04 的 CTest 3.28.3，同样的结果会多写出失败的项数：
+旧一点的 CTest，比如 3.28.3，同样的结果会多写出失败的项数：
 
 ```text
 100% tests passed, 0 tests failed out of 6
@@ -141,9 +138,6 @@ mkdir -p lab
 mkdir lab/timer-pc && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/timer-pc/
 cd ~/cppos-lab/lab/timer-pc
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano kernel/core/dispatch.cpp
 ```
 
 请您在副本里找到 `Kernel::run_slice`，认准处理定时器中断的分支。咱们要在它把进程改回就绪以前取样：
@@ -229,8 +223,6 @@ llvm-objdump -d --no-show-raw-insn build-09/kernel-programs/busy.elf | tail -n 2
 
 ```bash
 cd ~/cppos-lab/lab/timer-pc
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-09 --target kernel
 qemu-system-riscv64 -machine virt -m 128M -smp 1 -bios default \
     -display none -serial stdio -monitor none -nic none -no-reboot \
@@ -273,9 +265,6 @@ cd ~/cppos-lab
 mkdir lab/no-preempt && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/no-preempt/
 cd ~/cppos-lab/lab/no-preempt
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano kernel/core/dispatch.cpp
 cmake -S . -B build-09 -G Ninja -DBUILD_TESTING=ON
 cmake --build build-09 --target kernel
 qemu-system-riscv64 -machine virt -m 128M -smp 1 -bios default \
@@ -325,7 +314,7 @@ cmake --build build-09 --target run
 
 平常咱们用 `run` 没加这组选项，看到的打印次序就可能不一样。比如 `test` 创建好了 `busy`，要是还没来得及创建 `mark` 就用完了时间片，头一次轮到 `busy` 的时候，进程表里根本还没有 `mark` 的位置。所以您碰到次序不同，请用相同的内核和参数重跑，再看中断原因和地址。咱们用自动测试固定的是这次实验想观察的次序，可不能由此保证任意两个程序都能在十毫秒以内分到自己的时间片。
 
-到这里咱们已经有好几个能独立运行的程序了，偏偏想知道都有哪些程序，还得跑到 Ubuntu 里面去翻编译时用的 `cmake/rv64.cmake`。下一站笔者想请您[给这些程序安个家](../ch10-ramfs/index.md)，让系统里的 `ls` 自己把名字列出来。
+到这里咱们已经有好几个能独立运行的程序了，偏偏想知道都有哪些程序，还得跑到终端里面去翻编译时用的 `cmake/rv64.cmake`。下一站笔者想请您[给这些程序安个家](../ch10-ramfs/index.md)，让系统里的 `ls` 自己把名字列出来。
 
 <ReferenceCard title="参考文献">
 <ReferenceItem :id="1" author="Kitware" title="CTest command-line reference" url="https://cmake.org/cmake/help/latest/manual/ctest.1.html" />

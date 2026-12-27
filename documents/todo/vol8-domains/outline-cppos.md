@@ -14,13 +14,13 @@ created: 2026-12-27
 
 1. [第一次启动 C++ 内核](../../vol8-domains/operating-system/cppos/ch01-boot/01-first-boot.md)
 2. [给 RISC-V 编译第一个 C++ 函数](../../vol8-domains/operating-system/cppos/ch01-boot/02-cross-compile.md)
-3. [把内核链接起来，用 GDB 停在第一条指令上](../../vol8-domains/operating-system/cppos/ch01-boot/03-link-kernel.md)
-4. [从汇编调用 C++ 函数，找找栈上的 42](../../vol8-domains/operating-system/cppos/ch01-boot/04-call-cpp.md)
-5. [给内核的 .bss 清零，怎么一次也没写？](../../vol8-domains/operating-system/cppos/ch01-boot/05-zero-bss.md)
-6. [谁来调用全局对象的构造函数？](../../vol8-domains/operating-system/cppos/ch01-boot/06-static-init.md)
-7. [从一个小写的 c 开始，给内核写个控制台](../../vol8-domains/operating-system/cppos/ch01-boot/07-console.md)
-8. [从 C++ 函数返回，为什么关不了机？](../../vol8-domains/operating-system/cppos/ch01-boot/08-shutdown.md)
-9. [清零的代码删掉了，测试怎么还通过了？](../../vol8-domains/operating-system/cppos/ch01-boot/09-boot-lab.md)
+3. [把内核链接起来，用 GDB 停在第一条指令上](../../vol8-domains/operating-system/cppos/ch01-boot/02-cross-compile.md)
+4. [从汇编调用 C++ 函数，找找栈上的 42](../../vol8-domains/operating-system/cppos/ch01-boot/03-boot-asm.md)
+5. [给内核的 .bss 清零，怎么一次也没写？](../../vol8-domains/operating-system/cppos/ch01-boot/03-boot-asm.md)
+6. [谁来调用全局对象的构造函数？](../../vol8-domains/operating-system/cppos/ch01-boot/03-boot-asm.md)
+7. [从一个小写的 c 开始，给内核写个控制台](../../vol8-domains/operating-system/cppos/ch01-boot/04-console.md)
+8. [从 C++ 函数返回，为什么关不了机？](../../vol8-domains/operating-system/cppos/ch01-boot/05-shutdown.md)
+9. [清零的代码删掉了，测试怎么还通过了？](../../vol8-domains/operating-system/cppos/ch01-boot/06-boot-lab.md)
 
 ## [第 2 站 管理物理内存](../../vol8-domains/operating-system/cppos/ch02-frames/index.md)（ch02-frames）
 

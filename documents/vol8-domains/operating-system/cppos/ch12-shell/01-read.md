@@ -23,15 +23,12 @@ current_status:
 
 ## 从串口取一个字节，暂时没有怎么办？
 
-请您打开 WSL 里的 Ubuntu 终端，回到第十一站写完的 C++23 工程。等原来的八项测试都过了，咱们从第一站用过的固件接口写起。
+请您打开 Linux 终端，回到第十一站写完的 C++23 工程。等原来的八项测试都过了，打开 `kernel/device/rv64/cpu.hpp`，咱们从第一站用过的固件接口写起。
 
 ```bash
 cd ~/cppos-lab/mine
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-11 --target check
-nano kernel/device/rv64/cpu.hpp
 ```
 
 请您找到 `enum class Service`，在打印一个字符的 `kPutChar` 后面加上 `kGetChar`。咱们保留原来定时器和关机的编号，改完您对照一下。
@@ -176,7 +173,7 @@ void Kernel::run(const char* initial) {
 
 ## 只敲一个 K 试试
 
-咱们要把 `parent` 留给后面做对照，笔者打算在实验副本里临时换掉它。请您回到 Ubuntu 终端，碰到已经用过的实验目录就另换个名字。
+咱们要把 `parent` 留给后面做对照，笔者打算在实验副本里临时换掉它。请您回到终端，碰到已经用过的实验目录就另换个名字。
 
 ```bash
 cd ~/cppos-lab
@@ -184,9 +181,6 @@ mkdir -p lab
 mkdir lab/one-key && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/one-key/
 cd ~/cppos-lab/lab/one-key
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano user/diagnostics/parent.cpp
 ```
 
 等您确认 `pwd` 打印的路径以 `lab/one-key` 结尾，就把副本的 `parent.cpp` 整个换成下面的程序。咱们手里的 `kByte` 只有一个字节，所以用 `Write` 明说只写一个。要是您把它的地址交给 `Print`，哪儿还有结尾的零供它去找呢？
@@ -208,7 +202,7 @@ int Main([[maybe_unused]] const char* args) {
 }
 ```
 
-咱们这回在副本里新建 `build-12`。如果您一直自己指定固件，请您在配置命令末尾加上 `-DCPPOS_SBI=`，等号后面填固件的绝对路径。等咱们回到 `mine` 或是再建别的副本，您头一次配置新目录时也得填一回。用默认固件的朋友就跟笔者这样写。
+咱们这回在副本里新建 `build-12`，配置命令跟笔者这样写。
 
 ```bash
 cmake -S . -B build-12 -G Ninja -DBUILD_TESTING=ON
@@ -222,7 +216,7 @@ key> got: K
 all processes reaped, free pages: 256
 ```
 
-要是您一直等不到字，请确认焦点还在运行 QEMU 的终端，`cmake/qemu.cmake` 里用的仍是 `-serial stdio -monitor none`。因为咱们把模拟串口接在了当前进程的标准输入输出上，您在另一个 Ubuntu 窗口里敲字可送不过来。想中断实验的话，您可以在运行 `run` 的终端按 `Ctrl+C`。<RefLink :id="3" preview="QEMU 把串口绑定到标准输入输出的选项。" />
+要是您一直等不到字，请确认焦点还在运行 QEMU 的终端，`cmake/qemu.cmake` 里用的仍是 `-serial stdio -monitor none`。因为咱们把模拟串口接在了当前进程的标准输入输出上，您在另一个终端窗口里敲字可送不过来。想中断实验的话，您可以在运行 `run` 的终端按 `Ctrl+C`。<RefLink :id="3" preview="QEMU 把串口绑定到标准输入输出的选项。" />
 
 ## 咱们还没按键，能不能跑个 ps？
 
@@ -240,7 +234,7 @@ int Main([[maybe_unused]] const char* args) {
 
 最后咱们还要把函数末尾的 `return 0;` 换成 `return Wait(kChild) == 0 ? 0 : 1;`，免得让 `ps` 打印完了却没人收结果。请您留意这回 `Wait` 写在读完以后。要是把它放到了 `Read` 前面，`ps` 看到的就该是正在等孩子的父进程了。
 
-这回咱们直接启动 QEMU，刚才给 CMake 的路径可不会跟着过来。您要是自己指定了固件，请把 `-bios` 后面的 `default` 换成同一个固件的绝对路径。
+这回咱们直接启动 QEMU。
 
 ```bash
 cd ~/cppos-lab/lab/one-key

@@ -18,7 +18,7 @@ cpp_standard: [23]
 
 ## 从自己的工程接着做
 
-请您在 WSL 的 Ubuntu 24.04 里打开 `~/cppos-lab/mine`，接着上回的 C++23 工程往下写。咱们用 `build-11` 构建。您还要用到 `~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch11-files/` 里的两份测试。写到文件存储时咱们取 `test/ramfs.cpp`，等您写到命令参数时再取 `test/line.cpp`。
+请您在 Linux 终端里打开 `~/cppos-lab/mine`，接着上回的 C++23 工程往下写。咱们用 `build-11` 构建。您还要用到 `~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch11-files/` 里的两份测试。写到文件存储时咱们取 `test/ramfs.cpp`，等您写到命令参数时再取 `test/line.cpp`。
 
 1. [目录里能放程序了，数据文件还没有地方存](./01-directory.md)。咱们改一次借给目录的字节，看看再查同一个名字会读到什么。
 2. [目录旁边开一块存储区，文件按名字保存](./02-storage.md)。咱们自己分配存储位置，试着把长文件改短。

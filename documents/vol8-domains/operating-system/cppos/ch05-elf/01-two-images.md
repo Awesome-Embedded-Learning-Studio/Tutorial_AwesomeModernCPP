@@ -17,12 +17,10 @@ current_status:
 
 假如咱们把[上一站的两条指令](../ch04-user-trap/index.md)换成一句 `return 40 + 2`，就能考验一下内核会不会装载 C++ 程序了吗？笔者觉得这题出得太容易了。编译器要是把加法做完了，留给处理器的可能又是现成的 42。这回咱们把 40 放在一个全局变量里，另外的 2 要从内核传来的字符串里读。哪怕只装对了代码，漏掉了数据，咱们也算不出 42 来。
 
-咱们在 WSL2 的 Ubuntu 24.04 终端里接着第四站写。请您确认自己还能找到旧的汇编，再给下面要写的程序建好目录。往后提到的源码路径都从 `mine` 算起，您用 `nano` 加路径就能编辑。写完了按 `Ctrl+O`，回车确认了文件名再按 `Ctrl+X`。
+咱们在 Linux 终端里接着第四站写。请您确认自己还能找到旧的汇编，再给下面要写的程序建好目录。往后提到的源码路径都从 `mine` 算起，用您顺手的编辑器打开就行。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 ls kernel/device/rv64/probe.S cmake/rv64.cmake boot/kernel.cpp
 mkdir -p kernel/abi kernel/process user/runtime user/diagnostics
 ```
@@ -63,7 +61,7 @@ int Main(const char* args) {
 
 那咱们给 `args` 传个 `"20"` 行不行？头一个字符倒是对了，可第二个字符就不是字符串末尾的零了，所以还没做加法就会返回 1。笔者要的恰好是一个字符的 `"2"`，咱们连程序名 `probe` 都不往里放。
 
-那 `Main` 返回给谁呢？您平时在 Ubuntu 里写完 `main`，用不着自己写调用它的启动代码。咱们给裸机链接时用了 `-nostdlib`，连默认的启动文件都没带。这回请您新建 `boot/user.cpp`，把用户程序的入口写在这里：
+那 `Main` 返回给谁呢？您平时在终端里写完 `main`，用不着自己写调用它的启动代码。咱们给裸机链接时用了 `-nostdlib`，连默认的启动文件都没带。这回请您新建 `boot/user.cpp`，把用户程序的入口写在这里：
 
 ```cpp
 #include "user/runtime/runtime.hpp"
@@ -192,7 +190,7 @@ function(cppos_image kernel)
 
 您代入一次 `kernel` 和 `probe` 看看。CMake 里的目标叫 `kernel_app_probe`，链接用的是 `user.ld`，生成的文件却叫 `kernel-programs/probe.elf`。为了省点空间，咱们传了 `-s` 让链接器去掉符号表。内核还能找到入口吗？能，链接器已经把地址写进文件头了。
 
-可咱们连文件系统都没写，内核怎么打开 Ubuntu 里的这个文件呢？笔者让汇编器用 `.incbin` 把整个用户 ELF 原封不动地放到内核的只读数据里。刚才那段 CMake 拼出来的是汇编源代码，`$<TARGET_FILE:...>` 等 CMake 生成构建文件时才会变成程序的实际路径。请您把函数写完：
+可咱们连文件系统都没写，内核怎么打开终端里的这个文件呢？笔者让汇编器用 `.incbin` 把整个用户 ELF 原封不动地放到内核的只读数据里。刚才那段 CMake 拼出来的是汇编源代码，`$<TARGET_FILE:...>` 等 CMake 生成构建文件时才会变成程序的实际路径。请您把函数写完：
 
 ```cmake
     file(GENERATE OUTPUT "${dir}/images.in" CONTENT "${images}${table}.quad 0, 0, 0\n")
@@ -220,11 +218,10 @@ endfunction()
 您可以留着 `kernel/device/rv64/probe.S` 作对照。咱们换掉整个函数以后，内核源文件列表里就只有新生成的 `images.S` 带着用户程序了。旧的 `boot/kernel.cpp` 还引用着原来的汇编标号，所以咱们此时只构建用户目标。
 :::
 
-这会儿咱们倒是用不着启动 QEMU，不过等会儿跑内核，`run` 用的就是现在给 `build-05` 配的固件。要是您上回手动指定过 OpenSBI，请您在下面 `cmake -S` 那行末尾加上 `-DCPPOS_SBI=...`，把省略号换成原来的固件绝对路径。上回的路径还在 `build-04` 里呢，咱们每换一个构建目录就得加一回。您要是直接运行 QEMU，就把 `-bios default` 里的 `default` 换成这个绝对路径。
+这会儿咱们倒是用不着启动 QEMU，不过等会儿跑内核，`run` 用的就是现在这个 `build-05` 里的配置。
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-05 -G Ninja
 cmake --build build-05 --target kernel_app_probe
 llvm-readelf -h build-05/kernel-programs/probe.elf

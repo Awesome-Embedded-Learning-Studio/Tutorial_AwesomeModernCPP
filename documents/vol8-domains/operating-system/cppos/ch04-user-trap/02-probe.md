@@ -21,12 +21,10 @@ current_status:
 
 ## 请汇编器算一下，程序有多长？
 
-请您在 Ubuntu 终端里用 `nano` 新建一个汇编文件。末尾的 `S` 要大写。写完了按 `Ctrl+O`，等您回车确认了文件名就可以用 `Ctrl+X` 退出了。
+请在终端里新建一个汇编文件，末尾的 `S` 要大写。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-nano kernel/device/rv64/probe.S
 ```
 
 ```asm
@@ -72,7 +70,7 @@ Contents of section .rodata.probe:
 
 请您打开 `cmake/rv64.cmake`，找到 `cppos_image` 里的 `kernel/device/rv64/cpu.S`，在它的下一行添上 `kernel/device/rv64/probe.S`，别改后面的右括号。因为咱们还没有写陷入入口，所以这会儿只加 `probe.S`。
 
-您可以用 `cp boot/kernel.cpp ~/cppos-lab/lab/kernel-03.cpp` 留一份原稿。接着咱们敲 `nano boot/kernel.cpp`，把上站用两棵树测试字符串的内容换成下面这个小实验。笔者把整个文件贴在这里：
+您可以用 `cp boot/kernel.cpp ~/cppos-lab/lab/kernel-03.cpp` 留一份原稿。接着咱们打开 `boot/kernel.cpp`，把上站用两棵树测试字符串的内容换成下面这个小实验。笔者把整个文件贴在这里：
 
 ```cpp
 #include <stddef.h>
@@ -113,12 +111,10 @@ extern "C" void KernelMain() {
 
 等咱们再拿用户虚拟地址去调用 `space.write`，它就得按表项查写权限了。您看笔者特地让它写回原来的第一个字节。就算写完了连一个比特都不变，可查权限的时候哪儿管您写进去的是什么呀？所以咱们在 `Require` 里用 `!` 等着它报失败。
 
-咱们在 Ubuntu 终端里编译运行。如果您是接着上一篇操作的，CMake 会沿用 `build-04` 里的配置。重开过终端的话，下面也把需要的路径写上了。
+咱们在终端里编译运行。如果您是接着上一篇操作的，CMake 会沿用 `build-04` 里的配置。重开过终端的话，下面也把需要的路径写上了。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-04 -G Ninja
 cmake --build build-04 --target run
 ```

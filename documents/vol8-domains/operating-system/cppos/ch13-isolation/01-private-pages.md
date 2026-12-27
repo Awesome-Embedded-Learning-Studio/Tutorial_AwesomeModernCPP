@@ -23,14 +23,10 @@ current_status:
 
 ## 咱们手里其实已经有半个实验了
 
-请您在 WSL 的 Ubuntu 24.04 里打开自己从第十二站写过来的工程。咱们给这回的构建单独留个 `build-13`，沿用前面装好的 LLVM 20 和裸机用的 C++23 头文件。要是您刚才还在 `cppos>` 后面试命令，敲 `exit` 回到 Ubuntu 的提示符再往下做。
-
-如果您上一站给 CMake 指定过 OpenSBI 固件，咱们新建 `build-13` 时还得再给一次。请您在下面 `cmake -S` 那行末尾加上 `-DCPPOS_SBI=`，等号后面填固件的绝对路径。您用默认固件的话就不用加了。
+请您在 Linux 终端里打开自己从第十二站写过来的工程。咱们给这回的构建单独留个 `build-13`，沿用前面装好的 LLVM 20 和裸机用的 C++23 头文件。要是您刚才还在 `cppos>` 后面试命令，敲 `exit` 回到 Shell 的提示符再往下做。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-13 -G Ninja -DBUILD_TESTING=ON
 cmake --build build-13 --target host_space
 ctest --test-dir build-13 -R '^host\.space$' --output-on-failure
@@ -69,11 +65,11 @@ Check(second.read(buffer, kBoundary, 1) && buffer[0] == 0);
 
 那咱们光看见 `first.satp() != second.satp()` 成立，能不能断定两边就读不到对方的内容了？您回想一下 `Space::create` 里面给内核做的映射。每个进程都有自己的根，偏偏它们都把内核代码映射到了同一片物理内存。可见根不同只给了咱们分别安排映射的机会，至于两个地址究竟指向哪一页，还得看页表项里填的物理页号。
 
-咱们按 `q` 回到终端。刚才在 Ubuntu 里跑的是本地测试，查页表的活儿是咱们自己写的 C++ 代码干的。处理器可没有用刚才填好的 `satp` 去执行 RISC-V 指令。等调度器在两个进程之间切换了几回，处理器读到的字节还能不能各归各的？笔者想把另半个实验放到 QEMU 里做。
+咱们按 `q` 回到终端。刚才在终端里跑的是本地测试，查页表的活儿是咱们自己写的 C++ 代码干的。处理器可没有用刚才填好的 `satp` 去执行 RISC-V 指令。等调度器在两个进程之间切换了几回，处理器读到的字节还能不能各归各的？笔者想把另半个实验放到 QEMU 里做。
 
 ## 让 check 自己再启动一回 check
 
-请您在 `mine` 里敲 `nano user/diagnostics/check.cpp` 新建一个用户程序。后面咱们还要请它做别的检查，眼下写到能让父子各改一回变量就够了。笔者把后面用得着的头文件也放在这里了，等咱们写到第六篇就能接着用。
+请您在 `mine` 里新建 `user/diagnostics/check.cpp`。后面咱们还要请它做别的检查，眼下写到能让父子各改一回变量就够了。笔者把后面用得着的头文件也放在这里了，等咱们写到第六篇就能接着用。
 
 ```cpp
 #include <stddef.h>
@@ -115,7 +111,7 @@ int Main(const char* args) {
 
 还有个小地方，笔者给 `g_probe` 加上了 `volatile`。您想，父进程刚把 73 写进了 `g_probe`，这个名字又只在咱们这个源文件里看得见，后面也没把变量的地址交给任何函数。可咱们偏要它在 `Wait` 回来以后真去读一回。C++23 把通过 `volatile` 左值对这个变量的读写当成可观察的行为，咱们借它保留读写动作。<RefLink :id="1" preview="C++23 中对 volatile 对象的访问与可观察行为。" /> 至于父子俩各自读的是哪一页，您还得去查它们各自的页表才知道。
 
-请您按 `Ctrl+O` 和回车保存，保存好了再按 `Ctrl+X` 退出编辑器。咱们打开 `cmake/rv64.cmake`，找到 `cppos_image` 里的 `foreach(source IN ITEMS`。笔者把 `user/diagnostics/check.cpp` 加在了 `cat` 和 `hello` 中间：
+改好保存。咱们打开 `cmake/rv64.cmake`，找到 `cppos_image` 里的 `foreach(source IN ITEMS`。笔者把 `user/diagnostics/check.cpp` 加在了 `cat` 和 `hello` 中间：
 
 ```cmake
             user/commands/cat.cpp
@@ -167,7 +163,7 @@ all processes reaped, free pages: 256
 ::: warning
 要是您看见 `check: nonzero bss`，请回头核对取页时的 `page.words.fill(0)` 和装载时给可写段的映射。您可别在 `Main` 开头加一句 `g_probe = 0;`，咱们想查的恰好就是程序刚开始时的值。
 
-要是您碰到 Shell 找不到 `check` 的情况，可以用 `ls` 看看目录里登记的名字，再回 Ubuntu 核对刚才的 `foreach` 和构建目录。咱们还没改过 `help` 的那行字，这会儿您从帮助里是查不到它的。
+要是您碰到 Shell 找不到 `check` 的情况，可以用 `ls` 看看目录里登记的名字，再回终端 核对刚才的 `foreach` 和构建目录。咱们还没改过 `help` 的那行字，这会儿您从帮助里是查不到它的。
 :::
 
 到这里咱们一直在访问允许读写的地方。那要是让用户程序去读不属于它的内核代码，处理器会做什么？下一篇咱们就把教学工程里专门试权限的 [fault 编进模拟器里的系统](./02-fault.md)。有件事笔者得提醒您，眼下的内核碰到页故障还会直接关机。

@@ -17,17 +17,14 @@ current_status:
 
 [上回咱们多叫了一次 ls](./04-write.md)，在目录末尾看到了 `note`。笔者现在有点不放心，刚才咱们费了那么大劲保留正文里面的空格，假如 `write` 一不小心把 `note` 这几个字母也存进去了，光看 `ls` 的输出可看不出来。咱们得找个程序，除了文件名，什么也不告诉它，让它自己去取里面的内容。
 
-您在 Ubuntu 里大概早就用过 `cat` 了。平常咱们让它把文件的内容送到标准输出，您还可以一口气列出好几个文件。咱们这里也借用这个名字，不过这回只读一个文件，读出来的内容直接往串口写。为了让后面的诊断消息别紧跟在正文后面，笔者还会视情况多打一个换行。您用 Ubuntu 的 `cat` 时可别指望它替您补这个换行。<RefLink :id="1" preview="GNU cat 将给定的文件内容送到标准输出。" />
+您在终端里大概早就用过 `cat` 了。平常咱们让它把文件的内容送到标准输出，您还可以一口气列出好几个文件。咱们这里也借用这个名字，不过这回只读一个文件，读出来的内容直接往串口写。为了让后面的诊断消息别紧跟在正文后面，笔者还会视情况多打一个换行。您用 Linux 的 `cat` 时可别指望它替您补这个换行。<RefLink :id="1" preview="GNU cat 将给定的文件内容送到标准输出。" />
 
 ## 这样一段程序行不行
 
-请您回到 WSL 的 Ubuntu 终端。咱们继续用 C++23，请您在 `mine` 下面新建 `user/commands/cat.cpp`。您别急着把下面的例子写进去，笔者想请您找一下，咱们前面好几站都用得挺好的 `Print`，放在这里有什么不合适的地方。
+请您回到终端。咱们继续用 C++23，请您在 `mine` 下面新建 `user/commands/cat.cpp`。您别急着把下面的例子写进去，笔者想请您找一下，咱们前面好几站都用得挺好的 `Print`，放在这里有什么不合适的地方。
 
 ```bash
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cd ~/cppos-lab/mine
-nano user/commands/cat.cpp
 ```
 
 ```cpp
@@ -149,7 +146,6 @@ cd ~/cppos-lab
 mkdir lab/cat-bytes && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/cat-bytes/
 cd ~/cppos-lab/lab/cat-bytes
 pwd
-nano user/diagnostics/parent.cpp
 ```
 
 如果您以前建过同名目录，请您换一个新名字重做复制，免得改了旧副本。您确认所在位置是实验目录以后，把刚才那段依次运行 `write` 和 `cat` 的 `if` 换成下面这一段。父进程原来最后的 `return 0;` 还是留着。

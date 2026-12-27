@@ -32,11 +32,10 @@ current_status:
 
 那咱们把 `a0` 留到最后再装不就行了吗？可以。笔者选了同样的办法，只不过挑了编号本来就在最后的 `x31`，它的别名是 `t6`。这样从 1 到 30 就能顺着排下来了。<RefLink :id="1" preview="x10、x11 和 x31 分别使用 a0、a1 和 t6 这几个名字。" />
 
-请您在 Ubuntu 终端里打开上回的文件。
+请您在终端里打开上回的文件。
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/device/rv64/trap.S
 ```
 
 咱们在 `kernel_registers` 的 `.endm` 后面、`RunUser` 前的 `.balign 4` 上面，插进下面的宏定义。等您想把用户寄存器存回去的时候，给它传的操作就换成了 `sd`。
@@ -72,8 +71,6 @@ nano kernel/device/rv64/trap.S
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-04 --target debug
 ```
 
@@ -81,9 +78,8 @@ cmake --build build-04 --target debug
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 llvm-objdump -d build-04/kernel.elf | grep -w sret
-gdb-multiarch -q build-04/kernel.elf
+gdb -q build-04/kernel.elf
 ```
 
 笔者这里是 `8020070a: 10200073`，冒号前面那个才是地址。请您在 GDB 里用自己的地址替换下面的 `0x8020070a`。星号表示咱们要停在指定的指令上。

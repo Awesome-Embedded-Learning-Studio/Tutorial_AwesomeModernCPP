@@ -15,19 +15,16 @@ current_status:
 
 # Save 和 Load 把字节搬进搬出
 
-咱们[在 Ubuntu 上试过读写](./02-storage.md)以后，笔者想把那个试验程序里的 `files.write("note", text, 3)` 搬到用户进程里来。您试着把这句写进 `parent` 就会发现，连开头的 `files` 都找不到。咱们要是在 `parent` 里补一句 `RamFs files;`，倒是有了一个对象，可等 `cat` 自己也补上这么一句，您说它俩读写的是哪一个目录呀？
+咱们[在 Linux 上试过读写](./02-storage.md)以后，笔者想把那个试验程序里的 `files.write("note", text, 3)` 搬到用户进程里来。您试着把这句写进 `parent` 就会发现，连开头的 `files` 都找不到。咱们要是在 `parent` 里补一句 `RamFs files;`，倒是有了一个对象，可等 `cat` 自己也补上这么一句，您说它俩读写的是哪一个目录呀？
 
 咱们得请内核去用 `Kernel` 里的 `files_`。上回咱们让内核往串口写字，得告诉它从哪个地址开始取、要取多少字节。这次咱们再把文件名交过去，内核就知道该把这些字节存到哪个文件里了。那读文件的时候呢？地址和字节数咱们还得给，不过这回给的是用来接收内容的数组。等内核办完了，咱们再问它实际读到了几个字节。
 
 ## 咱们再占两个调用号
 
-请您回到 WSL 的 Ubuntu 终端。咱们还用前面配置好的 C++23 工程，您如果换了一个窗口，别忘了把下面的环境变量也设回来。
+请您回到终端。咱们还用前面配置好的 C++23 工程。
 
 ```bash
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cd ~/cppos-lab/mine
-nano kernel/abi/syscall.hpp
 ```
 
 咱们在 `Call` 的 `kList` 和 `kInvalid` 中间插入下面两行。第 0 号的 `kWrite` 得给原来的串口输出留着，过两篇您会看到，咱们要在同一个程序里既读文件又写串口。
@@ -170,14 +167,13 @@ cmake --build build-11 --target check
 
 ## 让一个用户程序真的调一回
 
-原来的测试里没人调用 `Save` 和 `Load`，咱们还得试一回。笔者把实验留在副本里，免得 `parent` 提前写好了 `note`，影响咱们观察第一次写入。您在 Ubuntu 里按下面的命令复制自己的源码，别带上已有的构建目录。要是 `mkdir` 报目录已经有了，请您给副本换个新名字，下面的路径也跟着换。
+原来的测试里没人调用 `Save` 和 `Load`，咱们还得试一回。笔者把实验留在副本里，免得 `parent` 提前写好了 `note`，影响咱们观察第一次写入。您在终端里按下面的命令复制自己的源码，别带上已有的构建目录。要是 `mkdir` 报目录已经有了，请您给副本换个新名字，下面的路径也跟着换。
 
 ```bash
 cd ~/cppos-lab
 mkdir lab/transfer && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/transfer/
 cd ~/cppos-lab/lab/transfer
 pwd
-nano user/diagnostics/parent.cpp
 ```
 
 请您确认 `pwd` 打印的路径末尾是 `lab/transfer`。咱们要在副本的 `parent.cpp` 里用到 `memory::kUserTop`，请您在文件开头包含 `runtime.hpp` 的那一行上面添上这一行：

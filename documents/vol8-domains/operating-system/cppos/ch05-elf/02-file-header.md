@@ -19,11 +19,10 @@ current_status:
 
 ## 从文件的第零个字节读起
 
-请您打开 WSL2 里的 Ubuntu 终端。咱们直接读文件就用不着启动 QEMU 了。`od` 能按您指定的格式显示文件里的字节。下面用 `-Ax` 把左边的位置写成十六进制，右边的数据用 `-tx1` 每次显示一个字节。加上 `-N 64` 就只看开头的 64 字节。
+请您打开 Linux 终端。咱们直接读文件就用不着启动 QEMU 了。`od` 能按您指定的格式显示文件里的字节。下面用 `-Ax` 把左边的位置写成十六进制，右边的数据用 `-tx1` 每次显示一个字节。加上 `-N 64` 就只看开头的 64 字节。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 od -Ax -tx1 -N 64 build-05/kernel-programs/probe.elf
 llvm-readelf -h build-05/kernel-programs/probe.elf
 ```
@@ -59,7 +58,7 @@ llvm-readelf -h build-05/kernel-programs/probe.elf
 
 ## 内核手里的文件从哪儿开始
 
-咱们在 Ubuntu 里打开文件，从偏移零就读到了魔数。可内核拿到的是 `kPrograms[0].image.data`，它指到的地方适合当一个 64 位整数的地址直接用吗？请您还在 `mine` 里查一下刚才那个只报文件大小的内核。
+咱们在终端里打开文件，从偏移零就读到了魔数。可内核拿到的是 `kPrograms[0].image.data`，它指到的地方适合当一个 64 位整数的地址直接用吗？请您还在 `mine` 里查一下刚才那个只报文件大小的内核。
 
 ```bash
 llvm-nm -n build-05/kernel.elf | grep -E 'name_probe|data_probe|end_probe|kPrograms'
@@ -138,13 +137,12 @@ static_assert(sizeof(Header) == 64 && offsetof(Header, entry) == 24 &&
 
 ## 让咱们自己的结构体读一回
 
-请您另建实验目录，往后咱们还要在这里试几次。要是 `mkdir` 提示 `elf` 已经存在了，请您给这次实验换个新目录名，后文用到 `../lab/elf` 的地方一起改。下面的 `header.cpp` 只在 Ubuntu 上运行，咱们不把它加进内核工程。
+请您另建实验目录，往后咱们还要在这里试几次。要是 `mkdir` 提示 `elf` 已经存在了，请您给这次实验换个新目录名，后文用到 `../lab/elf` 的地方一起改。下面的 `header.cpp` 只在 Linux 上运行，咱们不把它加进内核工程。
 
 ```bash
 cd ~/cppos-lab/mine
 mkdir -p ../lab
 mkdir ../lab/elf
-nano ../lab/elf/header.cpp
 ```
 
 咱们临时把实现文件包含进这个小程序，好在同一次编译里用到匿名命名空间里的 `Header`。内核自己还没写打开文件的接口，笔者在实验里借用了 Linux 上的 C++ 文件流，故意把内容读进数组的第二个字节。

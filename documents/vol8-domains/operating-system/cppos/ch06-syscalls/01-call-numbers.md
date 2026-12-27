@@ -29,11 +29,10 @@ rv64::Firmware(rv64::Service::kPutChar, static_cast<unsigned char>(byte));
 
 ## 哪一边执行了 ecall
 
-请您回到 WSL2 的 Bash，跑一回第五站的程序。假如上回把 `g_seed` 改成了 41，您得把它改回 40，也请去掉 `boot/kernel.cpp` 里试验用的打印。
+请您回到 Bash，跑一回第五站的程序。假如上回把 `g_seed` 改成了 41，您得把它改回 40，也请去掉 `boot/kernel.cpp` 里试验用的打印。
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-05 --target run
 ```
 
@@ -66,7 +65,7 @@ U: 1  S: 0
 
 等咱们的内核自己要输出一个字符，它已经在 S 态了。因为刚才读到的第 9 位是零，所以这回处理器进的是 M 态，轮到 OpenSBI 解释寄存器里的 `a7`。咱们这里用的是旧版 SBI 的控制台服务，编号 1 表示输出 `a0` 里的字符。<RefLink :id="2" preview="旧版 SBI 的 Console Putchar 编号为 1" />
 
-笔者用 OpenSBI 1.8.1 的时候，在启动信息的 `Standard SBI Extensions` 里找到了 `legacy`。可换到 Ubuntu 上的 OpenSBI 1.3，连这一行都找不到了。您别光顾着往上翻，看看刚才的串口末尾还有没有 `user image released`。咱们从内核的 `Print` 跟到开头的 `Put`，这些字符明明就是靠编号 1 打出来的呀。要是您换成了不提供旧接口的固件，咱们才得另写输出的办法。
+笔者用 OpenSBI 1.8.1 的时候，在启动信息的 `Standard SBI Extensions` 里找到了 `legacy`。可换到旧一点的 OpenSBI 1.3，连这一行都找不到了。您别光顾着往上翻，看看刚才的串口末尾还有没有 `user image released`。咱们从内核的 `Print` 跟到开头的 `Put`，这些字符明明就是靠编号 1 打出来的呀。要是您换成了不提供旧接口的固件，咱们才得另写输出的办法。
 
 您也可以从返回的方向再想一遍。固件打完了一个字符，要回到发出请求的 S 态内核，机器态的异常返回用的是 `mepc` 和 `mret`。那咱们在 `from_user` 里保存的 `sepc` 呢？那是用户程序发出请求时留下的地址。等咱们决定让用户程序继续跑的时候，才用得上这个地址。
 
@@ -115,13 +114,12 @@ EnvironmentCall:
 
 ## 改了共享头文件，退出还能用吗
 
-咱们在新的目录里构建 C++23 工程。跑的还是上回的 `probe`，所以您应该仍能看到 42。要是您换了个终端就找不到裸机头文件了，请核对下面导出的目录。目录改对了还不行的话，您再给配置命令加上 `-DCPPOS_RV64_CXX_HEADERS="$CPPOS_RV64_CXX_HEADERS"`，把缓存中的旧值也改掉。
+咱们在新的目录里构建 C++23 工程。跑的还是上回的 `probe`，所以您应该仍能看到 42。
 
-刚才咱们跑的是 `build-05` 里的内核，下面却要新建 `build-06` 了。要是您手动指定过 OpenSBI，咱们每换一个构建目录就得重新告诉 CMake 固件在哪儿。请您给 `cmake -S` 那行再加上 `-DCPPOS_SBI=...`，把省略号换成原来用的固件绝对路径。您直接运行 QEMU 的时候，就把 `-bios default` 里的 `default` 换成同一个绝对路径。
+刚才咱们跑的是 `build-05` 里的内核，下面却要新建 `build-06` 了。
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-06 -G Ninja
 cmake --build build-06 --target run
 ```
@@ -186,7 +184,6 @@ int Main([[maybe_unused]] const char* args) {
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-06 --target run
 llvm-objdump -d build-06/kernel-programs/probe.elf
 ```
@@ -229,7 +226,6 @@ user image released
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-06 --target run
 ```
 
@@ -250,7 +246,6 @@ cd ~/cppos-lab/mine
 read -r save < ~/cppos-lab/lab/ch06/numbers.path
 cp "${save:?}/kernel.cpp" boot/kernel.cpp
 cp "${save:?}/probe.cpp" user/diagnostics/probe.cpp
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-06 --target run
 ```
 

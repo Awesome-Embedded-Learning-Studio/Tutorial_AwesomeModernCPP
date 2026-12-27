@@ -19,7 +19,7 @@ current_status:
 
 ## 把第五站用来做试验的程序换下来
 
-请您在 WSL2 的 Bash 里回到手写工程。咱们把临时做试验的 `probe` 也留一份在工程外面。上回保存的原版叫 `probe-original.cpp`，这回笔者给试验用的版本起名叫 `probe-return.cpp`。
+请您在 Bash 里回到手写工程。咱们把临时做试验的 `probe` 也留一份在工程外面。上回保存的原版叫 `probe-original.cpp`，这回笔者给试验用的版本起名叫 `probe-return.cpp`。
 
 ```bash
 cd ~/cppos-lab/mine
@@ -74,7 +74,6 @@ diff -u "$ref/test/boot.cmake" test/boot.cmake
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-06 -G Ninja
 cmake --build build-06 --target run
 ```
@@ -124,7 +123,6 @@ Contents of section .rodata:
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-06 --target run
 ```
 
@@ -187,7 +185,6 @@ int Main([[maybe_unused]] const char* args) {
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-06 --target run | tee ~/cppos-lab/lab/ch06/sizes.log
 grep -aoE 'size=[0-9]+' ~/cppos-lab/lab/ch06/sizes.log
 ```
@@ -231,7 +228,6 @@ int Main([[maybe_unused]] const char* args) {
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-06 --target run > ~/cppos-lab/lab/ch06/bytes.log
 tail -c 96 ~/cppos-lab/lab/ch06/bytes.log | od -An -tx1 -v
 ```
@@ -246,7 +242,6 @@ tail -c 96 ~/cppos-lab/lab/ch06/bytes.log | od -An -tx1 -v
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-06 --target kernel
 ctest --test-dir build-06 -R '^rv64\.kernel$' --output-on-failure
 ```
@@ -266,7 +261,6 @@ ctest --test-dir build-06 -R '^rv64\.kernel$' --output-on-failure
 ```bash
 cd ~/cppos-lab/mine
 cp ~/cppos-lab/lab/ch06/hello-short.cpp user/commands/hello.cpp
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-06 --target run
 cmake --build build-06 --target check
 ```
@@ -277,7 +271,7 @@ cmake --build build-06 --target check
 100% tests passed out of 5
 ```
 
-如果您用的是 Ubuntu 的 CMake 3.28.3，读到的会是 `100% tests passed, 0 tests failed out of 5`。两边跑的都是五项测试。
+如果您用的是 CMake 3.28.3，读到的会是 `100% tests passed, 0 tests failed out of 5`。两边跑的都是五项测试。
 
 您再看一眼 `run_image` 里的循环。咱们从 `RunUser` 回来，得看 `kTrap.cause` 才知道用户程序是不是执行了 `ecall`。要是取指时缺了页，咱们的内核就报 `panic: unexpected trap` 并关机了。只有确认是用户态的 `ecall`，而且用户程序没请求退出，咱们才拿同一个 `Context` 再调一次 `RunUser`。您看刚才的 `hello`，它发出写请求以后就是这么回到 `ecall` 后面那句 `ret` 的。
 

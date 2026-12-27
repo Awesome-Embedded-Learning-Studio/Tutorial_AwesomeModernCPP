@@ -21,12 +21,10 @@ current_status:
 
 ## 处理器从哪里回到咱们的 C++ 代码
 
-请您在 WSL 的 Ubuntu 24.04 里打开 `kernel/device/rv64/trap.S`。这回咱们不用改汇编，不过有几条指令得认清，省得待会儿把出错的指令地址当成它想读的地址。
+请您在 Linux 终端里打开 `kernel/device/rv64/trap.S`。这回咱们不用改汇编，不过有几条指令得认清，省得待会儿把出错的指令地址当成它想读的地址。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 grep -nE 'stvec|from_user|supervisor_fault|sepc|scause|stval|satp' kernel/device/rv64/trap.S
 less kernel/device/rv64/trap.S
 ```
@@ -87,7 +85,7 @@ inline constexpr uintptr_t kTimerInterrupt = kInterruptBit | kTimerCause;
 
 ## 暂时让每次开机只试一回
 
-请您敲 `nano kernel/core/dispatch.cpp`，把里面的 `void Kernel::run_slice(Process& current)` 改成下面这样。咱们还是在内核的 C++23 代码里用 `Print` 和 `Decimal`，用户程序这边就用不着增加系统调用了。
+请您打开 `kernel/core/dispatch.cpp`，把里面的 `void Kernel::run_slice(Process& current)` 改成下面这样。咱们还是在内核的 C++23 代码里用 `Print` 和 `Decimal`，用户程序这边就用不着增加系统调用了。
 
 ```cpp
 void Kernel::run_slice(Process& current) {
@@ -124,7 +122,7 @@ cd ~/cppos-lab/mine
 cmake --build build-13 --target run
 ```
 
-请您等 `cppos>` 出来再敲 `fault`。等回到了 Ubuntu，咱们得**重新执行上面的 `run` 命令**，才能在新出现的 `cppos>` 后面敲 `fault kernel`。第三回您也得重新开机，这回敲的是 `fault text`。笔者把三次启动末尾的记录放在一起，中间省去了 OpenSBI 的横幅。
+请您等 `cppos>` 出来再敲 `fault`。等回到了终端，咱们得**重新执行上面的 `run` 命令**，才能在新出现的 `cppos>` 后面敲 `fault kernel`。第三回您也得重新开机，这回敲的是 `fault text`。笔者把三次启动末尾的记录放在一起，中间省去了 OpenSBI 的横幅。
 
 ```text
 cppos> fault
@@ -144,7 +142,7 @@ panic: unexpected user trap
 
 ## 同样的 13 到底说了什么
 
-请您在 Ubuntu 里面把串口读到的地址换个写法。咱们用的 `Decimal` 按十进制打印，可前面看页表时一直用的十六进制。
+请您在终端里面把串口读到的地址换个写法。咱们用的 `Decimal` 按十进制打印，可前面看页表时一直用的十六进制。
 
 ```bash
 printf '0x%x\n' 0 2149580800 65536

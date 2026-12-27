@@ -23,13 +23,10 @@ current_status:
 
 ## 别趁固件还在开机，就把命令全发过去
 
-请您回到 Ubuntu 终端看看 `cmake/qemu.cmake`。上面给 `machine` 配的 `-serial stdio` 还在，下面 `cppos_add_boot_test` 也已经把模拟器命令和日志的名字传给了 `boot.cmake`。这回咱们保留 `cmake/qemu.cmake` 不动。咱们另写个发送命令的 `test/console.cmake`，等试过了再换掉 `test/boot.cmake`。
+请您回到终端看看 `cmake/qemu.cmake`。上面给 `machine` 配的 `-serial stdio` 还在，下面 `cppos_add_boot_test` 也已经把模拟器命令和日志的名字传给了 `boot.cmake`。这回咱们保留 `cmake/qemu.cmake` 不动。咱们另写个发送命令的 `test/console.cmake`，等试过了再换掉 `test/boot.cmake`。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano test/console.cmake
 ```
 
 您可能想用输入重定向把写好的一整份命令交给 QEMU。可咱们第一篇写的 `poll_console` 要找到等着读的进程，才会去取固件手里的一个字节。开机还在挂目录的时候，咱们连 `shell` 都没启动。您要是一口气送进去几百个字节，模拟串口未必来得及替您全部留下。中途只要掉了一个换行，两行命令就并成一行了。
@@ -67,7 +64,7 @@ endforeach()
 
 ## 屏幕上明明有 cppos>，怎么数出来是零？
 
-笔者在 WSL2 的 Arch Linux 里试旧脚本时，特意换上了 Ubuntu 24.04 的软件包。这回笔者用 QEMU 8.2.2 启动内核，配的是 OpenSBI 1.3。六个 Linux 测试都过了，可轮到普通内核的时候，笔者等了二十秒，等来的却是这么一句。
+笔者在 Arch Linux 里试旧脚本时，特意换了一套旧一点的工具。这回笔者用 QEMU 8.2.2 启动内核，配的是 OpenSBI 1.3。六个 Linux 测试都过了，可轮到普通内核的时候，笔者等了二十秒，等来的却是这么一句。
 
 ```text
 Boot failed (Process terminated due to timeout, 2210 bytes):
@@ -75,13 +72,12 @@ Boot failed (Process terminated due to timeout, 2210 bytes):
 
 您翻到跟在报错后面的串口记录末尾，居然还能看见已经打出来的 `cppos>`。要是咱们这会儿再往 `Read` 里加打印，反倒容易弄乱原来的记录。不如咱们暂时把 QEMU 放到一边，只给脚本一份明明白白写着提示符的文件，看它数出来的是几？
 
-请您在 Ubuntu 里准备一个小文件，咱们故意在中间夹一个值为零的字节（NUL）。这里用的是 Bash 的 `printf`，写出去的零字节跟您在键盘上敲的 `0` 可不一样。
+请您在终端里准备一个小文件，咱们故意在中间夹一个值为零的字节（NUL）。这里用的是 Bash 的 `printf`，写出去的零字节跟您在键盘上敲的 `0` 可不一样。
 
 ```bash
 cd ~/cppos-lab/lab
 printf 'banner\0text\r\ncppos> ' > prompt.log
 od -An -tx1 prompt.log
-nano count-prompt.cmake
 ```
 
 ```text
@@ -113,7 +109,7 @@ text: 1
 
 您看两回查的明明是同一份文件，可用 `file(READ)` 读进来的内容去做正则匹配，后面的提示符竟然没数到。咱们改用 `file(STRINGS)` 提取文本，略过里面的二进制内容，后面的 `"cppos> "` 就能认出来了。原来咱们看见提示符的时候，脚本手里的 `count` 还是零。咱们要跑的头一条命令压根没发出去，难怪两边一直等到了超时。
 
-为什么笔者偏要放个零在中间呢？上面那套 Ubuntu 固件留下的串口记录里，OpenSBI 开机画的图案中就有个 `00`。笔者从文件开头按零起算，找到它的位置是偏移 276。等您跑完后面的测试，有了真实的 `kernel.elf.serial.log`，咱们就能用下面的命令从偏移 268 读十六个字节。请您数到第九个看看。
+为什么笔者偏要放个零在中间呢？上面那套旧固件留下的串口记录里，OpenSBI 开机画的图案中就有个 `00`。笔者从文件开头按零起算，找到它的位置是偏移 276。等您跑完后面的测试，有了真实的 `kernel.elf.serial.log`，咱们就能用下面的命令从偏移 268 读十六个字节。请您数到第九个看看。
 
 ```bash
 od -An -tx1 -j 268 -N 16 ~/cppos-lab/mine/build-12/kernel.elf.serial.log
@@ -156,7 +152,7 @@ cmake -DLOG="$HOME/cppos-lab/lab/panic.log" -DLIMIT=262144 \
 
 咱们再试一次文件大小的限制。请您用 `wc -c < ../lab/prompt.log` 数数刚才写进文件的字节，笔者数到的正好是二十。咱们不改文件，只把刚才发送成功的命令里的 `-DLIMIT=262144` 换成 `-DLIMIT=20` 再跑。脚本判断的是 `GREATER_EQUAL`，所以刚好到了上限也得停下来。要是咱们只读开头二十个字节，却不去检查文件实际的长度，万一 `panic:` 恰好写在了后面，光看读进来的内容也无从知道。
 
-请您再用原来的 `-DLIMIT=262144` 和 `prompt.log` 试一次，看看 `hello` 是不是又出来了。咱们只在 Ubuntu 上给脚本换了换输入，根本没用到刚写的 `shell.elf`。以后您再遇到自动测试不肯敲字的情形，也可以从失败的串口记录里截一小段出来，单独问问发送端到底看到了什么。
+请您再用原来的 `-DLIMIT=262144` 和 `prompt.log` 试一次，看看 `hello` 是不是又出来了。咱们只在 Linux 上给脚本换了换输入，根本没用到刚写的 `shell.elf`。以后您再遇到自动测试不肯敲字的情形，也可以从失败的串口记录里截一小段出来，单独问问发送端到底看到了什么。
 
 ## 两个命令怎么接到一起？
 
@@ -246,15 +242,13 @@ endforeach()
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-12 -G Ninja -DBUILD_TESTING=ON
 cmake --build build-12 --target check
 grep -ao 'cppos> ' build-12/kernel.elf.serial.log | wc -l
 tail -n 16 build-12/kernel.elf.serial.log
 ```
 
-笔者在 WSL2 的 Arch Linux 里换了两套工具跑测试。您要是也用 Ubuntu 24.04 的软件包，可以跟笔者对一下版本。笔者拿 Clang 和 LLD 20.1.2 编译、链接，构建用的是 CMake 3.28.3 和 Ninja 1.11.1。咱们还用刚才那套 QEMU 8.2.2 和 OpenSBI 1.3，看看换了脚本还会不会超时。
+笔者在 Arch Linux 里换了两套工具跑测试。您要是也用那一套旧工具，可以跟笔者对一下版本。笔者拿 Clang 和 LLD 20.1.2 编译、链接，构建用的是 CMake 3.28.3 和 Ninja 1.11.1。咱们还用刚才那套 QEMU 8.2.2 和 OpenSBI 1.3，看看换了脚本还会不会超时。
 
 您在 CTest 3.28.3 下会看到 `100% tests passed, 0 tests failed out of 8`。换到 Arch 的 CTest 4.5.2，末尾写成了 `100% tests passed out of 8`。咱们确认六项 Linux 测试和两份内核都过了就好。上面那句 `grep` 用了 `-a` 把日志当文本来查，笔者这里两份日志各数到 25 个提示符。
 
@@ -285,7 +279,7 @@ all processes reaped, free pages: 256
 
 咱们的测试只适用于刚才约好的输入。要是您让 `cat` 打印的文件里本身就有 `"cppos> "`，发送脚本光凭这几个字怎么知道该不该再发一行呢？笔者这里用的是自己选好的短命令，没打算让脚本去解释任意一份终端记录里的内容。
 
-咱们的自动测试还沿用第九站的 `-icount shift=2,sleep=off`，而 `cmake --build build-12 --target run` 没加这组选项。笔者也在两套工具上按 `run` 的配置试过收发。请您敲 `hellq` 再退格补上 `o`，看它能不能认出咱们要跑的是 `hello`。接着咱们用 `write note abc` 存几个字，敲 `shell` 到里面的提示符后面再敲 `cat note`。笔者两边都看到了 `hello from user` 和 `abc`。您还得敲两回 `exit` 才能回到 Ubuntu，因为刚才又多开了一层。
+咱们的自动测试还沿用第九站的 `-icount shift=2,sleep=off`，而 `cmake --build build-12 --target run` 没加这组选项。笔者也在两套工具上按 `run` 的配置试过收发。请您敲 `hellq` 再退格补上 `o`，看它能不能认出咱们要跑的是 `hello`。接着咱们用 `write note abc` 存几个字，敲 `shell` 到里面的提示符后面再敲 `cat note`。笔者两边都看到了 `hello from user` 和 `abc`。您还得敲两回 `exit` 才能回到终端，因为刚才又多开了一层。
 
 可只要有一回内核报了 `panic:`，咱们就再也等不到下一个提示符。下一站笔者想请您[让一个程序故意访问错误的地址](../ch13-isolation/index.md)，试试能不能只让出错的程序退出来，咱们留着 `shell` 再跑一回 `hello`。
 

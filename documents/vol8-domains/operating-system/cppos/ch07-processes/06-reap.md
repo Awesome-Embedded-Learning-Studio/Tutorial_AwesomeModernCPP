@@ -21,11 +21,10 @@ current_status:
 
 ## 让 A 退出，别等着 B 一起还页
 
-假设 A 退出的时候 B 还有好长一段计算没做完，您等到 `Kernel` 都不用了才把 A 的页还回去，中间咱们要是想再装一个程序，页池里说不定就差那么几页。笔者希望 A 一退出，页池立刻多出一批能用的页。咱们在 WSL 的 Ubuntu 里继续写前面那个 C++23 工程：
+假设 A 退出的时候 B 还有好长一段计算没做完，您等到 `Kernel` 都不用了才把 A 的页还回去，中间咱们要是想再装一个程序，页池里说不定就差那么几页。笔者希望 A 一退出，页池立刻多出一批能用的页。咱们在 Linux 里继续写前面那个 C++23 工程：
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/process/process.cpp
 ```
 
 请您在 `Processes::next` 的右花括号后面补上 `finish`。函数体里总共就写了两句，咱们待会儿还特意要把第一句去掉试试看。
@@ -69,9 +68,9 @@ void Kernel::run(const char* initial) {
 }
 ```
 
-还记得您在 Ubuntu 上故意留下两个 `kRunning`，结果拿到了 `none` 吗？咱们走出 `while` 只知道没有就绪项，得再问一遍每条记录是不是空闲的。哪怕八条记录全都空出来了，刚才笔者想偷懒的那一行要是真没写，咱们还得看页池才知道。您留意末尾的 `Decimal`，它打的是刚读出来的可用页数，咱们没有把数字 256 当成字符串的一部分写进去。
+还记得您在 Linux 上故意留下两个 `kRunning`，结果拿到了 `none` 吗？咱们走出 `while` 只知道没有就绪项，得再问一遍每条记录是不是空闲的。哪怕八条记录全都空出来了，刚才笔者想偷懒的那一行要是真没写，咱们还得看页池才知道。您留意末尾的 `Decimal`，它打的是刚读出来的可用页数，咱们没有把数字 256 当成字符串的一部分写进去。
 
-接下来您敲 `nano boot/kernel.cpp`。这回原来 `run_image` 的事情已经分别交给装载器和内核了，您把旧的函数连同那些用不上的头文件一起换成下面这一小段。咱们还是从 `KernelMain` 进来，等 `run` 做完了刚才的检查返回以后，咱们才请固件关机。
+接下来您打开 `boot/kernel.cpp`。这回原来 `run_image` 的事情已经分别交给装载器和内核了，您把旧的函数连同那些用不上的头文件一起换成下面这一小段。咱们还是从 `KernelMain` 进来，等 `run` 做完了刚才的检查返回以后，咱们才请固件关机。
 
 ```cpp
 #include "kernel/core/dispatch.hpp"
@@ -87,8 +86,7 @@ extern "C" void KernelMain() {
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-cmake -S . -B build-07 -G Ninja -DCPPOS_RV64_CXX_HEADERS="$CPPOS_RV64_CXX_HEADERS"
+cmake -S . -B build-07 -G Ninja
 cmake --build build-07 --target run
 ```
 
@@ -108,11 +106,7 @@ B: resumed
 all processes reaped, free pages: 256
 ```
 
-要是您看到了 `panic: first worker`，咱们连第一次创建的检查都没过，还没到调用 `Yield` 的时候。请您打开这次生成的汇编文件：
-
-```bash
-nano build-07/kernel-programs/images.S
-```
+要是您看到了 `panic: first worker`，咱们连第一次创建的检查都没过，还没到调用 `Yield` 的时候。请您打开这次生成的汇编文件 `build-07/kernel-programs/images.S`：
 
 您搜一下 `name_worker`，再对照 `KernelMain` 传的名字，别把文件的 `.elf` 后缀也加上去了。退出了编辑器，咱们还可以查查最终的内核。笔者找到了下面三个标号，您那边的地址可以不同：
 
@@ -147,9 +141,7 @@ cd ~/cppos-lab/mine
 ref="$HOME/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch07-processes"
 cp "$ref/test/process.cpp" test/
 cp "$ref/test/CMakeLists.txt" "$ref/test/boot.cmake" test/
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-cmake -S . -B build-07 -G Ninja -DBUILD_TESTING=ON \
-  -DCPPOS_RV64_CXX_HEADERS="$CPPOS_RV64_CXX_HEADERS"
+cmake -S . -B build-07 -G Ninja -DBUILD_TESTING=ON
 cmake --build build-07 --target check
 tail -n 5 build-07/kernel.elf.serial.log
 tail -n 5 build-07/kernel_ubsan.elf.serial.log
@@ -168,7 +160,7 @@ tail -n 5 build-07/kernel_ubsan.elf.serial.log
 100% tests passed out of 6
 ```
 
-如果您用的是 Ubuntu 的 CMake 3.28.3，咱们要找的还是刚才的六项，只是末尾的汇总行会写成这样：
+如果您用的是 CMake 3.28.3，咱们要找的还是刚才的六项，只是末尾的汇总行会写成这样：
 
 ```text
 100% tests passed, 0 tests failed out of 6
@@ -184,7 +176,7 @@ tail -n 5 build-07/kernel_ubsan.elf.serial.log
 
 咱们已经有了能跑的工程，下面故意改坏的试验就另外找个地方做。您在 Bash 里敲下面几行，`mktemp` 每回都会替咱们新建一个目录。笔者只把源码和配置放进去，不带旧的构建目录。您记一下 `echo` 打印的路径，换了终端就得用这个路径重新进入副本了。
 
-副本里的 `build-07` 也是新建的。您要是手动指定了 OpenSBI，别忘了在配置命令末尾加上 `-DCPPOS_SBI=`，等号后面仍然填固件文件的绝对路径。一直用 `default` 的话，您不用改下面的命令。
+副本里的 `build-07` 也是新建的。
 
 ```bash
 cd ~/cppos-lab/mine
@@ -193,9 +185,7 @@ trial=$(mktemp -d "$HOME/cppos-lab/lab/process-XXXXXX")
 echo "$trial"
 cp -R CMakeLists.txt base boot cmake kernel scripts test user "$trial/"
 cd "$trial"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-cmake -S . -B build-07 -G Ninja -DCPPOS_RV64_CXX_HEADERS="$CPPOS_RV64_CXX_HEADERS"
-nano kernel/core/dispatch.cpp
+cmake -S . -B build-07 -G Ninja
 ```
 
 请您找到 `kExit` 分支。咱们要在调用 `finish` 的前后各数一回空闲页，所以只把调用它的那一行换成下面这几句，前面的 `Require` 和后面的 `return` 都留着。这里咱们从内核直接打数字，没再绕到用户程序的 `Write` 里面。
@@ -233,11 +223,7 @@ pwd
 cp ~/cppos-lab/mine/kernel/core/dispatch.cpp kernel/core/
 ```
 
-接下来咱们打开副本里的进程表实现：
-
-```bash
-nano kernel/process/process.cpp
-```
+接下来咱们打开副本里的进程表实现 `kernel/process/process.cpp`：
 
 找到了 `finish`，请您暂时注释掉 `caller.space.reset()`，只留下改状态的那一句。咱们保存退出以后再跑一回：
 
@@ -263,7 +249,6 @@ panic: leaked frames
 
 ```bash
 cd ~/cppos-lab/mine
-nano ~/cppos-lab/lab/full.cpp
 ```
 
 请您看看循环还是不是从 0 开始试九次，里面创建进程的是下面这句吗？如果您上回试过空名字，可别忘了把 `"hello"` 填回去。空名字过不了 `named` 的检查，咱们连第一个要退出的进程都选不到。
@@ -276,7 +261,6 @@ const long pid = tasks.spawn(image, "hello", "A");
 
 ```bash
 cp ~/cppos-lab/lab/full.cpp ~/cppos-lab/lab/process-reuse.cpp
-nano ~/cppos-lab/lab/process-reuse.cpp
 ```
 
 您把下面的代码接在原来的九次创建循环后面，仍旧放在 `main` 末尾的右花括号里面。咱们把退出前的编号另外存在 `old` 里面，等会儿您看原来那个位置，就知道为什么不能只留个 `Process*` 了。
@@ -327,7 +311,6 @@ new=9 slot0=9 free=176
 
 ```bash
 cp ~/cppos-lab/mine/kernel/process/process.cpp kernel/process/
-nano kernel/core/dispatch.cpp
 ```
 
 请您搜 `case Call::kGetPid:`，只把紧跟着的赋值换成下面这句，别动给进程发编号的 `spawn`：
@@ -342,11 +325,7 @@ args.first = 1;
 cmake --build build-07 --target check
 ```
 
-咱们前面已经见过，这么改了六项照样能通过。这回请您打开副本里的用户程序：
-
-```bash
-nano user/diagnostics/worker.cpp
-```
+咱们前面已经见过，这么改了六项照样能通过。这回请您打开副本里的用户程序 `user/diagnostics/worker.cpp`：
 
 咱们紧跟在打印 `running` 的那一句后面，加上这次启动次序专用的判断：
 
@@ -383,7 +362,6 @@ pwd
 cp ~/cppos-lab/mine/kernel/core/dispatch.cpp kernel/core/
 cp ~/cppos-lab/mine/user/diagnostics/worker.cpp user/diagnostics/
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-07 --target check
 tail -n 5 build-07/kernel.elf.serial.log
 ```
@@ -396,7 +374,7 @@ all processes reaped, free pages: 256
 
 您可别见到六项全过就关掉窗口，咱们刚试过固定回答 1 也能全过。请您再看一眼 `dispatch.cpp`，确认 `kGetPid` 交回的是 `caller.pid`，`kYield` 也把状态改回了 `kReady`。至于咱们在 `process.cpp` 里写的 `finish`，还页和标为空闲的两句都得留着。
 
-这回笔者让内核看见退出码不对就关机，拿来查错倒省事了。可是您在 Ubuntu 上跑个程序，哪怕它返回了 1，总不能让整个 Ubuntu 一块儿退出吧？要是咱们自己写一个程序去启动另一个程序，等它办完了再把返回的那个数拿过来，`finish` 里还能不能当场把位置让给别人？咱们到下一站试试[怎么等一个程序结束](../ch08-wait/index.md)。
+这回笔者让内核看见退出码不对就关机，拿来查错倒省事了。可是您在 Linux 上跑个程序，哪怕它返回了 1，总不能让整个 Linux 一块儿退出吧？要是咱们自己写一个程序去启动另一个程序，等它办完了再把返回的那个数拿过来，`finish` 里还能不能当场把位置让给别人？咱们到下一站试试[怎么等一个程序结束](../ch08-wait/index.md)。
 
 <ReferenceCard title="参考文献">
 <ReferenceItem :id="1" author="cppreference" title="std::unique_ptr::reset" url="https://en.cppreference.com/w/cpp/memory/unique_ptr/reset.html" />

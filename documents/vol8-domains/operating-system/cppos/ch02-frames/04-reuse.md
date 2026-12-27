@@ -17,11 +17,10 @@ current_status:
 
 [上回咱们还了两页](./03-pool.md)，`available()` 又报了 256。要是笔者在里面存的是刚从控制台读进来的一行字，您跟着借一页，能不能把这一行字读出来？
 
-咱们手上已经有了一个能做实验的页池，笔者想原样跑一回。请您回到 WSL 终端，咱们在 `lab` 里另写一个小程序。
+咱们手上已经有了一个能做实验的页池，笔者想原样跑一回。请您回到终端，咱们在 `lab` 里另写一个小程序。
 
 ```bash
 cd ~/cppos-lab/mine
-nano ../lab/reuse.cpp
 ```
 
 ## 怎么知道借到的是原来那一页
@@ -94,7 +93,7 @@ return true;
 
 ## 清零那一行放在哪儿
 
-请您打开 `nano kernel/memory/pages.cpp`，找到 `take` 里的 `SetAccessible(page, true);`。咱们在它和 `return &page;` 中间添上 `page.words.fill(0);`。改完的 `if` 是这样的：
+请您打开 `kernel/memory/pages.cpp`，找到 `take` 里的 `SetAccessible(page, true);`。咱们在它和 `return &page;` 中间添上 `page.words.fill(0);`。改完的 `if` 是这样的：
 
 ```cpp
 if (!used_[i]) {
@@ -132,7 +131,6 @@ same: 1, dirty: 0
 ```bash
 cd ~/cppos-lab/mine
 mkdir -p base
-nano base/bytes.cpp
 ```
 
 请您把下面这段放在文件开头。这里笔者用了 Clang 支持的一种写法，给同一个函数另取了个汇编里的名字。咱们在 C++ 里定义 `FillBytes`，链接器见到的名字却是 `memset`。<RefLink :id="3" preview="如何在函数声明上指定汇编符号名。" />

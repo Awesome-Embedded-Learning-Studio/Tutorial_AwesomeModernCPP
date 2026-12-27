@@ -29,12 +29,10 @@ cppos>
 
 ## 外面还能放五个孩子，里面只剩四个了
 
-请您在 WSL 的 Ubuntu 24.04 里回到 `mine`，检查自己是在用上回补完 `check` 的工程。要是您重新开了终端，下面重新导出了一遍 Clang 和裸机 C++23 头文件的路径。咱们仍旧用自己的 `build-13`，参考工程里的代码不用重新编译。
+请您回到 `mine`，检查自己是在用上回补完 `check` 的工程。咱们仍旧用自己的 `build-13`，参考工程里的代码不用重新编译。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-13 -G Ninja -DBUILD_TESTING=ON
 cmake --build build-13 --target run
 ```
@@ -95,7 +93,7 @@ cppos> exit
 all processes reaped, free pages: 256
 ```
 
-现在可以回到 Ubuntu 里看源码了。咱们从用户程序的 `Main` 一直找到当初写的 `Shutdown`。您可以用下面几条命令把有关的代码找出来，省得在编辑器里来回翻了。
+现在可以回到终端 里看源码了。咱们从用户程序的 `Main` 一直找到当初写的 `Shutdown`。您可以用下面几条命令把有关的代码找出来，省得在编辑器里来回翻了。
 
 ```bash
 cd ~/cppos-lab/mine
@@ -185,7 +183,7 @@ all processes reaped, free pages: 256
 
 现在您可以到 `user/commands/hello.cpp` 里找，反正笔者没在那里写。咱们在 cppos 里把 `hello` 打印的字改成了 `hello from user`，可底下的 `cppos>` 还得请外面等着它的 Shell 来打。哪怕咱们把 `hello` 换成一个连 `Main` 都没能正常返回的 `fault`，只要内核把孩子的结果送回去，等 `Wait` 返回了，Shell 照样可以接着读您敲的下一行。
 
-您要是现在再敲一回 `cmake --build build-13 --target run`，就在开机的第一个 `cppos>` 后面敲一句 `hello` 吧。等下面重新出现了提示符，咱们从第一站写到这里的代码就已经来回走了一趟了。至于您最后一次敲 `exit` 以后，为什么又能在 Ubuntu 里敲命令了，您看看现在那个提示符，还是咱们写的 `cppos>` 吗？
+您要是现在再敲一回 `cmake --build build-13 --target run`，就在开机的第一个 `cppos>` 后面敲一句 `hello` 吧。等下面重新出现了提示符，咱们从第一站写到这里的代码就已经来回走了一趟了。至于您最后一次敲 `exit` 以后，为什么又能在终端里敲命令了，您看看现在那个提示符，还是咱们写的 `cppos>` 吗？
 
 <ReferenceCard title="参考文献">
 <ReferenceItem :id="1" author="Kitware" title="CMake execute_process" url="https://cmake.org/cmake/help/latest/command/execute_process.html" />

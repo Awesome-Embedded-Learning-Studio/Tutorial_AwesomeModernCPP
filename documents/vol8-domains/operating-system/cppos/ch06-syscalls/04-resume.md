@@ -118,11 +118,10 @@ void run_image() {
 
 ## 让 probe 把结果告诉咱们
 
-到这儿请您暂时保留原来的 `probe`，在 WSL2 的 Bash 里跑一次。因为测试里要找的文字还没换，咱们这回只跑 `run`。
+到这儿请您暂时保留原来的 `probe`，在 Bash 里跑一次。因为测试里要找的文字还没换，咱们这回只跑 `run`。
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-06 --target run
 ```
 
@@ -160,7 +159,6 @@ int Main([[maybe_unused]] const char* args) {
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-06 --target run
 llvm-objdump -d build-06/kernel-programs/probe.elf
 ```
@@ -188,7 +186,7 @@ user image released
 ## 把位置和结果分别改错一次
 
 ::: warning 请保留刚才限制次数的 Require
-下面咱们故意让用户程序回到原来的指令。要是少了次数限制，程序就会不停地陷入内核。假如您忘记加限制又已经运行，请在另一个 WSL 终端里用 `pgrep -af qemu-system-riscv64` 核对本次 `build-06/kernel.elf` 对应的进程号。您只对核实过的进程执行 `kill`，补上限制以后咱们再试。
+下面咱们故意让用户程序回到原来的指令。要是少了次数限制，程序就会不停地陷入内核。假如您忘记加限制又已经运行，请在另一个终端里用 `pgrep -af qemu-system-riscv64` 核对本次 `build-06/kernel.elf` 对应的进程号。您只对核实过的进程执行 `kill`，补上限制以后咱们再试。
 :::
 
 请您只注释掉 `context.pc += rv64::kEcallBytes;`，用刚才的 `cmake --build build-06 --target run` 再跑。笔者这回只看到了一次 `OK`：
@@ -269,7 +267,6 @@ int Main([[maybe_unused]] const char* args) {
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-06 --target run
 ```
 

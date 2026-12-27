@@ -21,7 +21,7 @@ current_status:
 
 ## 两边都能写，改动会跟过去吗
 
-请您用 `nano ~/cppos-lab/lab/pair.cpp` 新建一个小程序。咱们暂时只读写 `0x200000` 处的一个字节，万一读回来的内容不对，也不用同时怀疑上回写的分页循环。
+请在 `~/cppos-lab/lab/` 里新建 `pair.cpp`。咱们暂时只读写 `0x200000` 处的一个字节，万一读回来的内容不对，也不用同时怀疑上回写的分页循环。
 
 ```cpp
 #include "kernel/memory/space.hpp"
@@ -51,7 +51,6 @@ int main() {
 ```
 
 ```bash
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 cd ~/cppos-lab/mine
 clang++ -std=c++23 -I. -g -fsanitize=address,undefined ../lab/pair.cpp \
     kernel/memory/{pages,space}.cpp test/poison.cpp -o ../lab/pair && ../lab/pair
@@ -73,7 +72,6 @@ clang++ -std=c++23 -I. -g -fsanitize=address,undefined ../lab/pair.cpp \
 cd ~/cppos-lab/mine
 ref="$HOME/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch03-sv39"
 cp -i "$ref/test/space.cpp" test/space.cpp
-nano test/space.cpp
 ```
 
 如果您手头已经有同名测试，`cp -i` 会问您要不要覆盖。请您答 `n`，用 `diff -u test/space.cpp "$ref/test/space.cpp"` 对比两份测试的差别，保留原来加的实验，把这回要用的检查补上。咱们在 `test_ranges()` 开头找到下面几句，留意 `kCode` 和 `kBoundary` 的地址刚好差一页。
@@ -122,7 +120,6 @@ Check(!first.read(buffer, kCode + memory::kPageSize - 1, 2));
 
 ```bash
 cd ~/cppos-lab/mine
-nano CMakeLists.txt
 ```
 
 咱们找到 `set(PORTABLE_SOURCES`，把写页表用的 `kernel/memory/space.cpp` 加进去。别忘了把原来 `pages.cpp` 后面的右括号挪到下一行。
@@ -133,18 +130,17 @@ set(PORTABLE_SOURCES
     kernel/memory/space.cpp)
 ```
 
-接着请您用 `nano test/CMakeLists.txt` 打开测试的配置，把原来的 `foreach(suite IN ITEMS pages)` 换成下面的写法。上回咱们写的循环会为 `space` 再建一个 `host_space`，而 CTest 里的名字叫 `host.space`。
+接着请您打开 `test/CMakeLists.txt`，把原来的 `foreach(suite IN ITEMS pages)` 换成下面的写法。上回咱们写的循环会为 `space` 再建一个 `host_space`，而 CTest 里的名字叫 `host.space`。
 
 ```cmake
 foreach(suite IN ITEMS pages space)
 ```
 
-咱们新开一个 `build-03`，这回只跑 Linux 下的页表测试。要是您在第一站手动指定过 OpenSBI 固件，配置命令还请加上当时用的 `-DCPPOS_SBI=...` 和固件绝对路径。
+咱们新开一个 `build-03`，这回只跑 Linux 下的页表测试。
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-cmake -S . -B build-03 -G Ninja -DCPPOS_RV64_CXX_HEADERS="$CPPOS_RV64_CXX_HEADERS"
+cmake -S . -B build-03 -G Ninja
 cmake --build build-03 --target host_space
 ctest --test-dir build-03 -R '^host\.space$' --output-on-failure
 ```

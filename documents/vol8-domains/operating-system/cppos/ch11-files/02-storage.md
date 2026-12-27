@@ -1,6 +1,6 @@
 ---
 title: "目录旁边开一块存储区，文件按名字保存"
-description: "给 RamFs 加上八份可写的存储，按名字创建或替换整份内容，在 Ubuntu 上验证长度、容量和只读映像。"
+description: "给 RamFs 加上八份可写的存储，按名字创建或替换整份内容，在 Linux 上验证长度、容量和只读映像。"
 chapter: 11
 order: 2
 tags: [host, cpp-modern, beginner, 实战]
@@ -15,11 +15,9 @@ current_status:
 
 # 目录旁边开一块存储区，文件按名字保存
 
-咱们接着[上回那个改了字母的实验](./01-directory.md)往下做。笔者想把 `abc` 交给目录以后，随便拿原来的数组干什么，等您来读 `note` 的时候，读到的都得是 `abc`。不过咱们也不能一高兴，把以前登记进来的 `hello.elf` 也往小数组里塞。您在 Ubuntu 终端里量一下这个程序有多大就知道了。
+咱们接着[上回那个改了字母的实验](./01-directory.md)往下做。笔者想把 `abc` 交给目录以后，随便拿原来的数组干什么，等您来读 `note` 的时候，读到的都得是 `abc`。不过咱们也不能一高兴，把以前登记进来的 `hello.elf` 也往小数组里塞。您在终端里量一下这个程序有多大就知道了。
 
 ```bash
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cd ~/cppos-lab/mine
 wc -c build-11/kernel-programs/hello.elf
 ```
@@ -34,7 +32,7 @@ wc -c build-11/kernel-programs/hello.elf
 
 所以咱们在目录项里另外记下存储区的行号 `slot`。您要找文件的时候，咱们照旧拿名字去查目录。等找到了目录项，咱们才去看里面存的行号。您去看大一点的文件系统，也会看到从名字找到记录、再从记录去找内容的安排。咱们这儿把位置直接写在记录里，省去了往下找另一张表的功夫。<RefLink :id="1" preview="Unix 目录里的名字和文件记录怎样对应。" />
 
-请您在 `mine` 里用 `nano kernel/fs/fs_config.h` 打开原来的配置，换成下面的内容。笔者沿用了上一站给名字留的 16 字节，最后一个位置得能放下结束的零，所以您实际能用的最多是 15 字节。
+请您在 `mine` 里打开 `kernel/fs/fs_config.h`，换成下面的内容。笔者沿用了上一站给名字留的 16 字节，最后一个位置得能放下结束的零，所以您实际能用的最多是 15 字节。
 
 ```cpp
 #pragma once
@@ -211,7 +209,6 @@ int RamFs::read(const char* name, char* data, size_t capacity) const {
 
 ```bash
 cd ~/cppos-lab/lab
-nano owned.cpp
 ```
 
 ```cpp
@@ -293,7 +290,7 @@ ref="$HOME/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch11-files"
 diff -u test/ramfs.cpp "$ref/test/ramfs.cpp"
 ```
 
-如果您原来用的就是第十站的目录测试，咱们只换掉 `test/ramfs.cpp` 就够了。咱们编好 Ubuntu 上的测试以后，用 `-R` 只挑名字匹配的那一项来跑。
+如果您原来用的就是第十站的目录测试，咱们只换掉 `test/ramfs.cpp` 就够了。咱们编好 Linux 上的测试以后，用 `-R` 只挑名字匹配的那一项来跑。
 
 ```bash
 cp "$ref/test/ramfs.cpp" test/ramfs.cpp
@@ -303,7 +300,7 @@ ctest --test-dir build-11 -R '^host\.ramfs$' --output-on-failure
 
 您应该能看到 `host.ramfs` 后面有个 `Passed`。如果它停在了 `check_capacity` 里面，咱们可以顺着报出来的行号看一下。测试里咱们写满了八份文件，接着又登记了十六个映像，最后还回头改了一次第一份文件。要是前面都过了，唯独最后的改写失败了，您多半把检查 `used_` 的那句放到查名字以前了。
 
-现在 Ubuntu 上的程序可以直接拿着 `RamFs` 调函数了。可咱们自己的用户程序连 `files_` 在哪儿都不知道，手里的数组又该交给谁呢？下一篇咱们[给用户程序接上 Save 和 Load](./03-transfer.md)，看看不同地址空间里的程序怎么读写同一个文件。
+现在 Linux 上的程序可以直接拿着 `RamFs` 调函数了。可咱们自己的用户程序连 `files_` 在哪儿都不知道，手里的数组又该交给谁呢？下一篇咱们[给用户程序接上 Save 和 Load](./03-transfer.md)，看看不同地址空间里的程序怎么读写同一个文件。
 
 <ReferenceCard title="参考文献">
 <ReferenceItem :id="1" author="CS 537, University of Wisconsin–Madison" title="Directories" url="https://pages.cs.wisc.edu/~bart/537/lecturenotes/s25.html" />

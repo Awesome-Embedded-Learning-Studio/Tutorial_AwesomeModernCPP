@@ -15,7 +15,7 @@ current_status:
 
 # 让 worker 自己核对进程号
 
-[上回](./04-round-robin.md)咱们在表里轮了五次，拿到了 `1 2 1 2 1`。笔者还有点不放心。您想，假使咱们选人的时候次次选对，到了恢复寄存器的时候却马虎了一回，前面那个 Ubuntu 小程序能看出来吗？它连一条用户指令都没跑过呢。
+[上回](./04-round-robin.md)咱们在表里轮了五次，拿到了 `1 2 1 2 1`。笔者还有点不放心。您想，假使咱们选人的时候次次选对，到了恢复寄存器的时候却马虎了一回，前面那个 Linux 小程序能看出来吗？它连一条用户指令都没跑过呢。
 
 所以这回咱们请用户程序自己做个检查。您往下写的时候不妨想一想，既然咱们已经打算在串口上写 `A` 和 `B`，还要特意向内核问一次编号干什么？
 
@@ -30,14 +30,13 @@ tasks_.spawn(kImage, initial, "B")
 
 这两行只是笔者从 `Require` 里抽出来的表达式，您不用加到工程里。两次咱们拿的是同一份 `kImage`，进程表里 `name` 那个数组收到的也都是 `worker`。可咱们给用户程序起的两个小名 A 和 B 却是跟着第三个参数走的。前面您在 `hello` 的两份栈里读出的两个字母就是这么来的。
 
-假如笔者偷偷把第三个参数都写成了 `"A"`，您在串口上就会看见两回 `A: running`，可进程表里的编号照样是 1 和 2。反过来您在 Ubuntu 里单写一个小程序，连着打印四行带字母的字符串，照样能把 A 和 B 排得整整齐齐呀。所以咱们还想知道，头一回说话的那个进程从 `Yield` 回来以后，再问一次内核拿到的还是自己的编号吗？
+假如笔者偷偷把第三个参数都写成了 `"A"`，您在串口上就会看见两回 `A: running`，可进程表里的编号照样是 1 和 2。反过来您在终端里单写一个小程序，连着打印四行带字母的字符串，照样能把 A 和 B 排得整整齐齐呀。所以咱们还想知道，头一回说话的那个进程从 `Yield` 回来以后，再问一次内核拿到的还是自己的编号吗？
 
-请您在 WSL 的 Ubuntu 里给 `worker` 新建一个目录。因为咱们专门拿它来查内核有没有把进程恢复对，所以就跟平时要用的命令分开放。
+请您在 Linux 终端里给 `worker` 新建一个目录。因为咱们专门拿它来查内核有没有把进程恢复对，所以就跟平时要用的命令分开放。
 
 ```bash
 cd ~/cppos-lab/mine
 mkdir -p user/diagnostics
-nano user/diagnostics/worker.cpp
 ```
 
 ```cpp
@@ -56,7 +55,7 @@ int Main(const char* args) {
 }
 ```
 
-写完了笔者想请您回到 `boot/user.cpp` 里看看。咱们在 Ubuntu 上写 C++ 程序用的是 `main`，怎么到了这里就成了大写的 `Main`？这儿压根就没有 Ubuntu 平常替咱们准备的那一套启动代码。进这个 ELF 的时候，咱们走的是自己写的入口：
+写完了笔者想请您回到 `boot/user.cpp` 里看看。咱们在 Linux 上写 C++ 程序用的是 `main`，怎么到了这里就成了大写的 `Main`？这儿压根就没有 Linux 平常替咱们准备的那一套启动代码。进这个 ELF 的时候，咱们走的是自己写的入口：
 
 ```cpp
 extern "C" [[noreturn]] void UserStart(const char* args) {
@@ -72,11 +71,7 @@ extern "C" [[noreturn]] void UserStart(const char* args) {
 
 笔者想请您拿 `worker` 单独做个实验。您看 `GetPid() != kPid`，咱们把内核写对了，两回就该读到一样的编号。那咱们怎么知道它碰上不一样的编号真会报错呢？您要是为了这么个试验就回去改保存寄存器的汇编，弄不好连第二回问编号的机会都没了。
 
-咱们在 Ubuntu 上给这几个函数另写一份实现，跟您刚才敲的 `worker.cpp` 一块儿编译，这回就不链接用户运行库了。请您在实验目录里新建文件：
-
-```bash
-nano ~/cppos-lab/lab/ask.cpp
-```
+咱们在 Linux 上给这几个函数另写一份实现，跟您刚才敲的 `worker.cpp` 一块儿编译，这回就不链接用户运行库了。请您在实验目录里新建 `ask.cpp`：
 
 笔者把让出处理器前后的回答分别放进 `before` 和 `after`，`result` 则是咱们打算让 `Yield` 返回的值。这里咱们没换进程，连 `Yield` 都只是把调用次数加一就回来了。
 
@@ -113,7 +108,7 @@ int main() {
 }
 ```
 
-您现在可以把 `trial(2, 1, 0)` 读成这样，咱们头一回答 2，等 `Yield` 顺利返回了 0，再骗它说您是 1 号。每回 `trial` 都重新数它问了几次，里面的 `Main("B")` 调的就是您给内核写的用户程序。最下面小写的 `main` 才是这个 Ubuntu 试验的入口。您在终端里敲：
+您现在可以把 `trial(2, 1, 0)` 读成这样，咱们头一回答 2，等 `Yield` 顺利返回了 0，再骗它说您是 1 号。每回 `trial` 都重新数它问了几次，里面的 `Main("B")` 调的就是您给内核写的用户程序。最下面小写的 `main` 才是这个 Linux 试验的入口。您在终端里敲：
 
 ```bash
 cd ~/cppos-lab/mine
@@ -137,7 +132,7 @@ B: resumed
 ask=2 yield=1 exit=0
 ```
 
-您沿着五行 `ask=` 往下数，头两回都问了两次进程号，也都让出了一次。偏偏第二回没见到 `resumed`。咱们故意答错的那个 1 被它发现了，于是 `Main` 提早返回了 1。这里 `exit=` 打印的是 `Main` 的返回值，外面的 Ubuntu 小程序还要接着做第三回实验。您要是用 `echo $?` 去看，拿到的可就成了外面那个 `main` 的退出状态了。
+您沿着五行 `ask=` 往下数，头两回都问了两次进程号，也都让出了一次。偏偏第二回没见到 `resumed`。咱们故意答错的那个 1 被它发现了，于是 `Main` 提早返回了 1。这里 `exit=` 打印的是 `Main` 的返回值，外面的 Linux 小程序还要接着做第三回实验。您要是用 `echo $?` 去看，拿到的可就成了外面那个 `main` 的退出状态了。
 
 您再看看第三回的 `yield=0`。咱们给头一个编号填了负数，所以它连让都没让。您可能会问，既然编号错了，怎么还看得到 `B: running`？咱们问完了编号就去打印，直到打印完毕才轮到后面的 `if`。第四回给的编号没错，咱们偏叫 `Yield` 返回负数。您看它这回让过了，问编号的次数却还是 1。您要是把 `if` 里面的顺序换了，哪怕最后的退出值同样是 1，两列次数可就未必相同了。
 
@@ -151,7 +146,6 @@ ask=2 yield=1 exit=0
 
 ```bash
 cd ~/cppos-lab/mine
-nano CMakeLists.txt
 ```
 
 咱们把原来的 `PORTABLE_SOURCES` 补成下面这样。最后的右括号要跟着新加的文件名往下挪一行。
@@ -165,7 +159,7 @@ set(PORTABLE_SOURCES
     kernel/process/process.cpp)
 ```
 
-您再敲 `nano cmake/rv64.cmake`，找到 `cppos_image` 里列举用户程序的 `foreach`。咱们只替换循环的开头，下面取文件名、生成映像表的代码不用改，末尾的 `endforeach()` 也留着。
+您再打开 `cmake/rv64.cmake`，找到 `cppos_image` 里列举用户程序的 `foreach`。咱们只替换循环的开头，下面取文件名、生成映像表的代码不用改，末尾的 `endforeach()` 也留着。
 
 ```cmake
 foreach(source IN ITEMS
@@ -195,8 +189,7 @@ cd ~/cppos-lab/mine
 ref="$HOME/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch07-processes"
 diff -u "$ref/CMakeLists.txt" CMakeLists.txt
 diff -u "$ref/cmake/rv64.cmake" cmake/rv64.cmake
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-cmake -S . -B build-07 -G Ninja -DCPPOS_RV64_CXX_HEADERS="$CPPOS_RV64_CXX_HEADERS"
+cmake -S . -B build-07 -G Ninja
 cmake --build build-07 --target kernel_app_worker
 ls build-07/kernel-programs/*.elf
 ```
@@ -298,7 +291,7 @@ args.first = 1;
 100% tests passed out of 6
 ```
 
-您用 Ubuntu 的 CMake 3.28.3 跑，看到的汇总行里还会多一句 `0 tests failed`。怎么六项测试都通过了？咱们在进程表里确实给两次运行分了不同的号，主机测试检查的也是进程表。可 `worker` 只要求自己问到的是正数，而且前后两次相同。它没见过另一个进程的回答，当然不知道内核给两个人报了同一个号。
+您用 CMake 3.28.3 跑，看到的汇总行里还会多一句 `0 tests failed`。怎么六项测试都通过了？咱们在进程表里确实给两次运行分了不同的号，主机测试检查的也是进程表。可 `worker` 只要求自己问到的是正数，而且前后两次相同。它没见过另一个进程的回答，当然不知道内核给两个人报了同一个号。
 
 咱们怎么才能查出这个错误来？您可以在副本里给这次固定的启动次序再加一条检查，让拿到参数 B 的进程还得问到 2。咱们不把编号和字母的对应关系写进通用的 `worker`，因为下次您可能偏偏想把 B 放在前头呀。试完请您撤掉给 B 加的检查，再把 `kGetPid` 的赋值改回去：
 

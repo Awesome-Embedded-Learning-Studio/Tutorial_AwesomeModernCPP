@@ -23,14 +23,11 @@ current_status:
 
 ## 咱们把上一站那个 parent 缩小一点
 
-请您在 WSL 的 Ubuntu 终端里回到 `mine`。上篇写行编辑器的时候咱们已经配好了 `build-12`，这回咱们在 `user/commands` 旁边新建一个 `user/system` 目录。
+请您在终端里回到 `mine`。上篇写行编辑器的时候咱们已经配好了 `build-12`，这回咱们在 `user/commands` 旁边新建一个 `user/system` 目录。
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 mkdir -p user/system
-nano user/system/init.cpp
 ```
 
 咱们的 `init` 跟 `hello` 一样，也是个普通的 C++23 用户程序。请您把下面的内容写进新文件。笔者在这里连 `kernel` 目录的头文件都没包含，原来的用户函数就够用了。
@@ -172,10 +169,6 @@ mkdir -p lab
 mkdir lab/direct-shell && cp -R mine/{CMakeLists.txt,base,boot,cmake,kernel,scripts,test,user} lab/direct-shell/
 cd ~/cppos-lab/lab/direct-shell
 pwd
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-nano boot/kernel.cpp
-nano user/system/shell.cpp
 ```
 
 请您在副本的 `KernelMain` 里把启动的名字换成 `"shell"`，构建清单还用原来的。临时 `shell` 的 `Main` 仍然调 `Ps()`，不过末尾要改成 `return 1;`。这回咱们不能再用 `GetPid() == 2` 做判断，因为 `shell` 已经不是编号 2 了。

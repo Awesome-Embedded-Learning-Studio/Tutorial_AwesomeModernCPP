@@ -25,7 +25,6 @@ current_status:
 
 ```bash
 cd ~/cppos-lab/mine
-nano ../lab/owner.cpp
 ```
 
 假如您用过 `std::unique_ptr<int>`，大概知道这个智能指针可以独自负责一个对象的清理。它通常怎么清理一个 `int` 呢？默认的删除器会对指针用 `delete`。可咱们从 `take` 拿回来的地址，指向的是 `g_pages` 里面的数组元素。咱们压根儿没单独 `new` 过这个 `Page`，对它用 `delete` 就是未定义行为了。<RefLink :id="1" preview="unique_ptr 使用删除器清理持有的对象，默认删除器与自定义删除器的区别。" />
@@ -109,7 +108,6 @@ outside: 256
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/drivers/console.hpp
 ```
 
 咱们在原来的 `Print` 和 `Shutdown` 之间添上检查函数的声明，原来的 `[[noreturn]]` 留给 `Shutdown`。
@@ -118,7 +116,7 @@ nano kernel/drivers/console.hpp
 void Require(bool condition, const char* message);
 ```
 
-请您保存好头文件，再用 `nano kernel/drivers/console.cpp` 打开对应的实现文件。咱们在 `void Shutdown()` 的定义之前补上 `Require`。
+请您保存好头文件，再打开 `kernel/drivers/console.cpp`。咱们在 `void Shutdown()` 的定义之前补上 `Require`。
 
 ```cpp
 void Require(bool condition, const char* message) {
@@ -131,13 +129,13 @@ void Require(bool condition, const char* message) {
 }
 ```
 
-您还记得[第一站用来检查关机的脚本](../ch01-boot/08-shutdown.md)吗？咱们现在就用脚本里约好的 `panic:` 报错。哪怕 QEMU 正常退出了，只要脚本在输出里找到了这个前缀，咱们这回的启动测试就过不去。
+您还记得[第一站用来检查关机的脚本](../ch01-boot/05-shutdown.md)吗？咱们现在就用脚本里约好的 `panic:` 报错。哪怕 QEMU 正常退出了，只要脚本在输出里找到了这个前缀，咱们这回的启动测试就过不去。
 
 不过您别把 `Shutdown()` 当成了 `return`。关机可不会让调用它的函数逐层返回，没走到作用域末尾的局部对象也就等不到那次析构了。要是笔者把 `Shutdown()` 写进上面包着 `page` 的花括号里，关机以前谁来还这一页？所以等会儿咱们得走出花括号再去查页数，查完了才调用 `Shutdown()`。
 
 ## 把删除器带回内核
 
-请您用 `nano boot/kernel.cpp` 打开内核入口。把开头的 `#include "kernel/drivers/console.hpp"` 换成下面这段，底下的 `extern "C" void KernelMain()` 和函数体暂时保留。咱们这次只拿刚才写的删除器，不把 Linux 实验里的 `Require` 带进来。
+请您打开 `boot/kernel.cpp`。把开头的 `#include "kernel/drivers/console.hpp"` 换成下面这段，底下的 `extern "C" void KernelMain()` 和函数体暂时保留。咱们这次只拿刚才写的删除器，不把 Linux 实验里的 `Require` 带进来。
 
 ```cpp
 #include <memory>
@@ -156,15 +154,15 @@ using OwnedPage = std::unique_ptr<Page, ReleasePage>;
 }
 ```
 
-咱们给 `ReleasePage` 套上没写名字的 `namespace`，这个名字就留在 `boot/kernel.cpp` 里了。现在请您拿[第一篇给裸机指定的头文件路径](./01-headers.md)试着编译刚改过的源文件。咱们仍然只检查语法，暂时不用第一站的 CMake 配置。
+咱们给 `ReleasePage` 套上没写名字的 `namespace`，这个名字就留在 `boot/kernel.cpp` 里了。现在请您拿[第一篇找到的头文件目录](./01-headers.md)试着编译刚改过的源文件。咱们仍然只检查语法，暂时不用第一站的 CMake 配置。
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
+headers=/usr/riscv64-elf/include/c++/16.2.0
 clang++ --target=riscv64-unknown-elf -march=rv64imac_zicsr_zifencei -mabi=lp64 \
     -std=c++23 -ffreestanding -fno-exceptions -fno-rtti -I. \
-    -isystem "$CPPOS_RV64_CXX_HEADERS" \
-    -isystem "$CPPOS_RV64_CXX_HEADERS/riscv64-elf/rv64imac/lp64" \
+    -isystem "$headers" \
+    -isystem "$headers/riscv64-elf/rv64imac/lp64" \
     -fsyntax-only boot/kernel.cpp kernel/drivers/console.cpp
 ```
 

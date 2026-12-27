@@ -26,7 +26,7 @@ hello from user
 
 ## 从两个进程都能写的地址开始
 
-请您回到 WSL 的 Ubuntu 24.04。咱们接着改 `~/cppos-lab/mine` 里的代码，这回的构建目录叫 `build-13`。要是咱们[让同一个程序运行两遍](./01-private-pages.md)，两个进程都往同一个地址写了数，您猜后写的那个会不会把前一个写的数给改掉？等咱们[请 fault 试一下页表的权限](./02-fault.md)，您还会发现进程连自己的代码都改不了。
+请您回到 Linux。咱们接着改 `~/cppos-lab/mine` 里的代码，这回的构建目录叫 `build-13`。要是咱们[让同一个程序运行两遍](./01-private-pages.md)，两个进程都往同一个地址写了数，您猜后写的那个会不会把前一个写的数给改掉？等咱们[请 fault 试一下页表的权限](./02-fault.md)，您还会发现进程连自己的代码都改不了。
 
 您看到内核报错关机以后，咱们就[把处理器留下的原因和地址打出来](./03-report.md)。等咱们[请内核结束出错的普通用户进程](./04-status.md)，Shell 就能拿到孩子的退出码了。不过您怎么知道回来的是原来的 Shell？咱们用 [ps 看看它的进程编号](./05-prompt.md)。
 
@@ -34,6 +34,6 @@ hello from user
 
 咱们还要[用 check 试一下进程表和缓冲区的边界](./06-check.md)。笔者头一回让 `check` 一口气创建了五个孩子，等到[在 Shell 里面又启动了一个 Shell](./07-exit.md)，怎么就只能创建四个了？等咱们把里面和外面的 Shell 挨个退掉，再回头看看[项目导读里留给 hello 的问题](../index.md)。
 
-您可以打开 `~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch13-isolation/`，对照着改自己的工程。咱们沿用第一站给 Ubuntu 安装的 LLVM 20，裸机的 C++23 头文件也照旧。笔者摘录的分步实验跑在 WSL2 里的 Arch Linux 上，用的是 Clang 和 LLD 23.1.7、CMake 4.5.2。模拟器用的是 QEMU 11.2.0，配的固件是 OpenSBI 1.8.1。
+您可以打开 `~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch13-isolation/`，对照着改自己的工程。咱们沿用[第一站](../ch01-boot/index.md)的工具，裸机的 C++23 头文件也照旧。笔者摘录的分步实验跑在 Arch Linux 上，用的是 Clang 和 LLD 23.1.7、CMake 4.5.2。模拟器用的是 QEMU 11.2.0，配的固件是 OpenSBI 1.8.1。
 
 您要是多敲了几条命令，进程编号就会跟笔者的不一样。所以每回要比较编号，咱们都从刚开机的第一个 `cppos>` 开始。

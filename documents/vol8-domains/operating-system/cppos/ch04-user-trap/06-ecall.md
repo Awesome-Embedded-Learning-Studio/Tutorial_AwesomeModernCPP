@@ -21,11 +21,10 @@ current_status:
 
 ## 谁还记得内核栈在哪里？
 
-请您在 Ubuntu 终端里打开这几回一直在改的文件。咱们只往 `from_user:` 和 `supervisor_fault:` 之间插代码。上面 `RunUser` 末尾的 `sret` 留着，下面打叹号的几行也留着。
+请您在终端里打开这几回一直在改的文件。咱们只往 `from_user:` 和 `supervisor_fault:` 之间插代码。上面 `RunUser` 末尾的 `sret` 留着，下面打叹号的几行也留着。
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/device/rv64/trap.S
 ```
 
 咱们在 `from_user:` 正下方插入下面的汇编。您写完别急着退出编辑器，咱们还有一段要接进来。
@@ -90,15 +89,13 @@ nano kernel/device/rv64/trap.S
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake --build build-04 --target debug
 ```
 
 ```bash
 cd ~/cppos-lab/mine
 grep -n -w ret kernel/device/rv64/trap.S
-gdb-multiarch -q build-04/kernel.elf
+gdb -q build-04/kernel.elf
 ```
 
 请您在 GDB 里把调用时的 `a0` 和 `ra` 记下来。咱们直接在 `from_user` 的第一条指令上停，这样就能看到执行 `csrrw` 以前的寄存器了。
@@ -205,7 +202,7 @@ sepc           0x11000  69632
 
 ## 把新的串口输出交给测试
 
-现在咱们可以改启动测试了。请您在 Ubuntu 终端里敲 `cd ~/cppos-lab/mine`，用 `nano test/boot.cmake` 打开测试用的脚本，只替换文件开头的 `set(expected ... )`，后面运行 QEMU、按顺序找字符串的代码都不动。
+现在咱们可以改启动测试了。请您在终端里敲 `cd ~/cppos-lab/mine`，打开 `test/boot.cmake`，只替换文件开头的 `set(expected ... )`，后面运行 QEMU、按顺序找字符串的代码都不动。
 
 ```cmake
 set(expected
@@ -217,11 +214,9 @@ set(expected
 
 ```bash
 cd ~/cppos-lab/mine
-export PATH="/usr/lib/llvm-20/bin:$PATH"
 ref=~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch04-user-trap
 diff -u "$ref/test/boot.cmake" test/boot.cmake
 diff -u "$ref/kernel/device/rv64/trap.S" kernel/device/rv64/trap.S
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
 cmake -S . -B build-04 -G Ninja -DBUILD_TESTING=ON
 cmake --build build-04 --target check
 tail -n 2 build-04/kernel.elf.serial.log

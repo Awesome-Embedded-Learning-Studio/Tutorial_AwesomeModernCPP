@@ -37,7 +37,6 @@ Sv39 允许咱们这么做。您看表项最低的四位，`V` 是表项的有�
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/memory/space.hpp
 ```
 
 ```cpp
@@ -80,7 +79,7 @@ private:
 
 上回咱们让一个 `unique_ptr` 管一页，出了花括号还一页。现在 `root_` 管的是根表的指针，可您要是只还根表，谁还知道下面的中间表在哪儿呢？笔者给它换了个删除器 `ReleaseTree`，把顺着表项往下找的事也交给它。
 
-请您用 `nano kernel/memory/space.cpp` 新建实现文件。从这里往下的代码按顺序接到这个文件里。咱们把前一篇验算过的 `index_of` 搬过来，再试试看表项里的地址怎么放。
+请您新建 `kernel/memory/space.cpp`。从这里往下的代码按顺序接到这个文件里。咱们把前一篇验算过的 `index_of` 搬过来，再试试看表项里的地址怎么放。
 
 ```cpp
 #include "kernel/memory/space.hpp"
@@ -212,7 +211,7 @@ uintptr_t Space::satp() const {
 
 ## 不用等开机，现在就读出那两项
 
-请您用 `nano ~/cppos-lab/lab/root.cpp` 写个小程序。在 Linux 下咱们借进程里的页地址代替物理地址，按相同的规则编码再还原。还原出来的地址能拿去查 `Pages::resolve`，您可别把它当成 RV64 上的物理地址。
+请在 `~/cppos-lab/lab/` 里新建 `root.cpp`，写个小程序。在 Linux 下咱们借进程里的页地址代替物理地址，按相同的规则编码再还原。还原出来的地址能拿去查 `Pages::resolve`，您可别把它当成 RV64 上的物理地址。
 
 ```cpp
 #include "kernel/memory/space.hpp"

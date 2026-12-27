@@ -17,7 +17,7 @@ current_status:
 
 [上回咱们在 Linux 里一口气借完了 256 页](./06-host-tests.md)。这回笔者只打算让内核往一页里写个 1。等咱们把页还掉再借回来，那个 1 还在吗？除了看串口上报出来的页数，笔者还想请您到内核文件里找找，咱们把页池放在哪儿了。
 
-可是咱们在[第一站给内核写的 `Print`](../ch01-boot/07-console.md) 只会打印字符串。您当然可以写 `Print("256");`，可就算少还了一页，它也打 256 啊！
+可是咱们在[第一站给内核写的 `Print`](../ch01-boot/04-console.md) 只会打印字符串。您当然可以写 `Print("256");`，可就算少还了一页，它也打 256 啊！
 
 ## 怎么用 Put 打一个整数
 
@@ -25,7 +25,6 @@ current_status:
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/drivers/console.hpp
 ```
 
 ```cpp
@@ -42,7 +41,7 @@ void Require(bool condition, const char* message);
 
 您拿 256 除以 10 得到的余数是 6，咱们用 `'0' + 6` 就得到了字符 `'6'` 的编码。可要是咱们每次都把余数直接打出去，您看到的就是 652 了。笔者想把 6 留到最后，干脆等同一个函数把 25 打完了再去调 `Put`。
 
-请您用 `nano kernel/drivers/console.cpp` 打开实现文件，在头一行包含 `console.hpp` 的地方下面添上 `#include <stdint.h>`。咱们把下面这个函数放在 `Print` 和 `Require` 的定义之间。
+请您打开 `kernel/drivers/console.cpp`，在头一行包含 `console.hpp` 的地方下面添上 `#include <stdint.h>`。咱们把下面这个函数放在 `Print` 和 `Require` 的定义之间。
 
 ```cpp
 void Decimal(uint64_t number) {
@@ -57,7 +56,7 @@ void Decimal(uint64_t number) {
 
 ## 为什么要写两对花括号
 
-请您打开 `nano boot/kernel.cpp`。第五篇咱们已经在上半截写好了 `OwnedPage`，您把开头的头文件和匿名命名空间都留着，只把原来的 `KernelMain` 整个换成下面这个函数。
+请您打开 `boot/kernel.cpp`。第五篇咱们已经在上半截写好了 `OwnedPage`，您把开头的头文件和匿名命名空间都留着，只把原来的 `KernelMain` 整个换成下面这个函数。
 
 ```cpp
 extern "C" void KernelMain() {
@@ -89,12 +88,11 @@ extern "C" void KernelMain() {
 
 ## 在 QEMU 里跑一回
 
-咱们用上一篇新建的 `build-02`。要是您在 Ubuntu 24.04 上新开了终端，别忘了按上一篇的办法用 `export PATH="/usr/lib/llvm-20/bin:$PATH"` 选回 LLVM 20。用其他版本的朋友仍旧选自己验证过的工具。笔者把头文件位置也写全了。要是第一站您用 `CPPOS_SBI` 手动指定过 OpenSBI 固件，这回换了构建目录，配置的时候还得带上原来的 `-DCPPOS_SBI=...`，填您自己的固件绝对路径。
+咱们用上一篇新建的 `build-02`。
 
 ```bash
 cd ~/cppos-lab/mine
-export CPPOS_RV64_CXX_HEADERS="$HOME/cppos-lab/toolchain/usr/riscv64-elf/include/c++/16.2.0"
-cmake -S . -B build-02 -G Ninja -DCPPOS_RV64_CXX_HEADERS="$CPPOS_RV64_CXX_HEADERS"
+cmake -S . -B build-02 -G Ninja
 cmake --build build-02 --target run
 ```
 
@@ -116,7 +114,7 @@ Require(reused->words.front() == 0, "stale bytes");
 
 ## 让第一站的脚本认得这两行字
 
-如果您现在就让第一站的脚本检查日志，它要找的还是 `cppos: supervisor online`。请您用 `nano test/boot.cmake` 打开文件，只把开头的 `set(expected ...)` 那几行换成下面这段，保留第一行 `cmake_minimum_required` 和后面从 `math(EXPR limit ...)` 起的所有检查。
+如果您现在就让第一站的脚本检查日志，它要找的还是 `cppos: supervisor online`。请打开 `test/boot.cmake`，只把开头的 `set(expected ...)` 那几行换成下面这段，保留第一行 `cmake_minimum_required` 和后面从 `math(EXPR limit ...)` 起的所有检查。
 
 ```cmake
 set(expected
@@ -172,7 +170,7 @@ llvm-nm -nSC build-02/kernel.elf
 
 您回头看看 `Pages` 的定义，咱们在页数组后面还放了一排 `bool` 和一个 `size_t`。笔者这回编出来的 RV64 内核里，256 个标记占了 `0x100` 字节，计数也占了 8 个字节。因为里面有按 4096 字节对齐的 `Page`，整个 `Pages` 的大小还要给下一个同类对象留好对齐的位置。咱们从 `0x100108` 往上凑，就到了 `0x101000`。多出来的地方装了管理用的成员和填充，您可别把它也借出去了。
 
-咱们再用 `stack_top` 减去 `bss_end`，得到的仍然是 `0x10000`。栈还是原来的 64 KiB，长大的是 `.bss`。您要是还记得[第一站那个清零循环](../ch01-boot/05-zero-bss.md)，这回它进 `KernelMain` 前可有活儿干了。不过开机的循环只跑一回，第二次借页时又是谁在写零呢？
+咱们再用 `stack_top` 减去 `bss_end`，得到的仍然是 `0x10000`。栈还是原来的 64 KiB，长大的是 `.bss`。您要是还记得[第一站那个清零循环](../ch01-boot/03-boot-asm.md)，这回它进 `KernelMain` 前可有活儿干了。不过开机的循环只跑一回，第二次借页时又是谁在写零呢？
 
 ## 在 take 里面再找一次 sd
 

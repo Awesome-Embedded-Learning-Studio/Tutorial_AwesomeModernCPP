@@ -37,7 +37,6 @@ current_status:
 
 ```bash
 cd ~/cppos-lab/mine
-nano kernel/memory/page_config.h
 ```
 
 您按 `Ctrl+W` 搜索 `kPageSize`，就能找到咱们原来写的常量。这里不用改了。
@@ -67,11 +66,7 @@ static_assert(kKernelStack % kStackAlignment == 0);
 
 您还记得第一站预处理链接脚本的时候吗？链接器也要读这个头文件展开后的内容。咱们把常量写在 `#ifdef __cplusplus` 里面，链接器就看不到 `sizeof(uint64_t)` 这样的 C++ 写法了。您要是把它放到条件外面，链接器可就读不懂了。
 
-等您保存退出了，咱们在同一个目录下新建头文件。
-
-```bash
-nano kernel/memory/pages.hpp
-```
+等您保存退出了，咱们在同一个目录下新建头文件 `kernel/memory/pages.hpp`。
 
 咱们把 `alignas` 写到类型上。这样您以后在别处定义 `Page` 数组，也不用再惦记着给数组单独写一回对齐要求了。<RefLink :id="2" preview="C++23 中 alignas 写在类定义上的含义。" />
 
@@ -99,7 +94,6 @@ static_assert(sizeof(Page) == memory::kPageSize);
 
 ```bash
 cd ~/cppos-lab/mine
-nano ../lab/layout.cpp
 ```
 
 这里笔者又写了一个 `Plain`，跟 `Page` 的成员一模一样，只少了 `alignas`。咱们用 `alignof` 询问编译器，这个类型的对象放在内存里，起始地址得是几的整数倍。<RefLink :id="3" preview="alignof 返回类型的对齐要求，单位是字节。" />

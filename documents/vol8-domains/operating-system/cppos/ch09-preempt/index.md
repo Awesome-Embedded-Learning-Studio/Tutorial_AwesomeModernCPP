@@ -22,7 +22,7 @@ cpp_standard: [23]
 
 ## 咱们接着改哪个工程？
 
-请您打开 WSL2 里的 Ubuntu 24.04，回到自己写的 `~/cppos-lab/mine`。这回咱们把编译结果放在 `build-09`，仍用[第一站的工具](../ch01-boot/01-first-boot.md)和[第二站的头文件](../ch02-frames/01-headers.md)编译 C++23。
+请您打开 Linux 终端 24.04，回到自己写的 `~/cppos-lab/mine`。这回咱们把编译结果放在 `build-09`，仍用[第一站的工具](../ch01-boot/01-first-boot.md)和[第二站的头文件](../ch02-frames/01-headers.md)编译 C++23。
 
 要是您想对照前后两站改了哪些地方，咱们可以到下面的目录里看看 `ch08-wait` 和 `ch09-preempt`：
 
