@@ -1,0 +1,16 @@
+add_library(monitor_view STATIC monitor.cpp telemetry.cpp chart.cpp)
+target_include_directories(monitor_view PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(monitor_view PUBLIC cpptui_plot PRIVATE cpptui_warnings)
+
+add_executable(tinymonitor main.cpp)
+target_link_libraries(tinymonitor PRIVATE monitor_view cpptui_plot cpptui_app cpptui_warnings)
+set_target_properties(tinymonitor PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+
+if(BUILD_TESTING)
+    add_executable(cpptui_monitor_test test/monitor_test.cpp)
+    target_include_directories(cpptui_monitor_test PRIVATE ../../test)
+    target_link_libraries(cpptui_monitor_test PRIVATE monitor_view cpptui_warnings)
+    add_test(NAME monitor.interaction COMMAND cpptui_monitor_test)
+    add_test(NAME monitor.plain COMMAND tinymonitor --plain)
+    set_tests_properties(monitor.plain PROPERTIES PASS_REGULAR_EXPRESSION "模拟数据")
+endif()

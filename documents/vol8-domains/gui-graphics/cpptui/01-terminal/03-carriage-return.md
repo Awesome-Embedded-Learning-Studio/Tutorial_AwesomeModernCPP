@@ -9,6 +9,10 @@ platform: host
 cpp_standard: [23]
 prerequisites: ["敲下回车后，谁在运行程序，谁在显示文字？"]
 related: ["把光标移到第三行第五列"]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 用回车原地改数字，末尾怎么多了两个字符？

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 596" width="1024" height="596" role="img" aria-labelledby="title" aria-describedby="frame">
+  <title id="title">按键回放，焦点在 SCK，MOSI 已关闭（48 列，14 行）</title>
+  <desc id="frame" xml:space="preserve">通道  3/4                                      &#32;
+&gt;[x] SCK 时钟   │   ┌─┐ ┌─┐ ┌─┐ ┌┐ ┌─┐ ┌─┐ ┌─┐ ┌
+                │ ──┘ └─┘ └─┘ └─┘└─┘ └─┘ └─┘ └─┘
+                │                              &#32;
+ [ ] MOSI 发送  │ 通道已关闭                   &#32;
+                │                              &#32;
+                │                              &#32;
+ [x] MISO 接收  │     ┌───────┐  ┌───┐       ┌──
+                │ ────┘       └──┘   └───────┘ &#32;
+                │                              &#32;
+ [x] CS 片选    │ ┐                            &#32;
+                │ └─────────────────────────────
+                │                              &#32;
+↑↓ 选择  空格开关  Q 退出  ←→ 调宽  T 换色     &#32;
+</desc>
+  <rect width="1024" height="596" rx="16" fill="#0c1522"/>
+  <g font-family="Noto Sans Mono CJK SC, Sarasa Mono SC, monospace" font-size="31" xml:space="preserve" style="white-space:pre">
+    <text x="32" y="61" fill="#66e4c2" textLength="80" lengthAdjust="spacingAndGlyphs">通道</text>
+    <text x="152" y="61" fill="#66e4c2" textLength="60" lengthAdjust="spacingAndGlyphs">3/4</text>
+    <text x="32" y="99" fill="#66e4c2" textLength="80" lengthAdjust="spacingAndGlyphs">&gt;[x]</text>
+    <text x="132" y="99" fill="#66e4c2" textLength="60" lengthAdjust="spacingAndGlyphs">SCK</text>
+    <text x="212" y="99" fill="#66e4c2" textLength="80" lengthAdjust="spacingAndGlyphs">时钟</text>
+    <path d="M362 89v-19v38 M442 89v19v-19h10 M462 89h-10h20 M482 89v19v-19h-10 M522 89v19v-19h10 M542 89h-10h20 M562 89v19v-19h-10 M602 89v19v-19h10 M622 89h-10h20 M642 89v19v-19h-10 M682 89v19v-19h10 M702 89v19v-19h-10 M742 89v19v-19h10 M762 89h-10h20 M782 89v19v-19h-10 M822 89v19v-19h10 M842 89h-10h20 M862 89v19v-19h-10 M902 89v19v-19h10 M922 89h-10h20 M942 89v19v-19h-10 M982 89v19v-19h10" fill="none" stroke="#66e4c2" stroke-width="2.5" stroke-linecap="square"/>
+    <path d="M362 127v-19v38 M402 127h-10h20 M422 127h-10h20 M442 127v-19v19h-10 M482 127v-19v19h10 M502 127h-10h20 M522 127v-19v19h-10 M562 127v-19v19h10 M582 127h-10h20 M602 127v-19v19h-10 M642 127v-19v19h10 M662 127h-10h20 M682 127v-19v19h-10 M702 127v-19v19h10 M722 127h-10h20 M742 127v-19v19h-10 M782 127v-19v19h10 M802 127h-10h20 M822 127v-19v19h-10 M862 127v-19v19h10 M882 127h-10h20 M902 127v-19v19h-10 M942 127v-19v19h10 M962 127h-10h20 M982 127v-19v19h-10" fill="none" stroke="#e2edfc" stroke-width="2.5" stroke-linecap="square"/>
+    <path d="M362 165v-19v38" fill="none" stroke="#e2edfc" stroke-width="2.5" stroke-linecap="square"/>
+    <text x="52" y="213" fill="#e2edfc" textLength="20" lengthAdjust="spacingAndGlyphs">[</text>
+    <text x="92" y="213" fill="#e2edfc" textLength="20" lengthAdjust="spacingAndGlyphs">]</text>
+    <text x="132" y="213" fill="#e2edfc" textLength="80" lengthAdjust="spacingAndGlyphs">MOSI</text>
+    <text x="232" y="213" fill="#e2edfc" textLength="80" lengthAdjust="spacingAndGlyphs">发送</text>
+    <text x="392" y="213" fill="#e2edfc" textLength="200" lengthAdjust="spacingAndGlyphs">通道已关闭</text>
+    <path d="M362 203v-19v38" fill="none" stroke="#e2edfc" stroke-width="2.5" stroke-linecap="square"/>
+    <path d="M362 241v-19v38" fill="none" stroke="#e2edfc" stroke-width="2.5" stroke-linecap="square"/>
+    <path d="M362 279v-19v38" fill="none" stroke="#e2edfc" stroke-width="2.5" stroke-linecap="square"/>
+    <text x="52" y="327" fill="#e2edfc" textLength="60" lengthAdjust="spacingAndGlyphs">[x]</text>
+    <text x="132" y="327" fill="#e2edfc" textLength="80" lengthAdjust="spacingAndGlyphs">MISO</text>
+    <text x="232" y="327" fill="#e2edfc" textLength="80" lengthAdjust="spacingAndGlyphs">接收</text>
+    <path d="M362 317v-19v38 M482 317v19v-19h10 M502 317h-10h20 M522 317h-10h20 M542 317h-10h20 M562 317h-10h20 M582 317h-10h20 M602 317h-10h20 M622 317h-10h20 M642 317v19v-19h-10 M702 317v19v-19h10 M722 317h-10h20 M742 317h-10h20 M762 317h-10h20 M782 317v19v-19h-10 M942 317v19v-19h10 M962 317h-10h20 M982 317h-10h20" fill="none" stroke="#e2edfc" stroke-width="2.5" stroke-linecap="square"/>
+    <path d="M362 355v-19v38 M402 355h-10h20 M422 355h-10h20 M442 355h-10h20 M462 355h-10h20 M482 355v-19v19h-10 M642 355v-19v19h10 M662 355h-10h20 M682 355h-10h20 M702 355v-19v19h-10 M782 355v-19v19h10 M802 355h-10h20 M822 355h-10h20 M842 355h-10h20 M862 355h-10h20 M882 355h-10h20 M902 355h-10h20 M922 355h-10h20 M942 355v-19v19h-10" fill="none" stroke="#e2edfc" stroke-width="2.5" stroke-linecap="square"/>
+    <path d="M362 393v-19v38" fill="none" stroke="#e2edfc" stroke-width="2.5" stroke-linecap="square"/>
+    <text x="52" y="441" fill="#e2edfc" textLength="60" lengthAdjust="spacingAndGlyphs">[x]</text>
+    <text x="132" y="441" fill="#e2edfc" textLength="40" lengthAdjust="spacingAndGlyphs">CS</text>
+    <text x="192" y="441" fill="#e2edfc" textLength="80" lengthAdjust="spacingAndGlyphs">片选</text>
+    <path d="M362 431v-19v38 M402 431v19v-19h-10" fill="none" stroke="#e2edfc" stroke-width="2.5" stroke-linecap="square"/>
+    <path d="M362 469v-19v38 M402 469v-19v19h10 M422 469h-10h20 M442 469h-10h20 M462 469h-10h20 M482 469h-10h20 M502 469h-10h20 M522 469h-10h20 M542 469h-10h20 M562 469h-10h20 M582 469h-10h20 M602 469h-10h20 M622 469h-10h20 M642 469h-10h20 M662 469h-10h20 M682 469h-10h20 M702 469h-10h20 M722 469h-10h20 M742 469h-10h20 M762 469h-10h20 M782 469h-10h20 M802 469h-10h20 M822 469h-10h20 M842 469h-10h20 M862 469h-10h20 M882 469h-10h20 M902 469h-10h20 M922 469h-10h20 M942 469h-10h20 M962 469h-10h20 M982 469h-10h20" fill="none" stroke="#e2edfc" stroke-width="2.5" stroke-linecap="square"/>
+    <path d="M362 507v-19v38" fill="none" stroke="#e2edfc" stroke-width="2.5" stroke-linecap="square"/>
+    <text x="32" y="555" fill="#e2edfc" textLength="40" lengthAdjust="spacingAndGlyphs">↑↓</text>
+    <text x="92" y="555" fill="#e2edfc" textLength="80" lengthAdjust="spacingAndGlyphs">选择</text>
+    <text x="212" y="555" fill="#e2edfc" textLength="160" lengthAdjust="spacingAndGlyphs">空格开关</text>
+    <text x="412" y="555" fill="#e2edfc" textLength="20" lengthAdjust="spacingAndGlyphs">Q</text>
+    <text x="452" y="555" fill="#e2edfc" textLength="80" lengthAdjust="spacingAndGlyphs">退出</text>
+    <text x="572" y="555" fill="#e2edfc" textLength="40" lengthAdjust="spacingAndGlyphs">←→</text>
+    <text x="632" y="555" fill="#e2edfc" textLength="80" lengthAdjust="spacingAndGlyphs">调宽</text>
+    <text x="752" y="555" fill="#e2edfc" textLength="20" lengthAdjust="spacingAndGlyphs">T</text>
+    <text x="792" y="555" fill="#e2edfc" textLength="80" lengthAdjust="spacingAndGlyphs">换色</text>
+  </g>
+</svg>

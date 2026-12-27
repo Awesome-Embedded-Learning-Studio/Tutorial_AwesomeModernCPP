@@ -1,0 +1,24 @@
+# CP@id@ · @title@
+
+@problem@
+
+只改[练习里的 @symbol@](practice/@path@)，搜索 `TODO CP@id@`。参考实现对应 @span@ 行，其他代码和测试已提供。
+
+在本关的 `practice` 目录执行：
+
+```bash
+cmake -B build -S . && cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
+
+刚拿到练习时，`@test@` 应当失败。改完代码，重新构建并跑同一组测试。也可以用下面的命令观察画面：
+
+```bash
+@run@
+```
+
+**过关现象**：@result@
+
+**再试一下**：@extra@
+
+卡住时对照[参考实现](solution/@path@)。要运行答案，在 `solution` 目录单独构建，不要共用练习的构建目录。

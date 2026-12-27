@@ -9,15 +9,19 @@ platform: host
 cpp_standard: [23]
 prerequisites: ["给 TinyBoard 排出一张配置表单"]
 related: ["列表滚远了，选中的那一行还在吗？"]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 选中一个汉字，该替换哪几个字节？
 
-上一课咱们把 TinyBoard 的配置表单铺好了（见[给 TinyBoard 排出一张配置表单](35-form.md)），咱们上次画的工程名 `温度记录仪` 一直画在第 4 行上，怎么按它都不动。这回笔者给它补上编辑框，顺带把汉字带来的老问题正面答一遍：UTF-8 里 `温` 占三个字节，在屏幕上却只占两列而已，光标要是停在半截字节上会怎样？一替换整行就全乱了码。所以咱们这课就围着这件事转。
+上一课咱们把 TinyBoard 的配置表单铺好了（见[给 TinyBoard 排出一张配置表单](35-form.md)），咱们上次画的工程名 `温度记录仪` 一直画在第 4 行上，怎么按它都不动。这回笔者给它补上编辑框，顺带把汉字带来的老问题正面答一遍：UTF-8 里 `温` 占三个字节，在屏幕上却只占两列而已，光标要是落在一个字的几个字节中间会怎样？替换和插入的位置一切到字节中间，这个字的编码就不完整了。所以咱们这课就围着这件事转。
 
 ## 字节还是列
 
-这一课笔者把需求摊开来看：鼠标点进框里要能定位光标，往左右拖出想要的选区，反着拖的话选区也得成立，打字的时候把选区换掉，退格的时候删掉一个整字。所以设计上咱们定了两件事。选区的两个端点 `anchor` 和 `cursor` 都存的是字节偏移，替换的时候按字节区间把字符串剪了再拼回去。剪口对不对得齐字素的边界，看的其实就是两端的偏移从哪儿来，它们得是字素遍历给出来的才行，汉字才不会被切成半截的字节，所以这套保证是有前提的。而画高亮时才换成列，一个字素占几列的宽度，由 `next_glyph` 算出的宽度说了算，它还把重音符号并进前面的字素，做的是有限的分组。列和字节的换算只发生在进框和画框两处，中间的运算咱们全部用字节。
+这一课笔者把需求摊开来看：鼠标点进框里要能定位光标，往左右拖出想要的选区，反着拖的话选区也得成立，打字的时候把选区换掉，退格的时候删掉一个整字。所以设计上咱们定了两件事。选区的两个端点 `anchor` 和 `cursor` 都存的是字节偏移，替换的时候按字节区间把字符串剪了再拼回去。剪口对不对得齐字素的边界，看的其实就是两端的偏移从哪儿来，它们得是字素遍历给出来的才行，咱们这样把两端对齐了字素的边界，就不会把汉字的字节从中间切开了，删掉的是完整的字素，所以这套保证是有前提的。而画高亮时才换成列，一个字素占几列的宽度，由 `next_glyph` 算出的宽度说了算，它还把重音符号并进前面的字素，做的是有限的分组。列和字节的换算只发生在进框和画框两处，中间的运算咱们全部用字节。
 
 ## 拼出 ui/editor.hpp
 
@@ -48,7 +52,7 @@ struct Editor {
     }
 ```
 
-`index` 把列换回字节：咱们从字符串里一个个取字素，拿列数一个一个地把它抵掉，抵完剩下的长度就是那个字素开头的字节位置。`replace` 拿两端点里小的一个当头、大的当尾，把中间的那段剪了再接上新的文本。新串的宽度超过 27 列或者字节超过 128，咱们就整个放弃，这次输入咱们就当它没发生过。27 列是因为框面画了 28 列，最后一列留着给光标的下划线，名字本身能装的显示列就只有 27 列，字节那头的 128 则是存储上的另一道保险。替换成功后两个端点都挪到插入文本的末尾，接着打字就顺下去了。
+`index` 做的是把列换回字节偏移。咱们每取出一个字素，就从 `col` 里减掉它的列宽。循环结束时拿原来的总字节数减去剩下的字节数，得到的 `length - s.size()` 就是已经走过的字节数。比如 `海风路` 一共占了 9 个字节，咱们跳过 `海` 还剩 6 个字节，所以 `风` 从偏移 3 的位置开始。`replace` 拿两端点里小的一个当头、大的当尾，把中间的那段剪了再接上新的文本。新串的宽度超过 27 列或者字节超过 128，咱们就整个放弃，这次输入咱们就当它没发生过。27 列是因为框面画了 28 列，最后一列留着给光标的下划线，名字本身能装的显示列就只有 27 列，字节那头的 128 则是存储上的另一道保险。替换成功后两个端点都挪到插入文本的末尾，接着打字就顺下去了。
 
 中间的一段是 `input`，所有的事件都在这里分派，咱们逐段往下看它怎么处理：
 
@@ -79,15 +83,17 @@ struct Editor {
             replace(s, "");
         } else if (e.text == "\x1b[H") cursor = anchor = 0;
         else if (e.text == "\x1b[F") cursor = anchor = s.size();
-        else if (e.text == "\x01") { anchor = 0; cursor = s.size(); }
-        else if (!e.text.empty() && static_cast<unsigned char>(e.text[0]) >= 32)
+        else if (e.text == "\x01") {
+            anchor = 0;
+            cursor = s.size();
+        } else if (!e.text.empty() && static_cast<unsigned char>(e.text[0]) >= 32)
             replace(s, e.text);
         else return false;
         return true;
     }
 ```
 
-鼠标按下时咱们算出按下点的字节位置记进 `anchor`，拖动的期间 `cursor` 跟着鼠标走，松手的话再把 `dragging` 收掉。退格是最讲究的，光标和选区重合的时候不能无脑减一，所以咱们往前逐字素走，找到上一个字素的起点，把 `anchor` 挪过去再整字删了，`温` 字一退就没了，不会剩下半个字节等下一次按退格的时候炸出乱码。`Home`、`End` 和 `Ctrl+A` 各认一个自己的控制序列，可见的字符走 `replace`，其余的按键返回假交还给表单，这样 `Tab` 才能照常地把焦点切走。
+鼠标按下时咱们算出按下点的字节位置记进 `anchor`，拖动的期间 `cursor` 跟着鼠标走，松手的话再把 `dragging` 收掉。退格是最讲究的，光标和选区重合的时候不能无脑减一，所以咱们往前逐字素走，找到上一个字素的起点，把 `anchor` 挪过去再整字删了，`温` 字一退就整个没了，不会把它的半截字（也就是这几个字节）留在字符串里等下一次按退格。`Home`、`End` 和 `Ctrl+A` 各认一个自己的控制序列，可见的字符走 `replace`，其余的按键返回假交还给表单，这样 `Tab` 才能照常地把焦点切走。
 
 最后的一段管画，咱们把它接着写完：
 
@@ -99,8 +105,9 @@ struct Editor {
         auto length = s.size();
         while (!s.empty()) {
             auto i = length - s.size();
-            bool on = cursor == anchor ? i == cursor :
-                      i >= std::min(anchor, cursor) && i < std::max(anchor, cursor);
+            bool on = cursor == anchor
+                          ? i == cursor
+                          : i >= std::min(anchor, cursor) && i < std::max(anchor, cursor);
             auto g = next_glyph(s);
             c.put(x, 4, g.text, on ? 7 : 0);
             x += g.width;
@@ -127,8 +134,9 @@ struct EditForm : Form {
     bool update(const tui::Event& e, tui::Size s) {
         if (e.kind == tui::Event::resize) editor.dragging = false;
         if (fits(s)) {
-            if (e.kind == tui::Event::pointer && e.mouse.action == tui::Pointer::down
-                && tui::Rect{2, 4, 28, 1}.contains(e.mouse.x, e.mouse.y)) focus = project;
+            if (e.kind == tui::Event::pointer && e.mouse.action == tui::Pointer::down &&
+                tui::Rect{2, 4, 28, 1}.contains(e.mouse.x, e.mouse.y))
+                focus = project;
             if (focus == project && editor.input(name, e)) return true;
         }
         return Form::update(e, s);
@@ -162,41 +170,40 @@ cmake --build build --parallel 2
 ./build/tui --plain 68 24
 ```
 
-`--plain` 模式是给咱们自动化用的，它把一帧画到了标准输出就退，不碰您手上的真终端，下面贴的是咱们实测的输出：
+`--plain` 模式是给咱们自动化用的，它把一帧画到了标准输出就退，不碰您手上的真终端，下面贴的是咱们实测的输出（为方便您对照，行尾的填充空格咱们略去了）：
 
 ```text
-                        TinyBoard  模拟配置                         
-                                                                    
-                                                                    
-  工程名                             ▄█▄▄█▄                         
-  温度记录仪                        ██▀██▀██                        
-                                     ▀█▀▀█▀                         
-                                                                    
-  目标芯片                                                          
-  F103C8                            [x] USART                       
-                                    [ ] SPI                         
-                                                                    
-                                                                    
-                                    采样频率  21 Hz                 
-                                    -----#----------------------    
-                                                                    
-                                                                    
-                                                                    
-  [预览]        [记录]                                              
-                                                                    
-                                                                    
-                                                                    
-                                                                    
-  Tab 切换   空格勾选   方向键调整   Q 退出                         
-                                                                    
-                                                                    
+                        TinyBoard  模拟配置
+
+
+  工程名                             ▄█▄▄█▄
+  温度记录仪                        ██▀██▀██
+                                     ▀█▀▀█▀
+
+  目标芯片
+  F103C8                            [x] USART
+                                    [ ] SPI
+
+
+                                    采样频率  21 Hz
+                                    -----#----------------------
+
+
+
+  [预览]        [记录]
+
+
+
+
+  Tab 切换   空格勾选   方向键调整   Q 退出
+
 ```
 
 画面跟上一课的一个样，名字还没被咱们动过。您去掉 `--plain` 敲 `./build/tui` 进交互，然后您按一下 `Shift+Tab`，焦点也就从芯片拨到工程名了，框里亮起了光标。
 
 进了框以后您直接打字，字就往里进了，`q` 也写进名字里了，所以退出得换个路子，您拿 `Tab` 把焦点挪走了再按 `Q` 就退了，`Ctrl+C` 随时都是能退的。
 
-选区您就拿名字来练，您把名字改成 `海风路` 之后，再拿您的鼠标在 `风` 字那儿按下往右拖，高亮就把它整个罩住了，您再打个 `滨` 字进去，名字也就成了 `海滨路`，而从 `路` 那头往回拖选中同一个字，替换出来的结果也得一样。`Home` 和 `End` 是跳到行头行尾的，`Ctrl+A` 是一次全选的，退格的话您按一次就删掉一个整字。
+选区您就拿名字来练，您把名字改成 `海风路` 之后，再拿您的鼠标在 `风` 字那儿按下往右拖，高亮就把它整个罩住了，您再打个 `滨` 字进去，名字也就成了 `海滨路`，而从 `路` 那头往回拖选中同一个字，替换出来的结果也得一样。`Home` 和 `End` 是跳到行头行尾的，`Ctrl+A` 是一次全选的。您按退格时要是有选区，删掉的就是选中的整段文字。没有选区而且光标不在行头的时候，退格才删掉光标前面的一个字素。
 
 ## 排序漏了会怎样
 
@@ -204,7 +211,11 @@ cmake --build build --parallel 2
 
 ## 学有余力的话，去做 CP17
 
-练习库里给本课配了一道选做题 CP17，练的就是用字素边界替换中英文选区，这道题住在[实验工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)（参考工程）的练习关里。您跟着 README 里的导出说明走，在参考工程的根目录下用 `cmake -DSTEP=17 -DOUT="$HOME/cpptui-cp17" -P checkpoints/export.cmake` 就能把这一关的练习版和参考答案单独导出来，要改的是导出目录里 `cp17-editor/practice/libs/ui/src/text_field.cpp` 的 `TextField::replace_selection`，题目卡也就住在您导出来的这同一个 `cp17-editor` 目录里。那边的起点版本拖选后输入只往里插新字，旧的原样留着，所以您要做的跟本课的 `replace` 是同一件事，把选区的两端按大小排好了序，再从 `slots_` 里取出对应的字节起止位置去剪。验收就拿站牌上的 `海风路` 来试，您把 `风` 字拖选后换成 `滨`，站牌就得变成您要的 `海滨路`，反向拖选和退格的替换也得生效，您输入 `q` 的时候它不退出，退出得靠您按 `Ctrl+C`。做完您还可以想想练习页留的那句追问，要是您拿字素下标直接当 UTF-8 字节偏移，前面已有汉字的选区会被算到哪儿去？
+练习库里给本课配了一道选做题 CP17，练的就是用字素边界替换中英文选区，这道题住在[实验工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)（参考工程）的练习关里。把它拿回来的路子是这样的：您跟着 README 里的导出说明走，在参考工程的根目录下用 `cmake -DSTEP=17 -DOUT="$HOME/cpptui-cp17" -P checkpoints/export.cmake`，就能把这一关的练习版和参考答案单独导出来。
+
+导出来以后您要动的是哪个文件呢，它就在导出目录的 `cp17-editor/practice/libs/ui/src/text_field.cpp` 里，咱们改的是其中的 `TextField::replace_selection`，题目卡也就住在您导出来的这同一个 `cp17-editor` 目录里。那边的起点版本拖选后输入只往里插新字，旧的原样留着，所以您要做的跟本课的 `replace` 是同一件事，把选区的两端按大小排好了序，再从 `slots_` 里取出对应的字节起止位置去剪。
+
+改完了怎么验呢，您就拿站牌上的 `海风路` 来试，把其中的 `风` 字拖选后换成 `滨` 字，站牌就得变成您要的 `海滨路`，反向拖选和退格的替换也得生效，您输入 `q` 的时候它不退出，退出得靠您按 `Ctrl+C`。做完您还可以想想练习页留的那句追问，要是您拿字素下标直接当 UTF-8 字节偏移，前面已有汉字的选区会被算到哪儿去？
 
 ## 这课的边界
 

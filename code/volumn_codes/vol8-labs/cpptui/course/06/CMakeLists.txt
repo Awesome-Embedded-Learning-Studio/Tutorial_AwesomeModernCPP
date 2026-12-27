@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(MyTui LANGUAGES CXX)
+add_executable(tui main.cpp)
+target_compile_features(tui PRIVATE cxx_std_23)
+enable_testing()
+add_test(NAME status.line COMMAND tui)
+set_tests_properties(status.line PROPERTIES PASS_REGULAR_EXPRESSION "通道  3/4")

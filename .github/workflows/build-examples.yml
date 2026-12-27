@@ -1,5 +1,5 @@
 # Build Examples Workflow
-# Compiles all CMake projects under code/ to ensure code examples remain buildable
+# CppTUI has a dedicated Linux check in cpptui.yml.
 name: Build Examples
 
 on:
@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - 'code/**'
+      - '!code/volumn_codes/vol8-labs/cpptui/**'
       - 'scripts/build_examples.py'
       - '.github/workflows/build-examples.yml'
       - 'third_party/libestdx'
@@ -14,6 +15,7 @@ on:
     branches: [main]
     paths:
       - 'code/**'
+      - '!code/volumn_codes/vol8-labs/cpptui/**'
       - 'scripts/build_examples.py'
       - '.github/workflows/build-examples.yml'
       - 'third_party/libestdx'
