@@ -3,3 +3,8 @@ allowBuilds:
   es5-ext: false
   esbuild: true
   puppeteer: true
+
+# 仅豁免已与 loupe cf7b14b 本地构建逐文件核对的版本，后续版本仍需等待 24 小时。
+minimumReleaseAgeExclude:
+  - '@aels/loupe-ui@0.2.0'
+  - '@aels/wasm-runtime-host@0.2.0'

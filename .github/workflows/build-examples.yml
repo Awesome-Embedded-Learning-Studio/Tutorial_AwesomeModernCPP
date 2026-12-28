@@ -8,6 +8,7 @@ on:
     paths:
       - 'code/**'
       - '!code/volumn_codes/vol8-labs/cpptui/**'
+      - '!code/volumn_codes/vol8-labs/cppos/**'
       - 'scripts/build_examples.py'
       - '.github/workflows/build-examples.yml'
       - 'third_party/libestdx'
@@ -16,6 +17,7 @@ on:
     paths:
       - 'code/**'
       - '!code/volumn_codes/vol8-labs/cpptui/**'
+      - '!code/volumn_codes/vol8-labs/cppos/**'
       - 'scripts/build_examples.py'
       - '.github/workflows/build-examples.yml'
       - 'third_party/libestdx'

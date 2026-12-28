@@ -1,0 +1,75 @@
+name: Build cppos
+
+on:
+  pull_request:
+    paths:
+      - 'code/volumn_codes/vol8-labs/cppos/**'
+      - '.github/workflows/build-cppos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cppos-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cppos:
+    name: cppos (Linux, RV64 QEMU)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: code/volumn_codes/vol8-labs/cppos
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install LLVM 20 and RISC-V emulation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build clang-20 lld-20 llvm-20 libclang-rt-20-dev \
+            qemu-system-misc qemu-system-data curl
+          echo /usr/lib/llvm-20/bin >> "$GITHUB_PATH"
+
+      - name: Cache the bare-metal toolchain archive
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/cppos-toolchain.tar.gz
+          key: xpack-riscv-none-elf-gcc-14.3.0-1-linux-x64
+
+      - name: Unpack the bare-metal toolchain
+        run: |
+          # Ubuntu's gcc-riscv64-unknown-elf ships no libstdc++; the stations ask a
+          # bare-metal g++ on PATH for the C++ headers, so take xPack's release with
+          # the rv64imac/lp64 multilib and verify it against the pinned digest.
+          archive="$RUNNER_TEMP/cppos-toolchain.tar.gz"
+          toolchain=xpack-riscv-none-elf-gcc-14.3.0-1
+          if [[ ! -f "$archive" ]]; then
+            curl --fail --location --retry 3 --output "$archive" \
+              "https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases/download/v14.3.0-1/$toolchain-linux-x64.tar.gz"
+          fi
+          echo "be1768ef22789f4d9c41384e0261996f51724b84c2efa940d975dd7d9938c726  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          gxx="$RUNNER_TEMP/$toolchain/bin/riscv-none-elf-g++"
+          test -x "$gxx"
+          "$gxx" --version
+          echo "$RUNNER_TEMP/$toolchain/bin" >> "$GITHUB_PATH"
+
+      - name: Build and test each station
+        run: |
+          riscv-none-elf-g++ --version
+          bios="${CPPOS_SBI:-/usr/share/qemu/opensbi-riscv64-generic-fw_dynamic.bin}"
+          test -r "$bios"
+
+          for station in ch[0-9][0-9]-*; do
+            echo "::group::$station"
+            out="$RUNNER_TEMP/cppos-build/$station"
+            cmake -S "$station" -B "$out" -G Ninja -DBUILD_TESTING=ON -DCPPOS_SBI="$bios"
+            cmake --build "$out" --parallel 4 --target check
+            echo '::endgroup::'
+          done

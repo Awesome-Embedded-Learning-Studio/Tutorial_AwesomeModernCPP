@@ -1,0 +1,165 @@
+{
+  "engine": {
+    "url": "/cppos/engine-rv64.wasm?v=5cd1e2527db6e8f7b0308cd2e9c4d530",
+    "bytes": 23194,
+    "md5": "5cd1e2527db6e8f7b0308cd2e9c4d530"
+  },
+  "presets": [
+    {
+      "id": "ch01-boot",
+      "label": "第 1 站：让内核运行起来",
+      "elf": {
+        "url": "/cppos/ch01-boot.elf?v=7fead61c775dd137c8a47f4030e08fea",
+        "bytes": 8728,
+        "md5": "7fead61c775dd137c8a47f4030e08fea"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    },
+    {
+      "id": "ch02-frames",
+      "label": "第 2 站：管理物理内存",
+      "elf": {
+        "url": "/cppos/ch02-frames.elf?v=a7babed8969873e71f9d9285bc3b224a",
+        "bytes": 8728,
+        "md5": "a7babed8969873e71f9d9285bc3b224a"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    },
+    {
+      "id": "ch03-sv39",
+      "label": "第 3 站：给内核装上虚拟内存",
+      "elf": {
+        "url": "/cppos/ch03-sv39.elf?v=d4c009c78e316a4fff2e98e5c72f12f9",
+        "bytes": 8728,
+        "md5": "d4c009c78e316a4fff2e98e5c72f12f9"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    },
+    {
+      "id": "ch04-user-trap",
+      "label": "第 4 站：第一次进入用户态",
+      "elf": {
+        "url": "/cppos/ch04-user-trap.elf?v=c5382c3cbe1f56e393a7ede11f1d56c7",
+        "bytes": 8728,
+        "md5": "c5382c3cbe1f56e393a7ede11f1d56c7"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    },
+    {
+      "id": "ch05-elf",
+      "label": "第 5 站：装载一个真正的程序",
+      "elf": {
+        "url": "/cppos/ch05-elf.elf?v=96f0adaf81641532a33544785b5298d4",
+        "bytes": 21016,
+        "md5": "96f0adaf81641532a33544785b5298d4"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    },
+    {
+      "id": "ch06-syscalls",
+      "label": "第 6 站：让程序请求内核帮忙",
+      "elf": {
+        "url": "/cppos/ch06-syscalls.elf?v=ab781be484bfc396b906e8abc08927dc",
+        "bytes": 16920,
+        "md5": "ab781be484bfc396b906e8abc08927dc"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    },
+    {
+      "id": "ch07-processes",
+      "label": "第 7 站：让多个进程轮流运行",
+      "elf": {
+        "url": "/cppos/ch07-processes.elf?v=4523abf440ae6fcd270c640688046d71",
+        "bytes": 25112,
+        "md5": "4523abf440ae6fcd270c640688046d71"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    },
+    {
+      "id": "ch08-wait",
+      "label": "第 8 站：等待一个程序结束",
+      "elf": {
+        "url": "/cppos/ch08-wait.elf?v=8ec6ed3c41ca779f5ff70d8874ea7992",
+        "bytes": 29208,
+        "md5": "8ec6ed3c41ca779f5ff70d8874ea7992"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    },
+    {
+      "id": "ch09-preempt",
+      "label": "第 9 站：别让一个程序霸占处理器",
+      "elf": {
+        "url": "/cppos/ch09-preempt.elf?v=195caf494ded6a32119a7dd020659342",
+        "bytes": 45592,
+        "md5": "195caf494ded6a32119a7dd020659342"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    },
+    {
+      "id": "ch10-ramfs",
+      "label": "第 10 站：给程序安个家",
+      "elf": {
+        "url": "/cppos/ch10-ramfs.elf?v=0fbb762de56635694f00e032cba84f6b",
+        "bytes": 61976,
+        "md5": "0fbb762de56635694f00e032cba84f6b"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    },
+    {
+      "id": "ch11-files",
+      "label": "第 11 站：读写自己的文件",
+      "elf": {
+        "url": "/cppos/ch11-files.elf?v=3aa906261a65fbe7b56a5f22b31ca0a5",
+        "bytes": 70168,
+        "md5": "3aa906261a65fbe7b56a5f22b31ca0a5"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    },
+    {
+      "id": "ch12-shell",
+      "label": "第 12 站：写一个自己的 Shell",
+      "elf": {
+        "url": "/cppos/ch12-shell.elf?v=39e2c003b67062ada5d569d0c8376fce",
+        "bytes": 74264,
+        "md5": "39e2c003b67062ada5d569d0c8376fce"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    },
+    {
+      "id": "ch13-isolation",
+      "label": "第 13 站：一个程序出错，其他程序怎么办？",
+      "elf": {
+        "url": "/cppos/ch13-isolation.elf?v=2b67a1cffbe7c6d8e8a6bac71605d2ad",
+        "bytes": 86552,
+        "md5": "2b67a1cffbe7c6d8e8a6bac71605d2ad"
+      },
+      "serial": {
+        "lineEnding": "lf"
+      }
+    }
+  ]
+}

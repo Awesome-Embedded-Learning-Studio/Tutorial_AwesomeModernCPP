@@ -119,7 +119,13 @@ def discover_projects(code_root: Path, target: str) -> list[Path]:
         target: 'host', 'stm32', or 'all'
     """
     projects = []
+    cppos_root = code_root / 'volumn_codes' / 'vol8-labs' / 'cppos'
     for cmake_file in sorted(code_root.rglob('CMakeLists.txt')):
+        # cppos 构建 RV64 内核，依赖 Clang/LLD、裸机头文件和 QEMU。
+        # 混合 PR 仍会触发 Host 任务；交叉编译由 build-cppos.yml 单独负责。
+        if target == 'host' and cmake_file.is_relative_to(cppos_root):
+            continue
+
         # Skip build directories(_build_ci 是本脚本的构建目录,FetchContent 的
         # _deps/catch2-subbuild 里也有 CMakeLists.txt,不排除会被当成独立工程)
         if any(p == 'build' or p.startswith('_build') for p in cmake_file.parts) \

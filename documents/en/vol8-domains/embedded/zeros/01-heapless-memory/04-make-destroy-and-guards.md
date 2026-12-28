@@ -1,6 +1,6 @@
 ---
 title: "Make/Destroy: Typed Birth and Death, and the Compile-Time Line of Defense"
-description: "The closing move of the memory line: Make/Destroy is a typed facade over placement new, with ObjectType first in the template parameter list so the pool type can be deduced; the sizeof and alignof guards go into static_asserts (a 64-byte object in a 16-byte-aligned block is fine, a 64-byte-aligned object is not — over-alignment meets LDRD and the hardware HardFaults); the Resurrector case turns Destroy's destroy-first-return-second order into a tested contract; a negative compile test builds a TU that must fail via try_compile, proving the guard exists — tried for real: rip out the alignof guard and configure FATAL_ERRORs on the spot; final acceptance = ctest, three targets, 24 cases, 40555 assertions, all passing (real output)"
+description: "Use Make and Destroy to construct and destroy objects in a fixed-size block pool, check that destruction precedes deallocation, and test the size and alignment checks with negative compilation tests."
 chapter: 1
 order: 4
 tags:
@@ -20,15 +20,15 @@ related:
   - "Fixed-Size Block Pool: An Allocator with One Bit per Block"
 translation:
   source: documents/vol8-domains/embedded/zeros/01-heapless-memory/04-make-destroy-and-guards.md
-  source_hash: fbb13ca46dc8c7bab57438aa0e0f2a4c944d646d01a7d8387a52f75b6d6f59ff
-  translated_at: '2026-11-22T16:45:27+00:00'
+  source_hash: 6d3cab35c079c5ecb0c22247b151afdd3ae2afb6dae060430f538b0013cb5b22
+  translated_at: '2026-12-26T11:28:32+00:00'
   engine: glm-5.3-refresh
   token_count: 18492
 ---
 
 # Make/Destroy: Typed Birth and Death, and the Compile-Time Line of Defense
 
-The pool hands out `void*`; the kernel objects we want are types. Between the two sits the one layer still missing: a facade. This article writes the memory line to its end: once the facade takes its seat, the memory stack is complete, and the grand acceptance run begins.
+The pool gives us a `void*`, but we still have to construct a task control block in that storage and destroy it when we’re done. We’ll give those jobs to `Make` and `Destroy`, then test the lifetimes of the object and its block on the host.
 
 Create `include/ZerOS/kernel/mem/typeable.hpp`:
 
@@ -465,9 +465,9 @@ CMake Error at test/CMakeLists.txt:51 (message):
 
 There it is: the configure stage walks off the job on the spot, before the build even gets its turn. Put the guard back, and everything is as it was. This is the machine-enforced guarantee that "the line of defense cannot be silently dismantled".
 
-## Final Acceptance
+## Host Tests
 
-The closing acceptance for the memory line's four articles, three commands:
+Let’s run the bitmap, block pool, and object construction tests together:
 
 ```shell
 cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
@@ -475,10 +475,10 @@ cmake --build build-host
 ctest --test-dir build-host --output-on-failure
 ```
 
-The real output on my machine:
+You’ll see three test targets in the CTest output:
 
 ```text
-Test project /tmp/zeros-mem/build-host
+Test project build-host
     Start 1: test_bitmap
 1/3 Test #1: test_bitmap ......................   Passed    0.01 sec
     Start 2: test_bitmap_pool
@@ -501,7 +501,7 @@ All tests passed (102 assertions in 11 test cases)
 
 Twenty-four cases, 40555 assertions, most of them out of that fuzz: twenty thousand operations, every allocation verifying its stamp, every free verifying ownership — that is how the number piles up. All tests passing means the first four articles of this station are cleared, and `git add -A` commits it. The numbers you get should match these character for character: the seed is fixed, and it makes no difference how many machines you swap in.
 
-An intuition about size, handed to you in advance as well: compiled into the firmware, this memory stack's added cost trends toward zero — the bitmaps' all-zero default state lands in `.bss`, and the pool's constructor is `constexpr`. You will verify these numbers with your own eyes in the next article, once we are on the board.
+If we reserve eight 64-byte blocks, object storage alone takes 512 bytes of RAM. Does the firmware have to store another 512 bytes of zeros?
 
 ## An experiment with one pair of braces: why constinit wouldn't compile
 
@@ -510,7 +510,7 @@ Let's reproduce a phenomenon. In the previous article's memory stack, the storag
 ```cpp
 #include "ZerOS/kernel/mem/bitmap_allocate.hpp"
 
-constinit ZerOS::memory::BitmapPool<64, 8, true> pool;   // GCC 在这一行报错
+constinit ZerOS::memory::BitmapPool<64, 8, true> pool;   // GCC reports an error on this line.
 
 int main() { return 0; }
 ```
@@ -533,8 +533,8 @@ The last line of the error spells out the cause and effect: `constinit` demands 
 
 Once we add `{}`, the array gains an all-zero default member initializer, constant evaluation goes through, and `constinit` waves it right through — we verified this for real. One more thing, told straight: clang accepts the pre-change form; it is GCC that stops it, so this phenomenon only shows up on GCC-family toolchains — and the arm-none-eabi-g++ our board uses happens to be exactly that family.
 
-The experiment can wrap up here. Zero-initialized content lands directly in `.bss`, taking no flash space — the root of that line item in the size intuition just above lies right here. From now on, every kernel global object is born the `constinit` way, system_time and the scheduler queue included. This experiment gets fully unpacked again at the later port-to-board stop, because on a `-nostdlib` board it has another face — we will do that accounting when we get there.
+In the Blue Pill startup code, we have `reset_handler` clear `.bss`, so we don’t need a copy of those zeros in flash. To work out how much RAM the entire pool takes, we still have to count the bitmaps and the counter.
 
 ## The Next Stop
 
-Stable on host, the next article hauls this whole memory stack onto a `-nostdlib` board. Walls will be hit — three of them in one go: `memset` suddenly goes missing (the linker reports undefined reference, with the line number pinned to the poisoning line), global constructors find nobody picking up the bill (`.init_array` is outlawed from then on), and the `__cxa_guard_*` entourage that function-local `static` drags along loses its footing too. Hit them one wall at a time, and once you are through, the pool in your hands is truly alive on the Blue Pill. The reference solution is in the repo as always, `b4a5daf`.
+Next we’ll [move the pool to the Blue Pill](05-pool-on-blue-pill.md). When we return a block, the pool calls `memset` to fill it. Who provides that function when we link with `-nostdlib`?

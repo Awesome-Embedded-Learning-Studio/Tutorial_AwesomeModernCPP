@@ -1,0 +1,38 @@
+/** @file runtime.cpp
+ *  @brief User-side wrappers for system calls. */
+#include "user/runtime/runtime.hpp"
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "kernel/abi/syscall.hpp"
+#include "kernel/device/rv64/cpu.hpp"
+#include "kernel/drivers/console_config.h"
+
+long WriteAddress(uintptr_t address, size_t size) {
+    return rv64::Invoke(Call::kWrite, address, size);
+}
+
+long Write(const char* data, size_t size) {
+    return WriteAddress(reinterpret_cast<uintptr_t>(data), size);
+}
+
+[[noreturn]] void Exit(int code) {
+    for (;;) {
+        rv64::Invoke(Call::kExit, code);
+    }
+}
+
+void Print(const char* text) {
+    while (*text != '\0') {
+        size_t size = 0;
+        while (size < console::kConsoleChunk && text[size] != '\0') {
+            ++size;
+        }
+        const long kWritten = Write(text, size);
+        if (kWritten <= 0) {
+            return;
+        }
+        text += kWritten;
+    }
+}

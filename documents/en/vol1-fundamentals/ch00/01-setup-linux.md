@@ -21,8 +21,8 @@ tags:
 title: Linux Environment Setup
 translation:
   source: documents/vol1-fundamentals/ch00/01-setup-linux.md
-  source_hash: f25051ddd71bd87b3d6af5c9e736332670a46739d98b5eccd1846d9bf4b5addb
-  translated_at: '2026-11-22T16:40:31+00:00'
+  source_hash: c048770dc4ccb5df8273895a6fd332d056c5e39a2a59fcdc6541b259d3595bfd
+  translated_at: '2026-12-26T11:43:33+00:00'
   engine: glm-5.3-refresh
   token_count: 7419
 ---
@@ -32,7 +32,9 @@ Get moving! So says CharlieChen114514.
 
 Alright, enough of the antics—before we put pen to paper on C++, we have to get the environment squared away first. What this article does is simple: build, from zero on Linux, a C++ development environment that can compile, can build, and is comfortable to write in. The whole thing takes roughly **fifteen minutes (or not; hard to say)**, but if this is your first time fiddling with Linux environment setup, set aside half an hour—hmm, or possibly a day, to be safe. This assumes you are already familiar with Linux; friends who aren't should head to the next article and do the Windows setup instead. Grinding through it anyway is not recommended. **But for Windows support, you will need to improvise a little, every single time~**
 
-Why Linux? To put it bluntly, the entire C++ toolchain ecosystem grew up around Unix/Linux. GCC's first line of code dates back to 1987, and both Clang and CMake are Unix-first designs. When you compile and debug C++ code on Linux, the references you can dig up when things break, the answers on Stack Overflow, the CI configurations of open-source projects—almost all of it assumes you are running Linux. On top of that, later tutorials in this series will involve embedded cross-compilation and WSL development, so a Linux environment is a foundation you cannot get around. (One confession: Linux comes before Windows here also because I prefer developing on Linux—on my machine, Windows exists purely for gaming. Who on earth would charge headlong into Windows to write code? (kidding))
+Why did we pick Linux? Put simply, the whole ecosystem of C++ development tools grew up around Unix and Linux.
+
+Take `gcc`, for example. If you've chosen Linux, that's the compiler we're about to meet. It was first released on Unix in 1987. Clang, which we'll get to later, and CMake, the de facto standard build tool for C++, both take a Unix-first approach. You'll notice a pattern if you run into trouble compiling or debugging C++ on Linux. The docs you find, the answers on Stack Overflow (though these days you might ask an LLM instead), and the CI configurations in open source projects almost all assume you're running Linux. Later in the series, we'll need a Linux environment to cross-compile for embedded systems and develop with WSL. (I'll admit there's another reason I put Linux before Windows here. I prefer developing on Linux. On my machine, I only use Windows for gaming. Who'd be in such a rush to write code on Windows? Just kidding!)
 
 ## Get the Compiler Installed! Taking Office on the C++ Journey
 
@@ -54,17 +56,17 @@ sudo pacman -S gcc make
 
 :::
 
-`build-essential` 是一个元包（meta package），它本身不包含任何软件，但会拉下来 `g++`、`gcc`、`make`、`libc6-dev` 等一系列编译必需的工具。咱们装完这一个包，基本的 C 和 C++ 编译环境就有了。
+`build-essential` is a metapackage. It doesn't contain any software itself, but it pulls in the tools we need to compile our code, including `g++`, `gcc`, `make`, and `libc6-dev`. Install that one package and we've got a basic setup for compiling C and C++.
 
-Arch 这边更省事，默认的 `gcc` 包已经包含 C++ 支持，咱们不用额外装 `gcc-c++`。
+On Arch, it's even simpler. The default `gcc` package already includes C++ support, so we don't need to install `gcc-c++` separately.
 
-装好之后验证一下。打开终端，执行：
+Let's check that the installation worked. Open a terminal and run:
 
 ```bash
 g++ --version
 ```
 
-您看到的输出大概长这样（具体版本号会因发行版和更新状态而异）：
+You should see something like this (the exact version depends on your distribution and which updates you've installed):
 
 ```text
 g++ (Ubuntu 13.2.0-23ubuntu4) 13.2.0
@@ -73,9 +75,9 @@ This is free software; see the source for copying conditions.  There is NO
 warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 ```
 
-只要能看到版本号输出，GCC 就装好了。这里笔者建议版本不低于 11——GCC 11 支持了 C++20 的大部分特性，后续教程中咱们会大量使用 C++17 和 C++20 的功能。如果您发行版自带的 GCC 比较老（比如 Ubuntu 20.04 默认是 GCC 9），可以考虑通过 PPA 或者编译源码来升级，这个暂时不展开。
+If you see a version number, GCC is installed. I recommend GCC 11 or later because GCC 11 supports most C++20 features, and we'll be using C++17 and C++20 quite a bit in later tutorials. If your distribution ships an older version (Ubuntu 20.04 defaults to GCC 9, for example), you can upgrade through a PPA or build GCC from source. We won't get into that here.
 
-您要是想顺便试试 Clang（后续教程中部分特性会用它做对比），可以这样装：
+If you'd like to try Clang while you're at it (we'll use it for comparison when we look at some features later on), here's how to install it:
 
 ```bash
 # Ubuntu / Debian
@@ -92,25 +94,25 @@ Thread model: posix
 InstalledDir: /usr/bin
 ```
 
-Clang 的报错信息比 GCC 更友好一些，调模板代码卡住的时候，笔者经常切到 Clang 看错误提示。不过日常开发用 GCC 完全够用，两个编译器保持装好就行，不冲突。
+Clang's error messages are a little easier to follow than GCC's. When I get stuck debugging template code, I often switch to Clang to see what it says. GCC is plenty for everyday development, though, and you can keep both compilers installed without any conflicts.
 
-WSL 里装完还是 `command not found`，别慌，十有八九是漏跑了 `sudo apt update`，或者 WSL 的发行版压根没初始化好——在 WSL 终端里跑一遍 `sudo apt update && sudo apt upgrade -y`，再重装一次 `build-essential` 就行。另外 WSL 默认拉的 Ubuntu 镜像有时比较旧，拿不准就去 Microsoft Store 确认一下您的发行版版本。
+Still getting `command not found` in WSL after installation? Don't panic. Chances are you skipped `sudo apt update` or your WSL distribution didn't initialize properly in the first place. Run `sudo apt update && sudo apt upgrade -y` in your WSL terminal, then reinstall `build-essential`. The Ubuntu image WSL downloads by default is sometimes a little old, too. If you're unsure which version of the distribution you have, check the Microsoft Store.
 
-## 装好 CMake
+## Install CMake
 
-有了编译器，还需要一个构建工具来管理项目的编译流程。咱们可能会问——直接 `g++ hello.cpp -o hello` 不就行了？单个文件当然没问题，但真实项目的源文件往往有几十上百个，彼此之间还有依赖关系，手动敲编译命令根本不现实。
+Now that we have a compiler, we need a build tool to manage how we compile the project. Can't we just run `g++ hello.cpp -o hello`? Sure, for one file. But real projects often have dozens or even hundreds of source files, and those files depend on one another. Typing all those compiler commands by hand just isn't practical.
 
-> 啥，你没见过CMake项目？这样，你打开Github，翻到
+> Wait, you've never seen a CMake project? Open GitHub and take a look at these two:
 >
 > - CFBox: <https://github.com/Awesome-Embedded-Learning-Studio/CFBox>
 > - CFDesktop: <https://github.com/Awesome-Embedded-Learning-Studio/CFDesktop>
 >
-> 随便转转，我打赌你肯定不会手敲编译器命令的
-> （当然没有再推广我的项目，我确信）
+> Have a look around. I bet you won't want to type the compiler commands by hand.
+> (I'm definitely not plugging my own projects again. Nope.)
 
-CMake 就是干这件事的：它读取一个叫 `CMakeLists.txt` 的配置文件，然后自动生成对应的构建脚本（比如 Makefile 或 Ninja 文件），把编译、链接这些脏活累活替咱们打理好。
+That's where CMake comes in. It reads a configuration file called `CMakeLists.txt` and automatically generates build scripts, such as a Makefile or a Ninja file, that handle the tedious work of compiling and linking for us.
 
-安装 CMake 同样一行命令搞定：
+We can install CMake with a single command, too:
 
 ```bash
 # Ubuntu / Debian
@@ -126,7 +128,7 @@ sudo pacman -S cmake
 yay -S cmake
 ```
 
-验证安装：
+Check your installation:
 
 ```bash
 cmake --version
@@ -138,32 +140,34 @@ cmake version 3.28.3
 CMake suite maintained and supported by Kitware (kitware.com/cmake).
 ```
 
-**CMake 的版本笔者建议不低于 3.16**。理由你可能看不懂，非要看的话，我的回答是：从 3.16 开始 CMake 引入了一些对 C++20 模块和预设（presets）的支持，后续教程中咱们写的 `CMakeLists.txt` 会用到这些特性。如果您发行版仓库里的 CMake 版本偏低，可以从 Kitware 官方源或者 pip 安装更新的版本。放弃理解了吧，记得`cmake --version`反复确认一下。
+You don't need the exact version shown above (`3.28.3`). The `hello_cmake` project we're about to create requires **CMake 3.16 or later** because we'll put `cmake_minimum_required(VERSION 3.16)` in `CMakeLists.txt`. If the version in your distribution's repositories is too old, you can install a newer one from Kitware's official repository or upgrade with pip. Run `cmake --version` again to check which version you have.
 
-## 配好 VS Code
+We won't use configure presets or C++20 named modules in this example. CMake 3.19 was the first version to recognize `CMakePresets.json` for configure presets<RefLink :id="1" preview="CMake 3.19 Release Notes: Presets" />. CMake 3.28 added official support for C++20 named modules, but only for certain combinations of compilers and generators<RefLink :id="2" preview="CMake 3.28 Release Notes: Compiler and generator combinations for C++20 named modules" />.
 
-编辑器这东西见仁见智，vim 和 emacs 当然没问题，但如果您想要一个**开箱即用、插件生态成熟**的 C++ 开发环境，VS Code 是目前最主流的选择。（开箱即用是IDE，但是笔者建议别用，直面搭建环境的痛苦，从最开始就知道发生了什么，比懵懵懂懂搞到后面问题都不会查好多了）。而且它在 WSL 下的远程开发体验做得相当好：代码在 Linux 上编译运行，编辑界面留在 Windows 上，两全其美。
+## Set Up VS Code
 
-> 是的，教程我就是VSCode写的！这个东西很好用，强烈安利！
+Editors are a matter of taste. Vim and Emacs are both fine, of course, but if you want a C++ development environment that **works out of the box and has a mature extension ecosystem**, VS Code is the most popular choice right now. (Okay, an IDE is what really works out of the box, but I'd advise against using one here. I'd rather you go through the pain of setting things up yourself and know what's happening from the start than muddle along until something breaks and you have no idea where to look.) VS Code also handles remote development with WSL really well. You get to compile and run your code on Linux while keeping the editor window on Windows.
+
+> Yes, I wrote this very tutorial in VS Code! It's a joy to use. I can't recommend it enough!
 
 ![vscode text](assets/01-linux/vscode-interfaces.png)
 
-安装 VS Code 的方式很多，咱们走最省事的：去[官网](https://code.visualstudio.com/)下载 `.deb` 包（Ubuntu/Debian）或 `.rpm` 包（Fedora），然后双击安装。Arch 用户可以直接 `sudo pacman -S code`。
+There are plenty of ways to install VS Code. Let's take the easiest one: download the `.deb` package (Ubuntu/Debian) or the `.rpm` package (Fedora) from the [official website](https://code.visualstudio.com/) and double-click it to install. If you're on Arch, just run `sudo pacman -S code`.
 
-装好 VS Code 之后还差几个关键扩展。您按 `Ctrl+Shift+X` 打开扩展面板，头一个搜 C/C++（Microsoft 出品），语法高亮、智能提示、调试支持全靠它，是 VS Code 写 C++ 的基石；接着装同门的 CMake Tools，配置、构建、调试 CMake 项目都在编辑器里点按钮完成，不用切终端；再补一个 twxs 出品的 CMake，给 `CMakeLists.txt` 提供语法高亮和补全。三个装齐，这套环境就成型了。
+With VS Code installed, we still need a few extensions. Press `Ctrl+Shift+X` to open the Extensions view and search for C/C++ by Microsoft first. We rely on it for syntax highlighting, IntelliSense, and debugging when we write C++ in VS Code. Next, install CMake Tools, also from Microsoft. It lets you configure, build, and debug CMake projects by clicking buttons in the editor without switching to a terminal. Add the CMake extension by twxs for syntax highlighting and completion in `CMakeLists.txt`. Once you've installed all three, you're set.
 
-## 跑通第一个 CMake 项目
+## Build and Run Your First CMake Project
 
-到这里工具都齐了，咱们来实际操练一把：从零创建一个 CMake 管理的 C++ 项目，编译并运行。这一步如果顺利跑通，说明整个工具链配置没有问题，后续章节就可以安心写代码了。
+We've got all the tools now, so let's put them to work. We'll create a C++ project from scratch, use CMake to manage the build, then compile and run the program. If that all works, we know the toolchain is set up correctly and can get on with writing code in the chapters ahead.
 
-找个地方建一个项目目录，Linux命令行刷起~
+Pick a spot for your project directory and fire up the Linux terminal:
 
 ```bash
-# Recursively create ~/projects and ~/projects/hello_cmake, then switch into it.
+# Create ~/projects if needed, then create and enter ~/projects/hello_cmake.
 mkdir -p ~/projects/hello_cmake && cd ~/projects/hello_cmake
 ```
 
-然后创建咱们的第一个 C++ 源文件 `hello.cpp`：
+Now let's create our first C++ source file, `hello.cpp`:
 
 ```cpp
 // Create the file in VS Code, or with touch, or with echo "" > hello.cpp, whatever works~
@@ -176,9 +180,9 @@ int main()
 }
 ```
 
-咱们先看这个最简单的 C++ 程序：`#include <iostream>` 引入标准输入输出库，`std::cout` 是 C++ 的标准输出流，`<<` 运算符把字符串送到输出流里。`std::endl` 除了换行之外还会刷新输出缓冲区，确保内容立刻显示。
+Let's take a look at this tiny C++ program. `#include <iostream>` brings in the standard input and output library. `std::cout` is the standard output stream in C++, and we use the `<<` operator to send the string to that stream. `std::endl` adds a newline and flushes the output buffer so you see the text right away.
 
-接下来创建 `CMakeLists.txt`，这个文件告诉 CMake 咱们的项目怎么构建：
+Next, create `CMakeLists.txt` to tell CMake how to build our project:
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
@@ -190,14 +194,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(hello hello.cpp)
 ```
 
-欸欸欸别跑，我慢慢说。
+Hey, don't run off! Let me walk you through it.
 
-- `cmake_minimum_required(VERSION 3.16)` 声明这个项目需要的最低 CMake 版本，如果您的 CMake 版本低于 3.16，配置阶段会直接报错而不是产生莫名其妙的构建失败。
-- `project(hello_cmake LANGUAGES CXX)` 定义项目名称和支持的语言，`CXX` 是 CMake 里对 C++ 的代号。
-- `set(CMAKE_CXX_STANDARD 20)` 把 C++ 标准设为 C++20，`CMAKE_CXX_STANDARD_REQUIRED ON` 确保如果编译器不支持 C++20 就直接报错，而不是悄悄降级。
-- `add_executable(hello hello.cpp)` 声明咱们要构建一个叫 `hello` 的可执行文件，源文件是 `hello.cpp`。
+- `cmake_minimum_required(VERSION 3.16)` sets the minimum CMake version this project needs. If you're running an older version, you'll get an error during configuration instead of a mysterious build failure later.
+- `project(hello_cmake LANGUAGES CXX)` sets the project name and specifies which languages the project uses. `CXX` is CMake's name for C++.
+- `set(CMAKE_CXX_STANDARD 20)` sets the C++ standard to C++20. If your compiler doesn't support C++20, `CMAKE_CXX_STANDARD_REQUIRED ON` makes CMake report an error instead of silently falling back to an older standard.
+- `add_executable(hello hello.cpp)` tells CMake we want to build an executable called `hello` from the source file `hello.cpp`.
 
-现在咱们开始构建。CMake 推荐的做法是在单独的目录里构建，避免把生成的临时文件污染源代码目录：
+Now let's build the project. CMake recommends building in a separate directory so we don't clutter the source directory with temporary files:
 
 ```bash
 mkdir build && cd build
@@ -205,7 +209,7 @@ cmake ..
 make
 ```
 
-您会看到类似这样的输出：
+You should see output like this:
 
 ```text
 -- The CXX compiler identification is GNU 13.2.0
@@ -222,7 +226,7 @@ make
 [100%] Built target hello
 ```
 
-构建成功。现在运行咱们的程序：
+The build succeeded. Now let's run our program:
 
 ```bash
 ./hello
@@ -257,3 +261,8 @@ WSL accessing the Windows file system (paths under `/mnt/c/`) is far slower than
 **Anything else?**
 
 For whatever remains, ask the community, ask an AI, or ask the gurus around you; you can also come straight to <https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP> and open an Issue on this repository to ask me directly. I sometimes read Issues faster than I go through email. As for why this sits apart from the previous item—the reason has been given already: I'm honestly mediocre, truly no guru, but beginner questions I can help look at.
+
+<ReferenceCard title="References">
+  <ReferenceItem :id="1" title="CMake 3.19 Release Notes" chapter="Presets" url="https://cmake.org/cmake/help/latest/release/3.19.html#presets" />
+  <ReferenceItem :id="2" title="CMake 3.28 Release Notes" chapter="Languages" url="https://cmake.org/cmake/help/latest/release/3.28.html#languages" />
+</ReferenceCard>
