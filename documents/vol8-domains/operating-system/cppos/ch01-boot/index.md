@@ -14,6 +14,16 @@ cpp_standard: [23]
 
 您在[项目导读](../index.md)里看到的 `cppos>`，得等咱们写完命令解释器才有。到时候您敲个 `hello`，内核就会按名字找出要运行的程序。那刚开机的时候，谁负责把咱们写的内核找来运行呢？[操作系统是什么，咱们要做多大](./00-what-is-os.md)先把这个问题的来龙去脉说清楚，再看咱们这十三站要走多远。
 
+<ChapterNav variant="sub">
+  <ChapterLink href="00-what-is-os">操作系统是什么，咱们要做多大</ChapterLink>
+  <ChapterLink href="01-first-boot">第一次启动 C++ 内核</ChapterLink>
+  <ChapterLink href="02-cross-compile">交叉编译，把内核链接到 0x80200000</ChapterLink>
+  <ChapterLink href="03-boot-asm">启动汇编：设栈、清零、调进 C++</ChapterLink>
+  <ChapterLink href="04-console">从一个小写的 c 开始，给内核写个控制台</ChapterLink>
+  <ChapterLink href="05-shutdown">从 C++ 函数返回，为什么关不了机？</ChapterLink>
+  <ChapterLink href="06-boot-lab">清零的代码删掉了，测试怎么还通过了？</ChapterLink>
+</ChapterNav>
+
 ## 先看一眼，再从空目录写起
 
 笔者想请您在[第一次启动 C++ 内核](./01-first-boot.md)的时候，留意一下终端里滚过去的那些字。咱们明明只写了一句 `Print`，怎么上面还有那么多行英文？您打开 Linux 终端就可以跟着做了，工具怎么装写在了[cppos 首页](../index.md#动手之前要备好的工具)。咱们要跑的参考工程在仓库的 `code/volumn_codes/vol8-labs/cppos/ch01-boot/`，动手改的是复制到 `~/cppos-lab/reference` 的副本。
@@ -26,10 +36,3 @@ cpp_standard: [23]
 
 笔者还给您留了个实验，如果[把清零的代码删掉](./06-boot-lab.md)，刚写好的测试能发现吗？咱们在 `~/cppos-lab/lab/bss` 里单独做这个实验，留着 `mine` 里的工程，到了[下一站管理物理内存](../ch02-frames/index.md)的时候还要接着用。
 
-## 笔者用的工具和您装的版本一样吗？
-
-笔者实际跑这些例子用的是 Arch Linux。编译器 Clang 和链接器 LLD 的版本都是 23.1.7，构建用的是 CMake 4.5.2 和 Ninja 1.13.2。笔者用 QEMU 11.2.0 启动内核，开机时看到的 OpenSBI 固件版本是 1.8.1，调试器用的是 GDB 18.1。
-
-工具清单在[cppos 首页](../index.md#动手之前要备好的工具)。后面的 `clang++` 和 `ld.lld` 命令都没写版本号，请先用 `clang++ --version` 确认终端里的是想用的那一套。
-
-笔者还在同一个 Arch Linux 环境里换用了一套旧一点的工具，Clang 和 LLD 20.1.2，QEMU 8.2.2 配 OpenSBI 1.3，也跑过了十三站参考工程的全部 72 项测试。您看到的反汇编地址和笔者的不同也不要紧，咱们要找的函数地址还得看您手里的内核。

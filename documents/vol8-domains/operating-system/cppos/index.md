@@ -8,9 +8,16 @@ tags: [host, cpp-modern, beginner, 实战]
 difficulty: beginner
 platform: host
 cpp_standard: [23]
+sidebar: false
+aside: false
+pageClass: cppos-landing
+prev: false
+next: false
 ---
 
-# cppos：用 C++ 写一个小小的操作系统
+<CpposHome />
+
+::: details 笔者为什么想写一个小小的操作系统？
 
 > 实际上，这个名称是我随意取的，别介意，最开始的时候，是2026年的圣诞节，OpenAI大搞重置，我正在发愁没有一个比较好的入手点来一个稍微有趣一点的工程，给大伙做一点结课作业。不能太难，也不能一个文件搞完。还好6.3-Astra的能力终于足够勉强的完成一个还可以的传统项目。我就决定，行。让他“蒸馏”一个我之前搞的一个马拉松级别的工程：Cinux。造一个超级简单和迷你的小OS吧！造到可以用就好。这就是这个项目的由来。
 >
@@ -18,11 +25,21 @@ cpp_standard: [23]
 
 在前七卷，您已经准备好了相当多不错的基础知识，所以你来到了这里，可能是出于操作系统的兴趣，可能是出于我也不到啊这是哪里的迷惑。没事，坐下来，打开你的终端，或者，如果您还在这个LLM时代中保留IDE，或者是像我一样还有VSCode这种文本编辑器的话，来，打开它。
 
-## 交代一些事情
+打开之前请您看一眼[第 0 站](./ch00-prerequisites/index.md)。后面十三站要用到的 RISC-V 知识，指令集、寄存器、特权级、陷入，都在那里先认了一遍。您要是写过 RISC-V 的汇编，跳过它也不耽误事，碰到不认识的指令和寄存器再回头查。
 
-欸，行动之前，咱们也是要先体验的，不然的话，谁都不会来看这个对吧。在开始之前请先安装一下环境，
+:::
 
-### 动手之前要备好的工具
+## 动手之前要备好的工具
+
+::: details 网页里怎么运行？和在电脑上运行有什么区别？
+
+点一下「启动」，等终端里出现 `cppos>`，敲 `hello` 再按回车。看到 `hello from user` 了吗？再敲个 `ls`，看看咱们还给这个小系统写了哪些程序。玩完了，敲 `exit` 关机。
+
+默认跑的是第 13 站。您也可以从下拉菜单里选前面的内核。前 11 站的程序跑完就关机了，到了第 12 站，咱们才写出能接收命令的 Shell。切换到另一站会重新开机，您在里面写的文件也就没了。
+
+网页里用 [micro-forge](https://github.com/Awesome-Embedded-Learning-Studio/micro-forge) 模拟 RISC-V 处理器，直接从内核入口开始跑，所以看不到下面 QEMU 启动时那几屏 OpenSBI 的输出。要改代码再编译，就得在自己的电脑上准备好下面这些工具了。
+
+:::
 
 下表的包名是 Arch Linux 的，别的发行版请对着自己电脑上的包管理器查。
 
@@ -45,7 +62,17 @@ sudo pacman -S clang lld cmake ninja gdb qemu-system-riscv riscv64-elf-gcc
 
 对于Ubuntu，或者是其他的指令，需要您自己查询一下，或者问一下AI。如果有好心人愿意补充一下cppos这里的安装，那也很好了。
 
-为了尝鲜，您可以先到`code/volumn_codes/vol8-labs/cppos/ch13-isolation`这个地方尝试一下构建和运行。
+## 在自己的电脑上启动 cppos
+
+在仓库根目录打开终端，咱们直接跑第 13 站的内核：
+
+```bash
+cd code/volumn_codes/vol8-labs/cppos/ch13-isolation
+cmake -B build -S .
+cmake --build build --target run
+```
+
+::: details 对照笔者的编译记录和 QEMU 启动输出
 
 我们首先配置一下工程：
 
@@ -204,7 +231,11 @@ Boot HART MEDELEG           : 0x0000000000f4b509
 cppos>
 ```
 
+:::
+
 欸，输出上可能会有点小差距，但是别担心，都一样，只要看到最后的这个`cppos>`的前导，您就是构建成功了。
+
+::: details 敲下 hello 以后，Shell 在做什么？
 
 咱们就在 `cppos>` 后面敲 `hello`，您按一下回车，看看屏幕上多了些什么。
 
@@ -230,6 +261,8 @@ pid state name
 ```
 
 嗯，这个就是笔者跑完样例之后的ps的运行输出。
+
+:::
 
 看起来还不错？想自己试试看了？您可以到[第 1 站：让内核运行起来](./ch01-boot/index.md)看看咱们怎么安排这次实验。动手之前，先把上面说的工具备好，咱们就去[第一次启动](./ch01-boot/01-first-boot.md)，把关机的代码改掉试试。
 

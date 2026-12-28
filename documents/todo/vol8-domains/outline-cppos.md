@@ -6,7 +6,18 @@ created: 2026-12-27
 
 # cppos 课程目录
 
-课程路线和各站的分篇已经核准。13 站共 83 篇正文已成稿，仍需作者验声。[项目导读《cppos：用 C++ 写一个小小的操作系统》](../../vol8-domains/operating-system/cppos/index.md)和各站的目录页不计入篇数。
+课程路线和各站的分篇已经核准。13 站共 83 篇正文已成稿，仍需作者验声。2026-12-28 新增第 0 站（ch00-prerequisites，RISC-V 预备知识 6 篇），它不算进十三站的实验，合计 89 篇。[项目导读《cppos：用 C++ 写一个小小的操作系统》](../../vol8-domains/operating-system/cppos/index.md)和各站的目录页不计入篇数。
+
+## [第 0 站 先把 RISC-V 和这台虚拟机认一遍](../../vol8-domains/operating-system/cppos/ch00-prerequisites/index.md)（ch00-prerequisites）
+
+写内核之前先把后面要用到的 RISC-V 知识认一遍，不写内核，每篇末尾一个几分钟的小实验。
+
+1. [rv64imac_zicsr_zifencei，这一串字母选了哪些指令？](../../vol8-domains/operating-system/cppos/ch00-prerequisites/01-isa-and-march.md)
+2. [a0 和 x10 是同一个寄存器吗？32 个整数寄存器各管什么](../../vol8-domains/operating-system/cppos/ch00-prerequisites/02-registers.md)
+3. [反汇编里的地址、机器码和伪指令，怎么对着读？](../../vol8-domains/operating-system/cppos/ch00-prerequisites/03-read-objdump.md)
+4. [一个 .S 文件从上到下：节、标签、宏，还有 sfence.vma](../../vol8-domains/operating-system/cppos/ch00-prerequisites/04-asm-file.md)
+5. [三个特权级，各自的寄存器谁能动？](../../vol8-domains/operating-system/cppos/ch00-prerequisites/05-privilege-csr.md)
+6. [ecall 一执行，处理器替咱们做了哪几件事？](../../vol8-domains/operating-system/cppos/ch00-prerequisites/06-trap-sbi.md)
 
 ## [第 1 站 让内核运行起来](../../vol8-domains/operating-system/cppos/ch01-boot/index.md)（ch01-boot）
 
@@ -50,7 +61,7 @@ created: 2026-12-27
 
 一段只有两条指令的用户程序跑进用户态，一条 `ecall` 把 42 带回内核。
 
-1. [从主管态到用户态，处理器怎么走过去？](../../vol8-domains/operating-system/cppos/ch04-user-trap/01-privilege.md)
+1. [从 Supervisor 态到用户态，处理器怎么走过去？](../../vol8-domains/operating-system/cppos/ch04-user-trap/01-privilege.md)
 2. [用户的第一段程序只有两条指令](../../vol8-domains/operating-system/cppos/ch04-user-trap/02-probe.md)
 3. [把寄存器排进上下文结构，0 号位置放内核栈指针](../../vol8-domains/operating-system/cppos/ch04-user-trap/03-context.md)
 4. [写好 satp，页表从这一刻开始管地址翻译](../../vol8-domains/operating-system/cppos/ch04-user-trap/04-satp.md)

@@ -104,7 +104,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 然后你往下看，欸，咱们这个 `STATIC_LIBRARY` 倒值得咱们停一下。这个小Features是我当时搭建工程的时候，发现 CMake 启用 C++ 的时候，会拿一小段代码试试咱们选的编译器。按默认的做法，试编译还得把编译出来的目标文件链接成可执行文件。可咱们能编译 `add.cpp`，哪能保证手边就有链接 RV64 程序用的启动文件和库呢？所以咱们把这类试编译改成生成静态库，也就是把目标文件打个包就行了。<RefLink :id="3" preview="如何让 CMake 的源码试编译不必链接可执行文件" />
 
-后面咱们要求编译器支持 C++23，不让 CMake 悄悄换成旧的标准。末尾的 `ON` 则让 CMake 把各个源文件的编译命令写进 `build/compile_commands.json`，回头您就能查到实际用了哪些选项。
+后面咱们要求编译器支持 C++23，不让 CMake 悄悄换成旧的标准。紧跟着的两个 `OFF`，`CMAKE_CXX_EXTENSIONS` 关掉了各家编译器私有的方言扩展，让 Clang 严格按标准的 C++23 来，`CMAKE_CXX_SCAN_FOR_MODULES` 关掉了 CMake 对 C++ 源文件的模块扫描，咱们不用 `import`，省得它配置的时候多扫一遍。末尾的 `ON` 则让 CMake 把各个源文件的编译命令写进 `build/compile_commands.json`，回头您就能查到实际用了哪些选项。
 
 接下来咱们新建 `cmake/rv64.cmake`，写入下面的内容。最后一行的选项有点多，哪怕编辑器里已经看不到开头了，您也得把双引号里的内容写在同一行，末尾的右括号可别漏了。
 
@@ -334,6 +334,8 @@ add_custom_target(debug
 
 咱们用 `-machine virt` 选了 QEMU 里的一款虚拟开发板，给它配了 128 MiB 内存和一个处理器核心。`-bios default` 选用随 QEMU 提供的默认固件，`-serial stdio` 让您在当前终端里看到串口输出。您比较一下 `run` 和 `debug` 的命令，`debug` 多了大写的 `-S`，虚拟机启动时处理器就暂停了，`-gdb` 后面写了本机地址 `127.0.0.1` 和端口 `1234`，一会儿咱们从另一个终端连到这里。<RefLink :id="7" preview="QEMU 怎样暂停虚拟机并等待 GDB 连接" />
 
+剩下的几个选项也顺便交代了。`-display none` 和 `-monitor none` 关掉了虚拟机的图形窗口和 QEMU 自己的管理控制台，下一篇讲串口时再细说。`-nic none` 是不给虚拟机接网卡，`-no-reboot` 让它关机以后直接退出，别自动重启。开头的 `find_program` 跟刚才找 LLD 是一个意思，这回找的是 QEMU。`run` 目标里的 `$<TARGET_FILE:kernel>` 由 CMake 填上 `kernel.elf` 的实际路径，`DEPENDS kernel` 让您敲 `run` 之前先把内核编好，`USES_TERMINAL` 则让 QEMU 直接接管当前这个终端，串口的字才打得出，键盘也才敲得进去。
+
 现在请您打开工程顶层的 `CMakeLists.txt`，把文件里的内容整份换成下面几行。旧的 `kernel_objects` 目标可以去掉了，编译目标文件的活儿已经交给了 `cppos_image(kernel)`。咱们不用改 `cmake/compiler.cmake` 和 `boot/kernel.cpp`。
 
 ```cmake
@@ -345,6 +347,8 @@ include(cmake/rv64.cmake)
 cppos_image(kernel)
 include(cmake/qemu.cmake)
 ```
+
+这份比上回的短，编译目标文件的 `kernel_objects` 并进了 `cppos_image`，文件里就剩调用它这一句。`qemu.cmake` 放在它后面是有讲究的，`run` 和 `debug` 两个目标都写着 `DEPENDS kernel`，得等 `kernel` 这个目标定义出来，CMake 才认得它。
 
 咱们在手写工程里重新配置并构建。要是中途报了错，您可以把出错的文件和上面的代码核对一下，改完再执行同样的命令。等两条命令都成功了，咱们就能用 `head` 读到生成的脚本开头六行了。
 
@@ -405,7 +409,7 @@ Domain0 Next Address        : 0x0000000080200000
 Domain0 Next Mode           : S-mode
 ```
 
-咱们的内核将在主管态（S 模式）运行，对应的就是最后一行的 `S-mode`。OpenSBI 打印的是它准备跳去的地址。要知道处理器到了没有，请您回到第二个窗口。GDB 应当已经停在了 `boot/boot.S` 的第 4 行。您在 GDB 里给寄存器名加个 `$` 读程序计数器 `pc`，再用 `x/i` 把这个地址上的内容按指令读出来。
+咱们的内核将在 Supervisor 态（S 模式）运行，对应的就是最后一行的 `S-mode`。OpenSBI 打印的是它准备跳去的地址。要知道处理器到了没有，请您回到第二个窗口。GDB 应当已经停在了 `boot/boot.S` 的第 4 行。您在 GDB 里给寄存器名加个 `$` 读程序计数器 `pc`，再用 `x/i` 把这个地址上的内容按指令读出来。
 
 ```text
 x/i $pc

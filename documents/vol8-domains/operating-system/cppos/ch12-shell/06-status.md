@@ -71,7 +71,7 @@ void Shell::run_child(const Command& command) {
 
 ## 咱们在用户态怎么打印一个 137？
 
-内核的 `Decimal` 早就能打印数字了，您要是打开 `kernel/drivers/console.cpp` 往下看，它打印一个数字用的是 `Put`，接着就直接调固件的服务了。可咱们正在写用户程序，既没把内核的 `Decimal` 链进 `shell.elf`，也不能让用户程序照主管态的办法请求固件服务。倒是分出十进制数字的算法可以再用一次。
+内核的 `Decimal` 早就能打印数字了，您要是打开 `kernel/drivers/console.cpp` 往下看，它打印一个数字用的是 `Put`，接着就直接调固件的服务了。可咱们正在写用户程序，既没把内核的 `Decimal` 链进 `shell.elf`，也不能让用户程序照 Supervisor 态的办法请求固件服务。倒是分出十进制数字的算法可以再用一次。
 
 请您在类的定义下面、刚才那个 `run_child` 上面，加上完整的 `print_status`。咱们只把大于零的退出码传进来，负的错误已经在调用处处理过了。
 

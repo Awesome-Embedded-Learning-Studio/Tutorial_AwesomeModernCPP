@@ -24,6 +24,16 @@ all processes reaped, free pages: 256
 
 这里的 `cppos>` 是咱们写的程序打印的。您给它一行字，它就去找相应的程序来运行。咱们把这样一个解释命令的程序叫作 Shell。
 
+<ChapterNav variant="sub">
+  <ChapterLink href="01-read">敲下一个 K，哪个进程能读到它？</ChapterLink>
+  <ChapterLink href="02-line">敲错了一个字母，能退回去吗？</ChapterLink>
+  <ChapterLink href="03-init">开机的头一个程序，为什么不直接跑 shell？</ChapterLink>
+  <ChapterLink href="04-prompt">让 cppos> 留在屏幕上，等咱们敲一行字</ChapterLink>
+  <ChapterLink href="05-command">敲 help 有回应，怎么在目录里找不到它？</ChapterLink>
+  <ChapterLink href="06-status">子进程跑完了，那个 1 去了哪儿？</ChapterLink>
+  <ChapterLink href="07-console-test">看见提示符再发一行，让脚本替咱们敲命令</ChapterLink>
+</ChapterNav>
+
 ## 从一个字节写到一条命令
 
 您别急着写 `hello`，眼下咱们连第一个 `h` 都读不进来。咱们[让 Read 等串口送来一个字节](./01-read.md)，再给它配个[能退格的行编辑器](./02-line.md)。这样就算敲错了字，您也不用重新开机。
@@ -38,8 +48,6 @@ all processes reaped, free pages: 256
 
 请您沿用 `~/cppos-lab/mine`，把这回的构建结果放到 `build-12`。咱们接着用 C++23，做实验的副本放在 `~/cppos-lab/lab/`。对照代码在 `~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/` 里的 `ch11-files` 和 `ch12-shell`。
 
-咱们另拿一套旧一点的工具复核了整站测试，编译和链接用的是 Clang 和 LLD 20.1.2，构建用的是 CMake 3.28.3 和 Ninja 1.11.1，QEMU 8.2.2 配的是 OpenSBI 1.3。
-
-笔者在 Arch Linux 里跑了分步实验，用的是 Clang 和 LLD 23.1.7、CMake 4.5.2，搭配的是 QEMU 11.2.0 和 OpenSBI 1.8.1。您要是手敲命令好好的，自动测试却等不到已经打出来的提示符，末篇咱们就从固件打印的字节查起。
+您要是手敲命令好好的，自动测试却等不到已经打出来的提示符，末篇咱们就从固件打印的字节查起。
 
 眼下咱们能应付程序自己返回的错误码。可要是程序还没来得及返回就访问了不该碰的地址呢？下一站咱们就试试[一个程序出错，其他程序怎么办](../ch13-isolation/index.md)。

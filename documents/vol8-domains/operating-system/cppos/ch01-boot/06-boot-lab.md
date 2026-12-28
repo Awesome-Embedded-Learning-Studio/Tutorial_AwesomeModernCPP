@@ -7,10 +7,6 @@ tags: [host, cpp-modern, beginner, 实战]
 difficulty: beginner
 platform: host
 cpp_standard: [23]
-current_status:
-  title: 正在进行打磨
-  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
-  variant: polishing
 ---
 
 # 清零的代码删掉了，测试怎么还通过了？
@@ -206,7 +202,7 @@ llvm-readelf -l build/kernel.elf
 您在副本里打开 `boot/boot.S`，把文件改成下面的样子。除了 `la sp, stack_top` 后面的三行，咱们还要把刚才的 `nop` 恢复成 `sd zero, 0(t0)`。下面是这回要保存的完整内容：
 
 ```asm
-# OpenSBI 把控制权交给这里时，处理器已经进入主管态。
+# OpenSBI 把控制权交给这里时，处理器已经进入 Supervisor 态。
 .section .text.boot,"ax"
 .equ SSTATUS_SIE, 1 << 1
 .equ WORD_BYTES, 8

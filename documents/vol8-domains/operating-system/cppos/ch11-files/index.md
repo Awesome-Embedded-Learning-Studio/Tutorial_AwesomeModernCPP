@@ -16,6 +16,16 @@ cpp_standard: [23]
 
 在[上一站的目录](../ch10-ramfs/index.md)里，咱们开机就能找到 `hello`，因为构建内核的时候，链接器已经把程序的内容放进去了。可是就算您把要保存的话写进了父进程，目录里也还没有 `note` 呀。咱们得在内核里给文件留点地方，等写文件的进程退出了，别的进程还能来读。等您关了模拟器，`note` 也就没了。
 
+<ChapterNav variant="sub">
+  <ChapterLink href="01-directory">目录里能放程序了，数据文件还没有地方存</ChapterLink>
+  <ChapterLink href="02-storage">目录旁边开一块存储区，文件按名字保存</ChapterLink>
+  <ChapterLink href="03-transfer">Save 和 Load 把字节搬进搬出</ChapterLink>
+  <ChapterLink href="04-write">父进程启动 write，把参数存成文件</ChapterLink>
+  <ChapterLink href="05-cat">父进程启动 cat，按字节把文件念出来</ChapterLink>
+  <ChapterLink href="06-read-only">拿程序的名字存文件，目录拒绝写入</ChapterLink>
+  <ChapterLink href="07-preserve">保存失败不动旧内容，再读还是原来那份</ChapterLink>
+</ChapterNav>
+
 ## 从自己的工程接着做
 
 请您在 Linux 终端里打开 `~/cppos-lab/mine`，接着上回的 C++23 工程往下写。咱们用 `build-11` 构建。您还要用到 `~/cppos-lab/source/code/volumn_codes/vol8-labs/cppos/ch11-files/` 里的两份测试。写到文件存储时咱们取 `test/ramfs.cpp`，等您写到命令参数时再取 `test/line.cpp`。

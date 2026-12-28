@@ -26,6 +26,15 @@ free pages: 236
 
 上面几行是咱们让 `parent` 依次启动 `ls`、`ps` 和 `mem` 得到的。您暂时还不用对着模拟器敲命令，咱们到了第十二站才会写能接收键盘输入的 Shell。现在您要换个程序运行，咱们得去改 `user/diagnostics/parent.cpp`。
 
+<ChapterNav variant="sub">
+  <ChapterLink href="01-directory">已经能按名字启动程序了，咱们还要目录做什么？</ChapterLink>
+  <ChapterLink href="02-mount">用 mount 把编好的程序一个个挂进目录</ChapterLink>
+  <ChapterLink href="03-spawn">启动进程时，内核改去目录里找程序</ChapterLink>
+  <ChapterLink href="04-ls">父进程启动 ls，程序名按什么顺序排？</ChapterLink>
+  <ChapterLink href="05-ps">父进程启动 ps，怎么把自己打印成了 waiting？</ChapterLink>
+  <ChapterLink href="06-mem">父进程启动 mem，页池里怎么少了二十页？</ChapterLink>
+</ChapterNav>
+
 ## 从一个名字找到一份程序
 
 既然上回咱们已经能用 `Spawn("hello")` 叫起一个程序了，[为什么还要另外开一个目录](./01-directory.md)？请您跟笔者一起给两份程序起同一个名字，看看旧的查找函数到底能找到谁。接着咱们[用 mount 把程序挂进目录](./02-mount.md)，试试在目录已经存满的时候多登记一项，原来的程序还在不在。
@@ -38,7 +47,7 @@ free pages: 236
 
 咱们还要[请 mem 数一数还剩多少页](./06-mem.md)。等它退出了，您让父进程亲自数一回。光是为了查个页数，咱们多用了多少页？至于您编出来的程序段有多大，咱们用 `llvm-readelf` 查您手上的 ELF。
 
-请您在 Linux 终端里接着改 `~/cppos-lab/mine`，沿用前面装好的 LLVM 20 和裸机头文件。咱们用 `build-10` 构建，额外的实验放进 `~/cppos-lab/lab/`。
+请您在 Linux 终端里接着改 `~/cppos-lab/mine`，沿用前面装好的 LLVM 工具和裸机头文件。咱们用 `build-10` 构建，额外的实验放进 `~/cppos-lab/lab/`。
 
 要是您想对照参考工程，咱们到下面这个目录里找：
 

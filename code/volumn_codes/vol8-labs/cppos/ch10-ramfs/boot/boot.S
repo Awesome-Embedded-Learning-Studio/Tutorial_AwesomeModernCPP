@@ -1,4 +1,4 @@
-# OpenSBI 把控制权交给这里时，处理器已经进入主管态。
+# OpenSBI 把控制权交给这里时，处理器已经进入 Supervisor 态。
 .section .text.boot,"ax"
 .equ SSTATUS_SIE, 1 << 1
 .equ WORD_BYTES, 8

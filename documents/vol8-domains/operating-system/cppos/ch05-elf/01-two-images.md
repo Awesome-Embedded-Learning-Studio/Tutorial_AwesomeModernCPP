@@ -71,7 +71,7 @@ extern "C" [[noreturn]] void UserStart(const char* args) {
 }
 ```
 
-您看 `Main` 有个普普通通的调用者 `UserStart`，可是又有谁调用了 `UserStart` 呢？咱们从主管态用 `sret` 进入它的时候，根本就没留下给它 `return` 用的地址。所以 `Main` 返回的整数交给 `Exit`，由它发出上一站用过的 `ecall`。
+您看 `Main` 有个普普通通的调用者 `UserStart`，可是又有谁调用了 `UserStart` 呢？咱们从 Supervisor 态用 `sret` 进入它的时候，根本就没留下给它 `return` 用的地址。所以 `Main` 返回的整数交给 `Exit`，由它发出上一站用过的 `ecall`。
 
 这回咱们和内核约好把退出的整数放进 `a0`，把表示退出的调用号 1 放进 `a7`。请您把两边共用的编号写进新文件 `kernel/abi/syscall.hpp`。
 

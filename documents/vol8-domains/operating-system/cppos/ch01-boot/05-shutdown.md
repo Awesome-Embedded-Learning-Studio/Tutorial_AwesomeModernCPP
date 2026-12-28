@@ -7,10 +7,6 @@ tags: [host, cpp-modern, beginner, 实战]
 difficulty: beginner
 platform: host
 cpp_standard: [23]
-current_status:
-  title: 正在进行打磨
-  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
-  variant: polishing
 ---
 
 # 从 C++ 函数返回，为什么关不了机？
@@ -54,7 +50,7 @@ tail -n 3 boot/boot.S
 
 咱们翻一下 `kernel/device/rv64/cpu.hpp`，上回用过的 `Service` 里，除了 `kPutChar = 1`，还留了一个 `kShutdown = 8`。您再往下看 `Firmware` 的实现，咱们把服务号作为第四个参数传给了 `EnvironmentCall`。原来咱们往串口发字符和请求关机用的是同一个入口。
 
-在 QEMU 模拟的计算机上，咱们的内核运行在主管态（S 模式），固件 OpenSBI 运行在权限更高的机器态（M 模式）。双方约好了，咱们把想办的事情用数字填进寄存器，等执行到了 `ecall`，就轮到固件来处理了。双方用的接口叫 SBI，它的英文全称是 `Supervisor Binary Interface`。传统 SBI 把关机服务的编号定成了 `0x08`，也就是您在代码里看到的 `8`，关机不需要咱们传参数。<RefLink :id="2" preview="传统 SBI 的 System Shutdown，扩展号为 0x08。" />
+在 QEMU 模拟的计算机上，咱们的内核运行在 Supervisor 态（S 模式），固件 OpenSBI 运行在权限更高的机器态（M 模式）。双方约好了，咱们把想办的事情用数字填进寄存器，等执行到了 `ecall`，就轮到固件来处理了。双方用的接口叫 SBI，它的英文全称是 `Supervisor Binary Interface`。传统 SBI 把关机服务的编号定成了 `0x08`，也就是您在代码里看到的 `8`，关机不需要咱们传参数。<RefLink :id="2" preview="传统 SBI 的 System Shutdown，扩展号为 0x08。" />
 
 不妨请您回想一下开机时刷过去的那一大段英文。笔者这边的 OpenSBI 打印过这样两行：
 
@@ -222,6 +218,8 @@ add_custom_target(check COMMAND "${CMAKE_CTEST_COMMAND}" --output-on-failure
 
 您再看 `add_test`，它登记的测试叫 `rv64.kernel`，要运行的程序却是 CMake 本身。因为咱们想在模拟器退出以后读它的日志，所以用 `-P` 让 CMake 执行一份脚本，前面的两个 `-D` 分别把命令和日志路径传进去。等循环走到了 `kernel_ubsan`，咱们就又登记了一项测试。
 
+循环下面的 `add_custom_target(check ...)` 给咱们添了一个叫 `check` 的目标。`COMMAND` 里跑的 `ctest` 就是 CMake 自带的测试工具，`--output-on-failure` 让没通过的测试把它捕获到的输出打出来，省得您再去翻日志。`DEPENDS kernel kernel_ubsan` 是先把两份镜像编出来再去测，`WORKING_DIRECTORY` 把 CTest 的工作目录设成 `build`，`USES_TERMINAL` 跟上篇一样，让它直接用咱们的终端。等一下您敲 `cmake --build build --target check`，跑的就是这一串。
+
 您在同一个终端里新建 `test/boot.cmake`，把下面的脚本写进去：
 
 ```cmake
@@ -258,7 +256,7 @@ endforeach()
 
 ## 让咱们的工程自己跑一遍
 
-咱们回到终端里，把新添的测试交给 CMake。`include(CTest)` 默认打开了 `BUILD_TESTING`，如果您以前手动关过，就在下面的配置命令末尾补上 `-DBUILD_TESTING=ON`。
+咱们回到终端里，把新添的测试交给 CMake。`include(CTest)` 默认打开了 `BUILD_TESTING`，如果您以前手动关过，就在下面的配置命令末尾补上 `-DBUILD_TESTING=ON`。测试没有直接写在根目录的 `CMakeLists.txt` 里，`add_subdirectory(test)` 让 CMake 接着去读 `test` 目录里自己那份 `CMakeLists.txt`，刚才那两段就是从那儿来的。
 
 ```bash
 cd ~/cppos-lab/mine

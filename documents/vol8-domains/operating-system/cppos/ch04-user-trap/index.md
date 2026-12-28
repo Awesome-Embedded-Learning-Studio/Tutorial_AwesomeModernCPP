@@ -16,12 +16,14 @@ cpp_standard: [23]
 
 请您打开两个终端，咱们接着改 `~/cppos-lab/mine` 里的 C++23 工程。等您用 `build-04` 构建好内核，就在原来的窗口里启动 QEMU。咱们到另一个窗口里用 GDB，一条一条看处理器执行的指令。
 
-1. [从主管态到用户态，处理器怎么走过去？](./01-privilege.md)
-2. [用户的第一段程序只有两条指令](./02-probe.md)
-3. [把寄存器排进上下文结构，0 号位置放内核栈指针](./03-context.md)
-4. [写好 satp，页表从这一刻开始管地址翻译](./04-satp.md)
-5. [用户栈在 sret 之前就装好，sret 把处理器送进用户态](./05-sret.md)
-6. [ecall 之后，内核怎么把 a0 里的 42 保存下来？](./06-ecall.md)
+<ChapterNav variant="sub">
+  <ChapterLink href="01-privilege">从 Supervisor 态到用户态，处理器怎么走过去？</ChapterLink>
+  <ChapterLink href="02-probe">用户的第一段程序只有两条指令</ChapterLink>
+  <ChapterLink href="03-context">把寄存器排进上下文结构，0 号位置放内核栈指针</ChapterLink>
+  <ChapterLink href="04-satp">写好 satp，页表从这一刻开始管地址翻译</ChapterLink>
+  <ChapterLink href="05-sret">用户栈在 sret 之前就装好，sret 把处理器送进用户态</ChapterLink>
+  <ChapterLink href="06-ecall">ecall 之后，内核怎么把 a0 里的 42 保存下来？</ChapterLink>
+</ChapterNav>
 
 写到 `satp` 和 `sret` 的时候，您会在两次开机后各看到一个 `!`。头一回是咱们自己跳过去打印的，第二回却是用户程序已经回来了。您能在 GDB 里分清这两回吗？
 

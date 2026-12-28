@@ -21,6 +21,16 @@ reused frame: zeroed
 free pages: 256
 ```
 
+<ChapterNav variant="sub">
+  <ChapterLink href="01-headers">RV64 内核里，哪些 C++ 头文件还能用？</ChapterLink>
+  <ChapterLink href="02-page">占了 4096 字节，怎么还要写 alignas？</ChapterLink>
+  <ChapterLink href="03-pool">写一个页池，take 拿一页，release 还一页</ChapterLink>
+  <ChapterLink href="04-reuse">还回来的页，再借出去之前要清零</ChapterLink>
+  <ChapterLink href="05-owner">给 unique_ptr 配一个还页的删除器</ChapterLink>
+  <ChapterLink href="06-host-tests">页还了还去读，能不能把那一行找出来？</ChapterLink>
+  <ChapterLink href="07-boot-pages">让内核自己报数，free pages: 256</ChapterLink>
+</ChapterNav>
+
 ## 从哪儿接着写
 
 请您用[第一站第五篇关机时的工程](../ch01-boot/05-shutdown.md)接着做，手写的代码仍在 `~/cppos-lab/mine`。咱们在第六篇单独做的清零实验就留在原处。要是您只取过第一站的参考代码，请跟着[头文件实验](./01-headers.md)把后面的工程也取回来。您手里有完整仓库的话就不用再下载了。
@@ -37,12 +47,6 @@ free pages: 256
 6. [页还了还去读，能不能把那一行找出来？](./06-host-tests.md) 您在 Linux 上就能试，不用每回都启动 QEMU。
 7. [让内核自己报数，free pages: 256](./07-boot-pages.md)。咱们从符号表里找出页池，再去看清零的指令。
 
-## 笔者用的工具版本
-
-咱们接着用 C++23 写代码。笔者在 Arch Linux里采集了编译和运行记录。给 RV64 编译的部分，笔者用的是 Clang 和 LLD 23.1.7，搭配 GCC 16.2.0 的裸机版 libstdc++ 头文件。咱们在 Linux 本地跑测试时用本地的 C++ 标准库。
-
-笔者用 CMake 4.5.2 和 Ninja 1.13.2 构建内核，启动内核用的是 QEMU 11.2.0 和 OpenSBI 1.8.1。第二站起的工程会向裸机 GCC 要头文件的位置，装法见[头文件那一篇](./01-headers.md)。
-
-笔者另用一套旧一点的工具重跑测试时，给 Linux 测试选了 GCC 13 的头文件。笔者给 RV64 编译时仍用 GCC 16.2.0 的裸机头文件。要是您把 Clang 从 20.1.2 换回 18.1.3，到了第三站就可能在 `std::span` 里遇到[笔者编译时看到的报错](./01-headers.md)。
+第二站起的工程会向裸机 GCC 要头文件的位置，装法见[头文件那一篇](./01-headers.md)。
 
 等空闲页数回到了 256，[下一站咱们拿这些页来建页表](../ch03-sv39/index.md)。

@@ -16,6 +16,16 @@ cpp_standard: [23]
 
 [上一站咱们给内核准备了 256 页](../ch02-frames/index.md)。现在请您在终端里打开 `~/cppos-lab/mine`，沿用上回能打印 `free pages: 256` 的工程。咱们拿其中几页放两份表。您查一份，笔者查另一份，看看各自从 `0x10000` 找到了哪一页。
 
+<ChapterNav variant="sub">
+  <ChapterLink href="01-page-number">虚拟地址怎么变成物理地址，拿 Sv39 手算一次页号</ChapterLink>
+  <ChapterLink href="02-kernel-tree">给内核建一棵页表，恒等映射原样写进去</ChapterLink>
+  <ChapterLink href="03-map">用 map 映射一页内存，缺了分支怎么办？</ChapterLink>
+  <ChapterLink href="04-copy">用软件查表写 read 和 write，跨页的请求按页逐段搬</ChapterLink>
+  <ChapterLink href="05-two-spaces">同一个虚拟地址，两棵树各自读写，权限也各自检查</ChapterLink>
+  <ChapterLink href="06-release">销毁一棵页表，用户页按层归还，恒等映射的内存不释放</ChapterLink>
+  <ChapterLink href="07-software-walk">在内核里用 C++23 查页表</ChapterLink>
+</ChapterNav>
+
 ## 从一个地址找到一页内存
 
 - [虚拟地址怎么变成物理地址，拿 Sv39 手算一次页号](./01-page-number.md)。请您把 `0x1fffff` 加一，看哪一级的下标进了位。

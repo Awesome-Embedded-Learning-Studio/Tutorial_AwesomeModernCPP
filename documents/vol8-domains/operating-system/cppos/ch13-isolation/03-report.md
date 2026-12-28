@@ -31,7 +31,7 @@ less kernel/device/rv64/trap.S
 
 请您看 `RunUser:` 底下的 `la t0, from_user` 和 `csrw stvec, t0`。咱们还没进入用户程序，就把接下来处理陷入的入口地址交给了处理器。这里的陷入说的是，处理器要把执行的地方从当前程序转到处理异常或中断的代码。上回 `fault` 没能读到数据的时候，处理器就转到了 `from_user`，咱们可没有在 `ProbeLoad` 里面另外写一句“如果读不到就调用内核”。
 
-咱们顺着 `from_user:` 看下去。`sscratch` 里存的是咱们交给 `RunUser` 的 `Context` 地址，等 `csrrw` 把它换进了 `t6`，`user_registers sd` 就有地方保存用户的寄存器了。您再找找 `andi t0, t0, SSTATUS_SPP`，这里查的是陷入以前处理器处在哪一级权限。要是取到的 `Context` 地址为零，或者 `SPP` 表明刚才已经在主管态了，咱们就转去文件末尾的 `supervisor_fault`。那里打的是一个 `!`，打完了就向固件请求关机。
+咱们顺着 `from_user:` 看下去。`sscratch` 里存的是咱们交给 `RunUser` 的 `Context` 地址，等 `csrrw` 把它换进了 `t6`，`user_registers sd` 就有地方保存用户的寄存器了。您再找找 `andi t0, t0, SSTATUS_SPP`，这里查的是陷入以前处理器处在哪一级权限。要是取到的 `Context` 地址为零，或者 `SPP` 表明刚才已经在 Supervisor 态了，咱们就转去文件末尾的 `supervisor_fault`。那里打的是一个 `!`，打完了就向固件请求关机。
 
 您拿刚才在用户态出错的 `fault` 走一遍。咱们交进去的 `Context` 地址不为零，从 `SPP` 读到的又是零，所以两回都没跳到 `supervisor_fault`。您顺着 `from_user` 走到末尾的 `ret`，就回到了调用 `RunUser` 的 `Kernel::run_slice`。到了这里，咱们待会儿添的 C++ 代码才有机会处理这次异常。您如果在内核里面犯了错，连自己保存的现场都未必还好好的，咱们可不能随手挑一个用户进程，把它结束掉就当作什么事也没发生。
 
@@ -77,7 +77,7 @@ inline constexpr uintptr_t kInterruptBit   = 1ULL << 63U;
 inline constexpr uintptr_t kTimerInterrupt = kInterruptBit | kTimerCause;
 ```
 
-咱们当时干嘛非要把最高位也带上，直接比较 5 不就好了吗？因为 RV64 的 `scause` 拿最高位区分中断和同步异常。定时器到了时间就能打断当前程序，咱们看见的是最高位为 1、其余部分为 5 的主管态定时器中断。您把最高位换成零再去查表，下面的数字还是 5，读到的却是装载访问故障。两个原因只看低位可就分不开了。<RefLink :id="2" preview="scause 的中断位、异常编号和 stval 的取值条件。" />
+咱们当时干嘛非要把最高位也带上，直接比较 5 不就好了吗？因为 RV64 的 `scause` 拿最高位区分中断和同步异常。定时器到了时间就能打断当前程序，咱们看见的是最高位为 1、其余部分为 5 的 Supervisor 态定时器中断。您把最高位换成零再去查表，下面的数字还是 5，读到的却是装载访问故障。两个原因只看低位可就分不开了。<RefLink :id="2" preview="scause 的中断位、异常编号和 stval 的取值条件。" />
 
 最高位为零的情况咱们倒是天天遇见。比方说 `hello` 要打印咱们写的那句话，或者 Shell 要等自己的孩子回来，用的都是系统调用。用户程序执行了 `ecall`，处理器就会报告编号为 8 的同步异常。所以您可不能一见到最高位为零，就说用户程序肯定写错了。
 

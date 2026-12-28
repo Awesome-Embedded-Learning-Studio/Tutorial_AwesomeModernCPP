@@ -18,6 +18,14 @@ cpp_standard: [23]
 
 笔者想请您把 `worker` 正常跑完时的返回值改成 `37`。咱们让一个叫 `parent` 的程序[用 Spawn 启动子进程](./01-spawn.md)。内核怎么知道该把 `37` 交给谁？咱们还得[把父进程的编号记进进程表](./02-parent.md)。
 
+<ChapterNav variant="sub">
+  <ChapterLink href="01-spawn">用 Spawn 启动一个子进程</ChapterLink>
+  <ChapterLink href="02-parent">在进程表里记下谁启动了谁</ChapterLink>
+  <ChapterLink href="03-wait">父进程已经在等了，谁把 37 交回来？</ChapterLink>
+  <ChapterLink href="04-zombie">子进程已经退出了，僵尸进程还留着什么？</ChapterLink>
+  <ChapterLink href="05-reap">同一个退出码，咱们能收几回？</ChapterLink>
+</ChapterNav>
+
 ## 子进程都退出了，咱们还能等到它吗？
 
 咱们刚启动 `worker` 就[调用 Wait 等它退出](./03-wait.md)。可要是等到 `worker` 跑完了才来问，上一站写的回收代码早就把进程表里的位置让出来了。咱们换成只打印一行字就退出的 `hello`，等它跑完了再来问，看看[僵尸进程还留着什么](./04-zombie.md)。

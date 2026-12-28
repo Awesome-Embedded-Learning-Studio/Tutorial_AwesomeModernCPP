@@ -115,7 +115,7 @@ struct Arguments {
 };
 ```
 
-咱们给 `Call` 选的底层类型就是 `uintptr_t`。原来的 `trap.S` 仍把 `a7` 存在第 17 号位置，C++ 里可以直接拿 `context.args.call` 跟 `Call::kExit` 比了。可您要是只看这个 1，怎么知道程序执行到了 `ecall`？假如用户程序是读错了地址才回来的，哪怕 `a7` 里碰巧放的就是 1，咱们也不能算它正常退出。所以还得查处理器给的 `scause`，从用户态发出的环境调用对应异常号 8。<RefLink :id="2" preview="主管态从 scause 区分用户环境调用和访存异常" />
+咱们给 `Call` 选的底层类型就是 `uintptr_t`。原来的 `trap.S` 仍把 `a7` 存在第 17 号位置，C++ 里可以直接拿 `context.args.call` 跟 `Call::kExit` 比了。可您要是只看这个 1，怎么知道程序执行到了 `ecall`？假如用户程序是读错了地址才回来的，哪怕 `a7` 里碰巧放的就是 1，咱们也不能算它正常退出。所以还得查处理器给的 `scause`，从用户态发出的环境调用对应异常号 8。<RefLink :id="2" preview="Supervisor 态从 scause 区分用户环境调用和访存异常" />
 
 请您把第一篇暂时报大小的 `boot/kernel.cpp` 整份换掉。下面的两段代码连起来写，中间咱们停在 `RunUser` 返回的地方看一眼。
 
