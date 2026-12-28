@@ -64,6 +64,8 @@ function serveCodeExamplesInDev() {
 export default withDrawio(defineConfig({
   vite: {
     plugins: [serveCodeExamplesInDev()],
+    // 避免开发服务器在首次启动 cppos Worker 时重新预构建依赖并刷新页面。
+    optimizeDeps: { include: ['@aels/wasm-runtime-host', '@aels/wasm-runtime-host/worker'] },
     resolve: {
       alias: localSearchBoxAlias,
     },

@@ -115,6 +115,11 @@ export default {
     app.component('Anim', Anim)
     app.component('StructureTrace', defineAsyncComponent(() => import('./components/StructureTrace.vue')))
     app.component('LoggingLab', defineAsyncComponent(() => import('./components/LoggingLab.vue')))
+    app.component('CpposHome', defineAsyncComponent(() => import('./components/CpposHome.vue')))
+    app.component('CpposBootWalk', defineAsyncComponent(() => import('./components/CpposBootWalk.vue')))
+    app.component('CpposPageWalk', defineAsyncComponent(() => import('./components/CpposPageWalk.vue')))
+    app.component('CpposTrapWalk', defineAsyncComponent(() => import('./components/CpposTrapWalk.vue')))
+    app.component('CpposTaskWalk', defineAsyncComponent(() => import('./components/CpposTaskWalk.vue')))
     app.component('BookmarkList', BookmarkList)
     app.use(AsmExecutorPlugin, { workerUrl: withBase('/asm-engine/executor-worker.js') })
   }
