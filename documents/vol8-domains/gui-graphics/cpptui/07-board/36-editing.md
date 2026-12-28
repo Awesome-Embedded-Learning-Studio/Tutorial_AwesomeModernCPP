@@ -175,7 +175,6 @@ cmake --build build --parallel 2
 ```text
                         TinyBoard  模拟配置
 
-
   工程名                             ▄█▄▄█▄
   温度记录仪                        ██▀██▀██
                                      ▀█▀▀█▀
@@ -184,16 +183,10 @@ cmake --build build --parallel 2
   F103C8                            [x] USART
                                     [ ] SPI
 
-
                                     采样频率  21 Hz
                                     -----#----------------------
 
-
-
   [预览]        [记录]
-
-
-
 
   Tab 切换   空格勾选   方向键调整   Q 退出
 
@@ -209,16 +202,16 @@ cmake --build build --parallel 2
 
 这个问题您把 `replace` 的头两行改回去就能亲眼看到：去掉 `std::min` 和 `std::max`，简单地拿 `cursor` 当头、`anchor` 当尾去剪字符串。正向从左往右选中的时候 `cursor` 比 `anchor` 大，剪出来的是 `cursor` 之前那段接上新字再接上 `anchor` 之后的尾巴，选中的 `风` 没被换掉，新的 `滨` 倒插在了它前面，名字成了 `海风滨风路`。反向从右往左拖的时候 `cursor` 比 `anchor` 小，头尾正好是排好的，替换出来反而是对的 `海滨路`。咱们把两个方向各拿小例子跑过一遍，输出的跟上面说的也是同一回事，所以这个错只在正向拖选时冒出来。改回现在这版的话，`std::min` 和 `std::max` 把两个端点排好序了再剪，正向和反向替换出来的结果就完全一致。
 
-## 学有余力的话，去做 CP17
+## 选做：反向拖选一个汉字
 
-练习库里给本课配了一道选做题 CP17，练的就是用字素边界替换中英文选区，这道题住在[实验工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)（参考工程）的练习关里。把它拿回来的路子是这样的：您跟着 README 里的导出说明走，在参考工程的根目录下用 `cmake -DSTEP=17 -DOUT="$HOME/cpptui-cp17" -P checkpoints/export.cmake`，就能把这一关的练习版和参考答案单独导出来。
+请您把工程名改成“海风路”，选中“风”并输入“滨”。结果应该是“海滨路”。恢复原名，换个方向拖选同一个字，再做一次。
 
-导出来以后您要动的是哪个文件呢，它就在导出目录的 `cp17-editor/practice/libs/ui/src/text_field.cpp` 里，咱们改的是其中的 `TextField::replace_selection`，题目卡也就住在您导出来的这同一个 `cp17-editor` 目录里。那边的起点版本拖选后输入只往里插新字，旧的原样留着，所以您要做的跟本课的 `replace` 是同一件事，把选区的两端按大小排好了序，再从 `slots_` 里取出对应的字节起止位置去剪。
+如果反向拖选时多删了一个字，请检查 `replace` 取字节偏移之前，有没有把选区两端按先后顺序排好。
 
-改完了怎么验呢，您就拿站牌上的 `海风路` 来试，把其中的 `风` 字拖选后换成 `滨` 字，站牌就得变成您要的 `海滨路`，反向拖选和退格的替换也得生效，您输入 `q` 的时候它不退出，退出得靠您按 `Ctrl+C`。做完您还可以想想练习页留的那句追问，要是您拿字素下标直接当 UTF-8 字节偏移，前面已有汉字的选区会被算到哪儿去？
+把光标留在输入框里，按 `q`，看看它是写进了工程名，还是让整个程序退出了。
 
 ## 这课的边界
 
 这个框是单行的，咱们给框面画了 28 列，您往名字里装的显示列最多 27 列，最后一列留给光标的下划线，字节数那头咱们还封了 128，哪一头超了输入就整个丢弃，而换行和多行编辑都没做。选区只在框内有它的意义，您把焦点一挪走，编辑框也就跟着收起来了，名字回到普通的显示。
 
-咱们把本课的完整源码放在这里：[第 36 课的 course/36 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/36)。
+本课源码：[`edit_form.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/edit_form.hpp)、[`examples/lesson36.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/examples/lesson36.cpp)、[`ui/editor.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/ui/editor.hpp)。

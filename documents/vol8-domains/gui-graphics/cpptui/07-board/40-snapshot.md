@@ -95,14 +95,13 @@ int main(int argc, char** argv) {
 }
 ```
 
-咱们在 Linux 上拿 GCC 16.2.1 编译并跑起来。这块画面是按字符对齐的，行尾本来垫了一串空格，为方便您对照，填充空格咱们略去了，行数和行首的位置都没动：
+咱们回到工程目录编译并跑起来。这块画面是按字符对齐的，行尾本来垫了一串空格，为方便您对照，填充空格咱们略去了，行数和行首的位置都没动：
 
 ```console
 $ cmake -S . -B build
 $ cmake --build build --parallel 2
 $ ./build/tui --plain 68 24
                         TinyBoard  模拟配置
-
 
   工程名                             ▄█▄▄█▄
   温度记录仪                        ██▀██▀██
@@ -116,12 +115,9 @@ $ ./build/tui --plain 68 24
   已选 F103C8                       采样频率  21 Hz
                                     -----#----------------------
 
-
-
   [预览]        [记录]
 
   [--------------------] 0%
-
 
   Tab 切换   空格勾选   方向键调整   Q 退出
 
@@ -129,7 +125,7 @@ $ ./build/tui --plain 68 24
 
 您去掉参数跑 `./build/tui`，点开 `[预览]` 后在弹出的确认框里按回车。趁按钮下面的进度条还没走完，点进工程名的编辑框，用 Ctrl+A 选中原来的名字再输入 `A`。等进度到了 100%，您再敲个 `q`，看看框里的名字是不是 `Aq`，然后点开 `[记录]` 对照一下预览时的旧名字。试完了按 Ctrl+C 退出。
 
-笔者在 WSL2 里的 Arch Linux 上用伪终端回放了键鼠操作：点了 `[预览]` 并按回车确认，接着点进工程名的编辑框，敲了 `q`。这时框里显示的是 `q温度记录仪`，进度才走到 5% 就按了 Ctrl+C 退出。桌面上的手动操作和原生 Windows 这回都没测。
+咱们用伪终端回放了键鼠操作：点了 `[预览]` 并按回车确认，接着点进工程名的编辑框，敲了 `q`。这时框里显示的是 `q温度记录仪`，进度才走到 5% 就按了 Ctrl+C 退出。
 
 那进度走完了呢？咱们另写了个小程序，直接调用 `TinyBoard::update` 来模拟输入和时钟的动作。确认预览后咱们把焦点放到工程名的编辑框里，用 Ctrl+A 和字母 `A` 替换了原来的名字，再送了 20 次 `tick`。进度到了 100%，编辑框的焦点还在。咱们这时再送一个 `q`，程序打印出来的记录仍是 `温度记录仪 F103C8 21Hz UART`，工程名却已经是 `Aq` 了。
 
@@ -142,12 +138,10 @@ $ ctest --test-dir build --output-on-failure
 
 ## 练习：进度收尾时别抢正在打字的焦点
 
-实验工程里的 `user/board/board.cpp` 还有一个更大的 `BoardStudio` 例子，它的 `advance()` 负责在应用完成之后做收尾。这道选做题（CP20）要去[实验工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)的练习关里导出，您跟着 README 里的导出说明走，在实验工程的根目录下用 `cmake -DSTEP=20 -DOUT="$HOME/cpptui-cp20" -P checkpoints/export.cmake` 把这一关的练习版和参考答案单独导出来。
+请您点 `[预览]`，按回车确认。趁进度还没走完，点进工程名输入框，改掉原来的名字。等进度到 100% 再输入 `q`，它应该写进工程名。打开记录，里面应该还是确认时的名字。
 
-题面和操作的次序写在导出目录下的 `cp20-board/TASK.md` 上，咱们在这儿给的目标和它是一致的。咱们给这道题留的目标是：应用配置的时候，用户往往已经点进了 `项目名称` 那个输入框去改名字，完成回调却把光标抢走了，所以您要做的就是在收尾的时候看看焦点还在不在原来的 `预览配置` 按钮上，您要是看到焦点还在那儿，您才把它转到 `查看记录` 那边去。
-
-验这道题得到导出工程 `BoardStudio` 的界面里做，按 `TASK.md` 给的次序按 Enter、Tab、Enter，进度没走满的时候点进 `项目名称` 的框里，等完成之后您输入 q，这个 q 应该写进文本框才对呀，记录里保留的也得是确认那一刻的配置。课堂这边的手写版您也可以对照着感受一遍，不过 TinyBoard 的守卫这一课已经写好了，操作是点了 `[预览]` 再按回车，输入框叫的是 `工程名`，所以它本来就守得住，不用再改什么。您再跑一遍，期间别的控件都不要碰，完成之后您直接按 Enter，能打开记录吗？琢磨一下两种情形的差别到底出在哪儿。
+再试一次，这回确认之后别动焦点。等进度走完，直接按回车能打开记录吗？请您对照 `board.hpp`，找出决定是否把焦点交给记录按钮的条件。
 
 下一课咱们保持内容和顺序不变，咱们把粗框换成细线，再去掉组内的线，改用空白来分组就可以了。
 
-您可以对照[本课新增的 `board.hpp` 和改动的 `main.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/40)。
+本课源码：[`board.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/board.hpp)、[`examples/lesson40.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/examples/lesson40.cpp)。

@@ -69,7 +69,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-咱们从上一课的工程接着做，`~/my-tui` 的目录还是原样，把两份新文件直接放进目录里就行了，`CMakeLists.txt` 原封不动地留着。上一课咱们走完了配置、编译、再跑 CTest 这三步，build 目录那时已经配置好了，所以这回只重新编译：
+咱们从上一课的工程接着做，`~/my-tui` 的目录还是原样，把两份新文件直接放进目录里就行了，暂时不用改 `CMakeLists.txt`。上一课咱们走完了配置、编译、再跑 CTest 这三步，build 目录那时已经配置好了，所以这回只重新编译：
 
 ```bash
 cmake --build build --parallel 2
@@ -110,11 +110,21 @@ int main() {
 }
 ```
 
-咱们让循环跑三次，把滑块分别拨到 0、50、100 的位置，把焦点挪到了预览区，回车按了两下，应用就启动了，随后又故意把滑块改到了 9，再空转了 20 拍让进度走完。保存下来的三个读数是 1、51、101 Hz，正好比滑块的位置大一，因为范围取的是 1 到 101。要是启动的那一刻没把读数记下来，进度里那一下改到 9 的话，就会把第三个读数搅成了 10，测试就露馅了，所以咱们这段顺手把只在启动那一刻记一次读数的行为也验了。编译和运行各用一条命令就够了，都放在 `~/my-tui` 的目录里就行：
+咱们让循环跑三次，把滑块分别拨到 0、50、100 的位置，把焦点挪到了预览区，回车按了两下，应用就启动了，随后又故意把滑块改到了 9，再空转了 20 拍让进度走完。保存下来的三个读数是 1、51、101 Hz，正好比滑块的位置大一，因为范围取的是 1 到 101。要是启动的那一刻没把读数记下来，进度里那一下改到 9 的话，就会把第三个读数搅成了 10，测试就露馅了，所以咱们这段顺手把只在启动那一刻记一次读数的行为也验了。
+
+请在自己工程的 `CMakeLists.txt` 末尾加上这两行：
+
+```cmake
+add_executable(history_test history_test.cpp)
+target_link_libraries(history_test PRIVATE base)
+```
+
+回到 `~/my-tui`，构建并运行测试：
 
 ```bash
-g++ -std=c++23 -Wall -Wextra -Wpedantic history_test.cpp -o history_test
-./history_test
+cmake -S . -B build
+cmake --build build --target history_test
+./build/history_test
 ```
 
 笔者跑了一遍，完整的输出就一行：
@@ -131,12 +141,12 @@ g++ -std=c++23 -Wall -Wextra -Wpedantic history_test.cpp -o history_test
 
 ## 哪些验过，哪些还没
 
-笔者这一课的实测是在 WSL2 里的 Arch Linux 上做的，编译器的版本是 GCC 16.2.1。咱们用 `--plain 68 24` 看的是刚启动的空图。跑 `./history_test` 时咱们没接伪终端。您看 `history_test.cpp` 里的循环，咱们直接调 `update` 送进按键和时钟事件，等进度走完了再调 `frame` 看画面里有没有 `▁▄█`。
+咱们用 `--plain 68 24` 看的是刚启动的空图。跑 `./build/history_test` 时咱们没接伪终端。您看 `history_test.cpp` 里的循环，咱们直接调 `update` 送进按键和时钟事件，等进度走完了再调 `frame` 看画面里有没有 `▁▄█`。
 
-笔者另外在 68 列 24 行的伪终端里跑了一遍 `./build/tui`。咱们连按三次 Tab，按一次右方向键把频率从 21 Hz 调到了 22 Hz。再按一次 Tab 就到了预览按钮，咱们连按两次回车，等进度走完了，频率标签后面就多了一根柱子 `▂`。咱们按 `q` 退出，程序返回了 0，终端设置也恢复了原样。鼠标、桌面环境里的手动交互和原生 Windows 控制台，笔者都没测过。
+笔者另外在 68 列 24 行的伪终端里跑了一遍 `./build/tui`。咱们连按三次 Tab，按一次右方向键把频率从 21 Hz 调到了 22 Hz。再按一次 Tab 就到了预览按钮，咱们连按两次回车，等进度走完了，频率标签后面就多了一根柱子 `▂`。咱们按 `q` 退出，程序返回了 0，终端设置也恢复了原样。
 
 下一节是留给您的题：做一个构建任务查看器，数据全用模拟的，事件循环拿库里现成的，您按向下键得能把选中项从编译切到链接，窗口缩窄之后仍要显示选中的链接和它的 60%，其余布局由您自己定，模拟事件加快照的自动测试得过才算合格，仓库里没有现成的答案。
 
 ## 本课源码
 
-- [course/52 目录（history_board.hpp、main.cpp 与 history_test.cpp）](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/52)
+- [`history_board.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch09-integration/history_board.hpp)、[`history_test.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch09-integration/history_test.cpp)、[`main.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch09-integration/main.cpp)。

@@ -87,28 +87,12 @@ int main() {
 
 咱们这组样本一共七个，`dots.width()` 给的是 34，按公式 x 取的是 i*33/6 的整数部分，所以左边三个摊完，末点 i=2 落在了 x=11，也就是零基第 5 格的位置，右边的首点 i=4 落在 x=22，也就是第 11 格的位置，中间第 6 到 10 格正好是空的。咱们打完整幅图以后就逐行查第 8 列，`c.at(8, y)` 数的是零基的第 8 个字符，盖的是 x=16 和 17，落在了缺口正中间，只要看到四个字符里有一点冒了出来就返回 1，空出一段来才算过了关。
 
-咱们这轮实测在 WSL2 里的 Arch Linux 上做，交互走的是 Linux 伪终端，编译器用的是 GCC 16.2.1，配置阶段的命令输出摘录如下，笔者删掉了不相干的几行。
+请您在工程目录里配置并构建程序：
 
-```console
-$ cmake -S . -B build
--- The CXX compiler identification is GNU 16.2.1
--- Configuring done (0.2s)
--- Build files have been written to: /tmp/cppclass-46.5dn6lslq/source/build
+```bash
+cmake -S . -B build
+cmake --build build --parallel 2
 ```
-
-咱们这回写的 `line.hpp` 是纯头文件，跟着 `main.cpp` 一起就编过了，所以咱们这一课不用动 CMakeLists。
-
-```console
-$ cmake --build build --parallel 2
-[ 50%] Linking CXX executable status_test
-[ 50%] Built target status_test
-[ 83%] Linking CXX executable tui
-[ 83%] Built target tui
-[100%] Linking CXX executable text_test
-[100%] Built target text_test
-```
-
-上面的构建输出笔者做了删节，列表里的 `status_test` 和 `text_test` 是工程里早就有的测试目标，跟这一课要画的东西没有关系。
 
 ```console
 $ ./build/tui
@@ -126,4 +110,4 @@ $ ./build/tui
 
 下一课的正题就在[暂停 TinyMonitor，为什么还能切换时间窗？](47-monitor.md)里：咱们把零件组装成 TinyMonitor，要解决的就是画面冻结之后键盘还得有反应这件事。
 
-咱们把这一课的源码放在这里：<https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/46>
+本课源码：[`examples/lesson46.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/examples/lesson46.cpp)、[`plot/line.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/plot/line.hpp)。

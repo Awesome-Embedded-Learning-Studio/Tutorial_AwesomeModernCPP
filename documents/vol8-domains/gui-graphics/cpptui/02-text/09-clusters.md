@@ -111,7 +111,7 @@ A中B bytes=5 columns=4
 
 验收就看咱们贴的这批输出。两行 `é` 的字节数差一个，格子数倒是一致的：组合重音的版本是三个字节，重音贴回了 `e`，只算出了一格，上一课多出来的空格收回来了。预组的版本两个字节一个码点，所以本来就是一格。`🙂` 占的是四个字节两格，跟终端画的一致，表情按自己的宽度算，这样就对上了。`A中B` 的五字节四格没变，说明旧的分组没被咱们改坏。咱们再看 `ctest`，报出来的是 `100% tests passed out of 1`。`status.line` 查的只是状态栏内容的顺序，列宽的检查咱们没往里放，所以格子数还是得您自己数一遍才算数。
 
-笔者这次实测是在 WSL2 的 Arch Linux 上做的，GCC 的版本是 16.2.1，上面的输出就是笔者机器上跑出来的。不同终端的字体和实现仍可能有出入，请您照步骤跑一遍，以您机器上的结果为准。
+不同终端的字体和实现仍可能有出入，请您照步骤跑一遍，以您机器上的结果为准。
 
 ## 试坏再改回
 
@@ -121,4 +121,4 @@ A中B bytes=5 columns=4
 
 ## 参考源码
 
-本课的增量源码笔者放在这里：[第 9 课的源码目录（course/09）](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/09)。您进目录一看，新增的其实只有 `main.cpp` 和 `base/text.hpp`，其余都要沿用您 `~/my-tui` 工程里前面课程的版本：`utf8.hpp`、`status.hpp` 和 `status_test.cpp` 是第 7 课咱们写的，`width.hpp` 是第 8 课咱们写的，`CMakeLists.txt` 咱们建议您拿第 8 课的。您构建对不上的时候，就回工程里把您缺的文件补齐，再拿笔者放在源码目录里的增量对照一遍。
+本课源码：[`base/text.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch02-text/base/text.hpp)、[`examples/lesson09.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch02-text/examples/lesson09.cpp)。

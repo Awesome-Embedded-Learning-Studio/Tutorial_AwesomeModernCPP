@@ -1,8 +1,0 @@
-# 课堂增量和正文逐段对照；保持单行试错语句，避免改一行导致邻行重排。
-BasedOnStyle: InheritParentConfig
-AllowShortIfStatementsOnASingleLine: AllIfsAndElse
-AllowShortLoopsOnASingleLine: true
-AllowShortEnumsOnASingleLine: true
-AlignConsecutiveAssignments: None
-AlignConsecutiveDeclarations: None
-SortIncludes: Never

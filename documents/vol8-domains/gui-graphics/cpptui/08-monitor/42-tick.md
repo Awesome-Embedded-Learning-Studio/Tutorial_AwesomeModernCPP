@@ -64,37 +64,12 @@ int main(int argc, char** argv) {
 
 ## 构建与实测
 
-工程配置沿用前面的，笔者没动它，所以直接配置一遍再构建，两条命令的输出咱们分开摆。
+请您在工程目录里配置并构建程序：
 
-```console
-$ cmake -S . -B build
--- The CXX compiler identification is GNU 16.2.1
--- Detecting CXX compiler ABI info
--- Detecting CXX compiler ABI info - done
--- Check for working CXX compiler: /usr/sbin/c++ - skipped
--- Detecting CXX compile features
--- Detecting CXX compile features - done
--- Configuring done (0.2s)
--- Generating done (0.0s)
--- Build files have been written to: /tmp/cppclass-42.qyg0rhsz/source/build
+```bash
+cmake -S . -B build
+cmake --build build --parallel 2
 ```
-
-（以上是笔者原样抄下来的输出，末行是笔者实测目录，您那边的路径会是您自己的工程目录）
-
-```console
-$ cmake --build build --parallel 2
-[ 33%] Building CXX object CMakeFiles/tui.dir/main.cpp.o
-[ 33%] Building CXX object CMakeFiles/status_test.dir/status_test.cpp.o
-[ 50%] Linking CXX executable status_test
-[ 50%] Built target status_test
-[ 66%] Building CXX object CMakeFiles/text_test.dir/text_test.cpp.o
-[ 83%] Linking CXX executable text_test
-[100%] Linking CXX executable tui
-[100%] Built target text_test
-[100%] Built target tui
-```
-
-（两个测试目标的编译行咱们也一并抄了，输出咱们原样搬过来的）
 
 带参数跑的时候只出一张静态画，笔者用 `./build/tui --plain 32 4` 得到的画面如下（行尾补齐到三十二列的空格咱们略去了，属于笔者摘录的删节）：
 
@@ -112,4 +87,6 @@ $ cmake --build build --parallel 2
 
 ## 补练与源码
 
-现成关卡 CP19 留给学有余力的您当补练，题面咱们这里就不复述了。本课的源码在仓库里整份可查，入口咱们放在这里：[课程 42 的完整源码](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/42)。下一课咱们来写采样器，咱们按每秒十次采满一秒，采出来的就是十一个点，边界怎么不丢，到时候算给您看。
+请您连续调用两次 `frame`，中间不发时钟事件，检查等待符号有没有变化。再发一次 Tick，看看符号是否只前进一帧。
+
+本课源码：[`examples/lesson42.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/examples/lesson42.cpp)、[`spinner.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/spinner.hpp)。下一课咱们来写采样器，咱们按每秒十次采满一秒，采出来的就是十一个点，边界怎么不丢，到时候算给您看。

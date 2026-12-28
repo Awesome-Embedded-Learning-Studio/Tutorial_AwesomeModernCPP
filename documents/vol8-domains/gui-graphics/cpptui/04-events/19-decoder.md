@@ -158,15 +158,15 @@ ctest --test-dir build --output-on-failure
 Up, Esc
 ```
 
-四行输出跟咱们前面的推演一一对应，旧测试也照旧通过了。这轮实测咱们是在 WSL2 里的 Arch Linux 上做的，用的是 GCC 16.2.1 和 C++23 标准。这个主程序是单独调用 `Decoder` 的离线测试，所以它不接终端，按键怎么分包的那部分，咱们是拿手工喂进来的字节一个一个验过去的，Windows Terminal 下的字体和真人手感咱们没验证过，您在自己的终端里跑一遍就能对上。
+四行输出跟咱们前面的推演一一对应，旧测试也照旧通过了。这个主程序是单独调用 `Decoder` 的离线测试，所以它不接终端，按键怎么分包的那部分，咱们是拿手工喂进来的字节一个一个验过去的。
 
 ::: warning 这个解码器的边界
-CSI 这部分咱们只认最常见的形状，序列的开头是 `Esc [`，结尾落在 `@` 到 `~` 之间的字符上，长度到了 40 字节就封顶。xterm 还有别的引子和更长的序列，遇到的时候它会按超时整条交出，咱们当普通输入处理，方向键是不受影响的，那类键本课就不单独支持了。课上咱们只演示了上键，GitHub 上的[参考工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui)是四个成品程序，咱们课上跟着写的是它们的教学精简版，成品里上、下、左、右四个方向键的按键处理跟这里的课程版有差异，您往成品走的时候记得对一对。
+CSI 这部分咱们只认最常见的形状，序列的开头是 `Esc [`，结尾落在 `@` 到 `~` 之间的字符上，长度到了 40 字节就封顶。xterm 还有别的引子和更长的序列，遇到的时候它会按超时整条交出，咱们当普通输入处理，方向键是不受影响的，那类键本课就不单独支持了。课上咱们只演示了上键，GitHub 上的[参考工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/ch10-showcase)里有四个成品程序，咱们课上跟着写的是它们的教学精简版，成品里上、下、左、右四个方向键的按键处理跟这里的课程版有差异，您往成品走的时候记得对一对。
 :::
 
 ## 动手试一把
 
-练习 CP06 咱们正好可以拿这个类来练：咱们把半个“中”的字节（也就是 `"\xe4\xb8"`）喂了进去，再调 `pop(true)` 的时候，看看它交出来的是什么。答案是它交出的是替换字符 `U+FFFD`，屏幕上显示的多半是个问号方块，具体长什么样得看您的字体。这正说明咱们的输入框要等齐一个码点再收，咱们宁可在解码器里多等一轮，也别把半个字放进咱们的文本里。您还可以把 `"A\x1b"` 改成 `"A\x1b["` 再跑一遍，看看没超时的 `pop` 对攒着的半个序列怎么处理。
+请您再试一次不完整的输入：把半个“中”的字节（也就是 `"\xe4\xb8"`）喂了进去，再调 `pop(true)` 的时候，看看它交出来的是什么。答案是它交出的是替换字符 `U+FFFD`，屏幕上显示的多半是个问号方块，具体长什么样得看您的字体。这正说明咱们的输入框要等齐一个码点再收，咱们宁可在解码器里多等一轮，也别把半个字放进咱们的文本里。您还可以把 `"A\x1b"` 改成 `"A\x1b["` 再跑一遍，看看没超时的 `pop` 对攒着的半个序列怎么处理。
 
 ## 本课小结与下一步
 
@@ -174,7 +174,7 @@ CSI 这部分咱们只认最常见的形状，序列的开头是 `Esc [`，结�
 
 本课源码咱们也放出来，跟着敲的时候可以对照：
 
-[第 19 课的课程目录源码（只是跟着课程走的增量），咱们放在这里](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/19)
+本课源码：[`examples/lesson19.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch04-events/examples/lesson19.cpp)、[`terminal/decoder.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch04-events/terminal/decoder.hpp)。
 
 ## 参考
 

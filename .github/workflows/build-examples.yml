@@ -1,5 +1,5 @@
 # Build Examples Workflow
-# CppTUI has a dedicated Linux check in cpptui.yml.
+# cppos and cpptui have dedicated Linux build workflows.
 name: Build Examples
 
 on:

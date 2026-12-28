@@ -221,7 +221,7 @@ ctest --test-dir build --output-on-failure
 
 您在自己的终端里不带参数直接跑，程序是能正常进交互界面的，下面伪终端回放演示的就是它。
 
-笔者在 WSL2 里的 Arch Linux 上用 GCC 16.2.1 按 C++23 编译了程序，交互用的是伪终端。窗口一开始的尺寸是 88×26，按了两次回车，左上角的计数就从 0 加到了 2。接着笔者把窗口缩到了 60×12，又放大到了 92×28，画面重画了两次，左上角的计数一直是 2。咱们要看的正是接下来这一下：静置了 13 秒再按回车，计数就到了 3。程序要是把等待超时当成了输入结束，早就退出了。按了 `q` 退出后，终端的设置也恢复了原样。Windows Terminal 那边笔者没亲测。
+窗口一开始的尺寸是 88×26，按了两次回车，左上角的计数就从 0 加到了 2。接着笔者把窗口缩到了 60×12，又放大到了 92×28，画面重画了两次，左上角的计数一直是 2。咱们要看的正是接下来这一下：静置了 13 秒再按回车，计数就到了 3。程序要是把等待超时当成了输入结束，早就退出了。按了 `q` 退出后，终端的设置也恢复了原样。
 
 ::: warning 周期为零与尺寸检查
 `interval()` 交回 0 的时候应用收不到 tick，咱们别把它读成系统从此不醒了：poll 的上限 100 毫秒还在，程序静置的时候也会定期醒来查尺寸。尺寸咱们一律靠主动查询来拿，这一课咱们不装 SIGWINCH，信号跟多线程和缓冲区搅在一起的时候很麻烦，在咱们这个课程规模里代价大于收益。
@@ -229,15 +229,15 @@ ctest --test-dir build --output-on-failure
 
 ## 动手试一把
 
-您从[实验工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)导出选做题 CP08，改的是 `cp08-session/practice/user/lesson/main.cpp` 里的 `keep_running`。这回咱们让程序收到 Tick 或回车时继续等，按了 Ctrl+C 或者输入结束了才退出。您在 `cp08-session/practice` 里构建好练习后，跑 `ctest --test-dir build` 就能检查改得对不对了。想看每次的判断，您就跑 `./build/lesson --plain`，看四行的结果是不是依次为继续、继续、退出、退出。
+请您让程序静置一会儿，再按回车。等待超时后程序还应该能处理这次按键。请对照 `interact` 里处理超时和读取结束的分支，找出哪条路径会退出循环。
 
-课堂这边咱们另有一路扩展可以接着走，您注意它跟 CP08 不是一回事。您让 `Panel::interval()` 交回 `std::chrono::milliseconds(500)`，再在 `update` 里认出了 `Event::tick`，您就让计数自己往上走，静置的时候您看界面还在动，时钟在您手里就算接通了。您还可以把 `interact` 里的 `100ms` 改成 `1000ms`，再把窗口的边框拖一拖，您看看重绘迟钝了多少，这就是尺寸检查周期对操作手感的影响。
+您让 `Panel::interval()` 交回 `std::chrono::milliseconds(500)`，再在 `update` 里认出了 `Event::tick`，您就让计数自己往上走，静置的时候您看界面还在动，时钟在您手里就算接通了。您还可以把 `interact` 里的 `100ms` 改成 `1000ms`，再把窗口的边框拖一拖，您看看重绘迟钝了多少，这就是尺寸检查周期对操作手感的影响。
 
 ## 本课小结与下一步
 
 这一课咱们把等待和查尺寸的循环提取进了 `app`：应用交 `interval`、`update`、`frame` 三样，`interact` 管 poll 等待、50 毫秒的解码器余量、100 毫秒的尺寸检查，还把等待超时跟输入结束分了家。不过画面仍然是当场画到终端上的，您想把它存下来看看，或者重定向到文件的话，还有麻烦等着咱们。下一课咱们[把一帧界面保存成纯文本](22-preview.md)，交互模式重定向了就直接报错，`--plain 32 3` 出的纯文本一帧就退，`--ansi` 留着序列供咱们预览。
 
-咱们这一课的增量源码放在这里，就是 `app/loop.hpp`、`panel.hpp` 和换掉的 `main.cpp` 这几份，您想在自建工程里对照的话，就去翻[这一课的增量源码（`course/21` 目录）](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/21)。
+本课源码：[`app/loop.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch04-events/app/loop.hpp)、[`examples/lesson21.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch04-events/examples/lesson21.cpp)、[`panel.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch04-events/panel.hpp)。
 
 ## 参考
 

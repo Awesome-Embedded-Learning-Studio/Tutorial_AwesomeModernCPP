@@ -74,39 +74,12 @@ int main(int argc, char** argv) {
 
 ## 构建与实测
 
-咱们这轮实测在 WSL2 里的 Arch Linux 上做，交互走的是 Linux 伪终端，而咱们用的编译器是 GCC 16.2.1。配置和构建的输出咱们摘了一段，长日志里咱们只留配置收尾和构建收尾，其余的咱们省去。
-
-咱们配置工程，您照着敲下面的命令：
+请您在工程目录里配置并构建程序：
 
 ```bash
 cmake -S . -B build
-```
-
-输出咱们只留了配置收尾这几行：
-
-```text
--- The CXX compiler identification is GNU 16.2.1
--- Configuring done (0.2s)
--- Build files have been written to: /tmp/cppclass-48.zwwz9jqk/source/build
-```
-
-接着您构建：
-
-```bash
 cmake --build build --parallel 2
 ```
-
-构建的输出咱们只留收尾：
-
-```text
-[ 66%] Building CXX object CMakeFiles/text_test.dir/text_test.cpp.o
-[ 83%] Linking CXX executable text_test
-[ 83%] Built target text_test
-[100%] Linking CXX executable tui
-[100%] Built target tui
-```
-
-输出里的路径是笔者实测的目录，您那边会是您自己的工程目录，摘录里的 `text_test` 是工程里早就有的测试目标（咱们省去的还有 `status_test`），所以您看到别的目标名也不用奇怪。
 
 大窗口这一档的输出咱们看了一眼，跟上一课的输出几乎一样，所以 88 列 26 行的摘录咱们只贴标题行、均值峰值那一行和底部的按键提示行，中间的缩略图整块还有主图的盲文波形咱们整行省去，行尾的空格咱们也删了，行内截了一半的波形不展示，免得您以为画面里真有那样一条断线：
 
@@ -165,11 +138,11 @@ Q
 
 ## 试坏再改回的实验
 
-咱们拿大窗口那道分岔下手，咱们把 frame 里 `if (s.cols >= 68 && s.rows >= 15) return Monitor::frame(s);` 这一整行删掉，删完咱们单独编译了一份改动版，真的跑了一遍 88 列 26 行，咱们把命令和画面贴在下面：
+咱们拿大窗口那道分岔下手，咱们把 frame 里 `if (s.cols >= 68 && s.rows >= 15) return Monitor::frame(s);` 这一整行删掉，请您重新构建，看看 88 列 26 行的预览有什么变化：
 
 ```bash
-g++ -std=c++23 -Wall -Wextra -Wpedantic main.cpp -o variant
-./variant --plain 88 26
+cmake --build build --target tui
+./build/tui --plain 88 26
 ```
 
 摘录咱们留了头尾，中间那一大截空行加盲文咱们省去，行尾的填充空格照旧略去：
@@ -185,4 +158,4 @@ g++ -std=c++23 -Wall -Wextra -Wpedantic main.cpp -o variant
 
 下一课咱们换个检查方向，[用伪终端检查退出后的屏幕和输入](../09-integration/49-restore.md)要用程序模拟终端，被测的还是您手里这版 Responsive 仪表盘，咱们去核对 Q 和 Ctrl+C 退出以后，输出里有没有重新显示光标、关闭 SGR 鼠标编码和退出备用屏幕的指令。
 
-本课的源码咱们放在这里，您想对照就点过去：<https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/48>
+本课源码：[`main.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/main.cpp)、[`responsive.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/responsive.hpp)。

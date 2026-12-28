@@ -83,7 +83,7 @@ cmake --build build --parallel 2
 ./build/tui --plain 52 8
 ```
 
-咱们这边（GCC 16.2.1、Linux 伪终端）的输出如下（`--plain` 之下那些移动光标、设颜色的控制字节不会以普通文本出现，画面里只留下了字符本身）：
+咱们看到的输出如下（`--plain` 之下那些移动光标、设颜色的控制字节不会以普通文本出现，画面里只留下了字符本身）：
 
 ```text
  计数  0
@@ -98,6 +98,6 @@ cmake --build build --parallel 2
 
 到这里请您看着画面做个判断：光看 ▼ 的位置，按了 Tab 之后它是向前挪的还是向后绕的？只有两枚按钮的情况下，前进一格和后退一格其实落在同一处，画面是一模一样的，答案也就分不出来了。想把这俩方向分别看清楚的话，咱们就得凑够三枚按钮，这正是结尾练习请您动手的事。下一节咱们接着加一枚加十，顺带把固定的布局换成弹性分栏，剩余的宽度按份数分。
 
-您想自己验证绕回的话，把练习做完是最顺的路：CP15 请您去改 `libs/ui/src/desktop.cpp` 里的 `Desktop::traverse`，让 Shift+Tab 按可聚焦控件的数量算反向步长，而测试那头还要咱们照顾禁用项和空布局这几种情况。做完之后咱们建议您往按钮行临时添上第三枚按钮，这么看更直观，而后从清零上按 Shift+Tab，看看焦点绕回的是行尾还是原地，试完了记得把临时按钮撤掉。
+只有两个按钮时，往前走一步和往后走一步都会选中另一个。请您临时加上第三个按钮，把焦点放在第一个按钮上，按 Shift+Tab，检查焦点能不能绕回最后一个。再按 Tab，焦点应该回到第一个。
 
-本课的完整源码咱们放在 [GitHub 上的 course/30 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/30)，想对照的话可以整份取回去跑。
+本课源码：[`examples/lesson30.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/examples/lesson30.cpp)、[`tiny_counter.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/tiny_counter.hpp)。

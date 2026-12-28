@@ -85,7 +85,7 @@ ctest --test-dir build --output-on-failure
 100% tests passed out of 2
 ```
 
-两个旧测试照旧通过了，说明 `wave.hpp` 没被咱们碰坏。笔者运行 `./build/tui`，在伪终端里回放了一个 A 键，程序打出了 `byte=65`，那是字母 A 的 ASCII 码，这个字节没等回车就到了。笔者再回放 Ctrl+C，程序打出了 `byte=3`。您按下的 Ctrl+C 本来就是控制字符 ETX，信号生成的开关一关，它就退回成一个普通的字节。您什么都不敲，三秒后程序打出了 `没有读到字节`。笔者另开一个窗口验过，超时之后咱们在原终端照常敲命令，说明设置确实还回去了。笔者换成重定向跑，程序打出了 `需要交互终端`，退出的码是 1，因为标准输入其实根本不是终端，`tcgetattr` 第一步就自己失败了。这些实测都是笔者在 WSL2 里的 Arch Linux 上做的，编译器的版本是 GCC 16.2.1，C++ 标准用的是 C++23，按键走的是 Linux 伪终端回放。Windows Terminal 那边笔者没验过，不过命令本身是一样的。
+两个旧测试照旧通过了，说明 `wave.hpp` 没被咱们碰坏。笔者运行 `./build/tui`，在伪终端里回放了一个 A 键，程序打出了 `byte=65`，那是字母 A 的 ASCII 码，这个字节没等回车就到了。笔者再回放 Ctrl+C，程序打出了 `byte=3`。您按下的 Ctrl+C 本来就是控制字符 ETX，信号生成的开关一关，它就退回成一个普通的字节。您什么都不敲，三秒后程序打出了 `没有读到字节`。笔者另开一个窗口验过，超时之后咱们在原终端照常敲命令，说明设置确实还回去了。笔者换成重定向跑，程序打出了 `需要交互终端`，退出的码是 1，因为标准输入其实根本不是终端，`tcgetattr` 第一步就自己失败了。
 
 ::: warning 恢复只护住正常路径
 恢复设置那行只有 `main` 顺顺当当地走到才会执行。程序要是半路崩溃、被 kill 掉了，终端就留在了原始模式里，您敲什么屏幕都不显示，回车也不攒行了。救援的办法是另开一个终端窗口，您对着出事的终端跑 `stty sane`，它只改出事的终端，别去动 shell 的全局配置。笔者还要把一件事说在明处：本课的 `read` 只取一个字节，只测单字节的按键，您按方向键和功能键，一下连发出来的字节就有好几个，得等后面的课。咱们非交互运行时到不了原始模式，用重定向或管道跑都会报错退出了。
@@ -97,11 +97,9 @@ ctest --test-dir build --output-on-failure
 
 ## 本课小结与下一步
 
-本课咱们存下终端原设置，用 `cfmakeraw` 进了原始模式，`poll` 等三秒收了一个字节，正常路径上把设置还了回去，行模式、回显和信号生成是三个独立的开关也分别认过了。可恢复只写在 `main` 的正常路径上，崩一下就没了，下一课要解决的就是这个：用 C++23 的 `std::expected` 报告打开终端的结果，让会话对象在析构的时候恢复设置，提前返回、抛出异常、移交对象咱们都试一遍。
+本课咱们存下终端原设置，用 `cfmakeraw` 进了原始模式，`poll` 等三秒收了一个字节，正常路径上把设置还了回去，行模式、回显和信号生成是三个独立的开关也分别认过了。可恢复只写在 `main` 的正常路径上，崩一下就没了，下一课要解决的就是这个：用 `std::expected` 报告打开终端的结果，让会话对象在析构的时候恢复设置，提前返回、抛出异常、移交对象咱们都试一遍。
 
-本课的增量源码笔者放在这里，您想对照可以打开，完整工程还是咱们在 `~/my-tui` 里按课演进的：
-
-[第 17 课源码目录（笔者按课写的增量）](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/17)
+本课源码：[`examples/lesson17.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch04-events/examples/lesson17.cpp)。
 
 ## 参考
 

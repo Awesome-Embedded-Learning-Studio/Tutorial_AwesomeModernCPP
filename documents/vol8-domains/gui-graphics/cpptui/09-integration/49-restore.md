@@ -17,9 +17,9 @@ current_status:
 
 # 用伪终端检查退出后的屏幕和输入
 
-[上一节](../08-monitor/48-narrow.md)咱们把仪表盘压到了三十列、八行，按键提示里还留着 Q 退出的字样。咱们敲一个 Q 看看终端有没有恢复原样，再跑一遍时您换成 Ctrl+C 试试。咱们用的是原始模式，您按下 Ctrl+C 时，终端送来的是字节 `0x03`，事件循环读到它就正常返回了。咱们在这里没给程序发 `SIGINT` 信号。这样的验证又慢又容易漏，所以笔者把 tty_test.cpp 写好放进了参考仓库的 course/49 目录，您把它取回来放进自己的工程，就让程序替咱们验。
+[上一节](../08-monitor/48-narrow.md)咱们把仪表盘压到了三十列、八行，按键提示里还留着 Q 退出的字样。咱们敲一个 Q 看看终端有没有恢复原样，再跑一遍时您换成 Ctrl+C 试试。咱们用的是原始模式，您按下 Ctrl+C 时，终端送来的是字节 `0x03`，事件循环读到它就正常返回了。咱们在这里没给程序发 `SIGINT` 信号。这样的验证又慢又容易漏，所以笔者把 tty_test.cpp 写好放进了第九站的 `ch09-integration` 目录，您把它取回来放进自己的工程，就让程序替咱们验。
 
-tty_test 靠的东西叫伪终端，`man 7` 里的 [pty(7)](https://man7.org/linux/man-pages/man7/pty.7.html) 讲的就是它。刚到 WSL 的读者可以这么理解：伪终端是内核里的一对设备，咱们平时管两头叫主端和从端。被测的程序坐在从端那头，它以为自己连的是一台真终端。咱们的测试程序拿着主端，咱们能读它画出来的画面，咱们也能把按键塞给它，所以两边谁也糊弄不了谁。
+tty_test 靠的东西叫伪终端，`man 7` 里的 [pty(7)](https://man7.org/linux/man-pages/man7/pty.7.html) 讲的就是它。伪终端是内核里的一对设备，咱们平时管两头叫主端和从端。被测的程序坐在从端那头，它以为自己连的是一台真终端。咱们的测试程序拿着主端，咱们能读它画出来的画面，咱们也能把按键塞给它，所以两边谁也糊弄不了谁。
 
 ## 开一对伪终端，咱们把基准设置存下来
 
@@ -130,27 +130,26 @@ main 让 check 跑了两遍，咱们把字符 Q 发过去，它那一遍过了�
 
 ## 跑一遍看看
 
-咱们接着用前几课一直用的那个工程，也就是您手里的 ~/my-tui，把文末 course/49 链接里的 tty_test.cpp 取回来，让它跟 main.cpp 待在您工程的同一层就行，界面代码咱们一行都没动过。构建还是咱们熟悉的老路子：
+请您把文末的 `tty_test.cpp` 放到 `~/my-tui`，和 `main.cpp` 放在一起。请在自己工程的 `CMakeLists.txt` 末尾加上这两行：
 
-```text
-$ cmake -S . -B build
-$ cmake --build build --parallel 2
+```cmake
+add_executable(tty_test tty_test.cpp)
+target_link_libraries(tty_test PRIVATE base)
 ```
 
-测试程序咱们没让它进 CMake，咱们单独编它就行：
+请您重新构建，再把被测程序的路径传给测试：
 
-```text
-$ g++ -std=c++23 -Wall -Wextra -Wpedantic tty_test.cpp -o tty_test
+```bash
+cmake -S . -B build
+cmake --build build
+./build/tty_test ./build/tui
 ```
 
-咱们跑的时候，把被测程序的路径传给它：
-
 ```text
-$ ./tty_test ./build/tui
 Q and Ctrl+C: restored
 ```
 
-Q 和 Ctrl+C 两遍都过了。这一轮是笔者在 WSL2 的 Arch Linux 上，用 GCC 16.2.1 和 C++23 实测的。桌面环境里的直接交互、原生 Windows 的控制台，咱们没试，咱们也不在这里替它们打包票。还有一层咱们得说清：运行环境连伪终端都开不出来的话，咱们调用 `posix_openpt` 就会直接失败，check 返回的是 false，失败说明的只是环境受限，咱们不能把它拿来当“还原没做到”的证据。
+Q 和 Ctrl+C 两遍都过了。还有一层咱们得说清：运行环境连伪终端都开不出来的话，咱们调用 `posix_openpt` 就会直接失败，check 返回的是 false，失败说明的只是环境受限，咱们不能把它拿来当“还原没做到”的证据。
 
 > 您要是想亲手看它抓问题，可以把第 18 课 terminal/session.hpp 的析构函数里发 `\x1b[?25h` 的那一段从字符串里拿掉，别把整行一起注释掉了，免得复位颜色和退备用屏幕的指令跟着丢。编好了再跑一遍，这时候输出里就找不到 `\x1b[?25h` 了，check 就过不去了，程序最后退出的返回码就是 1。这个对照笔者没单独跑过，上面的预期是从代码推出来的，您跑完要是结果跟预期不一样的话，就按您实际看到的来。试完了记得把那一段放回去，再编一遍界面就正常了。
 
@@ -159,4 +158,4 @@ Q 和 Ctrl+C 两遍都过了。这一轮是笔者在 WSL2 的 Arch Linux 上，�
 ## 参考资料
 
 - [pty(7) — Linux manual page](https://man7.org/linux/man-pages/man7/pty.7.html)
-- [本课源码（course/49）](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/49)
+- 本课源码：[`tty_test.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch09-integration/tty_test.cpp)。

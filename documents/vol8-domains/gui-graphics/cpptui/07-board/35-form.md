@@ -134,7 +134,6 @@ cmake --build build --parallel 2
 ```text
                         TinyBoard  模拟配置
 
-
   工程名                             ▄█▄▄█▄
   温度记录仪                        ██▀██▀██
                                      ▀█▀▀█▀
@@ -143,16 +142,10 @@ cmake --build build --parallel 2
   F103C8                            [x] USART
                                     [ ] SPI
 
-
                                     采样频率  21 Hz
                                     -----#----------------------
 
-
-
   [预览]        [记录]
-
-
-
 
   Tab 切换   空格勾选   方向键调整   Q 退出
 
@@ -168,4 +161,4 @@ cmake --build build --parallel 2
 
 咱们有两处只画着、还不生效，咱们在这里得说清楚才行，免得您误会。工程名 `温度记录仪` 虽然显示在表单上了，但是这一课还没有编辑框，您按什么键它都不变，字符怎么定位、选中怎么替换，就是下一课的正题了。`[预览]` 和 `[记录]` 只是两个能停焦点的占位按钮，您按回车也没反应，要等后面几课咱们把功能填进去。
 
-本课的源码在这里，咱们把整个 course/35 目录都放出来了，您可以对照着走一遍：[本课源码 course/35](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/35)。
+本课源码：[`form.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/form.hpp)、[`examples/lesson35.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/examples/lesson35.cpp)。

@@ -53,7 +53,7 @@ std::string text{char(0xe0 | (u >> 12)), char(0x80 | ((u >> 6) & 63)),
                  char(0x80 | (u & 63))};
 ```
 
-字型这头也交代一句：Linux 发行版常装的 DejaVu Sans 带着这一区段的字形，咱们这轮实测的终端里能正常显出点阵。但笔者没法替您保证手头每款字体都收了它，缺了字形就只见空白或方框，读屏软件会不会把图案念成有意义的语义，那也不是这一课管的事，咱们只管字节发得对不对。
+如果您看到的是方框或空白，请检查终端字体有没有相应的盲文字形。咱们也可以用 `od` 核对程序输出的字节。
 
 ## plot/dots.hpp 全文
 
@@ -115,31 +115,12 @@ int main() {
 
 画布咱们就给一格，`Dots` 也圈在同样的格子里，正好把一个盲文字符的八个点全摆开了。第一轮咱们把左列的四个点挨个叠上，打出来咱们看一眼，第二轮再把右列的四个点也叠满了，末尾还往已经有点的位置补了一个点。`main` 拿 `plain()` 的结果当验收，要看到了 `⣿` 才返回 0。
 
-咱们在这轮实测里用的是 WSL2 内的 Arch Linux，交互走的是 Linux 伪终端，编译用的是 GCC 16.2.1。接着咱们跑配置命令，摘录的输出如下（删节）。
+请您在工程目录里配置并构建程序：
 
-```console
-$ cmake -S . -B build
--- The CXX compiler identification is GNU 16.2.1
--- Check for working CXX compiler: /usr/sbin/c++ - skipped
--- Configuring done (0.2s)
+```bash
+cmake -S . -B build
+cmake --build build --parallel 2
 ```
-
-摘录保留了识别编译器、检查编译器和配置完成这三行，探测 ABI、探测编译特性之类的输出行笔者删去了，写有笔者实测目录的那行 Build files 也删了，您那边配置完会在您自己的工程目录里得到同样的行。
-
-咱们接着把工程编一遍，摘录的输出如下（删节）。
-
-```console
-$ cmake --build build --parallel 2
-[ 16%] Building CXX object CMakeFiles/status_test.dir/status_test.cpp.o
-[ 33%] Building CXX object CMakeFiles/tui.dir/main.cpp.o
-[ 50%] Linking CXX executable status_test
-[ 50%] Built target status_test
-[ 66%] Building CXX object CMakeFiles/text_test.dir/text_test.cpp.o
-[ 83%] Linking CXX executable tui
-[ 83%] Built target tui
-```
-
-上面的输出是笔者删节过的。列表里的 `status_test` 和 `text_test` 是工程里早就有的测试目标，`plot/dots.hpp` 是纯的头文件，它跟着 `main.cpp` 在 `tui` 目标里一起编过了，CMake 里并不存在单独的 `plot` 编译目标，所以列表里看不见它。这个头文件库的验收，靠的就是 `main.cpp` 能把它包含进来并且用得动。
 
 ```console
 $ ./build/tui
@@ -147,7 +128,7 @@ $ ./build/tui
 ⣿
 ```
 
-咱们跑的是 build 目录里 cmake 编出来的 `tui`，手工 `g++` 命令生成的旧执行文件早就不用了。输出是逐字如上的，两行没有别的字。首行画的是左列的四点，掩码是位 0、1、2、6 合起来的 71，0x2800 加上 71 得出的字符正是 `⡇`。末行把右列也填满了，最后一轮还把 `point(1, 3)` 补到了已有点上，掩码叠到了 255，八个点其实一个都没有少，位置也和手画的编号图对得上。咱们核过退出码了，程序返回的是 0，验收就这样过了。
+咱们跑的是 build 目录里 cmake 编出来的 `tui`。输出是逐字如上的，两行没有别的字。首行画的是左列的四点，掩码是位 0、1、2、6 合起来的 71，0x2800 加上 71 得出的字符正是 `⡇`。末行把右列也填满了，最后一轮还把 `point(1, 3)` 补到了已有点上，掩码叠到了 255，八个点其实一个都没有少，位置也和手画的编号图对得上。咱们核过退出码了，程序返回的是 0，验收就这样过了。
 
 ## 两个动手实验
 
@@ -161,6 +142,6 @@ constexpr int bits[4][2] = {{0, 1}, {2, 3}, {4, 5}, {6, 7}};
 
 咱们只看末行的 `⣿` 能发现错误吗？八个点全亮时，位序的错误正好藏住了。请您对照首行只画左列的结果：错误的表会画出 `⡕`。按上文的编号改回去，再看首行是不是恢复成了 `⡇`。
 
-想再往前走的话，课外的可选关卡 CP21 可以当补练，主线是不依赖它的，咱们跳过去也不影响下一课。下一课咱们把散点连成折线，[少了一段采样，折线该在哪里断开？](46-gaps.md)要解决的就是缺值的那段怎么断得干净。
+请您在同一格里依次点亮左边四个点和右边四个点，检查 `⡇` 能否变成 `⣿`。再画一次同一个点，它应该仍然亮着。下一课咱们把散点连成折线，[少了一段采样，折线该在哪里断开？](46-gaps.md)要解决的就是缺值的那段怎么断得干净。
 
-咱们把本课的源码放在这里：<https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/45>
+本课源码：[`examples/lesson45.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/examples/lesson45.cpp)、[`plot/dots.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/plot/dots.hpp)。

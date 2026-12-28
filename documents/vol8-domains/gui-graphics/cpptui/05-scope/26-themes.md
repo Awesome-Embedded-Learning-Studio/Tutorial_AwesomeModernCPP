@@ -102,7 +102,7 @@ ctest --test-dir build --output-on-failure
 
 ![按 48 列 14 行的预览逐格重绘，四条通道均已打开，焦点在 SCK，分隔线右侧显示波形](../images/lesson26-themes.svg)
 
-纯文本预览里颜色是显不出来的，所以交互的部分笔者在伪终端里回放了：48 列 14 行的画面里笔者连按三下 T，配色依次换过了暗色系、加亮系和默认色，走了一圈回到起点，每按一下画面当场就换了色。咱们把分隔线往左拖，波形的空间就撑开了，往右拖的话名称区变宽，波形区反而收窄了。窗口缩窄之后波形区的列数不够，标签就从右边裁掉了一截。咱们按空格关掉一路，剩下的三路各占各的行，谁也不会挪去补空位的，关掉的行就那么空着了。这轮实测跑在 WSL2 里的 Arch Linux 上，编译器用的是 GCC 16.2.1，标准用的是 C++23，按键是 Linux 伪终端的回放，Windows Terminal 那边的表现您有兴趣可以自己验证。
+纯文本预览里颜色是显不出来的，所以交互的部分笔者在伪终端里回放了：48 列 14 行的画面里笔者连按三下 T，配色依次换过了暗色系、加亮系和默认色，走了一圈回到起点，每按一下画面当场就换了色。咱们把分隔线往左拖，波形的空间就撑开了，往右拖的话名称区变宽，波形区反而收窄了。窗口缩窄之后波形区的列数不够，标签就从右边裁掉了一截。咱们按空格关掉一路，剩下的三路各占各的行，谁也不会挪去补空位的，关掉的行就那么空着了。
 
 ## 动手试一把
 
@@ -112,10 +112,8 @@ ctest --test-dir build --output-on-failure
 
 这一课咱们给 TinyScope 装上了轮换配色的 T 键，您每按一下，咱们看到的配色就换到下一套，您转到第三套之后再按一下，咱们就又绕回了起点。三套颜色咱们是按通道的角色定的：时钟的 SCK、发送的 MOSI、接收的 MISO、片选的 CS 各领各的色，第三套咱们拿它把颜色全交回终端，而咱们说的默认色是跟着您的主题走的，咱们不能把它跟白色画上等号。咱们还对着代码和实测看清了一个差别：只有咱们亲手拖动分隔线，波形的空间才会扩展，您也不会看到剩下的通道重排去占满空位，空下来的行就那么空着了。
 
-练习 CP11 是咱们留给您的独立补练，咱们只改一件事：把空格从关掉一路改成只切换当前通道。
+请您按 ↓、空格、↑，看看焦点回到 SCK 后，MOSI 是否仍然关闭。再按一次空格，这次应该只有 SCK 改变状态。
 
 下一课咱们要解决鼠标的依赖，咱们给每个鼠标动作都配上对应的键，您全程不碰鼠标也能走完 TinyScope。那您切到默认色那套之后，焦点会落在哪儿、您还分不分得清各路的开与关呢？颜色不该是咱们唯一的信息载体，对比度咱们得按角色查，这些咱们留到下一课一起看。
 
-本课源码咱们放在下面，仓库里的 `course/26` 目录只是本课的增量，拿来当完整的工程还不够：
-
-[咱们这一课的增量源码（`cpptui/course/26` 目录）](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/26)
+本课源码：[`main.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch05-scope/main.cpp)、[`tiny_scope.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch05-scope/tiny_scope.hpp)。

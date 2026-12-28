@@ -111,7 +111,6 @@ ctest --test-dir build --output-on-failure
 ```text
 32x3 Enter=0 Q 退出
 
-
 ```
 
 咱们给 `--ansi` 喂同一份画布，交出来的却是控制序列，开头是清屏加光标归位的那一批（`\x1b[2J` 和 `\x1b[1;1H`），一帧交完就退出了，拿回来的是退出码 0。咱们把两种输出各重定向到一个文件，`diff` 一下就能看出纯文本和序列的差别。预览的分支没打开过 `Session`，终端的属性一个字节没动，跑完命令行还在原来的模式里。
@@ -128,15 +127,13 @@ usage: tui [--plain | --ansi] [columns rows]
 
 拿到的是退出码 2。行列数笔者传过 0、传过 513、传过 `32abc`，全在 `dimension` 那一关退了回来，打的也是这行用法说明。咱们不带参数、把标准输出重定向到文件里，文件依然是空的，`需要交互终端` 这句打在了终端上，它走的是标准错误，咱们查到的退出码是 1，终端的模式没被动过。
 
-实测在 WSL2 里的 Arch Linux 加 GCC 16.2.1、C++23 下做，上面的输出都能对上号。交互路径咱们另在伪终端里回放过：回车计数照常涨，Ctrl+C 干净退出了，屏幕模式也恢复了。您在别的终端模拟器里跑的时候，结果怎么样，欢迎告诉笔者。
-
 ::: warning 预览尺寸是定值
-您带 `--plain` 或 `--ansi` 却不给行列数时，画布按默认的 88 列 26 行画，与当前终端窗口的实际大小无关，咱们没有让它自己去适配窗口。想让预览跟着命令行参数走的话，见下面的练习 CP09。
+您带 `--plain` 或 `--ansi` 却不给行列数时，画布按默认的 88 列 26 行画，与当前终端窗口的实际大小无关，咱们没有让它自己去适配窗口。想让预览跟着命令行参数走的话，见下面的练习。
 :::
 
 ## 动手试一把
 
-您可以选做练习 CP09。咱们刚写的 `run` 和参考工程都按列数、行数的顺序读参数。只有导出的练习里，`Driver::Driver` 故意把行列读反了，结果短的一边放不下标题。您打开 `cp09-loop/practice/libs/app/src/app.cpp`，沿用已有的 `dimension` 校验，把 `--plain 列数 行数` 的参数顺序改回来。
+请您在 `app/run.hpp` 里暂时交换列数和行数的解析顺序，再用 `--plain 32 3` 预览。输出变成了多少行？把次序改回来，保留 `dimension` 对两个参数的检查。
 
 您改完拿 `--plain 32 3` 敲一遍，就该看到您指定的 32 列、3 行。您再换成 `--plain 40 5`，咱们期望得到 40 列、5 行。交互模式下您敲回车，咱们就能看见计数照常涨。最后您把宽度改成 0 试一下，您想一想，预览的参数错了的话，程序应不应该接管终端？
 
@@ -144,7 +141,7 @@ usage: tui [--plain | --ansi] [columns rows]
 
 这一课咱们给程序装上了参数入口，不带参数就走交互的老路，`--plain` 交出一帧纯文本就退出了，`--ansi` 留着控制序列供咱们预览，尺寸参数咱们用 `from_chars` 连尾巴一起查，错的和超界的都退回用法说明。下一课[高亮移走了，为什么通道还关着？](../05-scope/23-channels.md)用一个行号记录焦点，给每条通道各留一个自己的开关，把通道数改成从开关里算出来的数。
 
-咱们把本课的增量源码放在仓库的 [course/22 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/22)里了。
+本课源码：[`app/run.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch04-events/app/run.hpp)、[`main.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch04-events/main.cpp)。
 
 ## 参考
 

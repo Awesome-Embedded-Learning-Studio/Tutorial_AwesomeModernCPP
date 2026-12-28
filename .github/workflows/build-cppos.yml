@@ -3,8 +3,13 @@ name: Build cppos
 on:
   pull_request:
     paths:
-      - 'code/volumn_codes/vol8-labs/cppos/**'
-      - '.github/workflows/build-cppos.yml'
+      - 'code/volumn_codes/vol8-labs/cppos/**/*.cpp'
+      - 'code/volumn_codes/vol8-labs/cppos/**/*.hpp'
+      - 'code/volumn_codes/vol8-labs/cppos/**/*.h'
+      - 'code/volumn_codes/vol8-labs/cppos/**/*.S'
+      - 'code/volumn_codes/vol8-labs/cppos/**/*.ld'
+      - 'code/volumn_codes/vol8-labs/cppos/**/CMakeLists.txt'
+      - 'code/volumn_codes/vol8-labs/cppos/**/*.cmake'
   workflow_dispatch:
 
 permissions:
@@ -63,13 +68,11 @@ jobs:
       - name: Build and test each station
         run: |
           riscv-none-elf-g++ --version
-          bios="${CPPOS_SBI:-/usr/share/qemu/opensbi-riscv64-generic-fw_dynamic.bin}"
-          test -r "$bios"
 
           for station in ch[0-9][0-9]-*; do
             echo "::group::$station"
             out="$RUNNER_TEMP/cppos-build/$station"
-            cmake -S "$station" -B "$out" -G Ninja -DBUILD_TESTING=ON -DCPPOS_SBI="$bios"
+            cmake -S "$station" -B "$out" -G Ninja -DBUILD_TESTING=ON
             cmake --build "$out" --parallel 4 --target check
             echo '::endgroup::'
           done

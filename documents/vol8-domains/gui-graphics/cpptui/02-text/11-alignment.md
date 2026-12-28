@@ -117,4 +117,4 @@ SCK        9.5 Hz
 
 ## 源码
 
-本课代码放在仓库的 [course/11 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/11)，上一节的 [拿自己的终端核对列宽](10-width-probe.md) 也值得咱们回头翻一遍。
+本课源码：[`base/align.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch02-text/base/align.hpp)、[`main.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch02-text/main.cpp)。

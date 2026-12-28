@@ -78,11 +78,19 @@ int main() {
 #endif
 ```
 
-编译和运行各只要一条命令就够了，您在 `~/my-tui` 目录里敲就行，命令是这样的：
+咱们把验收程序和界面分成两个目标，方便单独检查退出码。请在自己工程的 `CMakeLists.txt` 末尾加上这两行：
+
+```cmake
+add_executable(tasks_test tasks_test.cpp)
+target_link_libraries(tasks_test PRIVATE base)
+```
+
+回到 `~/my-tui`，构建并运行测试：
 
 ```bash
-g++ -std=c++23 -Wall -Wextra -Wpedantic tasks_test.cpp -o tasks_test
-./tasks_test
+cmake -S . -B build
+cmake --build build --target tasks_test
+./build/tasks_test
 ```
 
 编好了跑起来，您见着的画面就是下面这样：
@@ -94,7 +102,9 @@ g++ -std=c++23 -Wall -Wextra -Wpedantic tasks_test.cpp -o tasks_test
 仅展示模拟数据，请实现 viewer.hpp 再验收。
 ```
 
-现在目录里还没有您的 `viewer.hpp`，所以编译器走了 `#else` 那半边，程序打印模拟数据之后就把退出码给到了 77，您拿 `echo $?` 一验就能见着，这个数其实不算通过。退出码的含义咱们一条一条列清楚，方便您对着改：
+第一次编译时还没有您的 `viewer.hpp`，所以编译器走了 `#else` 那半边，程序打印模拟数据之后就把退出码给到了 77，您拿 `echo $?` 一验就能见着，这个数其实不算通过。
+
+第一次新建 `viewer.hpp` 后，请您用 `cmake --build build --target tasks_test --clean-first` 重新编译，避免继续运行之前只显示模拟数据的程序。以后再改这个头文件，正常构建就可以了。请按下面的退出码检查结果：
 
 - 0：五关全过，自动测试算是过了，`interval` 和接入主循环后的实际切换、缩窗还得您再验。
 - 1：68 列 24 行的整帧里找不到 `> 编译`，初始画面没把选中项标出来。
@@ -103,16 +113,16 @@ g++ -std=c++23 -Wall -Wextra -Wpedantic tasks_test.cpp -o tasks_test
 - 4：缩到 30 列 8 行后找不到 `> 链接` 或 `60%`，小窗口丢的信息太多。
 - 5：按 `Q` 时 `update` 交了真，退出键没按约定交假。
 
-毕业验收请您看 `tasks_test` 的退出码。咱们在[第 51 课的回放验收](51-replay.md)里跑过的六项 CTest 测试，只有 `ui.replay` 把四个界面的按键操作放到了一起。第 52 课的 `history_test` 是咱们另行编译的。您把这些旧测试全跑一遍，也验不到您刚写的 `Viewer`。等 `tasks_test` 返回了 0，也只说明自动测试过了，而五关并没有查 `interval`，您还得在 `main.cpp` 里构造自己的 `Viewer`，把它交给库里的 `tui::run`。实测的做法就是等咱们把它接入了事件循环，跑起来以后您用键盘切到链接任务，咱们又把窗口缩到 30 列 8 行，您还能看清 `> 链接` 和 `60%` 吗？两边都实测过了，咱们才能说这道题整题合格。
+毕业验收请您看 `tasks_test` 的退出码。咱们在[第 51 课的回放验收](51-replay.md)里跑过的六项 CTest 测试，只有 `ui.replay` 把四个界面的按键操作放到了一起。第 52 课的 `history_test` 只检查了历史图。这些旧测试没有检查您刚写的 `Viewer`。如果您直接构建第九站，CTest 还会运行 `graduation.viewer`，缺少 `viewer.hpp` 时会显示 `Skipped`。等 `tasks_test` 返回了 0，也只说明自动测试过了，而五关并没有查 `interval`，您还得在 `main.cpp` 里构造自己的 `Viewer`，把它交给库里的 `tui::run`。实测的做法就是等咱们把它接入了事件循环，跑起来以后您用键盘切到链接任务，咱们又把窗口缩到 30 列 8 行，您还能看清 `> 链接` 和 `60%` 吗？两边都实测过了，咱们才能说这道题整题合格。
 
 ## 一个能试错又改回的小实验
 
-您要是想知道第 4 关卡得多严，可以故意把小窗口的信息藏一藏试试。做法是在自己的 `frame` 里加个条件，只有宽度够 40 列的时候才画百分比，这样 30 列 8 行的画面里就找不到 `60%` 了，而按 `tasks.hpp` 里的判断，重新编好了程序再跑，退出码其实就会从 0 变成 4，`echo $?` 一眼就见着了。看完了记得把这个条件删掉，再编好了再跑，退出码回到了 0，就说明改回来了。
+您要是想验证第 4 项检查，可以故意把小窗口的信息藏一藏试试。做法是在自己的 `frame` 里加个条件，只有宽度够 40 列的时候才画百分比，这样 30 列 8 行的画面里就找不到 `60%` 了，而按 `tasks.hpp` 里的判断，重新编好了程序再跑，退出码其实就会从 0 变成 4，`echo $?` 一眼就见着了。看完了记得把这个条件删掉，再编好了再跑，退出码回到了 0，就说明改回来了。
 
 ## 哪些验过，哪些还没
 
-笔者的实测是在 WSL2 里的 Arch Linux 上做的，编译器用的是 GCC 16.2.1，`tasks_test` 是直接调用 `Viewer` 的单元测试，跑的是编译好的程序，咱们没有让键盘经过伪终端回放，喂给它的事件都在代码里写死了。为了核对退出码的行为，笔者还照着 `tasks.hpp` 写过一版临时的 `viewer.hpp`，写好了放在 `/tmp` 里跑，五关全过了，见着的退出码是 0，故意让它不处理向下键的话，退出码就变成了 3。桌面环境里的手动交互和原生 Windows 的控制台笔者没验过，您在自己机器上跑的时候，就以实际见到的为准。
+`tasks_test` 是直接调用 `Viewer` 的单元测试，跑的是编译好的程序，咱们没有让键盘经过伪终端回放，喂给它的事件都在代码里写死了。为了核对退出码的行为，笔者还照着 `tasks.hpp` 写过一版临时的 `viewer.hpp`，写好了放在 `/tmp` 里跑，五关全过了，见着的退出码是 0，故意让它不处理向下键的话，退出码就变成了 3。
 
 ## 本课源码
 
-- [course/53 目录（tasks.hpp 与 tasks_test.cpp）](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/53)
+- [`tasks.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch09-integration/tasks.hpp)、[`tasks_test.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch09-integration/tasks_test.cpp)。

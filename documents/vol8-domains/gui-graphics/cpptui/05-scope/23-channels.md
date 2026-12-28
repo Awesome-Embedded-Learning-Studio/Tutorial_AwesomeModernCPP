@@ -119,7 +119,7 @@ ctest --test-dir build --output-on-failure
 
 ![按 48 列 14 行的预览逐格重绘，四条通道均已打开，焦点在 SCK，分隔线右侧显示波形](../images/lesson23-scope.svg)
 
-状态行的 `4/4` 就是从 `enabled` 里现数出来的。交互那半笔者在伪终端里回放按键验过：跑的是 `./build/tui`，按 `↓` 把焦点挪到了 MOSI，高亮 `>` 落在了第二路，接着笔者按了一次空格，`[x]` 变成了 `[ ]`，右边的波形换成一格 `通道已关闭`，状态行也就掉成了 `3/4`。接着笔者按 `↑`，高亮就回到了 SCK 那一行，这一段笔者又补了一次空格一起回放，状态行就掉成了 `2/4`，关掉的就是 SCK 自己，MOSI 那一行的 `[ ]` 还留在原来的位置，而波形也没有回来。所以要把 MOSI 重新打开，照代码推算的话，您得把焦点挪回它那一行再按空格，焦点和开关各记各的，所以谁也冲不掉谁。上面这些按键笔者都在 WSL2 的 Arch Linux 上实测过，用的是 GCC 16.2.1 和 C++23，按键是拿 Linux 伪终端回放的，Windows Terminal 的字体和真人手动操作笔者没验证过。
+状态行的 `4/4` 就是从 `enabled` 里现数出来的。交互那半笔者在伪终端里回放按键验过：跑的是 `./build/tui`，按 `↓` 把焦点挪到了 MOSI，高亮 `>` 落在了第二路，接着笔者按了一次空格，`[x]` 变成了 `[ ]`，右边的波形换成一格 `通道已关闭`，状态行也就掉成了 `3/4`。接着笔者按 `↑`，高亮就回到了 SCK 那一行，这一段笔者又补了一次空格一起回放，状态行就掉成了 `2/4`，关掉的就是 SCK 自己，MOSI 那一行的 `[ ]` 还留在原来的位置，而波形也没有回来。所以要把 MOSI 重新打开，照代码推算的话，您得把焦点挪回它那一行再按空格，焦点和开关各记各的，所以谁也冲不掉谁。
 
 ## 动手试一把
 
@@ -129,6 +129,4 @@ ctest --test-dir build --output-on-failure
 
 这一课咱们用一个整数存焦点、一个布尔数组存四份开关，`↓`、空格、`↑` 各管各的，咱们关掉一路波形的时候，画布就在原处写下了 `通道已关闭`，状态行的打开数也改成 `std::count` 从开关数组里现数，也不再手填了。下一步该轮到鼠标了：现在您点界面上的任何地方，程序都不知道点的是哪一格。下一课咱们就用画通道名和分隔线时算出的那些区域做命中判断，点了通道名就切换这一路，也看看分隔线左右的各一列到底归谁管。
 
-这一课的完整源码笔者放在下面的目录里，课程目录是逐课演进留下的增量，完整的工程还得咱们一课一课攒出来。
-
-[笔者这一课的源码在 course/23 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/23)
+本课源码：[`examples/lesson23.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch05-scope/examples/lesson23.cpp)、[`scope.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch05-scope/scope.hpp)。

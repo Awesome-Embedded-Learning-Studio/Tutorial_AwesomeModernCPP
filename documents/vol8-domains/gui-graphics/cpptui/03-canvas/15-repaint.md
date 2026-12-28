@@ -88,7 +88,7 @@ A 钟
 color, blank, resize ok
 ```
 
-两个旧的测试照旧通过了，渲染器没有被咱们改坏。`plain()` 打出来的是“A 钟”，A 占的是第 1 格，原来的“钟”还留在了第 3 格，中间的格子空出来了，说明残格擦干净了。笔者这次实测是在 WSL2 的 Arch Linux 上做的，编译器用的是 GCC 16.2.1，标准选的是 C++23，图形终端的字体表现笔者没有另测，原生的 Windows 也没有测过，您在自己的终端上跑，看到的结果就算有出入，命令本身也是一样的。
+两个旧的测试照旧通过了，渲染器没有被咱们改坏。`plain()` 打出来的是“A 钟”，A 占的是第 1 格，原来的“钟”还留在了第 3 格，中间的格子空出来了，说明残格擦干净了。
 
 ## 为什么比颜色，为什么比空白
 
@@ -104,4 +104,4 @@ color, blank, resize ok
 
 本课咱们给差量渲染器造了颜色、残格、缩放三个回归条件，四个断言在笔者的实测里全数通过。整屏、差量各有各的适用场面，光标呢咱们靠定位指令让它各归各位，编辑光标本课咱们没有另做。下一课咱们把四路模拟的 SPI 波形循序画上画布，SPI 就是单片机外设用的串行总线，数据照着时钟节拍一拍一拍地走，名目与四根线各管什么，咱们到下一课展开。命令行参数咱们还没给程序接过，画布尺寸到现在都是写死在代码里的，下一课要练的本事就是把画布用现成的 `plain()` 打成纯文本的一帧，不用咱们新写打印函数，至于参数怎么接，那是后面要解决的事。
 
-本课的源码咱们放在 GitHub 上，您想对照的话可以打开[仓库里的 course/15 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/15)。
+本课源码：[`examples/lesson15.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch03-canvas/examples/lesson15.cpp)。

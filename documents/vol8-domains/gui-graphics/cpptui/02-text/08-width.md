@@ -2,7 +2,7 @@
 title: "为什么 A中B 有五个字节却只占四列？"
 chapter: 2
 order: 8
-description: "用 A中B 的五字节四列讲清终端列宽：东亚宽度表只当参考，列宽函数从零写，课堂版按码点累加，关卡改按字素。"
+description: "用 A中B 的五字节四列讲清终端列宽：东亚宽度表只当参考，列宽函数从零写，课堂版按码点累加，下一课再按字素处理。"
 tags: [host, cpp-modern, beginner, 实战]
 difficulty: beginner
 platform: host
@@ -57,15 +57,15 @@ inline std::size_t simple_width(std::string_view s) {
 }  // namespace tui
 ```
 
-`columns` 就是咱们前面定的小表，它管的就是一个码点该占几格。`simple_width` 是咱们课堂的完整版，关卡的落点下面单独说。
+`columns` 就是咱们前面定的小表，它管的就是一个码点该占几格。`simple_width` 是咱们课堂的完整版，您可以用下面的例子检查它。
 
-## 关卡 CP02：把按字节累加改成按字素
+## 选做：比较字节数和列宽
 
-关卡 CP02 是[实验工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)里 24 关的选做一关，咱们不假设您在第 1 课导出过它。您把实验工程取到本地，在它的根目录用现成的导出命令 `cmake -DSTEP=02 -DOUT="$HOME/cpptui-cp02" -P checkpoints/export.cmake`，就能把 `cp02-width` 一关的练习版和参考答案单独导出来，练习入口是导出目录里的 `cp02-width/practice/base/src/text.cpp`，练的就是其中的 `TextWidth`，它不在您自己的 `~/my-tui` 里。不导出的话，实验工程的根目录下并没有 practice 这样的目录，也就没有可练的文件。那边的起点版本拿 `size()` 数字节，把整个字符串的字节数当成列宽，`A中B` 就被它数成了五列，而终端画的其实是四列。请您动手改它：循环调用练习版给定的 `NextGlyph`，让它推进剩余的文本，每回累加一个字素的列宽，累加前还要检查 `int` 的上限，超了就封顶。改完跑测试的时候，`A中B` 就该报四列了，`e` 加组合重音占三字节而只有一列的情形也一并对上。
+请您给 `simple_width` 加一组对照，把 `A中B` 的字节数和列宽并排打印。您应该看到 5 和 4。再试试 `e` 后面跟一个组合重音，看看咱们现在的表能不能算出一列。
 
-课堂里咱们在 `~/my-tui` 写的 `simple_width` 是按码点的过渡版，一个字素含两个码点的时候它还拆着算，关卡用的 `NextGlyph` 才把字素归成一组，两者您别混。
+等咱们在下一课把组成同一个字素的码点归到一起，您再用这组输入测一次，看看哪一项变了。
 
-练习还留了一问给您：把组合重音挪到整段文字的开头，文字测试为什么会期望一个替换字符？咱们下一课把组合符号贴回前面的字素，答案到下一课就清楚了。
+如果您把组合重音放到开头，它前面没有字母可供组合，程序该怎么显示？咱们下一课再试。
 
 ## 跑起来对一对
 
@@ -103,7 +103,7 @@ é      | bytes=3 columns=2
 
 `A中B` 的五个字节换来四格，`时钟` 的六个字节也换来四格，字节和格子的换算就在咱们的输出里对上了。`e` 加组合重音的那一行要单独说说，程序按码点给它算出了两格，但是多数终端只画一格。`U+0301` 这个组合重音在咱们的表里落到默认的一格，前面的 `e` 又占一格，于是多算了一格。多算的偏差来自课堂版按码点累加的做法，您屏幕上的终端其实没有画错，咱们下一课把组合符号贴回前面的字素，多算的格数就收回来了。
 
-工程里的状态栏测试照旧在跑，上一课的 `status_test.cpp` 和 `CMakeLists.txt` 原样沿用，咱们没改它们，`ctest` 报出的 `100% tests passed out of 1` 就说明没弄坏旧东西。笔者这次实测是在 WSL2 的 Arch Linux 上做的，编译器是 GCC 16.2.1 的版本，图形终端的字体效果与原生 Windows 那边没验证过，请您在自己机器上照步骤跑一遍，以您屏幕上的输出为准。
+工程里的状态栏测试照旧在跑，上一课的 `status_test.cpp` 和 `CMakeLists.txt` 原样沿用，咱们没改它们，`ctest` 报出的 `100% tests passed out of 1` 就说明没弄坏旧东西。
 
 ## 试坏再改回
 
@@ -113,4 +113,4 @@ é      | bytes=3 columns=2
 
 ## 参考源码
 
-咱们这一课的增量文件放在仓库的 [course/08 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/08)，里面放的只有 `base/width.hpp` 和 `main.cpp` 两份，其余文件咱们沿用您上一课的工程。
+本课源码：[`base/width.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch02-text/base/width.hpp)、[`examples/lesson08.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch02-text/examples/lesson08.cpp)。

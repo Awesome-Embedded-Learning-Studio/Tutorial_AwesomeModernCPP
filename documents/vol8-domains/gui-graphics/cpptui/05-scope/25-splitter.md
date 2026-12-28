@@ -114,7 +114,7 @@ ctest --test-dir build --output-on-failure
 
 ![按 48 列 14 行的预览逐格重绘，四条通道均已打开，焦点在 SCK，分隔线右侧显示波形](../images/lesson23-scope.svg)
 
-笔者在伪终端里回放过：48 列 14 行的画面里分隔线停在第 18 列，笔者从那一列按住拖到第 25 列再松手，线就停在了 25 列，波形区整体让出去了。而松手之后再按 Esc，画面其实没有反应，因为 `start` 已经被清空了，程序也就不认为还有拖动在延续了。要试撤销的话，就得趁着还在拖动的时候按：笔者又从第 25 列按住往第 21 列拖，还没松手就按了 Esc，线当场回到了第 25 列。窗口缩放的效果也一样，只有延续中的拖动会被退回原位。咱们再按一下名称区，开关照常地切换，拖动逻辑没抢它的活。这一轮实测是在 WSL2 里的 Arch Linux 加 GCC 16.2.1、C++23 的环境下做的，键鼠操作走的是伪终端回放。
+笔者在伪终端里回放过：48 列 14 行的画面里分隔线停在第 18 列，笔者从那一列按住拖到第 25 列再松手，线就停在了 25 列，波形区整体让出去了。而松手之后再按 Esc，画面其实没有反应，因为 `start` 已经被清空了，程序也就不认为还有拖动在延续了。要试撤销的话，就得趁着还在拖动的时候按：笔者又从第 25 列按住往第 21 列拖，还没松手就按了 Esc，线当场回到了第 25 列。窗口缩放的效果也一样，只有延续中的拖动会被退回原位。咱们再按一下名称区，开关照常地切换，拖动逻辑没抢它的活。
 
 ## 动手试一把
 
@@ -124,10 +124,10 @@ ctest --test-dir build --output-on-failure
 
 这一课咱们在上一课的命中判断前面装了一段捕获：按下点压在分隔线那一列上的话，咱们就把原位抄进 `start` 接管后续事件，移动的时候只有线跟着走，松手的时候核对一遍位置收尾。只要您还没松手，Esc 和窗口缩放就只会撤销您眼前这一趟拖动，而您手一旦松开，位置当场就确认下来了，您之后再按 Esc，线也不会再动了。
 
-撤销这一步还备了一份单独导出的练习 CP10：您已经见到 Esc 能在拖动延续的时候把线退回原位，练习让您接着加工，让撤销只认拖动途中的 Esc，没在拖动的时候干脆不理。
+请您把分隔线拖到一半，按 Esc，看看它能不能回到起点。再拖一次，这次先松开鼠标再按 Esc。已经松手的分隔线应该留在新位置。请检查撤销分支是怎么判断拖动还在继续的。
 
 下一步该收拾颜色了：下一课咱们就给逻辑分析仪 TinyScope 配一个新键 T，您按一下它，配色就会跟着您在普通色、亮色和默认色之间轮换，而颜色角色得定义在前、使用在后。另外还有个差别等着咱们对着代码看：移动分隔线能把波形区撑开，关闭通道却不会让剩下的通道重排占满。
 
 本课源码笔者放在 GitHub 上了：
 
-您可以打开[第 25 课的课程源码](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/25)对照，路径就在仓库的 `code/volumn_codes/vol8-labs/cpptui/course/25`。
+本课源码：[`examples/lesson25.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch05-scope/examples/lesson25.cpp)、[`ui/splitter.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch05-scope/ui/splitter.hpp)。

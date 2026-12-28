@@ -153,7 +153,7 @@ ctest --test-dir build --output-on-failure
 87,25
 ```
 
-两组输出跟咱们的推演一致，旧测试也照旧通过了。交互的路径要走能送鼠标事件的终端窗口，咱们执行 `./build/tui live`。您在画布左上角和右下角各点一下，反色的加号应该正好落在鼠标底下，按 `q` 退出后屏幕就恢复正常了，鼠标报告也随 `MouseMode` 析构一起关掉了。实测是笔者在 WSL2 里的 Arch Linux 加 GCC 16.2.1、C++23 下做的，鼠标点击用的是 Linux 伪终端回放，也就是用伪终端把录好的点击序列喂给程序。图形终端各自的配置可能不一样，真人手点送进来的字节是不是也这样，笔者没有验证过，Windows Terminal 上真人手动点笔者没试过，字体和输入法的表现请您在自己那边验证。
+两组输出跟咱们的推演一致，旧测试也照旧通过了。交互的路径要走能送鼠标事件的终端窗口，咱们执行 `./build/tui live`。您在画布左上角和右下角各点一下，反色的加号应该正好落在鼠标底下，按 `q` 退出后屏幕就恢复正常了，鼠标报告也随 `MouseMode` 析构一起关掉了。
 
 ::: warning 鼠标报告的覆盖面
 本课只认 1002 加 1006 组合里按钮相关的几条序列，管的是左键按下松开、按住拖动，滚轮也在内了。
@@ -162,7 +162,7 @@ ctest --test-dir build --output-on-failure
 
 ## 动手试一把
 
-练习 CP07 是一道独立的导出关，题目把 SGR 报告里的坐标换成零基的画布坐标，正好可以拿咱们这课的 `pointer` 去验。这课自己的扩展是四角加中心的点击试验：您在四个角和中心各点一下核对换算，左上角报告的是 `(1, 1)`，换算后的答案是 `(0, 0)`，右下角换算完正好是画布的最后一格。标记要是偏离了一格，多半是加一减一的顺序弄反了。您还可以把离线对照里的序列换成 `"\x1b[<64;5;5M"` 和 `"\x1b[<0;5;5m"`，不过离线主程序只打印坐标，换了输入也不会自动显示动作，想看清滚轮和松开各自被认成了什么，您得自己加一行打印 `p->action`，或者咱们拿调试器看返回值。
+请您用 `pointer` 做一次四角加中心的点击试验：您在四个角和中心各点一下核对换算，左上角报告的是 `(1, 1)`，换算后的答案是 `(0, 0)`，右下角换算完正好是画布的最后一格。标记要是偏离了一格，多半是加一减一的顺序弄反了。您还可以把离线对照里的序列换成 `"\x1b[<64;5;5M"` 和 `"\x1b[<0;5;5m"`，不过离线主程序只打印坐标，换了输入也不会自动显示动作，想看清滚轮和松开各自被认成了什么，您得自己加一行打印 `p->action`，或者咱们拿调试器看返回值。
 
 ## 本课小结与下一步
 
@@ -170,7 +170,7 @@ ctest --test-dir build --output-on-failure
 
 您可以拿它对照着检查自己的版本：
 
-笔者把完整源码的地址放在这里：[第 20 课（GitHub）](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/20)
+本课源码：[`examples/lesson20.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch04-events/examples/lesson20.cpp)、[`terminal/pointer.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch04-events/terminal/pointer.hpp)。
 
 ## 参考
 

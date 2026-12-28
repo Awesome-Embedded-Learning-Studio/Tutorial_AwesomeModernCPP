@@ -17,7 +17,7 @@ current_status:
 
 # 多加一个按钮，剩余的宽度怎么分？
 
-[用 Tab 和回车操作 TinyCounter](30-counter.md)那一课咱们留了个话头：当时咱们在画面上只摆了加一和清零两枚按钮，Tab 前进和 Shift+Tab 后退落的是同一处焦点，您从画面上看不出它往哪边走。所以咱们这次把加十插到按钮行中间，凑够了三枚按钮，再顺手把第 28 课摆按钮时写死的坐标换成弹性分栏，扣掉固定开销之后剩下来的宽度就按份数来分。工程还是咱们熟悉的 `~/my-tui`，咱们继续在它上面改，终端这边用的还是 Linux 加 GCC 16.2.1。
+[用 Tab 和回车操作 TinyCounter](30-counter.md)那一课咱们留了个话头：当时咱们在画面上只摆了加一和清零两枚按钮，Tab 前进和 Shift+Tab 后退落的是同一处焦点，您从画面上看不出它往哪边走。所以咱们这次把加十插到按钮行中间，凑够了三枚按钮，再顺手把第 28 课摆按钮时写死的坐标换成弹性分栏，扣掉固定开销之后剩下来的宽度就按份数来分。工程还是咱们熟悉的 `~/my-tui`，咱们继续在它上面改。
 
 ## 新建 ui/layout.hpp
 
@@ -106,7 +106,7 @@ cmake --build build --parallel 2
 ./build/tui --plain 52 8
 ```
 
-咱们这边（GCC 16.2.1、Linux）的输出是（`--plain` 之下那些移动光标、设颜色的控制字节不会以普通文本出现，行尾用来补齐整行的空格也略去了）：
+咱们看到的输出是（`--plain` 之下那些移动光标、设颜色的控制字节不会以普通文本出现，行尾用来补齐整行的空格也略去了）：
 
 ```text
  计数  0
@@ -121,6 +121,6 @@ cmake --build build --parallel 2
 
 看完了静态画面，真正的正戏是跑 `./build/tui`。现在有三枚按钮了，您按几下 Tab，看 ▼ 是依次挪过加一、加十、清零的，Shift+Tab 从清零往回走的路线是路过加十、再回到加一，前进和后退在画面上的差异，请您自己下判断。回车触发的就是当前那枚按钮，按 `z` 清零的时候留个心眼：要是漏掉了那个拦截分支，按下去的 `z` 会变成加十，您想知道是不是这样，把拦截的那几行注释掉再编译一把，答案就见分晓了，试完了记得改回来。
 
-结尾照旧给您留一道动手题。练习 CP13 请您动一动 `weights`，试着让某一枚多拿一份剩余的宽度，跑起来后您对着画面数每枚各占的列数，再看看纸上算出的余数落在了谁头上、画面里落的是不是同一枚。而关卡页 CP13 的演示题是另起的一道题，它算的是 50 列扣掉两道间隔剩下的宽度，您别拿它的结果来套这一课，这一课的固定开销是边距加间隔一共 4 列，两回的算法别给混在一起了。
+请您把 `weights` 改成 1、2、1。先从总宽度里扣掉边距和间隔占的 4 列，算出中间按钮应当分到多少列，再用画面核对。把窗口加宽一列，余下的那一列分给了谁？
 
-咱们这一课改动的完整源码放在 GitHub 的 [course/31 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/31)里，您想对照着检查就去看它。
+本课源码：[`flex_counter.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/flex_counter.hpp)、[`examples/lesson31.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/examples/lesson31.cpp)、[`ui/layout.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/ui/layout.hpp)。

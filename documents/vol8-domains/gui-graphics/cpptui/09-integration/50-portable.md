@@ -57,7 +57,7 @@ inline int select(int row, Arrow key) {
 
 `select` 管的是一个四行的列表，咱们从第 0 行数到第 3 行。您在第 0 行按一下上方向键，咱们把行号加 3 再对 4 取模，就绕到了末行（第 3 行）。您从第 3 行往下挪一步，行号加 1 再对 4 取模就回到了第 0 行。两条来源翻出来的都是 `Arrow`，所以 `select` 只认这个结果，不用管按键是从转义序列来的，还是从虚拟键码来的。
 
-有读者可能问，真正的移植是不是就在这几十行了。不是的，这一课只做按键语义的适配，咱们原有的 Linux 程序原样待在工程里，课上也没有直接去调 Windows 的接口。参考工程里分别读取两种系统输入的完整版本，住在 `libs/terminal/src/` 下的 `windows.cpp` 和 `posix.cpp` 里，您感兴趣的话，可以在本课的源码目录里往回翻两级找到它们。
+有读者可能问，真正的移植是不是就在这几十行了。不是的，这一课只做按键语义的适配，咱们原有的 Linux 程序原样待在工程里，课上也没有直接去调 Windows 的接口。要看两种系统各自怎么读取输入，您可以在第十站的 [终端适配目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/ch10-showcase/libs/terminal/src)里对照 `windows.cpp` 和 `posix.cpp`。
 
 ## 用测试确认两条路通向同一处
 
@@ -80,16 +80,22 @@ int main() {
 
 变量 `a` 走的是 Linux 这一路，变量 `b` 走的是 Windows 那一路，两边的起点都是第 0 行。咱们各按一下下方向键，它们的行号就都该停在第 1 行。`b` 后头咱们给它再传一次松开事件，就是上面说的松开要被挡掉的设计，所以它不该改变行号。往上那对判断也是同样的道理，`0x26` 和 `\x1b[A` 难道不都该把第 0 行送到第 3 行吗？顺带把最后那句输出也翻一下：咱们在终端里看到的 CSI 是控制序列引入符，它是 ESC 加左方括号两个字节拼出来的，所以 `CSI B` 说的其实就是 `\x1b[B`，引入符后面又跟了一个 `B`。咱们把输入的方向捋一下，终端收到咱们按下的下方向键之后，就把 CSI B 发给了应用，应用把它解释成向下的选择，`select` 于是把行号改到了下一行，`VK_DOWN` 是微软文档给下方向键起的名称。
 
-验证的命令和输出咱们分开写。笔者在 `~/my-tui` 里编译这个测试：
+咱们把按键测试也交给 CMake 构建。请在自己工程的 `CMakeLists.txt` 末尾加上这两行：
 
-```bash
-g++ -std=c++23 -Wall -Wextra -Wpedantic keys_test.cpp -o keys_test
+```cmake
+add_executable(keys_test keys_test.cpp)
+target_link_libraries(keys_test PRIVATE base)
 ```
 
-笔者跑它，完整的输出就一行：
+回到 `~/my-tui`，构建并运行测试：
+
+```bash
+cmake -S . -B build
+cmake --build build --target keys_test
+./build/keys_test
+```
 
 ```text
-./keys_test
 CSI B and VK_DOWN: row 1
 ```
 
@@ -101,10 +107,10 @@ CSI B and VK_DOWN: row 1
 
 ## 哪些验过，哪些还没
 
-笔者这一课的实测是在 WSL2 里的 Arch Linux 上做的，用的编译器是 GCC 16.2.1，方向键是咱们用程序回放出来的，咱们没让真人碰键盘。Windows 那一路也只是在 WSL2 里拿模拟的虚拟键码喂给了 `from_virtual_key`，原生的 Win32 接口一行都没调，所以这一课不能当成 Windows 版本能跑起来的证明。桌面环境下的交互、原生 Windows 上的控制台，这两块咱们都还没验过，这一课交出来的其实是给移植铺的那块公共接口。工程里原有的 Linux 程序照旧能跑，`ctest` 里的 `status.line` 和 `text.width` 两个老测试笔者跑下来也都通过，`keys_test` 是这一课唯一的新增验证，把它注册进 CTest 的活儿留到下一课。下一节咱们要让机器替您点界面，把咱们造的模拟按键接进 CTest，改坏了它自己会喊。
+咱们在测试里把模拟的虚拟键码交给 `from_virtual_key`，没有调用 Win32 接口。这个测试能比较两条路径的按键含义，但没有验证原生控制台的输入。
 
 ## 本课源码
 
-- [course/50 目录（keys_test.cpp 与 terminal/keys.hpp）](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/50)
+- [`keys_test.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch09-integration/keys_test.cpp)、[`terminal/keys.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch09-integration/terminal/keys.hpp)。
 - [微软虚拟键码文档](https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes)
 - [微软控制台输入缓冲文档](https://learn.microsoft.com/en-us/windows/console/reading-input-buffer-events)

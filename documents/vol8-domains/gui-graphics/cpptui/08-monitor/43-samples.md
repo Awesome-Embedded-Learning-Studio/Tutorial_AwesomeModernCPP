@@ -70,33 +70,15 @@ int main() {
 
 ## 构建与实测
 
-咱们在 WSL2 里的 Arch Linux 上做这轮实测，交互走的是 Linux 伪终端，编译器是咱们机器上的 GCC 16.2.1。配置工程用的 cmake 命令，咱们截的输出摘录如下（删节）。
+请您在工程目录里配置并构建程序：
 
-```console
-$ cmake -S . -B build
--- The CXX compiler identification is GNU 16.2.1
--- Detecting CXX compiler ABI info - done
--- Configuring done (0.2s)
--- Generating done (0.0s)
--- Build files have been written to: /tmp/cppclass-43.apj1qof7/source/build
+```bash
+cmake -S . -B build
+cmake --build build --parallel 2
 ```
-
-末行的路径是笔者实测时的目录，您那边会显示您自己的工程目录。
-
-```console
-$ cmake --build build --parallel 2
-[ 33%] Building CXX object CMakeFiles/tui.dir/main.cpp.o
-[ 50%] Linking CXX executable status_test
-[ 50%] Built target status_test
-[ 83%] Built target tui
-[100%] Linking CXX executable text_test
-```
-
-上面的摘录有删节，留下的行能看到三份产物都编过了。三份产物里的另外两个测试是前面课程放进工程的，它们没被这回的改动弄坏，所以咱们顺手跑一下确认。
 
 ```console
 $ ctest --test-dir build --output-on-failure
-Test project /tmp/cppclass-43.apj1qof7/source/build
     Start 1: status.line
 1/2 Test #1: status.line ......................   Passed    0.00 sec
     Start 2: text.width
@@ -129,6 +111,6 @@ samples=11
 
 少一个点的事，光看跑通的输出验不出来，所以咱们故意把它弄坏一回。咱们把循环条件 `tick <= 10` 改成了 `tick < 10`，等于掐掉了一秒整那次采样，重新构建了以后再跑，窗口里其实只剩十个样本，末一个停在了九百毫秒，一秒整那个点没了。看到这个结果就把条件改回了 `tick <= 10`，再重新构建了一遍，十一个点就原样回来了。边界丢不丢这件事啊，这么试一回比背十遍公式记得牢。
 
-想再往前走的话，课外有一道可选的关卡 CP22 可以当补练，主线其实并不依赖它，所以跳过去也不影响下一课。下一课咱们拿同一批样本按不同刻度各画一幅图，看看两幅图的波动幅度能差出多少，还要把时间窗外的高峰挡在统计外面。
+请您把 `recent(1)` 和 `recent(0)` 的结果摆在一起，检查前者有没有保留两端的样本，后者是不是只剩最新的一个。下一课咱们拿同一批样本按不同刻度各画一幅图，看看两幅图的波动幅度能差出多少，还要把时间窗外的高峰挡在统计外面。
 
-本课的源码在[第 43 课示例代码](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/43)，笔者把它们编译运行过一遍，跟文里的输出对得上。
+本课源码：[`examples/lesson43.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/examples/lesson43.cpp)、[`probe.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/probe.hpp)。

@@ -2,7 +2,7 @@
 title: "退出程序后，谁来恢复终端？"
 chapter: 4
 order: 18
-description: "CppTUI 第 18 课：把终端会话装进对象，用 C++23 的 std::expected 报告打开结果，让析构函数负责恢复设置，提前返回、抛异常、移交对象都试一遍。"
+description: "CppTUI 第 18 课：把终端会话装进对象，用 std::expected 报告打开结果，让析构函数负责恢复设置，提前返回、抛异常、移交对象都试一遍。"
 tags: [host, cpp-modern, intermediate, 实战]
 difficulty: intermediate
 platform: host
@@ -21,7 +21,7 @@ current_status:
 
 ## 为什么需要这个抽象
 
-上一课的写法还有两处不顺手。一处是 `tcgetattr` 失败时咱们拿返回值和错误信息混在一起报，调用的人得自己去分辨哪次成功哪次失败。C++23 给了 `std::expected` 专管这事：返回值要么装着成功的结果，要么装着失败的原因，所以两条路都摆在明处，调用的人拿 `if (!opened)` 一判就分清了。另一处其实是会话该只有一份，不然两份会话各自保存了设置又互相覆盖，终端就乱了，所以复制咱们直接在代码里堵死，咱们把拷贝构造和拷贝赋值都写成 `= delete`，您要是想拷一份会话，编译器当场就把您拦下来，移交的活儿就交给 `std::unique_ptr`，它天生就是独占的，咱们用 `std::move` 一交出去，旧指针那头立刻就空了。
+上一课的写法还有两处不顺手。一处是 `tcgetattr` 失败时咱们拿返回值和错误信息混在一起报，调用的人得自己去分辨哪次成功哪次失败。咱们用 `std::expected` 表示这两种结果：返回值要么装着成功的结果，要么装着失败的原因，所以两条路都摆在明处，调用的人拿 `if (!opened)` 一判就分清了。另一处其实是会话该只有一份，不然两份会话各自保存了设置又互相覆盖，终端就乱了，所以复制咱们直接在代码里堵死，咱们把拷贝构造和拷贝赋值都写成 `= delete`，您要是想拷一份会话，编译器当场就把您拦下来，移交的活儿就交给 `std::unique_ptr`，它天生就是独占的，咱们用 `std::move` 一交出去，旧指针那头立刻就空了。
 
 ## 新增 terminal/session.hpp
 
@@ -129,7 +129,7 @@ ctest --test-dir build --output-on-failure
 100% tests passed out of 2
 ```
 
-实测咱们分三路走。第一路咱们直接跑 `./build/tui`，程序正常退出之后屏幕就回到主屏了，进备用屏的三串序列和退出时的四串序列都会发到屏幕上，您可以抓下输出数一数字节数，再和 `stty -a` 的输出对一对照，原设置应该已经还回去了。第二路咱们接着跑 `./build/tui throw`，异常从 `main` 穿出去了，而外层把它接住了，对应的退出码是 2，屏幕上打出的是 `模拟中途退出`，退出去的序列照样出现，所以析构在异常路径上也没缺席。第三路咱们重定向标准输入跑，笔者这边打出的是 `需要交互终端`，对应的退出码是 1，走的正是 `std::expected` 的失败路。旧的两个测试照旧通过。这轮实测是笔者在 WSL2 的 Arch Linux、GCC 16.2.1、C++23 下做的，您在自己终端里数出来的字节数要是和笔者对不上，欢迎拿来和咱们一起看。
+实测咱们分三路走。第一路咱们直接跑 `./build/tui`，程序正常退出之后屏幕就回到主屏了，进备用屏的三串序列和退出时的四串序列都会发到屏幕上，您可以抓下输出数一数字节数，再和 `stty -a` 的输出对一对照，原设置应该已经还回去了。第二路咱们接着跑 `./build/tui throw`，异常从 `main` 穿出去了，而外层把它接住了，对应的退出码是 2，屏幕上打出的是 `模拟中途退出`，退出去的序列照样出现，所以析构在异常路径上也没缺席。第三路咱们重定向标准输入跑，笔者这边打出的是 `需要交互终端`，对应的退出码是 1，走的正是 `std::expected` 的失败路。旧的两个测试照旧通过。
 
 ::: warning 析构有边界
 析构的边界咱们得认清：它只管对象正常销毁的场合。进程要是被 `kill -9` 这类 SIGKILL 打死了，系统不会替程序运行 C++ 的析构函数，所以程序进了备用屏之后、正常析构还原之前，终端停在什么状态咱们就保证不了了，您的屏幕可能还留在备用屏，原始模式的设置也可能没还，`stty sane` 依旧是您的救援命令，实在不行咱们就开个新窗口。
@@ -143,7 +143,7 @@ ctest --test-dir build --output-on-failure
 
 本课咱们把会话装进对象，`std::expected` 负责报告打开的结果，`unique_ptr` 负责的是独占和移交，析构函数在提前返回、抛异常、移交三种离开路径上都把设置还了回去，析构和备用屏切换各自的边界咱们也认清了。不过现在的程序只会进屏退屏，还接不住一个中文按键：方向键和汉字都是好几个字节的序列，得拼起来才算一个完整的键。下一课咱们就写解码器，把 `E4 B8 AD` 攒齐了，就能交给您一个“中”字了。
 
-完整工程是咱们前十几课逐步搭起来的，本课的增量源码在 [18 课的 course 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/18)，咱们进去能看到里面只有 `main.cpp` 和 `terminal/session.hpp`，您可以对照着看。
+本课源码：[`examples/lesson18.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch04-events/examples/lesson18.cpp)、[`terminal/session.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch04-events/terminal/session.hpp)。
 
 ## 参考
 

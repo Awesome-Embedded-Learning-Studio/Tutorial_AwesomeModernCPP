@@ -104,14 +104,13 @@ int main(int argc, char** argv) {
 }
 ```
 
-咱们在 Linux 上拿 GCC 16.2.1 编译：
+咱们回到工程目录编译：
 
 ```console
 $ cmake -S . -B build
 $ cmake --build build --parallel 2
 $ ./build/tui --plain 68 24
                         TinyBoard  模拟配置
-
 
   工程名                             ▄█▄▄█▄
   温度记录仪                        ██▀██▀██
@@ -125,18 +124,13 @@ $ ./build/tui --plain 68 24
   已选 F103C8                       采样频率  21 Hz
                                     -----#----------------------
 
-
-
   [预览]        [记录]
-
-
-
 
   Tab 切换   空格勾选   方向键调整   Q 退出
 
 ```
 
-加了 `--plain` 是给无终端环境用的直绘，命令摆在画面的上头，画面的行尾填充空格咱们略去了，方便咱们对照。拖动这些交互得在真实的终端里做，去掉参数的话，咱们直接拿 `./build/tui` 把程序跑起来，试完了 Ctrl+C 退出。您点 `[记录]` 开窗，再按住它的标题栏拖，窗就跟着您的手走，也出不了屏幕。揪住右下角的 `+` 往右下拉，窗也就变宽变高了，往回缩到 24 列 6 行就缩不动了。拖着的时候按 Esc，窗弹回按下前的位置还开着，您再按一下才收得了窗。这套笔者在 WSL2 里拿 Linux 伪终端回放键鼠实测过，Windows 原生那边咱们没试过，您在那边遇到表现不一样的，欢迎您来说。您工程里从前面课就登记好的 `status.line` 和 `text.width` 两条 CTest 测试这回也没受影响，`ctest` 跑下来照样是全部通过的：
+加了 `--plain` 是给无终端环境用的直绘，命令摆在画面的上头，画面的行尾填充空格咱们略去了，方便咱们对照。拖动这些交互得在真实的终端里做，去掉参数的话，咱们直接拿 `./build/tui` 把程序跑起来，试完了 Ctrl+C 退出。您点 `[记录]` 开窗，再按住它的标题栏拖，窗就跟着您的手走，也出不了屏幕。揪住右下角的 `+` 往右下拉，窗也就变宽变高了，往回缩到 24 列 6 行就缩不动了。拖着的时候按 Esc，窗弹回按下前的位置还开着，您再按一下才收得了窗。您工程里从前面课就登记好的 `status.line` 和 `text.width` 两条 CTest 测试这回也没受影响，`ctest` 跑下来照样是全部通过的：
 
 ```console
 $ ctest --test-dir build --output-on-failure
@@ -145,4 +139,4 @@ $ ctest --test-dir build --output-on-failure
 
 下一课咱们处理一个隐蔽的问题，打开预览的时候把配置存个副本，趁着进度条还在走的工夫，咱们把工程名改掉，等记录翻开了，里面该是预览时的旧名字。窗口能挪能缩了之后，该把哪一个时刻的状态存下来，咱们就得讲究了。
 
-您可以逐行对照[本课新增的 `windows.hpp` 和改动的 `main.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/39)。
+本课源码：[`examples/lesson39.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/examples/lesson39.cpp)、[`windows.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/windows.hpp)。

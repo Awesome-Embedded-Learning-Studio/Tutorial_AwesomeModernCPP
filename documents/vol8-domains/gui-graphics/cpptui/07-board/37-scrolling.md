@@ -103,7 +103,6 @@ cmake --build build --parallel 2
 ```text
                         TinyBoard  模拟配置
 
-
   工程名                             ▄█▄▄█▄
   温度记录仪                        ██▀██▀██
                                      ▀█▀▀█▀
@@ -116,12 +115,7 @@ cmake --build build --parallel 2
   已选 F103C8                       采样频率  21 Hz
                                     -----#----------------------
 
-
-
   [预览]        [记录]
-
-
-
 
   Tab 切换   空格勾选   方向键调整   Q 退出
 
@@ -131,18 +125,18 @@ cmake --build build --parallel 2
 
 点击是第二场独立的回放，您从初始选择把滚轮甩两下，咱们看着 `top` 从 0 走到 2，再用鼠标点窗口里的 F407VE，`>` 就跳过去了，`已选` 也换了字。接着您再按向下的方向键，选中的行走到 F407ZG，窗口却停在原地不动，因为它本来就在看得见的地方。想退的话，`Ctrl+C` 随时能帮您退出去。
 
-笔者这轮在 WSL2 Arch Linux 的伪终端里回放键鼠、编译实测，用的编译器是 GCC 16.2.1。测试就是您 `~/my-tui` 工程里从前面课沿用下来的老 CTest，也就是从第 6 课沿用的 `status.line` 在第 7 课换成了独立的 `status_test`，和第 10 课注册的 `text.width`，您跑 `ctest --test-dir build --output-on-failure` 能看到 2/2 全部通过。Windows 终端的组合咱们没跑过，鼠标滚轮上报的转义序列各家终端略有出入，实际效果以您的终端为准。
+测试就是您 `~/my-tui` 工程里从前面课沿用下来的老 CTest，也就是从第 6 课沿用的 `status.line` 在第 7 课换成了独立的 `status_test`，和第 10 课注册的 `text.width`，您跑 `ctest --test-dir build --output-on-failure` 能看到 2/2 全部通过。
 
 ## 动手验一验
 
 咱们从刚启动的画面试起。您在列表上往下滚两次，眼前的三行就换成了 F407VE、F407ZG、F411CE。选中的 F103C8 已经滚出了视野，所以这会儿看不见它左边的 `>`，可底下写的还是 `已选 F103C8`。您再点一下第一行的 F407VE，`>` 才出现在它的左边，底下也跟着换成了 `已选 F407VE`。
 
-## 学有余力的话，去做 CP18
+## 选做：让选中项回到窗口里
 
-练习库里还给本课配了一道选做题 CP18，练的就是让键盘选中的车次留在视野内，它住在[实验工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)（参考工程）的练习关里，您照 README 的导出说明用 `cmake -DSTEP=18 -DOUT="$HOME/cpptui-cp18" -P checkpoints/export.cmake` 就能把它单独导出来。练习的起点是您按 End 选中了末班车，画面却还停在原来的顶部。要改的是导出目录里 `cp18-table/practice/libs/ui/src/table.cpp` 的 `Table::reveal`，您要做的就照本课方向键那股的 clamp，按容量和当前下标算出首行允许的范围，把窗口尽量少地挪回去，让您看得见选中的那趟车次，而滚轮翻看别处不许动选中的车次。
+请您先选中第一项，用滚轮把列表滚到底，看看“已选”一行有没有变化。再按一次向下键，第二项应该回到三行窗口里。试着去掉 `ListForm::update` 里对 `top` 的最后一次限制，比较两次操作的结果。
 
 ## 这课的边界
 
 窗口的高度写死在 `capacity` 里，固定的是 3 行，跟终端的大小无关，五项里多出来的部分全靠滚。滚轮的步长是一格一行，也没有惯性和平滑滚动之类的效果，终端报几格咱们就挪几格。
 
-本课改动的源码住在参考仓库的 course/37 目录，它装的是这一课新增的 `list_form.hpp` 和 `main.cpp` 两个文件，咱们放在这里：[本课源码 course/37 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/37)。
+本课源码：[`list_form.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/list_form.hpp)、[`examples/lesson37.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/examples/lesson37.cpp)。

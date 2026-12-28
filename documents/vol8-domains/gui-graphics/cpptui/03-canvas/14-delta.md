@@ -150,6 +150,6 @@ ctest --test-dir build --output-on-failure
 
 本课咱们把每帧全画的渲染器改成了持有上一帧的差量渲染器，同一画面第二帧从 36 字节降到了 0，改一个字的第三帧只要 18 字节。您再看看光标的定位序列，整屏重画从左上角的第一格开始，差量重画就直接定位到有变化的第一格。两版在输出末尾加的 `\x1b[0m` 都只复位样式，咱们并没有让光标自动回到左上角。下一课笔者陪您把改颜色、宽窄替换和改尺寸这几路改动过一遍。
 
-本课源码咱们放在 GitHub 上，地址是[仓库里的 course/14 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/14)。
+本课源码：[`base/paint.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch03-canvas/base/paint.hpp)、[`examples/lesson14.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch03-canvas/examples/lesson14.cpp)。
 
-想再多练一把的话，练习库里给本课配了一道选做题 CP04，练的正是跳过两帧之间没变的格子，入口在[实验工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)的练习关里，不在您自己的 `~/my-tui`。要改的是导出目录里 `cp04-delta/practice/base/src/renderer.cpp` 的 `Renderer::render`，那边的起点版本连相同的画面也在反复发送，您要在不需要整屏重画的时候才比对上一帧的同一位置，对续格的处理照旧保留。改完以后您连发两帧相同的画面，第二帧在您手里就该一个字节都不发，接着来一个文字不变、只换颜色的测试，看看这时候您手里的比较该落在字符串上，还是您得把整个 Cell 拉进来一起比。
+请您连续画两次相同的画面，检查第二次输出的字节数是不是 0。然后只改一个格子的颜色，文字不动。如果这次也没有输出，看看比较两格时有没有漏掉颜色。

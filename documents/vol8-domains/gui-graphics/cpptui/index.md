@@ -26,7 +26,18 @@ tags:
 - [TinyMonitor：动态仪表盘](./08-monitor/index.md)
 - [框架复用与毕业设计](./09-integration/index.md)
 
-您可以一直用自己的工程跟着写。想核对某一课结束时的完整项目，就按[课程工程的导出说明](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)把它导出到另一个目录，别覆盖自己改过的文件。
+您可以一直用自己的工程跟着写。想对照代码，请打开[十站示例工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)。前九站各对应一个单元，直接构建就能看到单元末的程序。单元中途换过的主程序放在各站的 `examples` 目录，按课号命名。第十站放着下面展示的四个成品。
+
+## 实验环境
+
+咱们在 Linux 终端里做实验。您可以用自己喜欢的编辑器，源码请保存为 UTF-8。
+
+| 工具 | 用途 |
+| --- | --- |
+| 支持 C++23 的编译器和标准库 | 用到 `std::format` 和 `std::expected`。单文件命令用 `c++` 举例，您可以换成自己的编译器命令。从第 6 课起，语言标准由工程配置指定。 |
+| CMake 3.20 或更新版本、配套的 CTest | 从第 6 课开始配置工程、运行测试。请准备一种 CMake 支持的构建工具，例如 Make 或 Ninja。 |
+| Bash、`od` | 第 2 课用脚本比较输出字节。您不用更换日常使用的 shell。 |
+| 支持 UTF-8 的终端 | 交互示例需要终端能报告鼠标事件。第 49 课的自动测试还要能打开伪终端。 |
 
 ## 成品体验（可以跳过）
 
@@ -34,19 +45,19 @@ tags:
 
 下面的操作描述的是参考工程里的成品程序。课程里咱们自己写的那一版按键和画面是按教学需要精简过的，和成品不完全一样，别拿成品的按键去按自己写的程序。
 
-把程序跑起来后，按一遍 ↓、空格、↑：焦点走到 MOSI，空格把它关掉，再按 ↑，高亮回到 SCK，MOSI 仍显示关闭。高亮挪去了别的行，被关掉的通道还关着，「焦点在哪一行」和「这条通道开没开」是分开记的两份状态。斜线两边的数字怎么排，是第 1 关的排版题。焦点和 `[x]` 分开记这件事，到第 11 关才动手。
+把程序跑起来后，按一遍 ↓、空格、↑：焦点走到 MOSI，空格把它关掉，再按 ↑，高亮回到 SCK，MOSI 仍显示关闭。高亮挪去了别的行，被关掉的通道还关着，「焦点在哪一行」和「这条通道开没开」是分开记的两份状态。
 
 ![TinyScope 的示例画面，左侧通道列表写着 4/4，SCK、MOSI、MISO、CS 四条通道都带 [x]，右侧是四条波形](./images/tinyscope.png)
 
 ## 想试试这四个程序？
 
-您可以在 Linux 或 WSL 里运行这些程序。它们用模拟数据，不用接开发板，也不用装图形环境。请准备 CMake 3.20 或更新版本，以及支持 C++23 的编译器和标准库。
+这些程序用模拟数据，不用接开发板，也不用装图形环境。
 
 把终端开到 88 列、26 行左右，选等宽字体。在咱们这个仓库的根目录执行下面的命令，最后一行会打开图里的 TinyScope。
 
 ```bash
 build=$(mktemp -d /tmp/cpptui-build-XXXXXX)
-cmake -S code/volumn_codes/vol8-labs/cpptui -B "$build"
+cmake -S code/volumn_codes/vol8-labs/cpptui/ch10-showcase -B "$build"
 cmake --build "$build" --parallel 2
 "$build/tinyscope"
 ```
@@ -96,5 +107,5 @@ cmake --build "$build" --parallel 2
 
 两边是同一套设计，代码量不一样：
 
-- 课程跟着九个单元走，每课只在上一课的文件上前进一小步。想看某一课结束时手里有什么，不必自己补课，按[实验工程的说明](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)导出那一课的完整项目对照，或者从那里单独练习某个问题。每关都配了练习和参考答案，您可以用测试检查自己的改法，不必把练习代码搬进自己写的框架。
+- 您在各课里可以直接修改自己的程序做选做练习。对照示例时，请注意文章末尾链接里的课号，同一单元的几课可能共用同一份头文件。
 - 本页演示的是四个参考程序。您在课上写的是教学精简版，按键和画面请以当课代码为准。

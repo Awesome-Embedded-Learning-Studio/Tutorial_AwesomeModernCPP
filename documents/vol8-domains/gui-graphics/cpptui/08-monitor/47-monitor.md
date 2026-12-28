@@ -118,25 +118,12 @@ frame() 咱们一段一段看。窗口小于 68 列 15 行的时候只给一行�
 
 ## 构建与实测
 
-咱们在 WSL2 里的 Arch Linux 上做这轮实测，交互走的是 Linux 伪终端，编译器用的是 GCC 16.2.1。配置的命令和输出咱们贴在下面，中间的探测行省掉了。
+请您在工程目录里配置并构建程序：
 
-```console
-$ cmake -S . -B build
--- The CXX compiler identification is GNU 16.2.1
--- Configuring done (0.2s)
--- Build files have been written to: /tmp/cppclass-47.cfilylhe/source/build
+```bash
+cmake -S . -B build
+cmake --build build --parallel 2
 ```
-
-（末行里的路径是笔者实测目录，您那边跑出来的是您自己的工程目录，不一样是正常的）
-
-```console
-$ cmake --build build --parallel 2
-[ 66%] Building CXX object CMakeFiles/text_test.dir/text_test.cpp.o
-[100%] Linking CXX executable tui
-[100%] Built target tui
-```
-
-（输出咱们删节过，`status_test` 那行的构建在省略掉的部分里，上面只留下了 `text_test`，它们都是工程里早就有的测试目标，笔者没动过它们）
 
 ```console
 $ ./build/tui --plain 88 26
@@ -178,8 +165,8 @@ manual tick, sample=242
 
 所以真正起作用的是 interval() 返回 0 的这道防线，咱们光靠它一个就能把采样停下来，`!paused &&` 在当前循环里其实是够不着的第二道保险。您看完把 `!paused &&` 放回去再构建，画面和您原来看到的一样冻结着，恢复之后曲线就接着往前走了，验收要过的其实就是这一关。
 
-课外可选关卡 CP24 其实跟这一课同题，它要求的是按暂停状态返回零间隔或正常周期，同时保住键盘和鼠标的响应。正文里的 interval() 已经是这个写法，您拿它当补练正好。
+请您暂停采样，记下采样编号，再用方向键切换通道和时间窗。编号应该保持不变，画面仍然响应按键。恢复采样后，看看编号从哪里继续。
 
 下一课的正题在[仪表盘只剩三十列，保留什么？](48-narrow.md)里，咱们到时候看它怎么取舍。
 
-咱们把本课的源码放在这里：<https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/47>
+本课源码：[`examples/lesson47.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/examples/lesson47.cpp)、[`monitor.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/monitor.hpp)。

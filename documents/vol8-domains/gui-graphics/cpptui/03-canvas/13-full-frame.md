@@ -50,7 +50,7 @@ inline std::string draw(const Canvas& now) {
 }  // namespace tui
 ```
 
-几处细节值得咱们停下来看。终端的行列从 1 数起，画布的格子从 0 数起，所以定位时要加一，不加的话字就画偏一格。`std::format` 是 C++20 起的格式化设施，本工程是按 C++23 编译的，它把坐标和颜色填进控制序列的对应位置，比手工拼接字符串省心多了，不过编译器和标准库得支持它才用得了。颜色直接用格子里存的数字编码，格子里的 `ink` 默认是 0，等于什么属性都不设，本课摆的“时钟”传了 36，36 在设色指令里表示的是青色前景，机制照这个思路立起来就够用了，剩下的留到后面几课再展开。结尾还追加了 `\x1b[0m`，这里的 0 是把所有的属性恢复成默认，免得程序退出后终端还穿着帧里的颜色。整个函数标了 `inline`，头文件是要被多个源文件包含的，加了它就不会重定义。
+几处细节值得咱们停下来看。终端的行列从 1 数起，画布的格子从 0 数起，所以定位时要加一，不加的话字就画偏一格。`std::format` 把坐标和颜色填进控制序列的对应位置，比手工拼接字符串省心多了，不过编译器和标准库得支持它才用得了。颜色直接用格子里存的数字编码，格子里的 `ink` 默认是 0，等于什么属性都不设，本课摆的“时钟”传了 36，36 在设色指令里表示的是青色前景，机制照这个思路立起来就够用了，剩下的留到后面几课再展开。结尾还追加了 `\x1b[0m`，这里的 0 是把所有的属性恢复成默认，免得程序退出后终端还穿着帧里的颜色。整个函数标了 `inline`，头文件是要被多个源文件包含的，加了它就不会重定义。
 
 ## 连刷两帧，量一量字节
 
@@ -122,6 +122,4 @@ ctest --test-dir build --output-on-failure
 
 这一课也是只动两个文件：咱们新建了 `base/paint.hpp`，又替换了 `main.cpp`。画布的职责是显示什么，渲染器的职责是怎么送到终端，两边从这一课起正式分开了，下一课咱们让渲染器记上一帧，逐格比对了再发。
 
-本课完整源码咱们放在这里，与文中的代码一致：
-
-- [第 13 课源码（GitHub）](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/13)
+您可以对照[`examples/full_frame.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch03-canvas/examples/full_frame.hpp)、[`examples/lesson13.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch03-canvas/examples/lesson13.cpp)。为了和下一课的差量渲染器放在同一站，咱们把这课的 `base/paint.hpp` 在示例里另存为 `examples/full_frame.hpp`。

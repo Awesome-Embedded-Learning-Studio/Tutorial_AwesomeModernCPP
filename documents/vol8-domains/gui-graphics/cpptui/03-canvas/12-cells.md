@@ -220,26 +220,7 @@ int main() {
 
 ```bash
 cmake -S . -B build
-```
-
-配置的日志里大半是编译器探测，咱们只留最后一行，写到哪个目录是笔者机器上的事，您跑出来的路径会不一样：
-
-```text
--- Build files have been written to: /tmp/cppclass-12.7ugbl6wq/source/build
-```
-
-```bash
 cmake --build build --parallel 2
-```
-
-编译日志一个目标一个目标地刷，咱们只留最后两行：
-
-```text
-[100%] Linking CXX executable text_test
-[100%] Built target text_test
-```
-
-```bash
 ctest --test-dir build --output-on-failure
 ```
 
@@ -277,8 +258,4 @@ ctest --test-dir build --output-on-failure
 
 这回咱们用 `plain()` 把格子里的文字拼了起来。下一课咱们换个实验，用渲染器把光标移回原点再逐格画出完整的 `时钟`。续格里存的是空字符串，渲染器还要为它发指令吗？咱们还会量一量连刷两帧时第二帧的输出字节数。
 
-笔者把本课改动的两个文件放在了下面的目录里，您得把它们放回前几课的工程里才能编译：
-
-- [第 12 课源码（GitHub）](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/12)
-
-这课的选做题 CP03 在[实验工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)里，不在您自己的 `~/my-tui` 里。导出的 `cp03-canvas/practice/base/src/canvas.cpp` 里，`Canvas::erase_glyph` 遇到续格就返回了，请您改成退回首格再擦掉整个宽字。咱们再往“时”的右半格写个 A，得到的应该是 `" A钟"`：A 的左边恰好有一个空格，整行的宽度仍是四列。
+- 本课源码：[`base/canvas.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch03-canvas/base/canvas.hpp)、[`examples/lesson12.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch03-canvas/examples/lesson12.cpp)。

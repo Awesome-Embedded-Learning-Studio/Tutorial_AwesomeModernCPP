@@ -80,41 +80,15 @@ int main() {
 
 ## 构建与实测
 
-咱们在 WSL2 里的 Arch Linux 上做这轮实测，交互走的是 Linux 伪终端，咱们用的编译器是 GCC 16.2.1。配置阶段的完整输出贴在下面。
+请您在工程目录里配置并构建程序：
 
-```console
-$ cmake -S . -B build
--- The CXX compiler identification is GNU 16.2.1
--- Detecting CXX compiler ABI info
--- Detecting CXX compiler ABI info - done
--- Check for working CXX compiler: /usr/sbin/c++ - skipped
--- Detecting CXX compile features
--- Detecting CXX compile features - done
--- Configuring done (0.2s)
--- Generating done (0.0s)
--- Build files have been written to: /tmp/cppclass-44.x4f5b3b3/source/build
-```
-
-（末行的路径是笔者当时的实测目录，您那边编出来会落在您自己的工程目录里）
-
-构建的完整输出咱们也贴在下面，能看出来 `tui` 这个目标拿 `main.cpp` 编了出来。咱们这回新添的只有 `plot` 目录，`main.cpp` 里的 `#include "plot/bars.hpp"` 按相对路径把它找了进来，所以 `CMakeLists.txt` 一个字都不用动。
-
-```console
-$ cmake --build build --parallel 2
-[ 33%] Building CXX object CMakeFiles/status_test.dir/status_test.cpp.o
-[ 33%] Building CXX object CMakeFiles/tui.dir/main.cpp.o
-[ 50%] Linking CXX executable status_test
-[ 50%] Built target status_test
-[ 66%] Building CXX object CMakeFiles/text_test.dir/text_test.cpp.o
-[ 83%] Linking CXX executable tui
-[ 83%] Built target tui
-[100%] Linking CXX executable text_test
-[100%] Built target text_test
+```bash
+cmake -S . -B build
+cmake --build build --parallel 2
 ```
 
 ```console
 $ ctest --test-dir build --output-on-failure
-Test project /tmp/cppclass-44.x4f5b3b3/source/build
     Start 1: status.line
 1/2 Test #1: status.line ......................   Passed    0.00 sec
     Start 2: text.width
@@ -141,6 +115,6 @@ mean=218.182 peak=400 mA
 
 刻度只管图而不管统计，咱们故意把它弄坏一回看清楚。您把第一个调用里的 `0, 1000` 改成 `0, 100`，重新构建好了再跑，所有的样本都被夹到了上限一百上，整行的方块全部顶格，底下的 `mean` 和 `peak` 纹丝不动。图这时候已经跟数据对不上了，可统计还在老老实实地报真话，错位就是这么看出来的。看到这一整行黑块的时候，您就把端点改回 `0, 1000`，重新构建好了，两幅图就原样回来了。
 
-想再往前走的话，课外还有一道可选关卡 CP23 给您当补练，主线其实不依赖它，跳过去也不影响下一课的学习。下一课咱们不满足于一行八级的高度，要在一个盲文字符里画出两列四行的点阵，画图这件事就会正式从主程序里分出去了。
+请您把时间窗外的 900 改成 950，检查两行图和峰值是否都保持不变。再把时间窗扩大到两秒，看看那个高峰有没有出现。下一课咱们不满足于一行八级的高度，要在一个盲文字符里画出两列四行的点阵，画图这件事就会正式从主程序里分出去了。
 
-咱们把本课的源码放在这里：<https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/44>
+本课源码：[`examples/lesson44.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/examples/lesson44.cpp)、[`plot/bars.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch08-monitor/plot/bars.hpp)。

@@ -80,7 +80,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-咱们在 Linux 上拿 GCC 16.2.1 编译，按 0 号版式跑了一遍看看。画面是按字符对齐的，行尾本来垫了一串空格，为方便您对照，填充空格咱们略去了，行数和行首的位置都没动：
+咱们回到工程目录编译，按 0 号版式跑了一遍看看。画面是按字符对齐的，行尾本来垫了一串空格，为方便您对照，填充空格咱们略去了，行数和行首的位置都没动：
 
 ```console
 $ cmake -S . -B build
@@ -123,4 +123,4 @@ $ ctest --test-dir build --output-on-failure
 
 切到只用留白的版本，您再找一次 `USART` 和采样频率。咱们把频率读数放在了滑轨的正上方，去掉分组线后还能看出它们的关系吗？您可以把读数往上挪一行再比较，看看留白多在了哪里。
 
-您可以对照[表单版式的增量源码](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/41)，核对自己改过的两个文件。
+本课源码：[`main.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/main.cpp)、[`study.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/study.hpp)。

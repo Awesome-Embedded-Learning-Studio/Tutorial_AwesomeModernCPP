@@ -105,7 +105,7 @@ cmake --build build --parallel 2
 ./build/tui --plain 52 8
 ```
 
-咱们这边（GCC 16.2.1）的输出是：
+咱们看到的输出是：
 
 ```text
  计数  0
@@ -119,4 +119,4 @@ cmake --build build --parallel 2
 
 捕获的取舍一句话收住：按住的时候指针被一个控件独占，换来的是拖拽语义干净，其余控件在捕获的这段时间里对指针全盲，咱们眼下只有两个按钮，所以无所谓，控件多了就得另想别的路子。下一节咱们还是围着加一和清零转，让 Tab 沿控件的序列前进、Shift+Tab 反向绕回，回车的按压也能触发。
 
-本课的源码咱们放在 [vol8-labs 的 cpptui/course/29 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/29) 里，您可以对照着敲。
+本课源码：[`click_counter.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/click_counter.hpp)、[`examples/lesson29.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/examples/lesson29.cpp)、[`ui/press.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/ui/press.hpp)。

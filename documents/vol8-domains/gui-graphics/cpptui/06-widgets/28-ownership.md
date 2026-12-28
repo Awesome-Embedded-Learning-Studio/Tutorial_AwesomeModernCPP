@@ -115,7 +115,7 @@ cmake --build build --parallel 2
 ./build/tui --plain 52 8
 ```
 
-咱们这边（GCC 16.2.1）的输出是：
+咱们看到的输出是：
 
 ```text
  计数  0
@@ -127,4 +127,4 @@ cmake --build build --parallel 2
 
 交互直接跑 `./build/tui` 的话，咱们连按几次 `a`，第一行的数字就跟着涨，按一下 `z` 就归零了。咱们在讲 Counter 的时候说过删 `= delete` 的拷贝实验，您想亲手做一回的话，动手的地方就在编译这一步：把那两行注释掉，再造一个 `Counter` 的副本，报错会指向装按钮的 `vector<unique_ptr<Button>>`，和咱们前面看到的输出一样。下一节咱们做命中与捕获，到时候您按住加一移到清零上松手，两个按钮就都不触发了。
 
-咱们本课的源码放在 [vol8-labs/cpptui/course/28](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/28)，您可以去那里翻完整文件。
+本课源码：[`counter.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/counter.hpp)、[`examples/lesson28.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/examples/lesson28.cpp)、[`ui/buttons.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/ui/buttons.hpp)。

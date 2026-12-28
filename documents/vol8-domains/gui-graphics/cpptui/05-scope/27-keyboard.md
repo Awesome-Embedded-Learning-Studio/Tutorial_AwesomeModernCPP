@@ -67,11 +67,19 @@ int main() {
 
 几个值得停一停的地方。`"\x1b[B"` 这样的字符串是方向键下键的转义序列，您在终端里按下 ↓，终端发出来的就是这几个字节，测试只是替您按了一次。`{tui::Event::key, key}` 造出了一个按键事件，`update` 收到以后走的全是上面表格里那几条路径。断言分了三层。`scope.focus` 的值应该是 0，因为 ↓ 之后再 ↑ 焦点回了原地。`scope.enabled[1]` 的值应该是 false，空格把 MOSI 关了。`scope.split` 的值应该是 16，从默认的 17 被 ← 挪了一格。最后那行查的是画布本身，`at` 的两个参数都按零基计数，`c.at(0, 1)` 取的是第一列第二行，落在了 SCK 那一行，所以它必须是 `>`。`c.at(5, 1)` 查的还是同一行，取到的是 SCK 这个名字开头的一格，它的 `ink` 存着颜色编号，按了两次 T 之后主题落在全零那套，它的编号必须是 0，也就是不带任何颜色的。
 
-咱们没把这个测试加进 CMake，编译运行的时候单独敲命令就够了。
+咱们让按键测试沿用主程序的头文件路径和编译设置。请在自己工程的 `CMakeLists.txt` 末尾加上这两行：
+
+```cmake
+add_executable(keyboard_test keyboard_test.cpp)
+target_link_libraries(keyboard_test PRIVATE base)
+```
+
+回到 `~/my-tui`，构建并运行测试：
 
 ```bash
-g++ -std=c++23 -Wall -Wextra -Wpedantic keyboard_test.cpp -o keyboard_test
-./keyboard_test
+cmake -S . -B build
+cmake --build build --target keyboard_test
+./build/keyboard_test
 ```
 
 ![按键测试的纯文本输出重绘图，MOSI 所在的波形区提示通道已关闭](../images/lesson27-plain.svg)
@@ -104,6 +112,6 @@ c.put(0, y, " ");
 
 ## 本节小结
 
-咱们用 ↓、空格、↑、← 加两次 T 把 TinyScope 全程走完，确认键盘与鼠标改的是同一份 `focus`、`enabled`、`split`，还写了一个不进 CMake 的 `keyboard_test.cpp`，把每个键的落点核到具体字符。下一节咱们把两个按钮放进同一个容器，讨论的是控件归谁拥有、谁只是借用。
+咱们用 ↓、空格、↑、← 加两次 T 把 TinyScope 全程走完，确认键盘与鼠标改的是同一份 `focus`、`enabled`、`split`，还给 `keyboard_test.cpp` 加了单独的构建目标，把每个键的落点核到具体字符。下一节咱们把两个按钮放进同一个容器，讨论的是控件归谁拥有、谁只是借用。
 
-咱们把这一课的增量源码放在 [cpptui/course/27 这个课目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/27)里，这个课目录不是完整的工程，照着敲的时候把这些文件叠进您自己的 `~/my-tui` 就行。
+本课源码：[`keyboard_test.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch05-scope/keyboard_test.cpp)。

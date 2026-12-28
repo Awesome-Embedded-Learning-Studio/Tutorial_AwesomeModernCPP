@@ -17,7 +17,7 @@ current_status:
 
 # 把文字画在自己的区域里
 
-咱们在[多加一个按钮，剩余的宽度怎么分？](31-flex.md)里给三枚按钮分配了 1、2、1 的权重，加一和清零各占了 12 列，加十独拿了 24 列。您对着画面看，三块站牌全都顶在各自格子的左沿，加十右边空出了一大条空白，看着就像没排完似的。本课就给文字配上自己的小区域：站牌在自己的格子里居中摆，格子装不下的时候把多出来的部分裁掉。工程还是咱们一直在改的 `~/my-tui`，咱们在它上面接着改，终端这边用的还是 Linux 加 GCC 16.2.1。
+咱们在[多加一个按钮，剩余的宽度怎么分？](31-flex.md)里给三枚按钮分配了 1、2、1 的权重，加一和清零各占了 12 列，加十独拿了 24 列。您对着画面看，三块站牌全都顶在各自格子的左沿，加十右边空出了一大条空白，看着就像没排完似的。本课就给文字配上自己的小区域：站牌在自己的格子里居中摆，格子装不下的时候把多出来的部分裁掉。工程还是咱们一直在改的 `~/my-tui`，咱们在它上面接着改。
 
 ## 新建 ui/painter.hpp
 
@@ -94,7 +94,7 @@ cmake --build build --parallel 2
 ./build/tui --plain 52 8
 ```
 
-咱们这边用的是 Linux 和 GCC 16.2.1。您数 `--plain 52 8` 输出的 8 行纯文本时，别漏了开头和结尾的空行。咱们只略去了行尾补齐宽度的空格：
+您数 `--plain 52 8` 输出的 8 行纯文本时，别漏了开头和结尾的空行。咱们只略去了行尾补齐宽度的空格：
 
 ```text
 
@@ -113,6 +113,6 @@ cmake --build build --parallel 2
 
 咱们接着敲 `z`，计数就清回了 0。咱们退出程序，终端也就恢复到了原样。Tab、回车这几样咱们也过一遍，基类画的东西被咱们擦了重画，行为是不该有变化的，有变化就是改坏了。
 
-结尾咱们把窗口收窄着跑一把，这是本课自己加的实验，比如改成 `./build/tui --plain 20 8` 就够了，三枚按钮的格子挤小之后，站牌装不下了，纸上算一算每枚的 `pad` 和预算各是多少，再看画面上被裁剩几列、裁掉的是右边哪几个字，跟您算的对不对得上。真正的练习 CP12 在参考工程里，是把站牌居中的题，它跟咱们收窄窗口这个自选实验不是同一题。那边的标题现在靠在左边，请您拿局部宽度减去 TextWidth 的差值均分给两边，标题就居中摆开了。长标题装不下的时候，您让它从局部第 0 列开始裁剪就行。您跑出来会看到候车室两边各有四个空格，第二行您就只看到“开往海边的列车”，右侧的发车时间还在。长标题为什么不能沿用负数起点？请您分别观察标题开头和旁边的站台号。
+请您运行 `./build/tui --plain 20 8`，算一算每个按钮还能给文字留几列。再换一个比按钮更宽的标题，检查它是否从局部第 0 列开始画，右边的按钮有没有被盖住。标题放得下时，您可以比较两侧的空格数，看看它们相差几列。
 
-本课源码咱们放在这里：[course/32 目录，本课的三个增量文件](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/32)
+本课源码：[`centered_counter.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/centered_counter.hpp)、[`examples/lesson32.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/examples/lesson32.cpp)、[`ui/painter.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/ui/painter.hpp)。

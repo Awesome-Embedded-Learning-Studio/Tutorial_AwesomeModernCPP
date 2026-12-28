@@ -2,12 +2,12 @@
 title: "从空文件夹写出一行通道状态"
 chapter: 1
 order: 1
-description: "在 WSL 的空文件夹里写出第一份 C++23 源码，编译运行出通道状态行，再把数字改成零试试，弄明白斜线两边的两个数为什么分开记"
+description: "从空文件夹写出第一行通道状态，改动可见通道数，观察总数为什么不变"
 tags: [host, cpp-modern, beginner, 实战]
 difficulty: beginner
 platform: host
 cpp_standard: [23]
-prerequisites: ["C++ 基本语法与 WSL 命令行"]
+prerequisites: ["C++ 基本语法与命令行操作"]
 related: ["敲下回车后，谁在运行程序，谁在显示文字？"]
 current_status:
   title: 正在进行打磨
@@ -17,13 +17,13 @@ current_status:
 
 # 从空文件夹写出一行通道状态
 
-咱们从空文件夹起步，写出咱们的第一份 C++23 源码，然后把它编译成自己的小程序，好让您的终端打出 `通道  3/4`。您要备的只有一台装好 WSL 的电脑，会打开终端、一条条输入命令就够了，发行版嘛，您用 Ubuntu 就好。等您走完本课，您手里会多出一个自己编译的程序 `tui`，还能说清斜线两边的数字为什么要分成两个变量来记，想提前看看成品长什么样，您也可以翻[课程入口](../index.md)。
+咱们从一个空文件夹开始，写个程序在终端里打印 `通道  3/4`。把开着的通道全部关掉，斜线两边的数字应该怎么变？您可以先猜一猜，再改程序验证。
 
-编译和运行的实测，咱们是在 WSL2 的 Arch Linux 上用 GCC 16.2.1 跑过一遍的。WSL 里别的发行版命令可能不一样，具体的版本号以您机器上打印出来的为准。
+请您先按[实验环境](../index.md#实验环境)准备好工具。
 
 ## 建一个自己的文件夹
 
-咱们打开 WSL 终端，给自己安排一个干净的工作目录。`~` 指的是当前用户的主目录，它一般长成您机器上的 `/home/您的用户名` 这副样子。要是 `~/my-tui` 这个名字已经占了，就换个没动过的新名字，比如您敲 `mkdir ~/my-tui-01`，并且把后文里的 `~/my-tui` 全跟着换掉，别把里面已有的源码盖掉。
+咱们打开终端，给自己安排一个干净的工作目录。`~` 指的是当前用户的主目录。要是 `~/my-tui` 这个名字已经占了，就换个没动过的新名字，比如您敲 `mkdir ~/my-tui-01`，并且把后文里的 `~/my-tui` 全跟着换掉，别把里面已有的源码盖掉。
 
 ```bash
 mkdir ~/my-tui
@@ -31,39 +31,11 @@ cd ~/my-tui
 pwd
 ```
 
-`mkdir` 干的是建目录的活，`cd` 带咱们走进去，`pwd` 会报出您当前的位置。`pwd` 打出来的位置应当以 `/home/` 开头、以 `my-tui` 结尾，看到它就说明咱们站的地方没错。
+`mkdir` 创建目录，`cd` 进入目录，`pwd` 打印当前位置。请您确认路径末尾是刚建的目录名。
 
-## 看一眼编译器
+## 写下 main.cpp
 
-咱们写的是 C++23，编译的活交给 `g++`。敲一下下面的命令，看它在不在您的机器上。
-
-```bash
-g++ --version
-```
-
-您敲完回车，屏幕报出的头一行应当类似下面这样：
-
-```text
-g++ (GCC) 16.2.1 20260810
-```
-
-您跑出来的版本号多半和上面不同，不过第 1 课用不到什么新特性，能报出版本号就说明您的机器装上了 `g++`。咱们后头还要用到标准库里的 `std::format` 和 `std::expected`，所以咱们的编译器得真吃得下 `-std=c++23` 才行，实测时 GCC 16.2.1 编咱们的源码没有遇到阻力。
-
-要是提示找不到 `g++` 的话，咱们按发行版分开说：Ubuntu 这类用 `apt` 的发行版敲下面的命令装一个，别的发行版用它自己的包管理器，装好了再回来。
-
-```bash
-sudo apt install g++
-```
-
-## 用 nano 写下 main.cpp
-
-咱们拿 `nano` 写下第一份源码，不过有的发行版没带它，您要是敲 `nano` 提示找不到，就得靠发行版的包管理器装一个，Ubuntu 对应的命令是 `sudo apt install nano`，装好了再进编辑器。
-
-```bash
-nano main.cpp
-```
-
-终端变成一个朴素的编辑器，您把下面的内容逐字敲进去，行首的空格也是内容：
+请用您喜欢的编辑器在当前目录新建 `main.cpp`，写入下面的内容：
 
 ```cpp
 #include <iostream>
@@ -75,7 +47,7 @@ int main() {
 }
 ```
 
-您敲完按 `Ctrl+O` 保存，`nano` 问文件名的时候您直接回车确认，接着按 `Ctrl+X` 退回到命令行就是了。
+写好后请保存文件，回到终端。
 
 咱们逐句过一遍它在干什么。`#include <iostream>` 把标准库的输入输出请进来，`std::cout` 是里面负责往终端写字的对象。`visible` 和 `total` 是咱们声明的两个整数变量，`visible` 记现在开着的通道数，`total` 记的是通道总数。
 
@@ -86,10 +58,10 @@ int main() {
 咱们来敲编译命令：
 
 ```bash
-g++ -std=c++23 -Wall -Wextra -Wpedantic main.cpp -o tui
+c++ main.cpp -o tui
 ```
 
-咱们挨个看参数。`-std=c++23` 指定按 C++23 的规则来读代码，咱们加的 `-Wall`、`-Wextra`、`-Wpedantic` 是三组警告开关，写得不合常规的地方它们会提醒，实测时它在咱们的机器上一条警告都没报。末尾的 `main.cpp` 是要编译的文件，`-o tui` 给编译出来的程序起名叫 `tui`。命令结束的时候什么都不打印就退回来了，您接着敲一下 `echo $?`，屏幕给您报出 0 就说明编译顺利，出了错它会把出错的位置一行行列给您。编成了咱们就直接把新程序跑起来：
+`main.cpp` 是要编译的文件，`-o tui` 给生成的程序起名叫 `tui`。编译成功时，终端可能什么也不显示。您可以紧接着运行 `echo $?` 查看上一条命令的退出码，0 表示成功。现在运行刚编好的程序：
 
 ```bash
 ./tui
@@ -103,13 +75,13 @@ g++ -std=c++23 -Wall -Wextra -Wpedantic main.cpp -o tui
 
 ## 把左边的数字改成零
 
-咱们的试错从改数字开始。您再敲一次 `nano main.cpp`，把 `visible` 的 3 改成 0：
+请您打开 `main.cpp`，把 `visible` 的初始值从 3 改成 0：
 
 ```cpp
 int visible = 0;
 ```
 
-您按 `Ctrl+O` 存盘、`Ctrl+X` 退出、把编译命令原样重跑一遍，接着再运行 `./tui` 看新的输出：
+保存后重新编译，再运行 `./tui` 看新的输出：
 
 ```text
 通道  0/4
@@ -125,10 +97,10 @@ int visible = 0;
 您改了源码却看到旧输出，多半是忘了重新编译。`./tui` 执行的永远是上一次编译出来的程序，所以改一回源码就要重跑一遍编译命令。
 :::
 
-## 选做练习 CP01
+## 选做：换一组通道数
 
-实验工程（就是课程入口页提到的课程工程，仓库里的 `vol8-labs/cpptui`）里配了 24 个能单独练的关卡，第 1 关 CP01 用的正是同一行状态在完整框架里的版本。它的起始代码把两个数字放反了，斜线左边印成了总数，所以一跑测试就会失败，您要动手做的就是把两个实参的顺序换回来，测试通过了才算改对。按[实验工程的说明](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)把关卡导出到家目录，照着里面写的说明走就能练。咱们本课不绕进去，等后面自己的框架写到同一个位置，再回头看它就轻了。
+请您把 `visible` 和 `total` 分别改成 1 和 2，重新编译，检查输出是不是 `通道  1/2`。再把两个变量在输出语句里的位置互换，看看哪一种写法能让斜线左边始终显示开着的通道数。
 
 ## 第 1 课的源码
 
-您敲出来的 `main.cpp` 在实验工程里存了一份，就是[第 1 课的源码](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/01)，拿不准哪儿敲错了，过去对一眼就行了。下一课咱们用 `printf` 送出同一行字，跟 `./tui` 的输出比一比，看看键盘给了谁、屏幕归谁画。
+您可以对照[`examples/lesson01.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch01-terminal/examples/lesson01.cpp) 检查自己写的 `main.cpp`。下一课咱们用 `printf` 送出同一行字，跟 `./tui` 的输出比一比，看看键盘给了谁、屏幕归谁画。

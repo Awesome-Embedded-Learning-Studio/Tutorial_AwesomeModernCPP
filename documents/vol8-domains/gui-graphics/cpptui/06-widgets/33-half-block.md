@@ -17,7 +17,7 @@ current_status:
 
 # 用一个字符画出上下两盏灯
 
-[上一节·把文字画在自己的区域里](32-clipping.md)里，咱们把站牌装进了自己的小区域，那块区域矩形存进了控件里，绘图画的是它、点击查的也是它，两路查的都是同一份。可盯着终端画面看久了，有个别扭处笔者一直没动过：一个格子只能装一个字符，想画点阵小图标的话，一格一像素就得让六行八列的图案实打实占六行。省行数的办法藏在一个字符里，Unicode 的方框元素里有个上半块 ▀，咱们手里的这个 ▀ 天生就占满一整列，咱们给 ▀ 配色的话，上半块显示的是前景色，下半块显示的是背景色（字符表见 [U2580](https://www.unicode.org/charts/PDF/U2580.pdf)）。而一格配出上下两半，也就能装下两个像素了。所以本课做个独立小实验，`main.cpp` 咱们临时换成画图标，控件咱们一概不碰，`Canvas` 和终端输出的路子照旧。咱们手上的工程还是 `~/my-tui`，接着往下改就是了，终端还是 WSL2 里的 Arch Linux 加 GCC 16.2.1，环境从零搭起的步骤在[从空文件夹写出一行通道状态](../01-terminal/01-first-line.md)里，刚把环境跑起来的话正好接着练。
+[上一节·把文字画在自己的区域里](32-clipping.md)里，咱们把站牌装进了自己的小区域，那块区域矩形存进了控件里，绘图画的是它、点击查的也是它，两路查的都是同一份。可盯着终端画面看久了，有个别扭处笔者一直没动过：一个格子只能装一个字符，想画点阵小图标的话，一格一像素就得让六行八列的图案实打实占六行。省行数的办法藏在一个字符里，Unicode 的方框元素里有个上半块 ▀，咱们手里的这个 ▀ 天生就占满一整列，咱们给 ▀ 配色的话，上半块显示的是前景色，下半块显示的是背景色（字符表见 [U2580](https://www.unicode.org/charts/PDF/U2580.pdf)）。而一格配出上下两半，也就能装下两个像素了。所以本课做个独立小实验，`main.cpp` 咱们临时换成画图标，控件咱们一概不碰，`Canvas` 和终端输出的路子照旧。咱们手上的工程还是 `~/my-tui`，接着往下改就是了。
 
 ## 新建 ui/icon.hpp
 
@@ -79,7 +79,7 @@ cmake --build build --parallel 2
 ./build/tui
 ```
 
-咱们这边用的是 WSL2 里的 Arch Linux 和 GCC 16.2.1。本课的 `main` 不走 `tui::run`、也不认参数，您直接敲 `./build/tui` 就行了。咱们只贴出 `plain()` 打印的前三行纯文本，行尾的填充空格也略去了：
+本课的 `main` 不走 `tui::run`、也不认参数，您直接敲 `./build/tui` 就行了。咱们只贴出 `plain()` 打印的前三行纯文本，行尾的填充空格也略去了：
 
 ```text
  ▄█▄▄█▄     ▄█▄▄█▄
@@ -93,6 +93,6 @@ cmake --build build --parallel 2
 
 咱们在工程根目录 `~/my-tui` 里照旧跑 `ctest --test-dir build --output-on-failure`，前几课加的 `status.line` 与 `text.width` 两条旧测试照常通过，本课没碰它们验的东西。
 
-想多玩一会儿的话，点阵就是现成的画布：把 `rows` 里随便一个字节的某一位翻过来，跑一遍看是哪个像素变了。把 `0x80U >> col` 换成 `0x01U << col` 看着像是左右镜像的操作，不过画面不会变，原因是这套 `rows` 的六行（`0x24`、`0x7e`、`0xff`、`0xdb`、`0x7e`、`0x24`）每一行左右都是对称的，镜像回去还是它自己的模样。想亲眼看到镜像效果的话，得备一行不对称的点阵，比如把首行的 `0x24` 换成 `0x80`，掩码换好了再跑一遍，首行的那颗像素就会从左边跳到右边。把索引换成 `2 * top + bottom` 的话，每对里的上下半块就换了座位。而改一处看一眼，比咱们光盯着讲义琢磨来得快。真正的练习 CP05 在参考工程里另行导出：那边的芯片图标缺了一半细节，毛病出在上下两次取位读了同一行，您让画布坐标每前进一行时像素数组跟着前进两行，您改完跑测试，您看到的三格就该依次是 `▀▄█`，演示里的芯片由八行像素压成四行终端格。您还可以把任意一个输入位从 0 改成 1，猜猜终端里的哪半格会亮，您再跑一遍对答案。想给图标加影子的话，把图案下方再垫一行半亮的像素，那归您自选，不算在 CP05 的验收里。
+想多玩一会儿的话，点阵就是现成的画布：把 `rows` 里随便一个字节的某一位翻过来，跑一遍看是哪个像素变了。把 `0x80U >> col` 换成 `0x01U << col` 看着像是左右镜像的操作，不过画面不会变，原因是这套 `rows` 的六行（`0x24`、`0x7e`、`0xff`、`0xdb`、`0x7e`、`0x24`）每一行左右都是对称的，镜像回去还是它自己的模样。想亲眼看到镜像效果的话，得备一行不对称的点阵，比如把首行的 `0x24` 换成 `0x80`，掩码换好了再跑一遍，首行的那颗像素就会从左边跳到右边。把索引换成 `2 * top + bottom` 的话，每对里的上下半块就换了座位。而改一处看一眼，比咱们光盯着讲义琢磨来得快。请您再试着只点亮一列的上半格、下半格和整格，检查三个字符是不是 `▀▄█`。
 
-本课的源码放在增量目录里，给您一个直达链接：[vol8-labs/cpptui/course/33](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/33)。里面装的是本课改动的两样东西，新建的 `ui/icon.hpp` 和换掉的 `main.cpp`，`status.line` 与 `text.width` 两条测试连同它们的 `CMakeLists` 都住在前面课程搭好的 `~/my-tui` 工程里，咱们本课沿用不动，您把它们按原来的路径放进去，整门课的工程就是这样一个增量一个增量拼起来的。
+本课源码：[`examples/lesson33.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/examples/lesson33.cpp)、[`ui/icon.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch06-widgets/ui/icon.hpp)。

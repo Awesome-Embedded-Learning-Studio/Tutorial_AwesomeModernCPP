@@ -37,7 +37,7 @@ add_test(NAME status.line COMMAND tui)
 set_tests_properties(status.line PROPERTIES PASS_REGULAR_EXPRESSION "通道  3/4")
 ```
 
-头两行咱们给 CMake 定了最低版本 3.20，工程的名字叫 `MyTui`，用的语言是 C++。`add_executable` 说 `tui` 这个可执行文件是从 `main.cpp` 编出来的。咱们在 `target_compile_features` 里写的 `cxx_std_23`，要求编译 `tui` 时至少用 C++23 的模式。具体用什么选项得看 CMake 和您用的编译器，不一定是上一课咱们手敲的 `-std=c++23`。
+`project` 给工程取名 `MyTui`，指定使用 C++。`add_executable` 告诉 CMake，咱们要从 `main.cpp` 编出程序 `tui`。`target_compile_features` 里的 `cxx_std_23` 指定了目标需要的语言标准，具体的编译选项由 CMake 按编译器来选。
 
 接着咱们用 `enable_testing()` 启用测试，用 `add_test` 注册了一个名叫 `status.line` 的测试，执行的命令就是运行 `tui`。末行的 `PASS_REGULAR_EXPRESSION` 指定了要在输出里找的文字模式，也就是咱们常说的正则表达式。这里写的是 `通道  3/4`，找不到它测试就失败了。至于下面的两行有没有排齐，咱们可没让 CTest 检查。
 
@@ -63,9 +63,7 @@ int main() {
 }
 ```
 
-请您在终端里用 `cd ~/my-tui` 进入工程根目录，后面的命令都在这里敲。这回咱们还得检查一下构建和测试用的工具，因为这里按 Linux 下的 Unix Makefiles 来讲，CMake 生成的构建文件要交给 make 执行。
-
-请您分别运行 `cmake --version`、`ctest --version` 和 `make --version`。如果您用的是 Ubuntu，缺了工具可以用 `sudo apt install cmake make` 安装。装好以后请您再查一遍版本，确认 CMake 和配套的 CTest 都是 3.20 或更新的版本，`make` 也能报出自己的版本号。
+请您在终端里用 `cd ~/my-tui` 进入工程根目录，后面的命令都在这里执行。
 
 现在咱们让 CMake 读取当前目录里的 `CMakeLists.txt`。`-S .` 里的点指的就是当前目录，而 `-B build` 指定了生成的构建文件放在哪儿：
 
@@ -123,7 +121,6 @@ ctest --test-dir build --output-on-failure
 SCK     [x]
 时钟  [x]
 
-
 0% tests passed, 1 tests failed out of 1
 
 The following tests FAILED:
@@ -151,5 +148,5 @@ The following tests FAILED:
 
 ## 参考资料
 
-- [add_test 命令文档，CMake 3.20](https://cmake.org/cmake/help/v3.20/command/add_test.html)
-- 本课改动的源码：<https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/06>
+- [add_test 命令文档](https://cmake.org/cmake/help/v3.20/command/add_test.html)
+- 本课源码：[`CMakeLists.txt`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch01-terminal/CMakeLists.txt)、[`main.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch01-terminal/main.cpp)。

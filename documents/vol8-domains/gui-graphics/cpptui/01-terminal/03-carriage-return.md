@@ -41,7 +41,7 @@ int main() {
 咱们把编译和运行分成两步做，用到的命令如下。
 
 ```bash
-g++ -std=c++23 -Wall -Wextra -Wpedantic main.cpp -o tui
+c++ main.cpp -o tui
 ./tui
 ```
 
@@ -81,4 +81,4 @@ ASCII 表拿过来逐段对了一遍，`31 30 2f 31 30` 对应的就是 `10/10`�
 
 - [ASR 33 电传打字机，计算机历史博物馆藏品](https://www.computerhistory.org/collections/catalog/search-catalog/object-102752152-teletype-asr-33-terminal/search/featured-page:discovery-wall/)
 - [termios(3) — Linux 手册页](https://man7.org/linux/man-pages/man3/termios.3.html)
-- 本课完整源码：<https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/03>
+- 本课源码：[`examples/lesson03.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch01-terminal/examples/lesson03.cpp)。

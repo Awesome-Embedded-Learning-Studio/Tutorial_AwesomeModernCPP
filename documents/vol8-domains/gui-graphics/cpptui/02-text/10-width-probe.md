@@ -86,7 +86,7 @@ ctest --test-dir build --output-on-failure
 ./build/tui
 ```
 
-笔者在 Linux 上用 GCC 16.2.1 实测，前三个命令在笔者机器上都顺利跑通了，两个测试都通过了。最后一个命令的输出摘录如下，中间省略的空格补齐部分不影响对照：
+最后一个命令的输出摘录如下，中间省略的空格补齐部分不影响对照：
 
 ```text
 12345678|
@@ -110,4 +110,4 @@ é       | 1
 ## 参考资料
 
 - [东亚宽度建议（UAX #11）](https://www.unicode.org/reports/tr11/)
-- [本课源码](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/10)（目录只含本课增量，`CMakeLists.txt` 和 `base` 头文件沿用前几课的 `~/my-tui` 工程，单独拿出来配置跑不通）
+- 本课源码：[`CMakeLists.txt`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch02-text/CMakeLists.txt)、[`examples/lesson10.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch02-text/examples/lesson10.cpp)、[`text_test.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch02-text/text_test.cpp)。

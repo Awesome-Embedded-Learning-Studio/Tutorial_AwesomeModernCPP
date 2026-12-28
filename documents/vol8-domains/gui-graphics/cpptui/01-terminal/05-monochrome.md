@@ -71,7 +71,7 @@ int main() {
 咱们把 `1` 和 `7` 用分号隔开，就能同时选中两种样式了。请您在 `~/my-tui` 里编译，编译通过了再运行。
 
 ```bash
-g++ -std=c++23 -Wall -Wextra -Wpedantic main.cpp -o tui
+c++ main.cpp -o tui
 ```
 
 ```bash
@@ -112,4 +112,4 @@ SCK   [x]
 ## 参考资料
 
 - [VT100 用户手册第三章，DEC](https://vt100.net/docs/vt100-ug/chapter3.html)
-- 本课改动的源码：<https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/05>
+- 本课源码：[`examples/lesson05.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch01-terminal/examples/lesson05.cpp)。

@@ -79,7 +79,7 @@ int main() {
 
 ## 接进 CTest
 
-测试写好了得让 CMake 认识它。这一课的 `CMakeLists.txt` 在下面，咱们逐块说明改了哪里。
+咱们把前面分别构建的测试交给 CTest 一起跑。请用下面的内容替换自己工程里的 `CMakeLists.txt`，不要追加到末尾，否则会重复定义已有的目标。
 
 ```cmake
 cmake_minimum_required(VERSION 3.20)
@@ -117,18 +117,16 @@ add_test(NAME terminal.restore COMMAND tty_test $<TARGET_FILE:tui>)
 $ cmake -S . -B build
 ```
 
-第二步咱们编译，全部的目标一遍过，`--parallel 2` 的意思是开两个任务并行。真实的输出里七个目标各报了一行 Built target，中间的几行和前面雷同，所以下面只保留末尾的最后一行，其余的几行都省略掉了：
+第二步，咱们编译程序和测试：
 
-```text
-$ cmake --build build --parallel 2
-[100%] Built target replay_test
+```bash
+cmake --build build --parallel 2
 ```
 
-第三步咱们让 CTest 把六个测试全跑了一遍。咱们是在从第一课累积下来的 `~/my-tui` 工程里配置的，跑之前又把全部的源文件连同这一课的 `replay_test.cpp` 拷进了临时目录，所以输出里的路径是 /tmp 开头的。下面的输出是完整的，`terminal.restore` 花了 0.06 秒，比别的慢了些，因为它真开了一个伪终端：
+第三步，请您运行 CTest。按上面的配置，咱们能看到六项测试，其中 `terminal.restore` 会打开伪终端：
 
 ```text
 $ ctest --test-dir build --output-on-failure
-Test project /tmp/cppclass-51.kz0d5jso/source/build
     Start 1: status.line
 1/6 Test #1: status.line ......................   Passed    0.00 sec
     Start 2: text.width
@@ -147,7 +145,7 @@ Test project /tmp/cppclass-51.kz0d5jso/source/build
 Total Test time (real) =   0.07 sec
 ```
 
-咱们看到六个测试全部通过，就说明按钮、列表的交互逻辑不靠人手也有兜底了。要留意的是最后的 `terminal.restore`，它得在带伪终端的环境里跑，咱们的 WSL2 正好有，所以它能过。在精简的容器里没有伪终端，它就会失败了，这不是测试坏了。
+咱们看到六个测试全部通过，就说明按钮、列表的交互逻辑不靠人手也有兜底了。要留意的是最后的 `terminal.restore`，它得在带伪终端的环境里跑。在精简的容器里没有伪终端，它就会失败了，这不是测试坏了。
 
 ## 一个能试错又改回的小实验
 
@@ -155,8 +153,8 @@ Total Test time (real) =   0.07 sec
 
 ## 哪些验过，哪些还没
 
-笔者这一课的实测是在 WSL2 里的 Arch Linux 上做的，用的编译器是 GCC 16.2.1，全部的按键都由程序回放，咱们没有安排真人碰键盘。桌面环境下的交互、原生 Windows 上的控制台，这两块咱们照旧没有验，所以别把这里的判断外推到那边。下一课咱们试着让配置器调用 `plot/bars.hpp` 里的 `tui::bars`，把最近几次的采样频率画成一条小图。
+这里的按键由程序回放。下一课咱们试着让配置器调用 `plot/bars.hpp` 里的 `tui::bars`，把最近几次的采样频率画成一条小图。
 
 ## 本课源码
 
-- [course/51 目录（replay_test.cpp 与 CMakeLists.txt）](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/51)
+- [`CMakeLists.txt`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch09-integration/CMakeLists.txt)、[`replay_test.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch09-integration/replay_test.cpp)。

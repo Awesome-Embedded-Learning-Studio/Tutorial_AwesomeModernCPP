@@ -123,7 +123,7 @@ ctest --test-dir build --output-on-failure
 
 ![根据程序的 48 列输出逐格重绘，MOSI 保持关闭，时钟、接收和片选三路显示波形](../images/lesson16-wave.svg)
 
-笔者把程序输出的 48 列、13 行按格子画在了图里。咱们拿这一帧对着纸稿逐格核：SCK 画出了八个脉冲，MISO 是按 `01101001` 高低起伏的，CS 的下跳只有一次，而 MOSI 停着的还是“通道已关闭”，波形逐格是一致的，验收算是过了。波形到了右缘就戛然而止，因为右边的末列还处在最后一个半拍里，咱们没有给下一次电平变化多画一列。笔者是在 WSL2 的 Arch Linux 加 GCC 16.2.1、C++23 下做的实测，命令本身是一样的，换到别的 Linux 终端也应该走得通。
+笔者把程序输出的 48 列、13 行按格子画在了图里。咱们拿这一帧对着纸稿逐格核：SCK 画出了八个脉冲，MISO 是按 `01101001` 高低起伏的，CS 的下跳只有一次，而 MOSI 停着的还是“通道已关闭”，波形逐格是一致的，验收算是过了。波形到了右缘就戛然而止，因为右边的末列还处在最后一个半拍里，咱们没有给下一次电平变化多画一列。
 
 ## 三十四列的余量
 
@@ -145,4 +145,4 @@ MOSI 这一课是关着的，咱们把它打开试试。您还得把顶行的 `s
 
 这一课咱们从高低电平和一列一格推出了四路波形，把波形循序画上了画布，`plain()` 交出的纯文本一帧跟咱们的纸稿逐格一致，34 列的余量靠整数除法自动摊匀。画面是有了，而下一课要解决的是输入：咱们要在独立的终端里保存原设置、准备好定时恢复，分别改动按行读取、回显和信号处理的设置，看输入是在什么时候送达的，屏幕上显示的是字符还是什么都没有，而按了 `Ctrl+C` 会发生什么，再看原始模式一次改了哪些设置。
 
-本课的源码咱们放在 GitHub 上，您想对照的话可以打开[仓库里的 course/16 目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/16)。
+本课源码：[`main.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch03-canvas/main.cpp)、[`wave.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch03-canvas/wave.hpp)。

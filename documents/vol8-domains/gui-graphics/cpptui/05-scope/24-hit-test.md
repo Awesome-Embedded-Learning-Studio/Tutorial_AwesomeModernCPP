@@ -92,7 +92,7 @@ ctest --test-dir build --output-on-failure
 
 ![按 48 列 14 行的预览逐格重绘，四条通道均已打开，焦点在 SCK，分隔线右侧显示波形](../images/lesson23-scope.svg)
 
-鼠标那半笔者在伪终端里回放按下事件验过了。第一段回放笔者拿方向键和空格把 MOSI 关掉，而后再点 MOSI 名称区，`[ ]` 就在笔者眼前变回 `[x]`，状态行也跟着回到了 `4/4`。第二段回放笔者点了一下 SCK 名称区，这一下 `[x]` 就变成了 `[ ]`，状态行跟着掉成了 `3/4`，高亮箭头也跟着落到这一路上了。另有一段回放笔者在 SCK 名称区紧挨分隔线的那一列连点两次，它暗了又亮回来了。分隔线那一竖列笔者也点了，界面倒是没一点动静，点了波形区同样没动静，可见命中区确实就只有名称区这一片了。实测是笔者在 WSL2 里的 Arch Linux 加 GCC 16.2.1、C++23 下做的，按键走的是 Linux 伪终端回放，Windows Terminal 那边笔者没验过，您在那边跑的话，顺手帮咱们看一眼结果对不对。
+鼠标那半笔者在伪终端里回放按下事件验过了。第一段回放笔者拿方向键和空格把 MOSI 关掉，而后再点 MOSI 名称区，`[ ]` 就在笔者眼前变回 `[x]`，状态行也跟着回到了 `4/4`。第二段回放笔者点了一下 SCK 名称区，这一下 `[x]` 就变成了 `[ ]`，状态行跟着掉成了 `3/4`，高亮箭头也跟着落到这一路上了。另有一段回放笔者在 SCK 名称区紧挨分隔线的那一列连点两次，它暗了又亮回来了。分隔线那一竖列笔者也点了，界面倒是没一点动静，点了波形区同样没动静，可见命中区确实就只有名称区这一片了。
 
 ## 动手试一把
 
@@ -100,8 +100,8 @@ ctest --test-dir build --output-on-failure
 
 ## 本课小结与下一步
 
-这一课咱们继承了上一课的视图，只在 `update` 里加了一个鼠标分支，用画图时算好的分隔列号和三行一路的格子，把按下的坐标换算成了通道号，点了名称区就能切换这一路，分隔线列和波形区都留在了外面。下一步该让分隔线动起来了：按下时咱们记下是谁在接收这次拖动，移动的时候只有它跟着走，松手的时候核对位置，练习 CP10 会陪您把按 Esc 撤销回原位的这一步补全。
+这一课咱们继承了上一课的视图，只在 `update` 里加了一个鼠标分支，用画图时算好的分隔列号和三行一路的格子，把按下的坐标换算成了通道号，点了名称区就能切换这一路，分隔线列和波形区都留在了外面。下一步该让分隔线动起来了：按下时咱们记下是谁在接收这次拖动，移动的时候只有它跟着走，松手的时候核对位置，下一课咱们再把按 Esc 撤销回原位的这一步补全。
 
 本课的源码咱们放在 GitHub 上，想对照的话可以去看：
 
-[GitHub 上的本课源码，咱们这一课的都在 course/24 目录里](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/24)
+本课源码：[`click.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch05-scope/click.hpp)、[`examples/lesson24.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch05-scope/examples/lesson24.cpp)。

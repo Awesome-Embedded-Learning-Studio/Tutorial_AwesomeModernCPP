@@ -43,7 +43,7 @@ int main() {
 C++ 源码里的 ESC 就写成 `\x1b`，方括号直接跟在它的后面，咱们敲字符串的时候不用再转义。编译和运行还是您熟悉的老两步。
 
 ```bash
-g++ -std=c++23 -Wall -Wextra -Wpedantic main.cpp -o tui
+c++ main.cpp -o tui
 ./tui
 ```
 
@@ -78,4 +78,4 @@ g++ -std=c++23 -Wall -Wextra -Wpedantic main.cpp -o tui
 
 - [VT100 用户手册第三章，DEC](https://vt100.net/docs/vt100-ug/chapter3.html)
 - [curses 论文，Kenneth C. R. C. Arnold 与 Elan Amir，BSD 程序员补充文档](https://docs-archive.freebsd.org/44doc/psd/19.curses/paper.html)
-- 本课完整源码：<https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/04>
+- 本课源码：[`examples/lesson04.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch01-terminal/examples/lesson04.cpp)。

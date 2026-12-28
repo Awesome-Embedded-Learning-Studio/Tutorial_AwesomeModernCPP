@@ -117,14 +117,13 @@ int main(int argc, char** argv) {
 }
 ```
 
-咱们在 WSL2 的 Arch Linux 上拿 GCC 16.2.1 编译：
+咱们回到工程目录编译：
 
 ```console
 $ cmake -S . -B build
 $ cmake --build build --parallel 2
 $ ./build/tui --plain 68 24
                         TinyBoard  模拟配置
-
 
   工程名                             ▄█▄▄█▄
   温度记录仪                        ██▀██▀██
@@ -138,18 +137,13 @@ $ ./build/tui --plain 68 24
   已选 F103C8                       采样频率  21 Hz
                                     -----#----------------------
 
-
-
   [预览]        [记录]
-
-
-
 
   Tab 切换   空格勾选   方向键调整   Q 退出
 
 ```
 
-命令和画面隔开是为了方便您对照，画面行尾的填充空格咱们也略去了。真正点按钮、开窗、按 Enter 和 Esc 这些交互得您去掉参数敲 `./build/tui` 进交互里亲手试，咱们用的键盘鼠标是 Linux 伪终端回放的，您试完用 Ctrl+C 退出就行。WSL 和 Windows 终端的别的组合咱们没测过，实际效果得以您的终端为准，有问题的话欢迎您来说。
+命令和画面隔开是为了方便您对照，画面行尾的填充空格咱们也略去了。真正点按钮、开窗、按 Enter 和 Esc 这些交互得您去掉参数敲 `./build/tui` 进交互里亲手试，咱们用的键盘鼠标是 Linux 伪终端回放的，您试完用 Ctrl+C 退出就行。
 
 交互起来的样子咱们给您说一说：确认框开起来是屏幕中部一块 36 列 8 行的浮窗，标题呢写的是 `frame` 画出的 `确认配置`，底部的那一行提示写着 `Enter 应用  Esc 取消`。您按 Enter 就是接受预览，窗也就关掉了，按 Esc 的话是撤销，窗也就跟着关掉了。窗开着的时候您拨芯片、拖采样率、点外面的按钮，界面就全都没反应了，而事件根本就没传到底层，而且确认框开着的时候 Ctrl+C 仍然能帮您退出去。
 
@@ -162,12 +156,10 @@ $ ctest --test-dir build --output-on-failure
 
 ## 练习：别让确认框外的点击传到底层
 
-练习库里给本课配了一道选做题 CP16，练的就是别让确认框外的点击传到底层，它住在[实验工程](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/README.md)的练习关里，您自己的 `~/my-tui` 里没有它。导出得从参考工程的根目录做起，您跟着 README 里的导出说明走，用 `cmake -DSTEP=16 -DOUT="$HOME/cpptui-cp16" -P checkpoints/export.cmake` 把这一关的练习版和参考答案单独导出来。
+请您打开预览确认框，点一下框外的工程名。确认框应该还开着，输入焦点也不能移到工程名上。按 Esc 关闭确认框，再打开记录窗，点同一个位置。
 
-导出来的目录底下还有 `cp16-modal` 这一级，您要改的文件就在 `cp16-modal/practice/libs/ui/src/desktop.cpp`，其中的 `Desktop::layer_at` 负责的是决定一次点击会落给哪个窗口，按从前到后的顺序逐个查窗口。那边的起点版本本身就是能当场复现问题的试验环境：您打开“画布设置”的确认框，接着点窗外的“切换主题”，下层竟然收到了点击。您要做的就是在查找的时候遇到模态窗口就停止向下查找。
-
-改完之后您进到练习版 `cp16-modal/practice` 里，您按参考工程的说明分别执行 `cmake -S . -B build` 和 `cmake --build build`，然后咱们拿 `ctest --test-dir build --output-on-failure` 来跑一遍，里面有一条叫 `ui.desktop` 的测试，起点只有它是失败的，改完了再重跑就该全过。验的时候您点一下“恢复默认主题”，接着再点窗外的“切换主题”，界面保持不变咱们才算过关。至于您按 Esc 关掉确认框之后设置窗口还能不能移动和缩放，练习版里窗口的拖动和缩放本来就是现成的，您当场就能把这一验做掉。您手写的工程才要等学完第 39 课的拖动和缩放，到那时候您再回来补这一验。做完的话您可以琢磨一句：普通浮窗和模态窗口的边框看起来相近，到底是什么条件决定能否点到背后呢？
+请对照 `Dialogs::update` 里的 `confirm` 和 `history` 两个分支，看看哪次点击能交给 `ListForm::update`。如果两次都能编辑工程名，该在哪个分支提前返回？
 
 下一课咱们给窗口加拖动和缩放，标题栏让您拖着窗口走，角上让您拽着改大小。再按一下才关窗的次序呢，咱们也留到那时再讲。咱们走到这里，模态和普通浮窗的差别您已经亲手点过一遍了。
 
-您可以对照[本课新增的 `dialogs.hpp` 和改动的 `main.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/tree/main/code/volumn_codes/vol8-labs/cpptui/course/38)，列表用的 `list_form.hpp` 等文件咱们沿用上一课的版本。
+本课源码：[`dialogs.hpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/dialogs.hpp)、[`examples/lesson38.cpp`](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/code/volumn_codes/vol8-labs/cpptui/ch07-board/examples/lesson38.cpp)。
