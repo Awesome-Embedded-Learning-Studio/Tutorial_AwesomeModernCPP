@@ -33,22 +33,33 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build clang-20 lld-20 llvm-20 libclang-rt-20-dev \
-            qemu-system-misc qemu-system-data curl zstd
+            qemu-system-misc qemu-system-data curl
           echo /usr/lib/llvm-20/bin >> "$GITHUB_PATH"
 
-      - name: Cache the bare-metal header archive
+      - name: Cache the bare-metal toolchain archive
         uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}/cppos-toolchain/*.pkg.tar.zst
-          key: cppos-rv64-headers-${{ hashFiles('code/volumn_codes/vol8-labs/cppos/prepare-headers.sh') }}
+          path: ${{ runner.temp }}/cppos-toolchain.tar.gz
+          key: xpack-riscv-none-elf-gcc-14.3.0-1-linux-x64
+
+      - name: Unpack the bare-metal toolchain
+        run: |
+          # Ubuntu's gcc-riscv64-unknown-elf ships no libstdc++; the stations ask a
+          # bare-metal g++ on PATH for the C++ headers, so take xPack's release with
+          # the rv64imac/lp64 multilib and verify it against the pinned digest.
+          archive="$RUNNER_TEMP/cppos-toolchain.tar.gz"
+          release=xpack-riscv-none-elf-gcc-14.3.0-1-linux-x64
+          if [[ ! -f "$archive" ]]; then
+            curl --fail --location --retry 3 --output "$archive" \
+              "https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases/download/v14.3.0-1/$release.tar.gz"
+          fi
+          echo "be1768ef22789f4d9c41384e0261996f51724b84c2efa940d975dd7d9938c726  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$release/bin" >> "$GITHUB_PATH"
 
       - name: Build and test each station
         run: |
-          # Always verify the archive, even on a cache hit.
-          bash prepare-headers.sh "$RUNNER_TEMP/cppos-toolchain"
-          headers=("$RUNNER_TEMP"/cppos-toolchain/usr/riscv64-elf/include/c++/*)
-          test -f "${headers[0]}/memory"
-          export CPPOS_RV64_CXX_HEADERS="${headers[0]}"
+          riscv-none-elf-g++ --version
           bios="${CPPOS_SBI:-/usr/share/qemu/opensbi-riscv64-generic-fw_dynamic.bin}"
           test -r "$bios"
 

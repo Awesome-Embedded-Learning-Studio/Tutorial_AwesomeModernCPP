@@ -62,6 +62,8 @@ sudo pacman -S clang lld cmake ninja gdb qemu-system-riscv riscv64-elf-gcc
 
 对于Ubuntu，或者是其他的指令，需要您自己查询一下，或者问一下AI。如果有好心人愿意补充一下cppos这里的安装，那也很好了。
 
+Ubuntu 的读者有一件事得先说清。仓库里那个 `gcc-riscv64-unknown-elf` 没带 libstdc++，`riscv64-unknown-elf-g++` 连 `<memory>` 都找不到，第二站起配置会停在要头文件那一步。笔者实测过 xPack 的 riscv-none-elf-gcc 14.3.0-1，它的 `riscv-none-elf-g++` 带着 rv64imac/lp64 这套 multilib 的 C++ 头文件，十三站的 72 项测试全部通过，CI 跑的也是它。别的发行版装不上带 C++ 的裸机 GCC，也可以走这条路。
+
 ## 在自己的电脑上启动 cppos
 
 在仓库根目录打开终端，咱们直接跑第 13 站的内核：
