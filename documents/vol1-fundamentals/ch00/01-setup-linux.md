@@ -24,7 +24,9 @@ title: Linux 环境搭建
 
 好吧，不抽象了，动笔写 C++ 之前，咱们得先把环境配齐。这一篇要做的事情很简单：在 Linux 上从零搭一套能编译、能构建、写得舒服的 C++ 开发环境。整个过程大概**十五分钟（不等，说不好）**，但如果您是第一次折腾 Linux 环境配置，留半小时，嗯，说不定也有可能是一天，比较稳妥。前提是您早就熟悉 Linux 了，不熟悉 Linux 的朋友下一篇——Windows 部署走起。不建议死磕，**但是Windows上的支持，需要您每一次都要稍微灵活的变通一些~。**
 
-为什么选 Linux？说白了，C++ 的整个工具链生态就是围绕 Unix/Linux 生长出来的。GCC 的第一行代码诞生于 1987 年，Clang 和 CMake 也都是 Unix-first 的设计。在 Linux 上编译调试 C++ 代码，遇到问题的时候您能找到的资料、Stack Overflow 上的回答、开源项目的 CI 配置，几乎全部默认您跑的是 Linux。而且后续教程中咱们会涉及嵌入式交叉编译、WSL 开发等工作，Linux 环境是绕不过去的基础。（交代一句：Linux 排在 Windows 前面，也是因为笔者更喜欢 Linux 开发，我的电脑 Windows 纯打游戏的，谁会急头白脸地跑去 Windows 写代码啊（大雾））
+为什么选 Linux？说白了，C++ 的整个工具链生态就是围绕 Unix/Linux 生长出来的。
+
+举个例子，马上，如果您选择的是 Linux，那么，咱们的马上就要开始接触的编译器`gcc`，就是诞生在 1987 年的 Unix 操作系统上的，连之后我们也会涉及到的 Clang 以及事实标准的构建工具 CMake，都是 Unix-first 的设计。在 Linux 上编译调试 C++ 代码，遇到问题的时候您能找到的资料、Stack Overflow 上的回答（当然，今天可能是向LLM提问）、开源项目的 CI 配置，几乎全部默认您跑的是 Linux。而且后续教程中咱们会涉及嵌入式交叉编译、WSL 开发等工作，Linux 环境是绕不过去的基础。（交代一句：Linux 排在 Windows 前面，也是因为笔者更喜欢 Linux 开发，我的电脑 Windows 纯打游戏的，谁会急头白脸地跑去 Windows 写代码啊（大雾））
 
 ## 编译器装上！上任C++之旅
 
@@ -130,7 +132,9 @@ cmake version 3.28.3
 CMake suite maintained and supported by Kitware (kitware.com/cmake).
 ```
 
-**CMake 的版本笔者建议不低于 3.16**。理由你可能看不懂，非要看的话，我的回答是：从 3.16 开始 CMake 引入了一些对 C++20 模块和预设（presets）的支持，后续教程中咱们写的 `CMakeLists.txt` 会用到这些特性。如果您发行版仓库里的 CMake 版本偏低，可以从 Kitware 官方源或者 pip 安装更新的版本。放弃理解了吧，记得`cmake --version`反复确认一下。
+您看到的版本号不必跟上面的 `3.28.3` 一模一样。咱们下面要建的 `hello_cmake` 项目要求 **CMake 3.16 或更高版本**，因为咱们会在 `CMakeLists.txt` 里写上 `cmake_minimum_required(VERSION 3.16)`。如果发行版仓库里的 CMake 版本太旧，您可以从 Kitware 官方源安装新版，也可以用 pip 升级。装好后再跑一遍 `cmake --version`，看看版本号。
+
+这个例子里，咱们用不到配置预设和 C++20 具名模块。CMake 从 3.19 开始才认得配置预设文件 `CMakePresets.json`<RefLink :id="1" preview="CMake 3.19 发布说明：配置预设" />。到了 3.28，CMake 才正式支持 C++20 具名模块，能不能用还得看您选的编译器和生成器怎么搭配<RefLink :id="2" preview="CMake 3.28 发布说明：支持 C++20 具名模块的编译器和生成器" />。
 
 ## 配好 VS Code
 
@@ -249,3 +253,8 @@ WSL 访问 Windows 文件系统（`/mnt/c/` 下的路径）速度会比访问 Li
 **其他问题？**
 
 剩下的，问社区、问 AI、问周边大佬都行；也可以直接跑到<https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP>这个仓库下发 Issue 问笔者。我有时候看 Issue 比翻邮件更快，为什么跟独立上一条的原因我说过了，我很菜，真不是大佬，但是小白问题我可以帮忙看看的。
+
+<ReferenceCard title="参考资料">
+  <ReferenceItem :id="1" title="CMake 3.19 发布说明" chapter="预设" url="https://cmake.org/cmake/help/latest/release/3.19.html#presets" />
+  <ReferenceItem :id="2" title="CMake 3.28 发布说明" chapter="语言支持" url="https://cmake.org/cmake/help/latest/release/3.28.html#languages" />
+</ReferenceCard>

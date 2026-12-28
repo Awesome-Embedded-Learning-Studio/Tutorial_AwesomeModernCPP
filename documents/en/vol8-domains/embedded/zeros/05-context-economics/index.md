@@ -13,14 +13,12 @@ platform: stm32f1
 cpp_standard: [23]
 translation:
   source: documents/vol8-domains/embedded/zeros/05-context-economics/index.md
-  source_hash: a498eb5214f4305db0e0a415f4b7c60fc2a963d44f06f4816a7cc69274ca281c
-  translated_at: '2026-11-22T13:46:49+00:00'
+  source_hash: b4171767dc38a704d0bdb6a2e2c665df4bbfb0740ddf4e97ec8b49d71fa5ca5b
+  translated_at: '2026-12-26T05:58:45+00:00'
   engine: qwen3:14b
   token_count: 954
 ---
 # Whose Context: Last Words, Bottom Halves, and Timers
-
-> We publish one article after finishing one, and currently two have been published.
 
 ## Overview
 
@@ -31,6 +29,5 @@ Once the kernel is running, when we continue to write applications on it, there 
 <ChapterNav variant="sub">
   <ChapterLink href="01-fault-canary-and-log">The Chip's Last Will: HardFault Scene, Stack Canary, and Zero-Allocated Logging</ChapterLink>
   <ChapterLink href="02-msg-queue-and-worker">Interrupts Only Pass Notes: Ring Buffer, Worker Thread, and Bottom Half Delay</ChapterLink>
+  <ChapterLink href="03-software-timer-and-callback">Wait 300ms Without Spawning a Task: Software Timers and fn+void* Hard Currency</ChapterLink>
 </ChapterNav>
-
-Software timers and the hard currency of fn plus void* are still waiting for you in the following articles. We publish one article after finishing one.

@@ -1,6 +1,6 @@
 ---
 title: "The Second Board and Departure: QEMU, Tickless, v0.1.0"
-description: "A single board proves it can run, but four testbeds make the case: QEMU mps2-an385 kernel with zero modifications fills the third slot, stack watermark answers how much is used, tickless answers how much is saved, and finally checkout v0.1.0 for a full end-to-end verification, ready to depart."
+description: "Port ZerOS to QEMU’s MPS2-AN385, measure stack usage and interrupts during idle time, and build the heartbeat and LED examples from v0.1.0."
 chapter: 9
 order: 0
 tags:
@@ -13,8 +13,8 @@ platform: stm32f1
 cpp_standard: [23]
 translation:
   source: documents/vol8-domains/embedded/zeros/09-second-board-and-release/index.md
-  source_hash: f07e8251e96e56af4e29481064c271b056629f99346854bdbdede451f65d5300
-  translated_at: '2026-11-22T14:11:17+00:00'
+  source_hash: c39ba2a35b88ba4e28b8a54e0e039e26a5abe1010344a24d688e3efbcc3e2a23
+  translated_at: '2026-12-26T05:58:45+00:00'
   engine: qwen3:14b
   token_count: 1111
 ---
@@ -24,15 +24,21 @@ translation:
 
 ## Overview
 
-Being able to run on a single board is just the first step; passing all four testbeds is the real proof. In this chapter, we port the same RTOS to QEMU's mps2-an385, relying on the thin port we achieved by removing CMSIS earlier. Not a single line of the kernel was modified. We also split a large commit into two articles: one on stack watermark answers the question of how much stack is used, determining stack depth based on evidence rather than intuition. The tickless article answers how much is saved, by slowing down the heartbeat while sleeping and waking up precisely at the next due time. Finally, we checked out v0.1.0 and performed a full end-to-end verification, running through the entire pipeline on host, Renode, QEMU, and the actual development board, completing the entire handcrafted journey and officially departing.
+How much of the kernel has to change when we switch boards? We move the heartbeat program to QEMU’s MPS2-AN385 model, use a stack watermark to check how much stack a task has used, and count how many interrupts tickless idle saves.
+
+At `v0.1.0` we rerun the host tests and compare the serial output from Renode and QEMU. You can build the LED firmware without a board. You only need to flash it if you want to see the LED blink.
+
+## Lab Setup
+
+For the release checks, we ran the host tests on Linux with GCC 16.2.1 and built the C++23 firmware with `arm-none-eabi-g++` 16.2.0. We used Renode 1.17.1 and QEMU 11.1.4.
 
 ## Articles on Site
 
 <ChapterNav variant="sub">
   <ChapterLink href="01-qemu-mps2-second-board">Same heartbeat in QEMU: Second board with zero modifications, fulfilling the thin port</ChapterLink>
   <ChapterLink href="02-stack-watermark">Filling the stack with magic numbers: Upgrading canary to watermark, determining stack depth based on evidence</ChapterLink>
-  <ChapterLink href="03-tickless-idle">Slowing the heartbeat while sleeping: Tickless, resolving race conditions, and 24-bit分期续杯</ChapterLink>
-  <ChapterLink href="04-release-v010">Listing v0.1.0: README is the gate, walking through all four testbeds one by one</ChapterLink>
+  <ChapterLink href="03-tickless-idle">Tickless Idle: Handling Races and the 24-Bit SysTick Limit</ChapterLink>
+  <ChapterLink href="04-release-v010">Releasing ZerOS v0.1.0: From Host Tests to Blinking an LED</ChapterLink>
 </ChapterNav>
 
 We've journeyed from the super loop all the way to v0.1.0, completing the entire handcrafted journey. Every line of code you reproduce is from the same tree as the reference solution. As you go deeper, the kernel will be in your own hands.

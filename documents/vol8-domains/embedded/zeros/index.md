@@ -15,9 +15,9 @@ cpp_standard: [23]
 
 之前的 F103 教程走下来,您已经能在 libestdx 之上把裸机应用写得很顺手,`third_party` 里还挂着一个 ZerOS 当现成的依赖用。咱们要做的,就是把它的内部亲手实现一遍。ZerOS 是一个 C++23 的裸机 RTOS,它把堆、RTTI、异常与 C ABI 都关在了门外。真正的开发板,就是您手边的 Blue Pill(STM32F103C8T6)。
 
-咱们不另写一份教学版代码,而是直接在真实仓库的架构上一步步亲手实现出来,写完的文件可以直接和参考仓库对照。同一份内核代码咱们在 host 桌面单测、Renode 仿真、QEMU mps2-an385 与真正的开发板四个环境里验证,而每一篇都在其中至少一个环境里验收,Renode 的串口窗是全程主要的验收手段。
+咱们跟着 ZerOS 的源码写内核。桌面单测可以检查位图和队列，想看固件跑起来，您可以在 Renode 里看 Blue Pill 的串口输出，也可以用 QEMU 跑另一款开发板的模型 `mps2-an385`。
 
-咱们的路线按模块依赖推进:把仓库跑起来(工程搭建、无堆内存、时间与临界区),然后走调度器与第一次的上下文切换,再进同步原语与内核服务的部分(信号量、互斥锁、队列、定时器、事件组),最后做性能实测、第二块板和 v0.1.0 的发布。咱们的内容写完一站就发一站,没写的站点不挂链接。
+从工程搭建开始，咱们写好内存池和时钟，再让调度器切换任务。等任务能跑起来了，您会用到信号量、互斥锁、队列、定时器和事件组。后两站咱们测切换时间，移植到第二个平台，最后从 `v0.1.0` 重新构建示例。
 
 ## 跟读姿势
 
@@ -27,7 +27,7 @@ cd ZerOS
 git submodule update --init
 ```
 
-有些事咱们得提前说清。开发过程中接口在前、实现在后是常见节奏,对应的文章会写明当时的构建边界,也会留出补齐空函数的练习给您。性能的倒数第二站要上真芯片(Blue Pill + ST-Link/OpenOCD),不过 host、Renode、QEMU 三个环境足够您跟完整条线,而真芯片上的数字,咱们会在文中标注它们只在真芯片上验证过。
+跟写时，您可以把自己的工程和参考仓库分开放。比如[内存池的裸机实验](01-heapless-memory/05-pool-on-blue-pill.md)用的是早期的心跳程序，[发布篇](09-second-board-and-release/04-release-v010.md)用的是 `v0.1.0`，两处的构建目标不同。要复测芯片上的切换时间或观察板载 LED，您还需要 Blue Pill、ST-Link 和 OpenOCD。
 
 您跟过前面 F103 教程的起步篇,进咱们的手搓线就会最顺,工具链、Renode、交叉构建都是您的旧识,相关的文章只讲 ZerOS 的不同处。没跟过的也能进,把起步篇当成随用随查的参考。
 
@@ -35,7 +35,7 @@ git submodule update --init
 
 <ChapterNav>
   <ChapterLink num="0" href="00-why-rtos/">为什么是 RTOS:从超级循环到 ZerOS</ChapterLink>
-  <ChapterLink num="1" href="01-heapless-memory/">没有堆的世界:先把内存发对</ChapterLink>
+  <ChapterLink num="1" href="01-heapless-memory/">没有堆的世界：用位图管理定长块池</ChapterLink>
   <ChapterLink num="2" href="02-time-kernel/">给内核一秒钟:时间与临界区</ChapterLink>
   <ChapterLink num="3" href="03-first-scheduler/">CPU 归谁:从就绪位图到中断唤醒</ChapterLink>
   <ChapterLink num="4" href="04-sync-and-inheritance/">正确的等待:计数信号量与优先级继承</ChapterLink>

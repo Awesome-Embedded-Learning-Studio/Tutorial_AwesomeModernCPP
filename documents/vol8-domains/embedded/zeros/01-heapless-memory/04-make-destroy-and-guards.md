@@ -1,6 +1,6 @@
 ---
 title: "Make/Destroy:类型化的出生入死与编译期防线"
-description: "内存线的收口:Make/Destroy 用 placement new 做类型化门面,ObjectType 放模板参数第一位让池类型可推导;sizeof 与 alignof 双守卫进 static_assert(64 字节对象进 16 字节对齐块没问题,64 字节对齐的对象不行——过对齐遇 LDRD 硬件 HardFault);Resurrector 用例把 Destroy 先析构再归还的顺序变成被测契约;负向编译测试用 try_compile 编一个必须失败的 TU 证明守卫存在,实测拆掉 alignof 守卫 configure 当场 FATAL_ERROR;总验收 = ctest 三目标 24 用例 40555 断言全过(真实输出)"
+description: "用 Make 和 Destroy 在定长块池中构造和销毁对象，检查析构与归还的顺序，并用负向编译测试验证块大小和对齐要求。"
 chapter: 1
 order: 4
 tags:
@@ -22,7 +22,7 @@ related:
 
 # Make/Destroy:类型化的出生入死与编译期防线
 
-池发的是 `void*`,咱们要的内核对象是类型,中间差一层门面。这一篇把内存线写完:门面落座,内存栈就齐了,总验收走起。
+内存池给了咱们一个 `void*`，可任务控制块要在这片空间里构造出来，用完还得析构。咱们把这两件事交给 `Make` 和 `Destroy`，再用桌面测试检查对象和内存块的寿命。
 
 新建 `include/ZerOS/kernel/mem/typeable.hpp`:
 
@@ -459,9 +459,9 @@ CMake Error at test/CMakeLists.txt:51 (message):
 
 您看,配置阶段直接罢工,连构建都轮不到。把守卫加回去,一切如常。这就是"防线不会被无声拆掉"的机器保证。
 
-## 总验收
+## 桌面测试
 
-内存线四篇的收工验收,三条命令:
+咱们把位图、块池和对象构造的测试放在一起跑：
 
 ```shell
 cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
@@ -469,7 +469,7 @@ cmake --build build-host
 ctest --test-dir build-host --output-on-failure
 ```
 
-笔者本机的真实输出:
+您可以在 CTest 输出里找到三个测试目标：
 
 ```text
 Test project build-host
@@ -495,7 +495,7 @@ All tests passed (102 assertions in 11 test cases)
 
 24 个用例、40555 条断言,大多数来自那个 fuzz:两万次操作,每次分配验 stamp、释放验归属,数字就是这么攒出来的。测试全部通过,这一站的前四篇就算过,`git add -A` 提交。您跑出来的数字应该跟这里一字不差:种子是固定的,机器换多少台都一样。
 
-体积上的直觉也提前给您:这套内存栈编译进固件,额外开销趋近于零——位图全零默认态落 `.bss`,池的构造是 `constexpr`,这些数字下一篇上了板子您亲眼验。
+如果咱们预留 8 块，每块 64 字节，光存对象就得占 512 字节 RAM。那固件里还要存一份 512 字节的零吗？
 
 ## 一对方括号的实验:constinit 为什么编不过
 
@@ -527,8 +527,8 @@ note: '... BitmapPool() ' is not a constant expression because it refers
 
 咱们补上 `{}` 之后,数组有了全零的默认成员初始化,常量求值走得通了,`constinit` 也随即放行了,咱们实测通过。还有一点照实说:clang 对改动前的写法是放行的,倒是 GCC 才把它拦下来,所以这个现象只在 GCC 系工具链上现形,咱们板子用的 arm-none-eabi-g++ 恰好就是这一系。
 
-实验到这里可以收场了。零初始化的内容直接落进 `.bss`,不占 flash 的空间,刚才体积直觉里说的那一笔,根子就在这里。往后所有内核全局对象都照 `constinit` 的路子出生,system_time 和调度队列也不例外。这个实验在往后的搬板一站里还会被完整展开,因为 `-nostdlib` 的板子上它还有另一副面孔,咱们到那时接着算。
+在 Blue Pill 的启动代码里，咱们让 `reset_handler` 把 `.bss` 清零，Flash 里就不用给这段数据存一份零值副本。要知道整个池子在 RAM 里占了多大，还得把位图和计数器算进去。
 
 ## 下一篇
 
-host 上写稳了,下一篇把这整套内存栈搬上 `-nostdlib` 的板子。会撞墙,一撞就是三面:`memset` 会突然失踪(链接器报 undefined reference,行号精确到毒化那一行)、全局构造没人埋单(`.init_array` 从此立法禁止)、函数局部 `static` 拖家带口的 `__cxa_guard_*` 也没了着落。一面一面撞过去,撞完您手里的池子就真的在 Blue Pill 上活了。参考答案照旧在仓库里。
+下一篇咱们[把内存池搬到 Blue Pill](05-pool-on-blue-pill.md)。归还内存时，池子要用 `memset` 填满刚释放的块。链接时用了 `-nostdlib`，谁来提供这个函数？
