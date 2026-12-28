@@ -200,5 +200,5 @@ grep -oE "cause:[0-9a-f]+" traps.log | sort | uniq -c | sort -rn
   <ReferenceItem :id="1" author="RISC-V International" title="Supervisor-Level ISA: sstatus, stvec, sepc, scause, stval and Trap Return" url="https://docs.riscv.org/reference/isa/v20260120/priv/supervisor.html" />
   <ReferenceItem :id="2" author="RISC-V International" title="RISC-V SBI Specification: Chapter 3 Binary Encoding" url="https://docs.riscv.org/reference/sbi/v3.0/binary-encoding.html" />
   <ReferenceItem :id="3" author="RISC-V International" title="RISC-V SBI Specification: Chapter 5 Legacy Extensions" url="https://docs.riscv.org/reference/sbi/v3.0/ext-legacy.html" />
-  <ReferenceItem :id="4" author="RISC-V International" title="RISC-V SBI Specification: Chapter 6 Timer Extension (EID #0x54494D45 \"TIME\")" url="https://docs.riscv.org/reference/sbi/v3.0/ext-time.html" />
+  <ReferenceItem :id="4" author="RISC-V International" title="RISC-V SBI Specification: Chapter 6 Timer Extension (EID #0x54494D45 TIME)" url="https://docs.riscv.org/reference/sbi/v3.0/ext-time.html" />
 </ReferenceCard>
