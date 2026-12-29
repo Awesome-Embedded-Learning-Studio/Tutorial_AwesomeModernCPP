@@ -10,10 +10,10 @@ tags:
   - 工程实践
 translation:
   source: documents/community/dev/03-contribution-cookbook.md
-  source_hash: a98ea8c7e5a0baa68344f7fd645ebcb154f3f210e6722fc9d58f65aaf6cf20f1
-  translated_at: '2026-11-23T01:11:40+00:00'
-  engine: glm-5.3-fence-fix
-  token_count: 5804
+  source_hash: 15276dbbccbc02767e4512545567b06e21e06e72ba67133316eaf2c06ac7d01e
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 2747
 ---
 
 # Contribution Cookbook
@@ -42,7 +42,7 @@ cd Tutorial_AwesomeModernCPP
 # npm -v
 # 然后安装pnpm, 完事后新开一个终端pnpm -v检查
 pnpm install
-python3 -m venv .venv                    # 提交前检查用 .venv 里的 python,要装 PyYAML
+python3 -m venv .venv                    # Pre-commit checks use Python in .venv and need PyYAML
 .venv/bin/python -m pip install pyyaml
 pnpm hooks:install
 
@@ -84,7 +84,7 @@ Counting on CI to catch your problems is workable, but every round trip to GitHu
 ### Installing the Local Gates
 
 ```bash
-python3 -m venv .venv                    # 提交前检查用 .venv 里的 python
+python3 -m venv .venv                    # Pre-commit checks use Python in .venv
 .venv/bin/python -m pip install pyyaml
 pnpm install        # 装前端依赖(VitePress 等)
 pnpm hooks:install  # 装 pre-commit 钩子,等价于 scripts/setup_precommit.sh
@@ -164,8 +164,8 @@ The repo still has an old `code/examples/` directory holding loose single `.cpp`
 
 ```bash
 # 没python3, 自己 python -V 瞄一眼是不是python 3.x版本
-.venv/bin/python scripts/build_examples.py --host    # 编所有 host 示例
-.venv/bin/python scripts/build_examples.py --stm32   # 编 STM32 示例(需 arm-none-eabi 工具链)
+.venv/bin/python scripts/build_examples.py --host    # Build all host examples
+.venv/bin/python scripts/build_examples.py --stm32   # Build STM32 examples (requires the arm-none-eabi toolchain)
 ```
 
 After adding an example, run `--host` locally once to confirm it compiles — far faster than waiting for CI to go red and fixing it after the fact.

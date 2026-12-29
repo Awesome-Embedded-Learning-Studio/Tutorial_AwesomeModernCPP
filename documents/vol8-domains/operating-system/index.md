@@ -101,5 +101,5 @@ cmake --build build --target test_host -j$(nproc)
 ## 相邻内容
 
 - [系统编程](../systems-programming/)在接口的另一头，讲应用层怎么调用操作系统。读完了那边再过来，您会清楚自己调用的接口在内核里由谁处理。
-- [GUI 与图形](../gui-graphics/)那边的 visor 是一个从零搭 GUI 框架的跟跑教程，它把 Cinux 列为可以架在上面的宿主之一。截至 2026-12-04，visor 把画面格式和输入事件的翻译做完了，Cinux 内核这边接 visor 的那一层放在 Cinux 仓库里，排在另一个批次里推进。
+- [visor 导读](../gui-graphics/visor/)介绍的是一个从零搭 GUI 框架的跟跑教程，它把 Cinux 列为可以架在上面的宿主之一。截至 2026-12-04，visor 把画面格式和输入事件的翻译做完了，Cinux 内核这边接 visor 的那一层放在 Cinux 仓库里，排在另一个批次里推进。
 - [手搓 ZerOS](../embedded/zeros/)讲的是单片机 Cortex-M 上的一个 RTOS，也就是实时操作系统。您可以对照着读，看看不同架构下的中断与调度有什么区别。

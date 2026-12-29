@@ -1,52 +1,60 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
 import CpposLab from './CpposLab.vue'
-import images from './cppos.json'
+import { useCpposStations } from './cpposStations'
+import { useLabText } from './useLabText'
 
+const { en, t } = useLabText()
+const stations = useCpposStations()
 const lab = ref<InstanceType<typeof CpposLab>>()
-const chapter = (id: string) => withBase(`/vol8-domains/operating-system/cppos/${id}/`)
-const stages = [
-  { start: 1, title: '从开机到虚拟内存', question: '内核的第一行字是怎么打印出来的？' },
-  { start: 4, title: '让用户程序跑起来', question: '程序怎么请内核帮它输出一句话？' },
-  { start: 7, title: '进程与调度', question: '一个程序忙个不停，别的程序还有机会运行吗？' },
-  { start: 10, title: '文件、Shell 与隔离', question: '敲下 hello 之后，谁去找这个程序？' },
-]
+const chapter = (id: string) => withBase(`${en.value ? '/en' : ''}/vol8-domains/operating-system/cppos/${id}/`)
+const stages = computed(() => [
+  { start: 1, title: t('从开机到虚拟内存', 'From boot to virtual memory'),
+    question: t('内核的第一行字是怎么打印出来的？', 'How does the kernel print its first line?') },
+  { start: 4, title: t('让用户程序跑起来', 'Running user programs'),
+    question: t('程序怎么请内核帮它输出一句话？', 'How can a program ask the kernel to print a message?') },
+  { start: 7, title: t('进程与调度', 'Processes and scheduling'),
+    question: t('一个程序忙个不停，别的程序还有机会运行吗？', 'If one program never stops, do the others get a turn?') },
+  { start: 10, title: t('文件、Shell 与隔离', 'Files, the shell, and isolation'),
+    question: t('敲下 hello 之后，谁去找这个程序？', 'When you type hello, who looks up the program?') },
+])
 </script>
 
 <template>
   <div class="cppos-home vp-raw">
-    <nav class="weekly-masthead" aria-label="cppos 导航">
+    <nav class="weekly-masthead" :aria-label="t('cppos 导航', 'cppos navigation')">
       <span class="weekly-masthead__brand">cppos <span>/ OPERATING SYSTEMS</span></span>
-      <a href="#课程目录">课程目录</a>
-      <a href="#动手之前要备好的工具">本地搭建</a>
+      <a href="#课程目录">{{ t('课程目录', 'Course map') }}</a>
+      <a href="#动手之前要备好的工具">{{ t('本地搭建', 'Local setup') }}</a>
     </nav>
     <header class="cover">
       <div class="intro">
-        <p class="kicker">第八卷 · 操作系统实战</p>
-        <h1>用 C++ 写一个<br><span>小小的操作系统。</span></h1>
+        <p class="kicker">{{ t('第八卷 · 操作系统实战', 'Volume 8 · Operating systems lab') }}</p>
+        <h1 v-if="en">Build a tiny<br><span>operating system</span> in C++.</h1>
+        <h1 v-else>用 C++ 写一个<br><span>小小的操作系统。</span></h1>
         <div class="actions">
-          <a class="weekly-primary" :href="chapter('ch01-boot')">从第 1 站开始 <span>→</span></a>
-          <a :href="chapter('ch00-prerequisites')">先补补 RISC-V ↗</a>
+          <a class="weekly-primary" :href="chapter('ch01-boot')">{{ t('从第 1 站开始', 'Start at Station 1') }} <span>→</span></a>
+          <a :href="chapter('ch00-prerequisites')">{{ t('先补补 RISC-V', 'Review RISC-V') }} ↗</a>
         </div>
       </div>
       <CpposLab ref="lab" />
     </header>
     <div id="课程目录" class="weekly-section-heading">
-      <h2>课程目录 <span class="weekly-mono">/ COURSE MAP</span></h2>
-      <span>点标题读教程，点 ▷ 运行这一站的内核</span>
+      <h2>{{ t('课程目录', 'Course map') }} <span v-if="!en" class="weekly-mono">/ COURSE MAP</span></h2>
+      <span>{{ t('点标题读教程，点 ▷ 运行这一站的内核', 'Select a title to read, or ▷ to run that kernel.') }}</span>
     </div>
     <a class="prep" :href="chapter('ch00-prerequisites')">
-      <small>00</small><strong>先把 RISC-V 和这台虚拟机认一遍</strong><span>预备知识</span> ↗
+      <small>00</small><strong>{{ t('先把 RISC-V 和这台虚拟机认一遍', 'Getting to Know RISC-V and Our Virtual Machine') }}</strong><span>{{ t('预备知识', 'Prerequisites') }}</span> ↗
     </a>
     <div class="stages">
       <section v-for="(stage, i) in stages" :key="stage.start">
         <h3>{{ stage.title }}</h3>
         <p>{{ stage.question }}</p>
-        <div v-for="item in images.presets.slice(stage.start - 1, (stages[i + 1]?.start ?? images.presets.length + 1) - 1)"
+        <div v-for="{ item, title, run } in stations.slice(stage.start - 1, (stages[i + 1]?.start ?? stations.length + 1) - 1)"
           :key="item.id" class="station">
-          <a :href="chapter(item.id)"><small>{{ item.id.slice(2, 4) }}</small>{{ item.label.split('：')[1] }}</a>
-          <button :title="`运行${item.label}`" :aria-label="`运行${item.label}`" :disabled="!lab?.ready" @click="lab?.run(item.id)">
+          <a :href="chapter(item.id)"><small>{{ item.id.slice(2, 4) }}</small>{{ title }}</a>
+          <button :title="run" :aria-label="run" :disabled="!lab?.ready" @click="lab?.run(item.id)">
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5 13 8l-9 5.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
           </button>
         </div>

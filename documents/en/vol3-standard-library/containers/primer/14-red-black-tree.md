@@ -1,6 +1,6 @@
 ---
 title: "Red-Black Tree: Five Properties"
-description: "Part 14 of the data structures primer. AVL stores a height at every node and checks the balance factor at every step, yet std::map has not chosen it; it chose the red-black tree, which only paints nodes a color. This article covers how far the five properties bound the tree height and, after insertion, how the color of the uncle decides between recoloring and rotating. A hand-written red-black tree measured: insert 1 to 1000 in order, height 17, 983 rotations, 978 recolor repairs, a measured maximum of 1 rotation for a single insertion, and three invariants verified one by one; beside the previous article's AVL at height 10 with 990 rotations. All output comes from a real local g++ 16.2.1 run, not a retelling."
+description: "Part 14 of the data structures primer. An AVL tree stores a height at each node and checks the balance factor at every step. Instead, std::map uses a red-black tree, which tracks only the color of each node. We see how five properties bound the tree's height and how the uncle's color determines whether to recolor or rotate after an insertion. Inserting 1 through 1000 in order into our hand-written red-black tree gave a height of 17, 983 rotations, and 978 fixes by recoloring. We observed at most 1 rotation per insertion, and all three invariants passed our checks. The previous article's AVL tree reached height 10 with 990 rotations."
 chapter: 7
 order: 14
 tags:
@@ -25,23 +25,23 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/14-red-black-tree.md
-  source_hash: 07a0fecd0bbcaf2de9e582aaa608354cf572fc6ea6137e3a2bab4377f8120925
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 3868
+  source_hash: 11f5ce692e6013aaaf4551f1b58025205eea3f675db8ffe696c49a5adedce9b6
+  translated_at: '2026-12-29T06:41:17+00:00'
+  engine: anthropic
+  token_count: 3531
 ---
 
 # Red-Black Tree: Five Properties
 
-In the previous article, [Rotation: Straightening a Leaning Tree](13-rotation-avl.md), the AVL tree we planted by hand keeps a tight grip: every node carries a height with it, after an insertion we recompute along the path, and the moment the left/right height difference reaches 2 we rotate. A tight grip makes a short tree: a thousand nodes squeezed into 10 levels, at the cost of 990 rotations plus the height field on each node and the recomputation along the way. But open the standard library and you find cppreference's `std::map` page saying it is usually implemented as a red-black tree, and the type name of that tree in the local libstdc++ is literally `_Rb_tree`. The map we use every day did not pick the tightly managed AVL underneath; it picked a structure that stores no height per node and only paints each node a color.
+In [Rotation: Straightening a Leaning Tree](13-rotation-avl.md), the AVL tree we built enforced a strict rule. Every node stored its height. After each insertion, we recomputed the heights along the path and rotated as soon as the difference between the left and right subtree heights reached 2. That kept a thousand nodes down to 10 levels, at the cost of 990 rotations, an extra height field per node, and all those recalculations. Yet cppreference's `std::map` page <RefLink :id="1" preview="cppreference, std::map" /> says it's usually implemented as a red-black tree. In libstdc++ the type is literally called `_Rb_tree`. Instead of a strictly balanced AVL tree, the `map` we use every day relies on a structure that stores a color for each node and no height at all.
 
-How can color hold a tree in check? This article answers one question: what range the five properties bound the tree height to, how an insertion repairs the property it violated, and how much work each of the two repair methods costs. NIST's algorithm dictionary defines the red-black tree briefly: it is a nearly balanced tree kept balanced by one extra bit per node, which paints the node red or black and gives the tree its name. The naming and the explanation come from Guibas and Sedgewick; the predecessor is Rudolf Bayer's symmetric binary B-tree from 1972, and the history has its own article later in the series, [Red-Black Trees and B-Trees: Bayer's Two Papers](22-history-red-black-b-tree.md). We only look at how it works.
+How can colors keep a tree in check? To answer that, we'll see how five properties bound the tree's height, how to restore them after an insertion, and how much work each of the two fixes takes. NIST's Dictionary of Algorithms and Data Structures <RefLink :id="2" preview="NIST Dictionary, red-black tree" /> gives a short definition: a nearly balanced tree that maintains its balance with one extra bit per node. That bit colors the node red or black, hence the name. Guibas and Sedgewick gave the tree its name and interpretation. Its predecessor was Rudolf Bayer's symmetric binary B-tree of 1972. We'll cover the history later in [Red-Black Trees and B-Trees: Bayer's Two Papers](22-history-red-black-b-tree.md). Here we'll focus on how it works.
 
 ## All Five Properties Count Color
 
 AVL's constraint lives in height; the red-black tree moves the constraint to color. Let's lay out the textbook conditions, five in all: every node is red or black; the root is black; every leaf (that is, every null pointer) counts as black; both children of a red node are black (two reds cannot be adjacent); and from any node down to each of its leaves, the paths hold the same number of black nodes. We give the last one a handy name, consistent black height; together with no red-red adjacency, it is where the whole tree's constraints come from.
 
-Why the five properties bound the height, let's work through slowly. On a path the number of black nodes is fixed, and red nodes cannot sit next to each other, so a path holds at most as many red nodes as black; the longest path is therefore at most twice the black height. The shortest path is all black nodes, its length is the black height, so the longest path is at most twice the shortest, and the tree height is at most twice the base-2 logarithm of the node count plus one. That is exactly what the dictionary's formal definition says: a red-black tree with n internal nodes has height at most 2log2(n+1); for n = 1000 the bound is about 20 levels. Looser constraints, a looser bound: the AVL tree squeezed to 10 levels, while the red-black tree stands at 17; the dictionary also has a ready comment that the AVL tree is at least as balanced as the red-black tree.
+Let's work out why those five properties bound the height. Every path has the same number of black nodes. Since red nodes can't be adjacent, a path can have at most as many red nodes as black ones. The longest path is therefore at most twice the black height. The shortest path consists entirely of black nodes, so its length equals the black height. That makes the longest path at most twice as long as the shortest, and the tree's height at most twice the base-2 logarithm of the number of nodes plus one. The dictionary gives the formal bound <RefLink :id="2" preview="NIST Dictionary, red-black tree: height bound" />: a red-black tree with n internal nodes has height at most 2log2(n+1). For n = 1000, that's about 20 levels. The looser rules allow a taller tree: 17 levels for the red-black tree where the AVL tree took just 10. The dictionary also notes <RefLink :id="2" preview="NIST Dictionary, red-black tree: AVL trees are at least as balanced" /> that an AVL tree is at least as balanced as a red-black tree.
 
 To see what color looks like on a tree, let's look at a real one. The tree in the figure is the actual object from experiment 1 below after inserting 1 through 7. Each of the five properties checks out, the in-order traversal still reads 1 through 7, and since color does not touch order, the binary search tree constraint is still in place.
 
@@ -54,31 +54,31 @@ Let's start the repair logic with the coloring. A new node goes in red: painting
 ```cpp
 void fix_after_insert(Node*& root, Node* z) {
     while (z->parent && z->parent->color == RED) {
-        Node* g = z->parent->parent;                       // 爷爷一定在：红父亲意味着爷爷存在
-        Node* u = (g->left == z->parent) ? g->right : g->left;  // 叔叔
+        Node* g = z->parent->parent;                       // A red parent guarantees a grandparent
+        Node* u = (g->left == z->parent) ? g->right : g->left;  // Uncle
         if (u && u->color == RED) {
-            // 叔叔是红的：变色案，父、叔涂黑，爷爷涂红，问题往上推两层
+            // Red uncle: color parent and uncle black, grandparent red, and move the problem up two levels
             z->parent->color = BLACK;
             u->color         = BLACK;
             g->color         = RED;
             ++recolors;
             z = g;
         } else {
-            // 叔叔是黑的（空指针同样算黑）：旋转案，转法同 AVL 的单旋双旋
+            // Black uncle (null counts as black): use a single or double rotation as in AVL
             if (g->left == z->parent) {
-                if (z == z->parent->right) { z = z->parent; rotate_left(root, z); }   // 左右型，对孩子左旋
+                if (z == z->parent->right) { z = z->parent; rotate_left(root, z); }   // Left-right: rotate the child left
                 z->parent->color = BLACK;
                 g->color         = RED;
-                rotate_right(root, g);                                                // 对爷爷右旋
+                rotate_right(root, g);                                                // Rotate the grandparent right
             } else {
-                if (z == z->parent->left) { z = z->parent; rotate_right(root, z); }   // 右左型，对孩子右旋
+                if (z == z->parent->left) { z = z->parent; rotate_right(root, z); }   // Right-left: rotate the child right
                 z->parent->color = BLACK;
                 g->color         = RED;
-                rotate_left(root, g);                                                 // 对爷爷左旋
+                rotate_left(root, g);                                                 // Rotate the grandparent left
             }
         }
     }
-    root->color = BLACK;   // 收尾：根补回黑色
+    root->color = BLACK;   // Finish by making the root black again
 }
 ```
 
@@ -90,9 +90,15 @@ If the uncle is black, we take the rotation case, and the rotations are the two 
 
 ![Before and after a rotation when the uncle is black: one left rotation, 2 moves up and 1 moves down, the new root goes black](./asset/14-red-black-tree/uncle-black.drawio)
 
+<StructureTrace kind="rb">
+
+![The red-black tree printed level by level as we insert 1 through 7. Inserting 3, 5, and 7 takes one left rotation each. Inserting 4 and 6 calls for recoloring.](./asset/14-red-black-tree/trace.png)
+
+</StructureTrace>
+
 ## Two Experiments Make the Repairs Visible, with AVL's Numbers Beside Them
 
-Reading the code alone you might not believe both cases ever show up; let's let them stand up and prove it. The full program is at `code/examples/vol3/primer_14_rbtree.cpp`. Experiment 1 inserts 1 through 7 in order, prints the tree level by level after each insertion with red marked r and black marked b, and reports which case this round used. Experiment 2 runs the same insertion code over a thousand nodes and then verifies three invariants one by one. Compile and run, output below (local g++ 16.2.1, `-std=c++23 -O2`):
+It's hard to tell just from the code whether we'll see both cases. Let's run it and find out. The full program is at `code/examples/vol3/primer_14_rbtree.cpp`. Experiment 1 inserts 1 through 7 in order. After each insertion, it prints the tree level by level, marking red nodes with r and black ones with b, and reports which fix it used. Experiment 2 uses the same insertion code to measure a tree with a thousand nodes, then checks three invariants one by one. Here's the output when we compile and run it:
 
 ```terminal
 $ g++ -std=c++23 -O2 code/examples/vol3/primer_14_rbtree.cpp -o /tmp/primer_14_rbtree && /tmp/primer_14_rbtree
@@ -126,7 +132,7 @@ Let's read experiment 2's numbers next to the previous article's AVL: with the s
 
 ## This Is What Sits Under map
 
-The standard library has all these parts; we dug into the local libstdc++ and found the actual thing. Line 105 of `bits/stl_tree.h` is `enum _Rb_tree_color { _S_red = false, _S_black = true }`, so color is stored in one boolean bit. Lines 107 to 114 hold the node base class `_Rb_tree_node_base`; beyond the left and right children that a plain tree node already has in [Binary Search Trees: Why Order Has to Live on a Tree](12-binary-search-tree.md), what is added is exactly one color bit, `_M_color`, and one pointer back to the parent, `_M_parent`; that parent pointer is what the repair loop uses to climb up to the uncle. The function that repairs the tree after insertion is `_Rb_tree_insert_and_rebalance`, declared on line 524, with a signature of insertion position, new node, parent node, and a tree-header reference. The tree header is a sentinel node libstdc++ hangs above the tree: it stores no element itself and remembers the root and the leftmost and rightmost nodes. In the header, `struct _Rb_tree_header` is at line 166 and its member `_M_header` at line 168; we checked. The function body is not in the installed headers; it is compiled into the libstdc++ library itself. The usage of map and set is collected in this volume's [Deep Dive into map and set: Red-Black Trees, Heterogeneous Lookup, and Node Handles](../06-map-set-deep-dive.md); what this article touches is only the implementation underneath.
+We found all these pieces in libstdc++. Line 105 of `bits/stl_tree.h` <RefLink :id="3" preview="GNU libstdc++, stl_tree.h, 2026" /> reads `enum _Rb_tree_color { _S_red = false, _S_black = true }`, so a single boolean bit stores the color. Lines 107–114 define the node base class `_Rb_tree_node_base`. Alongside the left and right child pointers we saw in [Binary Search Trees: Why Order Has to Live on a Tree](12-binary-search-tree.md), it has a color bit, `_M_color`, and a pointer back to the parent, `_M_parent`. The repair loop follows that pointer up the tree to check the uncle. The function that fixes the tree after insertion, `_Rb_tree_insert_and_rebalance`, is declared on line 524. It takes the insertion position, the new node, the parent node, and a reference to the tree header. That header is a sentinel node that libstdc++ places above the tree. It holds no element of its own but keeps track of the root and the leftmost and rightmost nodes. You'll find `struct _Rb_tree_header` at line 166 and its member `_M_header` at line 168. The function body is compiled into libstdc++ itself, so you won't find it in the installed headers. We've focused on the implementation here. For how to use `map` and `set`, see [Deep Dive into map and set: Red-Black Trees, Heterogeneous Lookup, and Node Handles](../06-map-set-deep-dive.md) in this volume.
 
 Why the standard picked the red-black tree, this article notes only one point: the experiment here measured insertion only, and the rotation counts are about the same as AVL's; the extra work is recoloring. Which tree repairs for less on deletion was not measured here; the full evidence is laid out in the later article [AVL or Red-Black Tree](28-avl-vs-red-black.md). If you're in a hurry to judge, hold on to the four numbers from experiment 2 first.
 
@@ -134,10 +140,31 @@ Why the standard picked the red-black tree, this article notes only one point: t
 
 That finishes the ordered trees; color or height, both manage the order of the whole tree. Next we switch to a structure that only manages who is largest and who is smallest: it presses a complete binary tree straight into an array and even saves the pointers. We'll meet it in [Heap: A Complete Binary Tree in an Array](15-heap.md).
 
-## Reference resources
-
-- [NIST Dictionary of Algorithms and Data Structures: red-black tree](https://xlinux.nist.gov/dads/HTML/redblack.html): the definition (one extra bit per node for color), the height bound 2log2(n+1), the alias symmetric binary B-tree, the naming from Guibas and Sedgewick, the predecessor Rudolf Bayer's symmetric binary B-tree of 1972, and the comment that AVL is at least as balanced
-- [cppreference: std::map](https://en.cppreference.com/w/cpp/container/map): the page states that map is usually implemented as a red-black tree
-- Local libstdc++ header `/usr/include/c++/16/bits/stl_tree.h`: the color enum is on line 105, the node base class `_Rb_tree_node_base` on lines 107 to 114, and the declaration of `_Rb_tree_insert_and_rebalance` on line 524
-- This article's online example: `code/examples/vol3/primer_14_rbtree.cpp`; both experiments live in one program, and its output matches the fences in the article word for word
-- Previous article in this series, [Rotation: Straightening a Leaning Tree](13-rotation-avl.md): the two rotation motions and AVL's height 10 with 990 rotations were measured there
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::map"
+    publisher="cppreference.com"
+    chapter="The page notes that map is usually implemented as a red-black tree."
+    url="https://en.cppreference.com/w/cpp/container/map"
+  />
+  <ReferenceItem
+    :id="2"
+    author="Paul E. Black (ed.)"
+    title="red-black tree, Dictionary of Algorithms and Data Structures"
+    publisher="NIST"
+    :year="2026"
+    chapter="Accessed in 2026. Definition (one extra bit per node for color), height bound 2log2(n+1), and alternative name, symmetric binary B-tree. Guibas and Sedgewick named the tree. Its predecessor was Rudolf Bayer's symmetric binary B-tree of 1972. The entry notes that AVL trees are at least as balanced."
+    url="https://xlinux.nist.gov/dads/HTML/redblack.html"
+  />
+  <ReferenceItem
+    :id="3"
+    author="GNU libstdc++"
+    title="stl_tree.h"
+    publisher="GNU GCC"
+    :year="2026"
+    chapter="GCC 16 header: color enum at line 105, node base class _Rb_tree_node_base at lines 107–114, and declaration of _Rb_tree_insert_and_rebalance at line 524."
+    url="https://github.com/gcc-mirror/gcc/blob/master/libstdc++-v3/include/bits/stl_tree.h"
+  />
+</ReferenceCard>

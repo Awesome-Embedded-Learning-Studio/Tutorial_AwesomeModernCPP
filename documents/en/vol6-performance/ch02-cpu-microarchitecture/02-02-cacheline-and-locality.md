@@ -21,10 +21,10 @@ tags:
 title: 'Cachelines and locality: the 64-byte minimum unit of transfer'
 translation:
   source: documents/vol6-performance/ch02-cpu-microarchitecture/02-02-cacheline-and-locality.md
-  source_hash: ecc9a95df09247beb026ef014e2bc009010da9d44626d951b4ec60e7df8477d2
-  translated_at: '2026-11-22T16:43:35+00:00'
-  engine: glm-5.3-refresh
-  token_count: 7933
+  source_hash: f1c409e83960b421ffe7777484ec33fcbd9c8ff06e90c32372f001f86528b3f7
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 3785
 ---
 # Cachelines and locality: the 64-byte minimum unit of transfer
 

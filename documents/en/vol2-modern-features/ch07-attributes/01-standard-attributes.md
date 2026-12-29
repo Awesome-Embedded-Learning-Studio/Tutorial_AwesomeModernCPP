@@ -4,7 +4,8 @@ cpp_standard:
 - 11
 - 14
 - 17
-description: Semantics, usage, and best practices for C++11-17 standard attributes
+- 26
+description: Semantics, usage, and best practices for C++11-17 standard attributes, plus the _ placeholder variable in C++26
 difficulty: intermediate
 order: 1
 platform: host
@@ -20,10 +21,10 @@ tags:
 title: 'Deep Dive into Standard Attributes: Making the Compiler Your Code Reviewer'
 translation:
   source: documents/vol2-modern-features/ch07-attributes/01-standard-attributes.md
-  source_hash: 3f24e660773222ba19f00bdbcaabb49fcc7c461bde236f31755d671d7c0d405f
-  translated_at: '2026-11-23T01:10:31+00:00'
-  engine: glm-5.3-refresh
-  token_count: 9353
+  source_hash: 2841d1df9d06e1b4f90380deb8c8ab7f4577e5efed35f85cdd302f1066962bfb
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 4237
 ---
 # Deep Dive into Standard Attributes: Making the Compiler Your Code Reviewer
 
@@ -152,22 +153,34 @@ Without `[[maybe_unused]]`, a bare-metal build makes the compiler warn that `par
 
 ### Unused Members in Structured Bindings
 
-When you need only some members of a structured binding, the rest can be marked `[[maybe_unused]]`. The more common practice, though, is to use an underscore `_` as an "I don't care about this" placeholder:
+When you need only some members of a structured binding, the rest can be marked `[[maybe_unused]]`. The more common practice, though, is to use an underscore `_` as an "I don't care about this" placeholder. Before C++26, that was just a convention. `_` was an ordinary variable name, and declaring it twice in the same scope gave you a redefinition error. P2169 made `_` a placeholder variable in C++26. Here's what we can do with it:
 
 ```cpp
 std::map<int, std::string> cache;
 
-for (const auto& [key, value] : cache) {
-    // 如果你只关心 value，不关心 key
+for (const auto& [_, value] : cache) {   // We only need value
+    // ...
 }
 
-// 或者用 _ 占位（C++20 引入）
-// 但注意 _ 在全局命名空间可能有特殊含义
+// We can declare _ more than once in the same scope, without inventing names like _1 and _2
+auto _ = lock_a.try_lock();
+auto _ = lock_b.try_lock();
+
+// We can even use _ twice in one structured binding
+auto [_, middle, _] = std::tuple{1, 2, 3};
 ```
+
+We tested two edge cases. If we declare `_` just once, we can still read it like any other variable. It hasn't become invisible. But if we declare it twice in the same scope and then try to read it, GCC reports `reference to '_' is ambiguous` and Clang reports `ambiguous reference to placeholder '_', which is defined multiple times`. Neither compiler lets us read it.
+
+Using `_` twice in a function parameter list is still a redefinition error, so `void f(int _, int _)` won't compile. The feature-test macro is `__cpp_placeholder_variables`, and both GCC 16.2.1 and Clang 23.1.5 report `202306`.
+
+I'd heard that `_` could have a special meaning in the global namespace because POSIX's `<ctype.h>` once defined a global function named `_`. We included `<cctype>` and then wrote `auto _ = 1;`. Neither compiler reported a conflict. That's what we observed, though, not a guarantee from the standard, so keep an eye on this if you switch compilers.
 
 ### Comparison with the Traditional Approaches
 
 The old ways of silencing unused warnings each had drawbacks: `(void)param` is a runtime no-op statement sitting in the code, looking like something was forgotten; commenting out the parameter name as `/*param*/` is easy to overlook updating when the parameter type changes; and the compiler-specific attribute `__attribute__((unused))` is not portable. `[[maybe_unused]]` is the standardized, semantically explicit solution.
+
+Before C++26, the `_` placeholder from the previous section had a limitation of its own. It was an ordinary variable name, so the second time we needed it in the same scope, we had to pick a different name. P2169 removes that limitation. That's why it's only from C++26 onward that `_` earns a place alongside `[[maybe_unused]]`.
 
 ------
 

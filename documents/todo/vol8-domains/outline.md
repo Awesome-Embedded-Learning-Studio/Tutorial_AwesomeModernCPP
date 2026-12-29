@@ -59,7 +59,8 @@ assignee: charliechen
 | cpp-deep-dives | 保留，补系列 2 | 指针语义已完成，六月规划的值类别与对象生命周期系列是下一个 |
 | data-structure | 保留 | mini STL 五篇，algorithms 占位页的去留和它一起定 |
 | networking | 保留，阶段 B 待定 | 五篇已成型 |
-| operating-system、gui-graphics | 导读页保留 | 正文在姊妹仓库，导读页按交接约定补 Tag 或 SHA |
+| operating-system | 导读页保留 | 正文在姊妹仓库，导读页按交接约定补 Tag 或 SHA |
+| gui-graphics | 本站写 CppTUI，保留 visor 导读 | 2026-12-27 按[课程目录](outline-cpptui.md)启动九个单元，从空目录搭终端界面框架。visor 的正文仍在姊妹仓库 |
 | algorithms、data-storage | 待定 | 做不做、何时做 |
 
 ### 系统编程怎么重写

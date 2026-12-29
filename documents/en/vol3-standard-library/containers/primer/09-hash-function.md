@@ -1,6 +1,6 @@
 ---
 title: "Hash Functions: Turning a Key into an Index"
-description: "Part 9 of the data structures primer. std::hash turns a key — an integer, a string, or any type — into a size_t; libstdc++ returns integers unchanged (the macro is at lines 118–125 of functional_hash.h, the int specialization at line 157), and the value is reduced modulo the bucket count into the index range. Measured on this machine, libstdc++'s default policy picks bucket counts from a sequence of primes (starting at 13, 29, 59, 127): 1000 multiples of 100 all land at index 0 modulo 100, while modulo 101 they fill all 101 indices; we compare a hand-written 32-bit FNV-1a against std::hash<std::string>. Every output comes from an actual run with g++ 16.2.1 on this machine."
+description: "Part 9 of the data structures primer. std::hash turns an integer, a string, or another type of key into a size_t. libstdc++ returns integers unchanged (the macro is at lines 118–125 of functional_hash.h, the int specialization at line 157). Taking the result modulo the bucket count brings it into the index range. In our experiments, libstdc++'s default policy picks a sequence of prime bucket counts (starting at 13, 29, 59, 127). All 1000 multiples of 100 land at index 0 modulo 100, but they fill all 101 indices modulo 101. We also compare a hand-written 32-bit FNV-1a with std::hash<std::string>."
 chapter: 7
 order: 9
 tags:
@@ -26,10 +26,10 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/09-hash-function.md
-  source_hash: c4fbbdeed77ecc088d5169e7cff5e82ca1372071a954749ce6aa1f4a594feb97
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 3178
+  source_hash: d18b7f37becafbcf7a362ababa141a74f594dfcd802bd7cf040acc3d55bd15a2
+  translated_at: '2026-12-29T06:41:17+00:00'
+  engine: anthropic
+  token_count: 2831
 ---
 
 # Hash Functions: Turning a Key into an Index
@@ -42,11 +42,11 @@ How collisions are resolved and how the table grows are for the next two article
 
 ## The Standard Library Has a Ready-Made Hash Function
 
-The interface is surprisingly small. `std::hash` is a class template, and the standard library provides specializations for common types. cppreference's std::hash page lists all cv-unqualified arithmetic types, enum types, pointers, `std::nullptr_t`, plus a batch of library types such as `std::string` and `std::string_view`. Each specialization is a function object: construct one, call it with a key, and the return value is `size_t`. In our experiments we write it the same way: `std::hash<int>{}(17)`.
+The interface is surprisingly small. `std::hash` is a class template, and the standard library provides specializations for common types. The `std::hash` page on cppreference <RefLink :id="1" preview="cppreference, std::hash" /> lists all cv-unqualified arithmetic types, enum types, pointers, `std::nullptr_t`, plus a number of library types such as `std::string` and `std::string_view`. Each specialization gives us a function object: construct one, call it with a key, and the return value is `size_t`. Here's how we do it in our experiments: `std::hash<int>{}(17)`.
 
-One thing you must remember. The standard guarantees only that within a single execution of the program, the same key gives the same hash value. cppreference's Notes state that a hash function, beyond satisfying the Hash requirements, need not meet any other quality criteria: some implementations simply use the identity mapping for integers, some libraries salt their hashes to defend against hash denial-of-service attacks, and no consistency is guaranteed across implementations or processes. So use a hash value right after computing it; don't write it to a file, don't store it in a database as data.
+Keep one thing in mind: the standard guarantees that the same key gives the same hash value only within a single execution of the program. As the Notes on cppreference <RefLink :id="1" preview="cppreference, std::hash" /> explain, a hash function need not meet any quality criteria beyond the Hash requirements. Some implementations simply use the identity mapping for integers. Some libraries salt their hashes to guard against hash-based denial-of-service attacks. There's no guarantee of consistency across implementations or processes. So use the hash value when you compute it. Don't save it to a file or a database.
 
-We run experiment 1 with g++ 16.2.1 (`-std=c++23 -O2`); the full program is at `code/examples/vol3/primer_09_hash_fn.cpp`:
+Let's run experiment 1. The full program is at `code/examples/vol3/primer_09_hash_fn.cpp`:
 
 ```terminal
 $ g++ -std=c++23 -O2 primer_09_hash_fn.cpp -o primer_09_hash_fn
@@ -78,13 +78,13 @@ You can also run it online; it prints the three experiments in order:
 <OnlineCompilerDemo
   title="Hash functions live: values, modulo, and bucket growth"
   source-path="code/examples/vol3/primer_09_hash_fn.cpp"
-  description="Run it online and it prints the three experiments in order. An integer key hashing to itself is this machine's libstdc++ implementation choice; bucket counts 13, 29, 59, 127 are all prime, and the modulo-100 versus modulo-101 comparison is right there on screen."
+  description="Run it online to see the three experiments in order. Hashing an integer key to itself is a choice libstdc++ makes. The bucket counts 13, 29, 59, and 127 are all prime, and you can compare the results modulo 100 and 101 right on screen."
   allow-run
 />
 
 Let's read through the output line by line. An integer key hashes to exactly its own value — 0 gives 0, 17 gives 17. Strings are a completely different matter: "hello" gives 2762169579135187400, and reversing the letters to "olleh" jumps the value to 7066071907862712611. The last column's modulo-7 results differ too.
 
-Integers get the returned-as-is treatment, and the source is in libstdc++'s header. Open `/usr/include/c++/16/bits/functional_hash.h`; at lines 118–125 there's a macro:
+To see why integers come back unchanged, open the libstdc++ header `bits/functional_hash.h`. Here's the macro at lines 118–125:
 
 ```cpp
 #define _Cxx_hashtable_define_trivial_hash(_Tp) 	\
@@ -97,13 +97,13 @@ Integers get the returned-as-is treatment, and the source is in libstdc++'s head
     };
 ```
 
-Now look at line 157, where it generates the specialization for `int`; the body of `operator()` is one statement, `return static_cast<size_t>(__val)` — whatever goes in comes back. Identity is a deliberate division of labor; cppreference's Notes also mention that some implementations use identity hashing: the hash function's only job is turning the key into `size_t`, while how to squeeze the index into the slot range is the hash table's own business. How far the table goes in that business is what the next section shows.
+Now look at line 157, where the macro generates the specialization for `int`. The body of `operator()` is a single statement, `return static_cast<size_t>(__val)`. What goes in comes right back out. This division of labor is deliberate, and the Notes on cppreference <RefLink :id="1" preview="cppreference, std::hash" /> also mention that some implementations use identity hashing. The hash function just turns the key into a `size_t`. The hash table then has to map that value to a valid slot. Let's see what that involves.
 
 ## Modulo: Squeezing a Large Integer into the Index Range
 
-Hash values are often ten-digit integers, but the table has only N slots. The most common way to compress is modulo N, giving a result in 0 through N−1. The last column of the output above computed with 7 as the modulus. When you do it yourself, the modulus is the table's bucket count — the slots in the table are what the standard library calls buckets, and their number is asked via `bucket_count()`.
+Hash values often run to a dozen digits or more, but the table has only N slots. The most common way to get an index is to take the value modulo N, giving a result from 0 through N−1. The last column of the output above uses 7 as the modulus. In practice, the modulus is the table's bucket count. The standard library calls the slots buckets, and you can get their count with `bucket_count()`.
 
-The bucket count isn't chosen arbitrarily. In the second half of experiment 1, we insert into a `std::unordered_map<int, int>` at element counts of 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, printing `bucket_count()` after each batch. 13 buckets hold up to 13 elements; at 21 elements it switches to 29, then later 59 and 127. 13, 29, 59, 127 are all prime, and each is roughly double the previous one. We should say that prime bucket counts are libstdc++'s choice under its default policy on this machine; the standard doesn't specify how bucket counts are chosen, and other standard library implementations have other policies.
+The bucket count isn't chosen arbitrarily. In the second half of experiment 1, we insert elements into a `std::unordered_map<int, int>` in batches, printing `bucket_count()` when the size reaches 1, 2, 3, 5, 8, 13, 21, 34, 55, and 89. The table keeps its 13 buckets through 13 elements. By 21 elements it has 29 buckets, then 59 and 127 later on. The numbers 13, 29, 59, and 127 are all prime, and each is roughly double the previous one. Prime bucket counts are a choice made by libstdc++'s default policy. The standard doesn't specify how to choose them, and other standard library implementations have their own policies.
 
 ## A Good Hash Function Spreads Keys Out
 
@@ -120,16 +120,18 @@ We built a thousand keys, running 0, 100, 200 up to 99900 — every one a multip
 
 ![Modulo a composite clusters everything; modulo a prime spreads it out](./asset/09-hash-function/mod-prime-spread.drawio)
 
-Let's collect the criteria for a good hash function from the experiments. It spreads: however obvious the key's pattern, after compression into slots they should go to their own slots as much as possible. It computes fast: every lookup runs it once; if it's slow, the whole table's lookups slow down with it. The identity mapping for integers computes extremely fast, and the table picks a prime modulus to cover spreading; strings have no ready integer, so they really must be mixed — read on.
+What do these experiments tell us to look for in a hash function? It should spread keys across as many different slots as possible, even when the keys follow an obvious pattern. It should also be fast, because every lookup calls it. Identity hashing for integers is extremely fast and leaves the table to handle the distribution by picking a prime modulus. Strings don't give us a ready-made integer, so we have to do some actual mixing. Let's see how.
+
+<StructureTrace kind="modulo" />
 
 ## What About Strings: Hand-Writing an FNV-1a
 
 The hash libstdc++ prepares for strings leaves only an interface in the header. `_Hash_impl::hash` at lines 213–218 of `functional_hash.h` calls `_Hash_bytes` with default seed `0xc70f6907`; it's declared at line 49 of `bits/hash_bytes.h`, and the function body hides in the library binary — we won't guess what algorithm it actually uses. What's interesting is that the same file, lines 231–238, has an `_Fnv_hash_impl`, whose comment says "similar to FNV-1a", with default seed 2166136261; the byte-by-byte XOR-then-multiply-by-prime approach does have a place in implementations.
 
-FNV-1a itself is surprisingly short. The IETF draft draft-eastlake-fnv gives the procedure: use offset_basis as the initial value, XOR each byte into the hash, then multiply by FNV_Prime; for the 32-bit version the basis is 2166136261 and the prime is 16777619. Writing it as specified takes about ten lines:
+FNV-1a itself is surprisingly short <RefLink :id="2" preview="Landon Curt Noll, FNV Hash" />. The IETF draft `draft-eastlake-fnv` gives the procedure: start with `offset_basis`, then for each byte, XOR it into the hash and multiply the result by `FNV_Prime`. For the 32-bit version, the basis is 2166136261 and the prime is 16777619 <RefLink :id="3" preview="IETF, draft-eastlake-fnv-21, 2024" />. Writing it as specified takes about ten lines:
 
 ```cpp
-// 32 位 FNV-1a，常数出自 IETF draft-eastlake-fnv
+// 32-bit FNV-1a, with constants from IETF draft-eastlake-fnv
 std::uint32_t fnv1a_32(const std::string& s) {
     std::uint32_t hash = 2166136261u;  // offset_basis
     for (unsigned char c : s) {
@@ -151,15 +153,35 @@ fnv1a("olleh") = 2266170555  % 7 = 5
 
 For the same batch of strings, FNV-1a's values don't agree with `std::hash`'s: "a" is 4993892634952068459 under `std::hash` and 3826002220 under FNV-1a. That's normal — the standard already allows implementations to differ. Both modulo-7 results are valid indices; which slot it lands in doesn't matter, as long as it spreads. So don't plan to reuse a hash value across compilers or processes either; switching to another algorithm is entirely compliant. Cryptographic hashes are a different topic — the properties they pursue are not the spreading and speed wanted here. This article stops there.
 
-## What If Two Keys Squeeze into the Same Slot?
+## What If Two Keys Squeeze into the Same Slot
 
-Experiment 2 already supplied the evidence: modulo 101 there are still 10 keys landing at the same index. There are only so many slots, and collisions are the unavoidable norm. There are two families of approaches to collisions; we unfold them in [Collisions: Chaining and Open Addressing](10-hash-collision.md), and the load factor and rehash rhythm are the business of its follow-up [Load Factor and Rehash](11-load-factor-and-rehash.md).
+We saw it in experiment 2: even modulo 101, 10 keys still land at the same index. With only so many slots, collisions are inevitable. We'll look at two ways to handle them in [Collisions: Chaining and Open Addressing](10-hash-collision.md). The article after that, [Load Factor and Rehash](11-load-factor-and-rehash.md), covers the load factor and when the table grows.
 
-## Reference Resources
+If you missed the previous article, [deque's Chunked Layout](08-deque-blocks.md), it shows how to locate an element by index in two arithmetic steps.
 
-- [cppreference: std::hash](https://en.cppreference.com/w/cpp/utility/hash): the list of specializations; in Notes, that a hash function need only give the same result for the same input within one program execution, that some implementations use identity hashing, and the note that it's not for cryptographic use
-- [IETF: draft-eastlake-fnv](https://www.ietf.org/archive/id/draft-eastlake-fnv-21.txt): FNV-1a pseudocode, 32-bit offset_basis 2166136261 (0x811C9DC5) and FNV_Prime 16777619 (0x01000193)
-- [FNV author Landon Curt Noll's FNV page](https://www.isthe.com/chongo/tech/comp/fnv/)
-- This volume's [deque's Chunked Layout](08-deque-blocks.md): the previous article, subscript lookup by two steps of arithmetic
-- Next: [Collisions: Chaining and Open Addressing](10-hash-collision.md): the two families of chaining and open addressing
-- After that: [Load Factor and Rehash](11-load-factor-and-rehash.md): load factor and the rehash rhythm
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::hash"
+    publisher="cppreference.com"
+    chapter="List of specializations. The Notes cover the same-input, same-result guarantee within a single program execution, identity hashing in some implementations, and why these hashes aren't for cryptographic use."
+    url="https://en.cppreference.com/w/cpp/utility/hash"
+  />
+  <ReferenceItem
+    :id="2"
+    author="Landon Curt Noll"
+    title="FNV Hash"
+    publisher="isthe.com"
+    url="https://www.isthe.com/chongo/tech/comp/fnv/"
+  />
+  <ReferenceItem
+    :id="3"
+    author="IETF"
+    title="draft-eastlake-fnv-21, The FNV Non-Cryptographic Hash Algorithm"
+    publisher="IETF"
+    :year="2024"
+    chapter="Internet-Draft, January 7, 2024. FNV-1a pseudocode, 32-bit offset_basis 2166136261 (0x811C9DC5) and FNV_Prime 16777619 (0x01000193)"
+    url="https://www.ietf.org/archive/id/draft-eastlake-fnv-21.txt"
+  />
+</ReferenceCard>

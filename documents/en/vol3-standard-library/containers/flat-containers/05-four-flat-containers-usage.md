@@ -1,6 +1,6 @@
 ---
 title: "How to use flat containers: flat_map, flat_set, and the multi versions"
-description: "Which header each of the four flat containers lives in, how the sorted_unique and sorted_equivalent tags let you skip one sort, how insert_range pours in a batch, what insert, insert_or_assign, try_emplace, at, and contains each return on flat_map, and how equal_range, count, and erase(key) behave on flat_multimap and flat_multiset. The output is pasted verbatim after the code."
+description: "Which header each of the four flat containers lives in, how the sorted_unique and sorted_equivalent tags let you skip one sort, how insert_range loads a batch, what insert, insert_or_assign, try_emplace, at, and contains each return on flat_map, and how equal_range, count, and erase(key) behave on flat_multimap and flat_multiset. The output is pasted verbatim after the code."
 chapter: 7
 order: 5
 tags:
@@ -27,21 +27,19 @@ contributors:
       en: "Article writing and long-term maintenance"
 translation:
   source: documents/vol3-standard-library/containers/flat-containers/05-four-flat-containers-usage.md
-  source_hash: 098d9ab04a28c12396bbaf2cd8528b2717a2f93769dc96a58a16d6da589b5f76
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 5081
+  source_hash: 0af9c7ec484a3c099c9a0f8ef344c56feb90d11ff8fe2464709a8224b674a58e
+  translated_at: '2026-12-29T06:41:33+00:00'
+  engine: anthropic
+  token_count: 5218
 ---
 
 # How to use flat containers: flat_map, flat_set, and the multi versions
 
-The two articles [Why flat containers exist](02-why-flat-containers.md) and [Why insertion and deletion are slow](04-why-insert-is-slow.md) lay out the trade-offs of flat containers: lookup and traversal get binary search over a contiguous array, insertion and deletion become linear moves, and iterators go invalid at the drop of a hat. This article walks through how to use the four containers themselves, starting with declaration and construction, then batch data loading and the several ways to insert a single element; how the multi versions handle equivalent keys (keys the comparator considers equal) comes later too. At the usage level they feel a lot like `map` and `set`: move over from a node container and most of the handling still works. The few places where they differ from `map` only show up when you compare them side by side, and I cover those in the later article [Where flat_map differs from map](07-flat-map-vs-map-differences.md).
-
-I compiled and ran all the code in this article, and the output you see is pasted verbatim after each snippet.
+[Why flat containers exist](02-why-flat-containers.md) and [Why insertion and deletion are slow](04-why-insert-is-slow.md) explained the trade-off: contiguous arrays give us binary search for lookup and fast traversal, but insertion and deletion take linear time to shift elements and can easily invalidate iterators. Let's walk through how to use all four containers. We'll start with declarations and construction, try loading data in batches, and compare the ways to insert a single element. Then we'll see how the multi versions handle equivalent keys (keys the comparator considers equal). We'll cover the differences from `map` in [Where flat_map differs from map](07-flat-map-vs-map-differences.md).
 
 ## Four containers, two headers
 
-`flat_map` and `flat_multimap` live in `<flat_map>`, while `flat_set` and `flat_multiset` live in `<flat_set>`. The split mirrors the headers for `map` and `set`, though when I write it myself I still reach for a single `#include` and then let the compiler tell me what I broke. Including only `<flat_map>` and then declaring a `flat_multiset` gives this output on my machine's g++:
+`flat_map` and `flat_multimap` live in `<flat_map>`, while `flat_set` and `flat_multiset` live in `<flat_set>`. The split mirrors the headers for `map` and `set`, though when I write it myself I still reach for a single `#include` and then let the compiler tell me what I broke. Including only `<flat_map>` and then declaring a `flat_multiset` gives this output with g++:
 
 ```cpp
 #include <flat_map>
@@ -67,12 +65,12 @@ std::flat_set<int> s{3, 1, 2};
 std::flat_multiset<int> ms{3, 1, 3, 2};
 ```
 
-When you already have a range in hand, you can use the `std::from_range` tag so you don't have to write out the `begin()` and `end()` iterators. We pour the same data with duplicates into `flat_set` and `flat_multiset`, and also build a `flat_map` from two `vector`s using the `sorted_unique` tag:
+When you already have a range in hand, you can use the `std::from_range` tag so you don't have to write out the `begin()` and `end()` iterators. Let's load the same data with duplicates into `flat_set` and `flat_multiset`, and also build a `flat_map` from two `vector`s using the `sorted_unique` tag:
 
 <OnlineCompilerDemo
   title="Constructing three containers with initializer lists, from_range, and sorted_unique"
   source-path="code/examples/vol3/flat-containers/05_a.cpp"
-  description="Print three lines after running. The first line is a flat_map built from two vectors with the sorted_unique tag, the second is the deduplicated result of pouring the data into a flat_set via from_range, and the third is the same data poured into a flat_multiset with duplicates kept."
+  description="The program prints three lines. The first shows the flat_map built from two vectors with the sorted_unique tag. The second shows how flat_set removes duplicates when constructed with from_range. The third shows flat_multiset keeping the duplicates in the same input."
   run-options="-std=c++23"
   allow-run
 >
@@ -112,17 +110,17 @@ $ ./a
 1 1 2 3 3 size=5
 ```
 
-For the same `{3, 1, 2, 3, 1}`, `flat_set` removes one of each duplicate 1 and 3 after sorting, leaving 3 elements, while `flat_multiset` keeps them all, 5. The `flat_map` line takes a different path: it receives two already-sorted `vector`s, one for keys and one for values, plus the `std::sorted_unique` tag. The tag means “I promise you this data is already sorted according to the comparator and has no duplicate keys, so don't sort it again.” cppreference's [flat_set constructor page](https://en.cppreference.com/w/cpp/container/flat_set/flat_set) puts it plainly: construction with the `sorted_unique` tag is constant time, while the version without the tag has to sort and deduplicate itself, N log N for N elements.
+For the same `{3, 1, 2, 3, 1}`, `flat_set` removes one of each duplicate 1 and 3 after sorting, leaving 3 elements, while `flat_multiset` keeps them all, 5. The `flat_map` line takes a different path: it receives two already-sorted `vector`s, one for keys and one for values, plus the `std::sorted_unique` tag. The tag means “I promise you this data is already sorted according to the comparator and has no duplicate keys, so don't sort it again.” cppreference puts it plainly <RefLink :id="1" preview="cppreference, std::flat_set constructors" />: construction with the `sorted_unique` tag is constant time, while the version without the tag has to sort and deduplicate itself, N log N for N elements.
 
 The counterpart to `sorted_unique` is `sorted_equivalent`, used on the multi versions: the data is already sorted but equivalent keys are allowed, so no deduplication. With the default `std::less<int>`, equivalent keys are keys with the same value. Both tags are new in C++23. My own rule is to use a tag only when the data really was moved over verbatim from another ordered container; otherwise I let it sort, because one extra sort buys me not having to guarantee anything myself.
 
 ::: warning
-Using a tag means you've made a promise to the container on its behalf, and the container won't check it for you. cppreference says behavior is undefined if the data isn't actually sorted or has duplicates. On libstdc++ I poured `{1, 1, 2}` into a `flat_set` with `sorted_unique` and a `flat_multiset` with `sorted_equivalent` respectively, and nothing complained:
+Using a tag means you've made a promise to the container on its behalf, and the container won't check it for you. cppreference says behavior is undefined if the data isn't actually sorted or has duplicates. On libstdc++ I passed `{1, 1, 2}` to a `flat_set` with `sorted_unique` and a `flat_multiset` with `sorted_equivalent` respectively, and nothing complained:
 
 <OnlineCompilerDemo
-  title="Duplicate-key data poured into the two tagged versions"
+  title="Passing duplicate keys to both tagged constructors"
   source-path="code/examples/vol3/flat-containers/05_d.cpp"
-  description="Hand the unsorted, undeduplicated {1, 1, 2} to a flat_set with sorted_unique and a flat_multiset with sorted_equivalent. After running, both 1s sit in the flat_set untouched while count(1) only counts 1; that's what happens when you attach a tag without honoring the guarantee, and the standard calls it undefined behavior."
+  description="Pass {1, 1, 2} without removing duplicates to a flat_set with sorted_unique and a flat_multiset with sorted_equivalent. Both 1s remain in the flat_set, but count(1) reports only one. Breaking the promise made by the tag leads to undefined behavior under the standard."
   run-options="-std=c++23"
   allow-run
 >
@@ -156,14 +154,14 @@ flat_multiset 里: 1 1 2 size=3 count(1)=2
 Both 1s sit in the `flat_set` untouched, `size()` is 3, yet `count(1)` only counts 1. In other words, after you bring duplicate keys in, when you use `count` to look up that key, what this machine reports is as if there were only one. The standard doesn't say what should happen here; a different implementation may show something else.
 :::
 
-## insert_range: pour in a batch at once
+## insert_range: inserting a batch at once
 
-`insert_range` is a member C++23 added to all associative containers, `std::map` and `std::set` included. The way it's implemented on flat containers is worth knowing, because it determines how the batch gets in. cppreference's [insert_range page](https://en.cppreference.com/w/cpp/container/flat_set/insert_range) describes it like this: the whole batch is appended to the end of the underlying container, then only the newly added segment is sorted, and finally the two sorted sequences are merged into one. For `flat_set` and `flat_map`, which accept only unique keys, the merge also keeps only one copy of each duplicate key. The complexity is N + M log M, where N is the number of existing elements and M is the size of the batch. Compared with inserting one by one, where each element has to shift positions in the middle, the batch merge avoids that movement.
+`insert_range` is a member C++23 added to all associative containers, `std::map` and `std::set` included. The way it's implemented on flat containers is worth knowing, because it determines how the batch gets in. Here's how cppreference describes it <RefLink :id="2" preview="cppreference, std::flat_set::insert_range" />: the whole batch is appended to the end of the underlying container, then only the newly added segment is sorted, and finally the two sorted sequences are merged into one. For `flat_set` and `flat_map`, which accept only unique keys, the merge also keeps only one copy of each duplicate key. The complexity is N + M log M, where N is the number of existing elements and M is the size of the batch. Calling `insert` for each element would mean shifting elements in the middle every time. Merging the batch avoids those shifts.
 
-We pour a batch into each of `flat_map`, `flat_set`, and `flat_multiset`, then add a tagged version for `flat_map` to see what it does:
+Let's load a batch into each of `flat_map`, `flat_set`, and `flat_multiset`, then add a tagged version for `flat_map` to see what it does:
 
 <OnlineCompilerDemo
-  title="insert_range pours batch data into four containers"
+  title="Loading data into four containers with insert_range"
   source-path="code/examples/vol3/flat-containers/05_b.cpp"
   description="Look at four lines of output after running: the same unsorted batch goes into flat_map, flat_set, and flat_multiset; lines two and three compare whether duplicate keys are merged or kept; the last line is the append version with the sorted_unique tag."
   run-options="-std=c++23"
@@ -213,11 +211,11 @@ $ ./b
 
 Look at lines two and three: the same batch `{4, 2, 3}` goes into `flat_set` and `flat_multiset`; in `flat_set` the existing 3 and the new 3 merge into one, while in `flat_multiset` both 3s remain. The last call, `insert_range(std::sorted_unique, sorted)`, is the tagged version; it requires this batch itself to be sorted and duplicate-free, and the cost is that the whole operation is linear in the total number of elements after merging. Note that the tag guarantees the batch you pass in is sorted; the part already in the container was sorted to begin with, so the two segments can be merged directly.
 
-There's one more restriction: the range passed to `insert_range` must not overlap the container itself, and cppreference also lists that as undefined behavior. If you want to take a stretch out of a container and pour it back into itself, you have to copy it into another container in between.
+There's one restriction: the range passed to `insert_range` must not overlap the container itself. cppreference lists that as undefined behavior too <RefLink :id="2" preview="cppreference, std::flat_set::insert_range" />. To insert a range taken from the same container, first copy it into a different container.
 
 ## Four ways to insert a single element into flat_map
 
-Beyond batches, inserting one at a time is more common in daily use. On `flat_map`, `insert`, `insert_or_assign`, `try_emplace`, and `operator[]` can all put something in; what differs is what each does when the key already exists. I put the four variants side by side and ran them:
+In everyday code, we're more likely to insert elements one at a time. In `flat_map`, `insert`, `insert_or_assign`, `try_emplace`, and `operator[]` can all insert an element. They differ in what happens when the key already exists. Let's run all four side by side:
 
 <OnlineCompilerDemo
   title="How each of flat_map's four single-insert variants behaves"
@@ -339,16 +337,37 @@ multiset equal_range(3): 3 3 3 count=3
 lower_bound(2)=2 upper_bound(3)==end: true
 ```
 
-The order in the first output line is worth a look. We inserted b, a, d, b, a, c, d; after sorting, entries are grouped by key, and within the same key the order is insertion order, so under b, 1 comes before 3. cppreference's [equal_range page](https://en.cppreference.com/w/cpp/container/flat_multiset/equal_range) notes that unhinted `insert` and `emplace` always insert at the upper-bound position, so equivalent elements keep insertion order, with the exception of when you've used hinted `insert` or `emplace_hint` to put an element somewhere else.
+<StructureTrace kind="equal" />
+
+Look at the order on the first line of output. We inserted b, a, d, b, a, c, d. Sorting groups the entries by key but preserves insertion order within each group, so 1 comes before 3 under b. As cppreference explains <RefLink :id="3" preview="cppreference, std::flat_multiset::equal_range" />, unhinted `insert` and `emplace` always insert at the upper bound. Equivalent elements therefore stay in insertion order unless you use a hinted `insert` or `emplace_hint` to put an element somewhere else.
 
 `count` is really useful only on the multi versions; it returns the number of equivalent keys, and `count("z")` returns 0. `erase(key)` with a key removes all elements under that key at once and returns how many were removed, here 2; after that both a entries are gone and the other keys are unaffected. If you only want to remove one of them, you need `erase(iterator)`, and you can get an iterator from the range `equal_range` hands back.
 
 The last group is `flat_multiset`: `equal_range(3)` hands back three 3s, and `count(3)` is 3. `lower_bound` and `upper_bound` have the semantics described above, and `upper_bound(3)` points to `end()` because 3 is the largest element. With that you've run through the usage of all four containers. The places where they differ from `map` don't come up in this article — for example, structured bindings with `auto&` won't compile, and there are no node handles — and the later article [Where flat_map differs from map](07-flat-map-vs-map-differences.md) covers those two kinds of differences specifically.
 
-## References
-
-- [std::flat_set constructors — cppreference](https://en.cppreference.com/w/cpp/container/flat_set/flat_set), semantics and complexity of the `sorted_unique` tag
-- [std::flat_set::insert_range — cppreference](https://en.cppreference.com/w/cpp/container/flat_set/insert_range), the append, sort, and merge implementation description and its complexity
-- [std::flat_multiset::equal_range — cppreference](https://en.cppreference.com/w/cpp/container/flat_multiset/equal_range), note on insertion order of equivalent elements
-- [std::flat_map — cppreference](https://en.cppreference.com/w/cpp/container/flat_map), member function overview
-- [P0429: the flat_map proposal, wg21](https://wg21.link/p0429)
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::flat_set constructors"
+    publisher="cppreference.com"
+    chapter="Semantics and complexity of the sorted_unique tag"
+    url="https://en.cppreference.com/w/cpp/container/flat_set/flat_set"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::flat_set::insert_range"
+    publisher="cppreference.com"
+    chapter="How the append, sort, and merge steps work and what they cost"
+    url="https://en.cppreference.com/w/cpp/container/flat_set/insert_range"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::flat_multiset::equal_range"
+    publisher="cppreference.com"
+    chapter="Insertion order of equivalent elements"
+    url="https://en.cppreference.com/w/cpp/container/flat_multiset/equal_range"
+  />
+</ReferenceCard>

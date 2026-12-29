@@ -14,7 +14,7 @@ difficulty: intermediate
 order: 6
 platform: host
 prerequisites:
-- 'A Complete Guide to MSVC C++ Modules: Principles, Motivation, and Practice'
+- 'MSVC C++ Modules, Explained: Principles, Motivation, and Engineering Practice'
 reading_time_minutes: 8
 tags:
 - cpp-modern
@@ -25,10 +25,10 @@ tags:
 title: 'CMake 4.5 and the Standard Library Modules: import std Goes Official'
 translation:
   source: documents/vol4-advanced/06-cmake-import-std.md
-  source_hash: 75501fdae7f52323794047e41decba269378b85e9cbdf1f89cf4f25d6532d0fc
-  translated_at: '2026-12-07T04:32:21+00:00'
-  engine: glm-5.3
-  token_count: 6400
+  source_hash: 38859cb3b25939b8f15a3841430adf4d34e45a3105baa3b4c1fe19ee8000cabe
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 2413
 ---
 
 # CMake 4.5 and the Standard Library Modules: import std Goes Official

@@ -25,10 +25,10 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/13-rotation-avl.md
-  source_hash: ee648d7dab1d486b94957e64cb5b62c0bbb77b66de29f814955555aa43d5a5f2
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 3434
+  source_hash: c8a1ceac0493874afce1a96f9c7101f5220e4eb4d367a15b1bd7cf5b0898c2bf
+  translated_at: '2026-12-29T06:41:17+00:00'
+  engine: anthropic
+  token_count: 2955
 ---
 
 # Rotation: Straightening a Leaning Tree
@@ -49,13 +49,13 @@ Let's write the right rotation out and go line by line through who goes down, wh
 
 ```cpp
 AvlNode* avlRotRight(AvlNode* y) {
-    AvlNode* x = y->l;  // x 是 y 的左孩子，等着被提上来
-    y->l = x->r;        // x 的右子树改挂到 y 的左边
-    x->r = y;           // y 降下去，当 x 的右孩子
-    pull(y);            // 重算高度，y 已经在底下了
-    pull(x);            // 再算 x，它踩着 y 的高度
-    ++spins;            // 记一笔，实验二要用
-    return x;           // x 接替 y，交回调用者手里
+    AvlNode* x = y->l;  // x is y's left child, about to move up
+    y->l = x->r;        // Attach x's right subtree to the left of y
+    x->r = y;           // Move y down to become x's right child
+    pull(y);            // Recompute y's height now that it's lower
+    pull(x);            // Then recompute x's height using y's new height
+    ++spins;            // Count this rotation for experiment 2
+    return x;           // Return x to the caller as the new root in place of y
 }
 ```
 
@@ -65,9 +65,9 @@ The left rotation is its exact mirror image: swap y for x and left for right. We
 
 ```cpp
 AvlNode* avlRotLeft(AvlNode* x) {
-    AvlNode* y = x->r;  // y 是 x 的右孩子，等着被提上来
-    x->r = y->l;        // y 的左子树改挂到 x 的右边
-    y->l = x;           // x 降下去，当 y 的左孩子
+    AvlNode* y = x->r;  // y is x's right child, about to move up
+    x->r = y->l;        // Attach y's left subtree to the right of x
+    y->l = x;           // Move x down to become y's left child
     pull(x);
     pull(y);
     ++spins;
@@ -97,7 +97,7 @@ $ g++ -std=c++23 -O2 code/examples/vol3/primer_13_avl.cpp -o /tmp/primer_13_avl 
 
 The output comes from one complete run of the program. We'll save the two numbers from experiment 2 for later, when we get to AVL. The first four lines are the right rotation live: insert 3, 2, and 1 in order, and afterwards 3 is the root, 2 is its left child, and 1 hangs under 2, so pre-order reads 3 2 1. Rotate by hand and 2 rises to the root, with 1 and 3 on either side, and pre-order becomes 2 1 3. But in-order reads 1 2 3 both times: the sequence read out of the tree didn't move a hair.
 
-![A right rotation brings 2 up to the root; dashed lines mark the three pointers that change direction; the in-order traversal is 1 2 3 before and after](./asset/13-rotation-avl/single-rotation.drawio)
+![After the right rotation, 3's left pointer is null, 2's right pointer points to 3, and the root pointer points to 2. The in-order traversal is still 1 2 3.](./asset/13-rotation-avl/single-rotation.drawio)
 
 ## Outside Insertions Take One Rotation, Inside Insertions Take Two
 
@@ -107,25 +107,31 @@ The four double-rotation lines in the output are the other half. With the three 
 
 ![Double rotation in three panels: 3, 1, 2 go through a left rotation of the child into an intermediate state, then a right rotation on 3, ending with 2 as the root](./asset/13-rotation-avl/double-rotation.drawio)
 
+<StructureTrace kind="avl">
+
+![The pre-order traversal changes from 3 1 2 to 2 1 3 after the double rotation. The in-order traversal stays 1 2 3.](./asset/13-rotation-avl/trace.png)
+
+</StructureTrace>
+
 ## The AVL Tree: Height Difference at Most 1
 
-Looking up the NIST Dictionary of Algorithms and Data Structures, the AVL tree is named after its two inventors, and the definition it gives is refreshingly direct: a balanced binary search tree in which the heights of the left and right subtrees of any node differ by at most one, with search, insertion, and deletion all logarithmic, and rotations used to rebalance after an insertion or deletion when needed. The tree's name comes from its inventors Adelson-Velskii and Landis; the original paper appeared in 1962 in Doklady Akademii Nauk SSSR, volume 146, pages 263 to 266. The story of how it came about gets its own article later in the series, [Binary Search Tree and AVL: Three Papers and Two Trees](21-history-bst-avl.md).
+The NIST Dictionary of Algorithms and Data Structures <RefLink :id="1" preview="NIST Dictionary, AVL tree" /> gives a straightforward definition of the AVL tree, named for its two inventors. It's a balanced binary search tree in which the heights of the left and right subtrees of any node differ by at most one. Search, insertion, and deletion all take logarithmic time. After an insertion or deletion, rotations restore balance as needed. The inventors were Adelson-Velskii and Landis. Their original paper appeared in 1962 in Doklady Akademii Nauk SSSR, volume 146, pages 263–266. We'll tell the story in a later article, [Binary Search Trees and AVL: Three Papers and Two Trees](21-history-bst-avl.md).
 
 To keep that difference at most one, every node has to carry a number of its own. We'll give each node one extra height field, recompute it along the way back up after an insertion, subtract the heights of the two subtrees to get a balance factor, and start rotating as soon as its absolute value reaches 2:
 
 ```cpp
 AvlNode* rebalance(AvlNode* n) {
-    pull(n);                          // 高度沿途重算，从插进去的地方往上
-    int bf = h(n->l) - h(n->r);       // 平衡因子：左高减右高
-    if (bf > 1) {                     // 左边沉
-        if (h(n->l->l) < h(n->l->r)) {    // 插在内侧（左右型），双旋
+    pull(n);                          // Recompute heights on the way up from the insertion point
+    int bf = h(n->l) - h(n->r);       // Balance factor: left height minus right height
+    if (bf > 1) {                     // Left-heavy
+        if (h(n->l->l) < h(n->l->r)) {    // Inside insertion (left-right): double rotation
             n->l = avlRotLeft(n->l);
             ++doubles;
         }
-        return avlRotRight(n);            // 外侧（左左型）直接单旋
+        return avlRotRight(n);            // Outside insertion (left-left): a single rotation suffices
     }
-    if (bf < -1) {                    // 右边沉，镜像处理
-        if (h(n->r->r) < h(n->r->l)) {    // 右左型，双旋
+    if (bf < -1) {                    // Right-heavy: mirror the left-heavy case
+        if (h(n->r->r) < h(n->r->l)) {    // Right-left: double rotation
             n->r = avlRotRight(n->r);
             ++doubles;
         }
@@ -148,13 +154,26 @@ We should record the cost too. Each node stores one extra height, and inserting 
 
 ## Every Balanced Tree Uses the Same Parts for the Straightening Work
 
-AVL isn't the only tree that rotates. The red-black tree runs things differently: it doesn't compare heights, it compares colors, each node carries one extra color bit, and a few color properties keep the tree from leaning too badly. But however the colors are managed, when things do get unbalanced, the fix is still the two rotations from this article, not a single thing changed. The difference is how tight the leash is. AVL stores a height at every node and forces the height difference to stay at most 1 at every step; the leash is tight, so the tree stays shallower. The red-black tree holds its leash looser. I measured the same insertion sequence: inserting 1 to 1000 in order gives an AVL height of 10 and a red-black height of 17, with 990 rotations against 983 — not much difference, since the red-black tree mostly evens out by recoloring when it goes unbalanced.
+AVL trees aren't the only ones that use rotations. Red-black trees compare colors rather than heights. Each node stores an extra color bit, and a few rules about colors keep the tree from leaning too far. When the tree does need straightening, it uses exactly the same two rotations we've just seen. The difference is how strictly the trees enforce balance. An AVL tree stores a height at each node and keeps the height difference at most 1 at every step, so it stays shorter. A red-black tree allows more leeway. Inserting 1 through 1000 in order gives an AVL tree of height 10 and a red-black tree of height 17. The rotation counts are close, 990 against 983. When a red-black tree gets out of balance, it can often fix the problem just by recoloring nodes.
 
-The trade-off between tight and loose is the subject of the next article. cppreference's `std::map` page states that it is usually implemented as a red-black tree; the map you use every day runs on these same parts underneath. How the five color properties hold the tree in check, and why the standard library picked the looser red-black tree, is what [Red-Black Tree: Five Properties](14-red-black-tree.md) covers next. The usage of map itself is in this volume's [Deep Dive into map and set: Red-Black Trees, Heterogeneous Lookup, and Node Handles](../06-map-set-deep-dive.md).
+We'll look at that trade-off in the next article. As cppreference notes, `std::map` <RefLink :id="2" preview="cppreference, std::map" /> is usually implemented as a red-black tree. The `map` you use every day relies on these same rotations. [Red-Black Tree: Five Properties](14-red-black-tree.md) explains how five color rules keep the tree in check and why the standard library chose the more relaxed red-black tree. For how to use `map` itself, see [Deep Dive into map and set: Red-Black Trees, Heterogeneous Lookup, and Node Handles](../06-map-set-deep-dive.md) in this volume.
 
-## Reference Resources
-
-- [NIST Dictionary of Algorithms and Data Structures: AVL tree](https://xlinux.nist.gov/dads/HTML/avltree.html): the definition (left and right subtree heights differ by at most one), the inventors, and the source of the 1962 original paper
-- [cppreference: std::map](https://en.cppreference.com/w/cpp/container/map): the page states that map is usually implemented as a red-black tree
-- This article's online example: `code/examples/vol3/primer_13_avl.cpp`, both experiments in one program, with output matching the fence in the text word for word
-- The previous article in this series, [Binary Search Trees: Why Order Has to Live on a Tree](12-binary-search-tree.md): insertion order determines shape, and the chain of height 1000 was measured there
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="Paul E. Black (ed.)"
+    title="AVL tree, Dictionary of Algorithms and Data Structures"
+    publisher="NIST"
+    :year="2026"
+    chapter="Accessed in 2026. Definition (left and right subtree heights differ by at most one), inventors, and citation for the original 1962 paper."
+    url="https://xlinux.nist.gov/dads/HTML/avltree.html"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::map"
+    publisher="cppreference.com"
+    chapter="The page notes that map is usually implemented as a red-black tree."
+    url="https://en.cppreference.com/w/cpp/container/map"
+  />
+</ReferenceCard>

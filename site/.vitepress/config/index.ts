@@ -1,13 +1,13 @@
 import { defineConfig } from 'vitepress'
 import withDrawio from '@dhlx/vitepress-plugin-drawio'
-import { navEn } from './nav'
 import { applyWeeklyPageData, generateWeeklyManifest, MANIFEST_REL } from './weekly-manifest'
 import { applyTagsPageData } from './tags-manifest'
 import { applyArticleContributors } from './article-contributors'
 import { applyCommunityPageData } from './community-manifest'
 import { buildSidebar } from './sidebar'
+import { sharedMediaPath } from './mirror-assets'
 import { todoDraftGlobs } from './todo-drafts'
-import { sharedThemeConfig, sharedMarkdown, makeSocialLinks, localSearchBoxAlias } from './shared'
+import { sharedThemeConfig, sharedMarkdown, siteLocales, localSearchBoxAlias } from './shared'
 import { createSharedHead } from './head'
 import { createReadStream, existsSync } from 'node:fs'
 import { join, normalize } from 'node:path'
@@ -30,8 +30,17 @@ function serveCodeExamplesInDev() {
     apply: 'serve' as const,
     configureServer(server: { middlewares: { use: (m: any) => void } }) {
       server.middlewares.use((req: any, res: any, next: any) => {
-        const url = decodeURIComponent(String(req.url ?? '').split('?')[0])
+        const raw = String(req.url ?? '')
+        const url = decodeURIComponent(raw.split('?')[0])
         const rel = url.startsWith(SITE_BASE) ? url.slice(SITE_BASE.length) : url
+        // In dev, serve shared screenshots from the original volume without
+        // writing a duplicate into documents/en. Let Vite handle MIME and HMR.
+        const source = sharedMediaPath(join(PROJECT_ROOT, 'documents'), rel)
+        if (source) {
+          const query = raw.includes('?') ? raw.slice(raw.indexOf('?')) : ''
+          req.url = SITE_BASE + source.split('/').map(encodeURIComponent).join('/') + query
+          return next()
+        }
         // 每周一些题 manifest:dev 下现生成,改题即生效(build 时由 build.ts 写进 dist)
         if (rel === MANIFEST_REL) {
           res.setHeader('Content-Type', 'application/json; charset=utf-8')
@@ -103,31 +112,7 @@ export default withDrawio(defineConfig({
     },
   },
 
-  locales: {
-    root: {
-      label: '中文',
-      lang: 'zh-CN',
-      title: '现代 C++ 教程',
-      description: '系统化的现代 C++ 教程 — 从基础入门到领域实战',
-    },
-    en: {
-      label: 'English',
-      lang: 'en-US',
-      title: 'Modern C++ Tutorial',
-      description: 'A systematic modern C++ tutorial — from fundamentals to domain practice',
-      link: '/en/',
-      themeConfig: {
-        nav: navEn,
-        // root 构建里 EN locale 只覆盖这几项,其余继承上面的中文 themeConfig;
-        // socialLinks 不补 base 前缀,必须显式给 EN 自己的加群页全路径
-        socialLinks: makeSocialLinks('/Tutorial_AwesomeModernCPP/en/community/join'),
-        editLink: {
-          pattern: 'https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/edit/main/documents/:path',
-          text: 'Edit this page on GitHub',
-        },
-      },
-    },
-  },
+  locales: siteLocales,
 
   head: createSharedHead(),
 

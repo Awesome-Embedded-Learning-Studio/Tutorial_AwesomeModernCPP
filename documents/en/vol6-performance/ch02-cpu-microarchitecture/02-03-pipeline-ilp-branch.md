@@ -22,10 +22,10 @@ tags:
 title: 'Pipeline, ILP, and branch prediction: same data, several-fold differences depending on how you execute it'
 translation:
   source: documents/vol6-performance/ch02-cpu-microarchitecture/02-03-pipeline-ilp-branch.md
-  source_hash: 492cfb8c4b1d0d74749678fcd92bb129c0e12c0722c1f1e99313d4710926e2d5
-  translated_at: '2026-11-22T16:43:35+00:00'
-  engine: glm-5.3-refresh
-  token_count: 6708
+  source_hash: 1252d1d6e72d2d6f9566c85f9c67474e826d32c8592d1b87c5376ac08c879952
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 3521
 ---
 # Pipeline, ILP, and branch prediction: same data, several-fold differences depending on how you execute it
 

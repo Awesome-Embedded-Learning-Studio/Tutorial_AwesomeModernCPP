@@ -47,8 +47,8 @@ export function hashBuildInputs(projectRoot: string): string {
 export function hashVolumeInputs(projectRoot: string, srcDir: string, lang: 'zh' | 'en'): string {
   const h = createHash('sha256')
   const documentDirs = [`documents/${srcDir}`]
-  // EN reads the ZH sidebar, inherits source credits/category metadata, and
-  // copies ZH assets (plus a complete source subtree for compilation).
+  // EN renders its own sidebar, but still inherits source credits/category
+  // metadata and ZH assets (plus a complete source subtree for compilation).
   if (lang === 'en') documentDirs.push(`documents/en/${srcDir}`)
   for (const dir of documentDirs) {
     h.update(`${dir}:${hashDir(join(projectRoot, dir))}\n`)

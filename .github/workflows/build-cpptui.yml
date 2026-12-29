@@ -1,0 +1,56 @@
+name: Build cpptui
+
+on:
+  pull_request:
+    paths:
+      - 'code/volumn_codes/vol8-labs/cpptui/**/*.cpp'
+      - 'code/volumn_codes/vol8-labs/cpptui/**/*.hpp'
+      - 'code/volumn_codes/vol8-labs/cpptui/**/*.h'
+      - 'code/volumn_codes/vol8-labs/cpptui/**/*.sh'
+      - 'code/volumn_codes/vol8-labs/cpptui/**/CMakeLists.txt'
+      - 'code/volumn_codes/vol8-labs/cpptui/**/*.cmake'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpptui-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cpptui:
+    name: cpptui (Linux, GCC 14)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CXX: g++-14
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-14 ninja-build ccache
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: cpptui-linux-gcc14-${{ hashFiles('code/volumn_codes/vol8-labs/cpptui/**') }}
+          restore-keys: cpptui-linux-gcc14-
+      - name: Build and test each station
+        working-directory: code/volumn_codes/vol8-labs/cpptui
+        shell: bash
+        run: |
+          stations=(ch[0-9][0-9]-*)
+          test "${#stations[@]}" -eq 10
+          for station in "${stations[@]}"; do
+            echo "::group::$station"
+            out="$RUNNER_TEMP/cpptui-build/$station"
+            cmake -S "$station" -B "$out" -G Ninja
+            cmake --build "$out" --target check
+            echo '::endgroup::'
+          done
+          ccache --show-stats

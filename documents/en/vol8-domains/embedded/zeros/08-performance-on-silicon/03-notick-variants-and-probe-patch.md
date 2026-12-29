@@ -1,6 +1,6 @@
 ---
 title: "Removing the Heartbeat for Experimentation: NO_TICK, Zombie Tasks, and Probes as Patches"
-description: "fe270d9(feat: rollback perf codings as patches) wraps up the performance line: demo::setup removes SysTick for variability testing, uncovering two latent bugs on the spot — the trap that immediately wfi monopolizes the CPU (masked by time slices when tick is present), and the unsigned wrap-around of a large deadline in wait_notify turning into the past (almost forever becomes immediate wake); the PendSV probe is stripped from the mainline into scripts/patches/pendsv-probe.patch, forgetting to apply it when toggling switches causes the build to fail immediately; I reproduced the failure and wrap-around in /tmp, the sixth round's board readings matched the archive verbatim: outlier 5 returned to zero, PendSV itself measured 93 cycles with zero variance"
+description: "We wrap up the performance experiments by disabling SysTick in demo::setup for variability testing. Two bugs surface: when a task entry returns, Trap monopolizes the CPU in a wfi loop, normally masked by time slicing, and a large wait_notify interval makes the unsigned deadline wrap into the past, turning an almost infinite wait into an immediate wakeup. We move the PendSV probe out of the mainline into scripts/patches/pendsv-probe.patch. Enable the switch without applying the patch and the build fails loudly. We reproduce the build failure and wraparound locally. The sixth round of board measurements in the log shows the outlier count dropping from 5 to 0 and the PendSV handler body taking 93 cycles with zero variance."
 chapter: 8
 order: 3
 tags:
@@ -26,20 +26,20 @@ current_status:
   icon: 🧟
 translation:
   source: documents/vol8-domains/embedded/zeros/08-performance-on-silicon/03-notick-variants-and-probe-patch.md
-  source_hash: 5db06bd79e7dd358c4a9dc1893ac9969b8cf4b8aaaa6c19a6190f5fee53ff3ad
-  translated_at: '2026-11-22T14:04:45+00:00'
-  engine: qwen3:14b
-  token_count: 14881
+  source_hash: da99afa68cf40670f7f23fd9d1a0cc8d84c981bfb7d456eca8c845d28d065978
+  translated_at: '2026-12-29T06:40:51+00:00'
+  engine: anthropic
+  token_count: 3967
 ---
 # Removing the Heartbeat for Experimentation: NO_TICK, Zombie Tasks, and Probes as Patches
 
-After finishing the previous article, we now have an honest experiment notebook in our hands, with Flash and tail pointers reducing yield to 333 cycles throughout. However, next to the max tail of 529 in the fifth round, we both know there's a small line written in the experiment notebook: "max has delayed samples, possibly due to SysTick interference, unverified." Suspected issues cannot be left overnight, and `fe270d9` is here to close the case. I counted its diff, and the changes are spread across 8 files, adding 311 lines and removing 43 lines, with the subject being "feat: rollback perf codings as patches." It didn't leave the PendSV probe in the mainline, but instead peeled it off into a library file `scripts/patches/pendsv-probe.patch`.
+After finishing the previous article, we now have an honest experiment notebook in our hands, with Flash and tail pointers reducing yield to 333 cycles throughout. However, next to the max tail of 529 in the fifth round, we both know there's a small line written in the experiment notebook: "max has delayed samples, possibly due to SysTick interference, unverified." Let's not leave that suspicion hanging. We'll settle it here and move the PendSV probe out of the mainline into a patch shipped with the repository, `scripts/patches/pendsv-probe.patch`.
 
 What we're doing in this article is called variability testing, and its method is to deliberately change a property of the system, and see where it breaks — the place where it breaks is where the latent bugs live. The property we're changing is the heartbeat itself. We turn on the `ZEROS_PERF_NO_TICK` switch, and SysTick is completely disabled, and the entire time service is absent. By removing the heartbeat, we immediately uncovered two latent bugs. The first is the trap that falls into after the task entry function returns, which monopolizes the CPU with an in-place wfi. The second is the unsigned wrap-around of the deadline, where the near-forever wish turns into an immediate wake. After the bugs were uncovered, the probe was attached to the library as a patch, and the sixth round's readings brought the outliers back to zero, PendSV's body measured 93 cycles, and the min, avg, and max were exactly the same, a zero-variance result. Let's go through them one by one.
 
 ## The Switch to Remove the Heartbeat: with_tick
 
-The entry point for removing the heartbeat is in the opening ceremony of the demo. This commit added parameters to `demo_setup.hpp`, and we look at the modified function in full:
+We can turn off the heartbeat during demo setup. We add one parameter in `demo_setup.hpp`. Here's the revised function in full:
 
 ```cpp
 // with_tick=false skips init_time entirely: no SysTick, nothing ticks.
@@ -73,7 +73,7 @@ We leave the switch unopened, and everything runs the same as in the previous ar
 
 ## The Address of the Zombie Task: Trap in-place wfi
 
-The first bug uncovered by removing the heartbeat lives on the path of task exit. Remembering the "Fabricating a Birth Certificate at the Top of the Stack," the `fabricate_frame` function forges an exception frame at the top of the new task stack, and the `lr` is filled with the address of the Trap. Once the task entry function returns, the execution flow falls into the Trap. The Trap before this commit looked like this:
+The first bug uncovered by removing the heartbeat lives on the path of task exit. Remembering the "Fabricating a Birth Certificate at the Top of the Stack," the `fabricate_frame` function forges an exception frame at the top of the new task stack, and the `lr` is filled with the address of the Trap. Once the task entry function returns, the execution flow falls into the Trap. Here's what Trap looked like before the change:
 
 ```cpp
 extern "C" [[noreturn]] inline void Trap() {
@@ -157,7 +157,7 @@ The reporter waits for the pong's completion notification, and the span given is
 
 ## Why the Probe Lives in a Patch, Not in the Mainline
 
-After the bugs were uncovered, the other half of the work for this commit is to arrange a place for the measurement facilities. The probe is build-gated, the production build is zero-cost, but the measurement hooks in the hot path are still annoying to maintain. The archive's "Measurement Facilities' Fate" section writes this trade-off as a decision, I quote it for you: "Strip the mainline code clean, the probe lives in a patch with the library (`scripts/patches/pendsv-probe.patch`), the machine that needs to measure `git apply` again to turn on `ZEROS_MEASURE_PENDSV`, if you forget to apply, turning on the switch = link error, loud failure. All data has been archived, the mission of the patch is to be ready for retesting next time."
+With the bugs uncovered, the other half of the job is deciding where to keep the measurement tools. The probe is build-gated, the production build is zero-cost, but the measurement hooks in the hot path are still annoying to maintain. The archive's "Measurement Facilities' Fate" section writes this trade-off as a decision, I quote it for you: "Strip the mainline code clean, the probe lives in a patch with the library (`scripts/patches/pendsv-probe.patch`), the machine that needs to measure `git apply` again to turn on `ZEROS_MEASURE_PENDSV`, if you forget to apply, turning on the switch = link error, loud failure. All data has been archived, the mission of the patch is to be ready for retesting next time."
 
 "Loud failure" is a deliberate design, turning configuration dependencies into build errors, not relying on documentation to remind. We look at the header of the patch file, it is itself a ready-made manual:
 
@@ -199,32 +199,30 @@ endif()
 
 The comment writes the prerequisite for turning on the probe, it says "REQUIRES patch applied first," and the consequence of violating it, we've tested it on site.
 
-## I Personally Triggered the Loud Failure in /tmp
+## Failing Loudly When We Enable the Probe Without the Patch
 
-I exported a source tree in /tmp using `git archive fe270d9`, I didn't apply the patch, `ZEROS_MEASURE_PENDSV` was turned on, and when I issued the command to build the perf demo, the error came immediately, the original text is pasted for you:
+Set `ZEROS_MEASURE_PENDSV` to ON without applying the patch and the perf demo build fails immediately:
 
 ```text
-/tmp/zeros-tfe270d9/src/board/stm32f103_bluepill/example/perf/main.cpp:102:30:
+src/board/stm32f103_bluepill/example/perf/main.cpp:102:30:
     error: 'zeros_pendsv_exit' was not declared in this scope
   102 |         const auto handler = zeros_pendsv_exit - zeros_pendsv_enter;
       |                              ^~~~~~~~~~~~~~~~~
-/tmp/zeros-tfe270d9/src/board/stm32f103_bluepill/example/perf/main.cpp:102:50:
+src/board/stm32f103_bluepill/example/perf/main.cpp:102:50:
     error: 'zeros_pendsv_enter' was not declared in this scope
   102 |         const auto handler = zeros_pendsv_exit - zeros_pendsv_enter;
       |                                                  ^~~~~~~~~~~~~~~~~~
 make[3]: *** [src/board/stm32f103_bluepill/example/perf/CMakeFiles/zeros-demo-perf.dir/main.cpp.obj] Error 1
 ```
 
-Here I need to truthfully add a line. The archive and the patch header say "link error," but my actual test failure occurred during the compilation phase, `main.cpp` references two stamp symbols, and there is no declaration of them in the mainline, the compiler immediately reported the name of the symbol. The original text in the patch header says "fails to build," this behavior of build failure is deliberately arranged, it is loud, immediate, and reports the symbol name. It ensures that you cannot quietly measure a set of fake data with probes, and the purpose is achieved. The direction is correct, the phase is during the compilation phase, I put both statements in front of you, you weigh them yourself.
+There's a distinction worth making here. The measurement log and patch header describe a “link error,” but the failure we observed happened at compile time. `main.cpp` refers to two timestamp symbols that the mainline never declares, so the compiler reports both names immediately. The patch header's exact wording is “fails to build.” The failure is deliberate: it stops us from silently collecting bogus measurements under the impression that the probe is running. The intended safeguard works, but the error shows up during compilation.
 
-We add the patch and rebuild, and it goes green. `git apply scripts/patches/pendsv-probe.patch` is applied cleanly, both switches are turned on, cross-compiled with arm-none-eabi-g++ 16.2.0, and the resulting size is real:
+Apply the patch and the build passes. `git apply scripts/patches/pendsv-probe.patch` applies cleanly. Here's the size after cross-compiling with both switches on:
 
 ```text
    text	   data	    bss	    dec	    hex	filename
    5684	    492	   2132	   8308	   2074	build-probe/src/board/stm32f103_bluepill/example/perf/zeros-demo-perf.elf
 ```
-
-By the way, I need to inform you of one more thing, the CMSIS vendor headers in the source tree are completed by checking out the main branch, and the submodule directory itself is empty, this step is consistent with the handling in the previous few articles.
 
 ## Dissecting the Patch: Two Unbranched Snapshots
 
@@ -300,23 +298,23 @@ tick: OFF (no SysTick)
 
 The archive's judgment has four points, I pass them on to you one by one, and I keep the numbers as they are. The tail of max has converged, from the archive's end retest table with the tick's 532 (the 529 of the fifth round's real measurement is in the same tail) down to 385, the outliers have changed from 5 to 0, with a 5 millisecond measurement window under 1kHz tick, the expected collision count is about 5 times, matching the 5/1000 reading of the outliers, the source of the tail has changed from guessing to matching arithmetic, the attribution of SysTick interference has now closed with experimental evidence, the archive itself calls it "final attribution established," I pass it on verbatim. 375 contains 24 cycles of probe overhead, subtracting it leaves about 351, which is within the range of jitter with the 336 of the tick version without the probe, the two measurements have thus testified to each other. PendSV's body is 93 cycles, and the min, avg, and max are exactly the same, a zero-variance result, the archive's original words are "zero variance itself is evidence: steady-state switching is a completely deterministic path, the measurement method is credible," raw 117 minus the probe's 24, the remaining is exactly 93. We look separately, the total of 375 is equal to 93 plus 282, the body of the handler only accounts for about a quarter, the main part is in API calls, queuing, suspension, exception entry and exit, and the first few instructions of the waker, if you want to optimize yield, the lever is not in the hands of PendSV.
 
-We also need to honestly read the budget judgment, D12 requires that the switch does not exceed 1 microsecond (i.e., 72 cycles), 93 exceeds the budget by about 29%. The archive lists the D12's judgment as a to-do, according to the yield's full journey, it is FAIL, according to the handler's body, whether to relax the budget is left to the subsequent commit. The retest of the longest BASEPRI window is still pending, the method is written in the archive, the probe's patch can be reused, its mission of being ready for retesting next time is waiting there.
+We still have to check the budget. D12 allows at most 1 microsecond (72 cycles) per switch, so 93 cycles is about 29% over budget. The notebook leaves the definition of D12 open. The full yield path gets a FAIL. Whether to relax the budget if we count only the handler body is still undecided. We also need to retest the longest BASEPRI window. The notebook describes the procedure, and the probe patch is ready to apply again for that run.
 
 ## Acceptance
 
 We summarize the verifiable facts of this article into three items, I go through them one by one.
 
-The first is the reproduction of the loud failure. You follow the steps in this article, keep the patch unapplied in any exported tree of `fe270d9`, and run the following configuration and build command:
+First, reproduce the loud failure. Leave the patch unapplied and run these configuration and build commands:
 
 ```shell
 cmake -B build-meas -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DZEROS_MEASURE_PENDSV=ON
 cmake --build build-meas --target zeros-demo-perf
 ```
 
-The compiler will report the undeclared `zeros_pendsv_enter` and `zeros_pendsv_exit`, and the original text of the error is consistent with what is in this article. After adding `git apply scripts/patches/pendsv-probe.patch`, the same build will pass cleanly, the size of my /tmp tree is text 5684, data 492, bss 2132, your numbers should match them.
+The compiler should report `zeros_pendsv_enter` and `zeros_pendsv_exit` as undeclared, just as in the output above. Run `git apply scripts/patches/pendsv-probe.patch` and the same build passes cleanly. The resulting sizes are text 5684, data 492, bss 2132. Your numbers should match.
 
 The second is the reproduction of the wrap-around, its advantage is that it doesn't require any hardware, we can run it on the host. The arithmetic of `ddl = now + span` and `left = (int32_t)(ddl - now)` is unchanged from the original text in `system.cpp`, if the span is taken as `0xFFFFFFFF`, the remaining time becomes negative, and the timeout is immediately judged, the output is in the third section of this article.
 
-The third is the board readings, I truthfully state the boundaries. The sixth round's 93/93/93, raw 117, 375, 385, and outliers 0/1000, along with the max 532 and outliers 5/1000 of the tick version, all come from the sixth round of the archive `perf_1.md`, verified only on the real development board, I can't reproduce it now, and you don't have a board either. The parts I can verify for you have been verified in the original text, the patch is applied flat, the switch is turned on, the failure error is triggered, the wrap-around arithmetic is run through on the host, and they all fall into the output of /tmp and the host.
+Third, the board readings. The figures 93/93/93, raw 117, 375, 385 and 0/1000 outliers, along with max 532 and 5/1000 outliers with the tick enabled, all come from round six in `perf_1.md`. They were verified only on the physical board. All the local checks passed: applying the patch, building with the switches on, reproducing the intended build error, and testing the wraparound arithmetic.
 
-The things I still have on my mind are also recorded here. The scene where the trap zombie monopolizes is not rerun in Renode, the evidence is a combination of source code mechanics and archive records. The judgment of D12's口径, whether wait_notify should be saturated or have assertions, and the retest of the BASEPRI window, the archive itself leaves them as to-dos, whoever takes them over is responsible for closing them, and on the day they are closed, the probe's patch is still waiting to be applied in `scripts/patches/`.
+The things I still have on my mind are also recorded here. The scene where the trap zombie monopolizes is not rerun in Renode, the evidence is a combination of source code mechanics and archive records. How to assess D12, whether wait_notify should be saturated or have assertions, and the retest of the BASEPRI window, the archive itself leaves them as to-dos, whoever takes them over is responsible for closing them, and on the day they are closed, the probe's patch is still waiting to be applied in `scripts/patches/`.

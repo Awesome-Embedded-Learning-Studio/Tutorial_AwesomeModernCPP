@@ -1,0 +1,16 @@
+add_library(board_view STATIC board.cpp)
+target_include_directories(board_view PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(board_view PUBLIC cpptui_ui PRIVATE cpptui_warnings)
+
+add_executable(tinyboard main.cpp)
+target_link_libraries(tinyboard PRIVATE board_view cpptui_app cpptui_warnings)
+set_target_properties(tinyboard PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+
+if(BUILD_TESTING)
+    add_executable(board_test test/board_test.cpp)
+    target_include_directories(board_test PRIVATE ../../test)
+    target_link_libraries(board_test PRIVATE board_view cpptui_warnings)
+    add_test(NAME board.interaction COMMAND board_test)
+    add_test(NAME board.plain COMMAND tinyboard --plain)
+    set_tests_properties(board.plain PROPERTIES PASS_REGULAR_EXPRESSION "BOARD STUDIO")
+endif()

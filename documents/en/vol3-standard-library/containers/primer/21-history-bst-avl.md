@@ -1,6 +1,6 @@
 ---
 title: "Binary Search Trees and AVL: Three Papers and Two Trees"
-description: "This history piece follows the rotation article: the insertion method for binary search trees first appeared in three papers from 1960 to 1962, published by Windley, by Booth and Colin, and by Hibbard; Knuth's verdict is 'seems to have', apparently independent of one another. Balance had to wait until 1962, when Adelson-Velskii and Landis published a short Russian note in the Reports of the USSR Academy of Sciences; it opens by claiming that search and insertion take only C·lg N actions, and it also gives a bound on tree height. The Russian original was checked in full from the primary source; for the three BST papers only the bibliographic records and Knuth's retelling were checked. Each sentence's source status is marked in the text, along with a minimal reproduction that checks the height bound."
+description: "This history piece follows the rotation article: the insertion method for binary search trees first appeared in three papers from 1960 to 1962, published by Windley, by Booth and Colin, and by Hibbard; Knuth's verdict is 'seems to have', apparently independent of one another. Balance had to wait until 1962, when Adelson-Velskii and Landis published a short Russian note in the Reports of the USSR Academy of Sciences; it opens by claiming that search and insertion take only C·lg N actions, and it also gives a bound on tree height. For the three BST papers, we could check only the bibliographic records and Knuth's account. Each sentence's source status is marked in the text, along with a minimal reproduction that checks the height bound."
 chapter: 7
 order: 21
 tags:
@@ -26,10 +26,10 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/21-history-bst-avl.md
-  source_hash: 2ef3f3ce6e242bb84ad34d3079cb9329c12dcdb59f197945970d69e09a87b3e2
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 4253
+  source_hash: 6da85aa6e16cbfa279cf94b03af0ea966bd925d4ed93527a4701271cf7ce16aa
+  translated_at: '2026-12-29T06:35:06+00:00'
+  engine: anthropic
+  token_count: 3193
 ---
 
 # Binary Search Trees and AVL: Three Papers and Two Trees
@@ -38,13 +38,13 @@ translation:
 
 ## The Trouble Starts with Insertion
 
-Let's state the trouble in its most general form. A batch of data has to be searched by order and keep taking new entries. Give it a sorted array and searching is fast, binary search gets there in a few steps, but inserting one entry in the middle means shifting everything after it by one slot. Switch to an unsorted linear list and insertion is easy while searching falls back to comparing from one end to the other. The two ends don't meet, and the people doing retrieval and sorting in those years all had this problem weighing on them. When Knuth counts this stretch of history in his book, the very first thing he says is that tree search methods were discovered independently by several people in the 1950s, in these words: “The tree search methods of this section were discovered independently by several people during the 1950s”; we copy it to you without changing a character <RefLink :id="1" preview="Knuth, TAOCP Vol.3 §6.2.2 p.446 historical note, scanned book page" />. So many people thought of trees all at once, which shows the one stuck wasn't any single person.
+Let's state the trouble in its most general form. A batch of data has to be searched by order and keep taking new entries. Give it a sorted array and searching is fast, binary search gets there in a few steps, but inserting one entry in the middle means shifting everything after it by one slot. Switch to an unsorted linear list and insertion is easy while searching falls back to comparing from one end to the other. The two ends don't meet, and the people doing retrieval and sorting in those years all had this problem weighing on them. When Knuth counts this stretch of history in his book, the very first thing he says is that tree search methods were discovered independently by several people in the 1950s, in these words: “The tree search methods of this section were discovered independently by several people during the 1950s” <RefLink :id="1" preview="Knuth, TAOCP Vol.3 §6.2.2 p.446 historical note, scanned book page" />. So many people thought of trees all at once, which shows the one stuck wasn't any single person.
 
 How the tree resolves the mismatch between the two ends was covered in [Binary Search Trees: Why Ordering Grows on a Tree](12-binary-search-tree.md): keys smaller on the left and larger on the right set up the structure; inserting a key walks down the tree once and hangs it in an empty spot, and both search and insertion travel with the tree's height. The trouble that remained we measured: the height is at the mercy of insertion order, and the thousand-level chain measured in the mechanism article is the evidence, repeated at the start of the rotation article.
 
 ## The Groups Knuth Counted
 
-There is a ready-made framework in the written record. Knuth wrote The Art of Computer Programming, and at the end of section 6.2.2 of volume 3 there is a historical note; we translate the words from the scan for you a layer at a time <RefLink :id="1" preview="Knuth, TAOCP Vol.3 §6.2.2 p.446 historical note, scanned book page" />. He says an unpublished memorandum by A. I. Durney from August 1952 already sketched a prototype of tree insertion; earlier still there is D. J. Wheeler's multiway variant; binary-form insertion comes from C. M. Berners-Lee, in The Computer Journal, volume 2, 1959, page 5. The earliest published descriptions fall in three papers, and we copy out the journals and volumes: Windley in The Computer Journal, volume 3, 1960, pages 84 to 88; Booth and Colin in Information and Control, volume 3, 1960, pages 327 to 334; Hibbard in Journal of the ACM, volume 9, 1962, pages 13 to 28.
+There is a ready-made framework in the written record. Here's our translation of Knuth's historical note at the end of section 6.2.2 of The Art of Computer Programming, volume 3, from a scan of the page <RefLink :id="1" preview="Knuth, TAOCP Vol.3 §6.2.2 p.446 historical note, scanned book page" />. He says an unpublished memorandum by A. I. Durney from August 1952 already sketched a prototype of tree insertion; earlier still there is D. J. Wheeler's multiway variant; binary-form insertion comes from C. M. Berners-Lee, in The Computer Journal, volume 2, 1959, page 5. The earliest published descriptions fall in three papers, and we copy out the journals and volumes: Windley in The Computer Journal, volume 3, 1960, pages 84 to 88; Booth and Colin in Information and Control, volume 3, 1960, pages 327 to 334; Hibbard in Journal of the ACM, volume 9, 1962, pages 13 to 28.
 
 One note from the author about names. The scan spells the author of the 1952 memorandum as Durney, while other sources commonly spell it Dumey, a difference of one letter. [Hashing: Luhn's 1953 Memo](20-history-hashing.md) ran into the same person and the same contradiction, and we follow the treatment decided there: record both spellings as they are, and when the main text uses the more widely circulated spelling, note the variant.
 
@@ -66,9 +66,9 @@ The tree's name has a source too. NIST's dictionary entry says the name comes fr
 
 ## The Paper Says It in Its Opening Lines
 
-The weight of the note shows up in its first sentence. The author read the Russian original in full from the PDF archived at mathnet.ru, which has a text layer. The opening joins the two operations search (поиск) and insertion (занесение) in one place, and we quote the wording verbatim: «за С lg N действий»; translated, both operations take only on the order of C·lg N actions, and later in the sentence it gives the meaning of N: N is the number of elements already in the table. Putting search and insertion under one promise is a direct answer to the mismatch problem the article opened with.
+The weight of the note shows up in its first sentence. The opening sentence of the Russian original groups search (поиск) and insertion (занесение) together and gives the cost as «за С lg N действий»; translated, both operations take only on the order of C·lg N actions, and later in the sentence it gives the meaning of N: N is the number of elements already in the table. Putting search and insertion under one promise is a direct answer to the mismatch problem the article opened with.
 
-The paper also puts the definition of balance in black and white, and we copy its closing words from the original: «не более чем на единицу», “by no more than one”. Translated, a qualified tree requires that at every node the lengths of the left and right branches differ by no more than one. Put into a today implementation, that's the node we met in [Rotations: Straightening a Lopsided Tree](13-rotation-avl.md) that carries its height and rotates whenever the left and right heights differ by more than one; the criterion was written in the paper itself, and we coded to it.
+The paper also defines balance explicitly. The definition ends with the words «не более чем на единицу», “by no more than one”. Translated, a qualified tree requires that at every node the lengths of the left and right branches differ by no more than one. Put into a today implementation, that's the node we met in [Rotations: Straightening a Lopsided Tree](13-rotation-avl.md) that carries its height and rotates whenever the left and right heights differ by more than one; the criterion was written in the paper itself, and we coded to it.
 
 The tree doesn't lean far, and the paper shows that too. A lemma in the paper gives that a qualified tree's longest branch is at most (3/2)·log₂(N+1), with a proof that runs on the recurrence Nₙ = Nₙ₋₁ + Nₙ₋₂ + 1, the same shape as the Fibonacci recurrence. Theorem A in section 6.2.3 of Knuth's volume 3 sharpens the bound: for a balanced tree of N internal nodes (not counting leaves), the height lies between lg(N+1) and 1.4404·lg(N+2) minus 0.3277 <RefLink :id="1" preview="Knuth, TAOCP Vol.3 §6.2.3 p.460 Theorem A" />. He also left a comment on this note: “A very pretty solution to the problem of maintaining a good search tree”, a very pretty solution to maintaining a usable search tree.
 
@@ -84,7 +84,9 @@ N=100   height=7   lg(N+1)=6.66  upper=9.28
 N=1000  height=10  lg(N+1)=9.97  upper=14.03
 ```
 
-Let's read the three lines of output one by one. Every height falls between the lower bound lg(N+1) and the upper bound 1.4404·lg(N+2) minus 0.3277, so the paper's promise is kept in the program, actually run on g++ 16.2.1 on this machine. At N = 1000 the height is exactly 10; the tree rotated 990 times in [Rotations: Straightening a Lopsided Tree](13-rotation-avl.md) has a height that matches this measurement. The two programs were written separately, and the numbers came out the same.
+Let's read the three lines of output one by one. Every height falls between the lower bound lg(N+1) and the upper bound 1.4404·lg(N+2) minus 0.3277, just as the paper predicts. At N = 1000 the height is exactly 10; the tree rotated 990 times in [Rotations: Straightening a Lopsided Tree](13-rotation-avl.md) has a height that matches this measurement. The two programs were written separately, and the numbers came out the same.
+
+<StructureTrace kind="height" />
 
 ## What Wasn't Checked, Stated Plainly
 
@@ -148,5 +150,3 @@ Looking back at the two trees: the three papers published tree insertion, the fo
     url="https://xlinux.nist.gov/dads/HTML/avltree.html"
   />
 </ReferenceCard>
-
-Let's come clean with you. Of this article's six sources, the three BST papers were checked against Crossref bibliographic metadata, the AVL paper against the Russian full text on mathnet.ru, Knuth's two passages were read in third-party-hosted scanned book pages, and the NIST dictionary entry is second-hand. The three papers' text, the translation's text, and the specific average comparison counts were not checked; the article states those gaps as gaps, and the spelling contradiction between Durney and Dumey is recorded both ways, following the treatment in [Hashing: Luhn's 1953 Memo](20-history-hashing.md).

@@ -1,12 +1,12 @@
 ---
 title: "Control Flow"
-description: "Master conditional branching, loops, and range-based for syntax in C++"
+description: "Master conditional branching, loops, and range-based for syntax in C++, then use bitmasks to test and change flags"
 translation:
   source: documents/vol1-fundamentals/ch02/index.md
-  source_hash: 2534f31d1ed8f97ac01fd17405f32ec969ba1731904318e861f2a3775203f256
-  translated_at: '2026-09-25T10:08:55+00:00'
+  source_hash: 4fb77b3be7aaa9c5509dd069c6d2f6d44b0c26acf56b211be227a2fb6efcb145
+  translated_at: '2026-12-29T06:36:31+00:00'
   engine: anthropic
-  token_count: 140
+  token_count: 242
 ---
 # Control Flow
 
@@ -18,4 +18,5 @@ At its heart, a program is just "do different things depending on the conditions
   <ChapterLink href="01-conditionals">Conditional Statements</ChapterLink>
   <ChapterLink href="02-loops">Loop Statements</ChapterLink>
   <ChapterLink href="03-range-for">Range-based for Loops</ChapterLink>
+  <ChapterLink href="04-bitwise-operations">C++ Bitwise Operations: From Binary to Bitmasks</ChapterLink>
 </ChapterNav>

@@ -13,10 +13,10 @@ platform: stm32f1
 cpp_standard: [23]
 translation:
   source: documents/vol8-domains/embedded/zeros/00-why-rtos/index.md
-  source_hash: d19cfd351f026ed77316f4c398a0ccefa1270986060918757e0b83979c333a6d
-  translated_at: '2026-09-25T07:59:53+00:00'
+  source_hash: 502058eb502ed9c6fb5ed3659c7110d1760546965ceb1f6910f7043b7bd92f4c
+  translated_at: '2026-12-29T06:41:29+00:00'
   engine: anthropic
-  token_count: 300
+  token_count: 231
 ---
 
 # Why an RTOS: From the Super Loop to ZerOS
@@ -25,7 +25,7 @@ translation:
 
 ## Overview
 
-If you are arriving from the F103 series, you can already write bare-metal code and drive Renode — but you have never touched a kernel. This station first lays out the three structural problems of a foreground/background system (no guaranteed response time, no task priorities, synchronization managed entirely by hand), then presents a concept map for the whole hand-rolled series, with every concept tagged by the ZerOS commit where it will land; after that it explains why this kernel keeps C++23 on bare metal, and what each of the four verification environments — host, Renode, QEMU, and real hardware — is responsible for.
+If you're coming from the F103 series, you can already write bare-metal code and use Renode, but you've never worked on a kernel. Here we look at three structural problems with a foreground/background system: there's no guaranteed response time, tasks have no priorities, and we have to handle all synchronization by hand. We'll see how the ideas behind our RTOS fit together, why we keep C++23 on bare metal, and what we verify on the host, in Renode and QEMU, and on real hardware.
 
 ## Articles in This Station
 

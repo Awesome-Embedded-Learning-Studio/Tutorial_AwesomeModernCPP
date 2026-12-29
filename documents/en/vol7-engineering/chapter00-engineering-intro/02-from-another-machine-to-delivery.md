@@ -14,9 +14,9 @@ platform: host
 cpp_standard: [20]
 reading_time_minutes: 15
 prerequisites:
-  - "vol7 ch00 01: From one file to a project"
+  - "vol7 ch00 01: From a single file to using a library"
 related:
-  - "From one file to a project"
+  - "From a single file to using a library"
   - "A C++ Project from Code to Delivery"
   - "What is CMake — the two-stage pipeline of a build system generator"
 translation:
@@ -29,7 +29,7 @@ translation:
 
 # From another machine to delivery
 
-In the previous article, [From One File to a Project](01-from-one-file-to-a-project.md), `greet` walked the first two steps: more files, using a library, and a header and a binary that match each other. This article continues with the last three: another computer, more people, handing it to users. Each step follows the same line: something a person used to remember gets moved out and written down somewhere else.
+In the previous article, [From a single file to using a library](01-from-one-file-to-a-project.md), `greet` walked the first two steps: more files, using a library, and a header and a binary that match each other. This article continues with the last three: another computer, more people, handing it to users. Each step follows the same line: something a person used to remember gets moved out and written down somewhere else.
 
 ## Another computer exposes the assumptions in the command
 

@@ -1,6 +1,6 @@
 ---
 title: "Balancing Interrupt Priorities, Letting Interrupts Knock: ThisTask and the First Wake-up Path"
-description: "0e8ce6d(commit description has a spelling error add this tasl, quoted as is) gives the application a public face of the current task: ThisTask::sleep_for/yield/block goes through extern template single-point wiring, concept checks moved to the backend implementation header; at the same time, the first real interrupt wake-up path is connected, USART1 RX interrupt enters a byte mailbox and then goes to ready, only pend no switch; the hard knowledge is that NVIC priority must be pressed to 0x80 to cover the BASEPRI 0x40 critical section, I added a tear probe in Renode myself, changed the priority back to 0x00 and reproduced the interrupt entering the critical section on the spot; checkout and type characters on the serial port, sleeping tasks wake up immediately to receive bytes"
+description: "ThisTask exposes sleep_for, yield, and block through a single extern template instantiation. We check the concept in the implementation header, where the backend type is complete. The USART1 RX interrupt puts a byte in a one-byte mailbox and calls ready, which pends a switch without executing it. We set the NVIC priority to 0x80 so BASEPRI 0x40 masks the interrupt. A probe in Renode shows how the interrupt gets into the critical section if we revert to 0x00. Type a character on the serial port and the sleeping task wakes immediately to read it."
 chapter: 3
 order: 4
 tags:
@@ -14,10 +14,10 @@ platform: stm32f1
 cpp_standard: [23]
 reading_time_minutes: 24
 prerequisites:
-  - "Who is the most urgent, who steps up: Ready Bitmap, Task Three States and Selection Arbitration"
-  - "Faking a Birth Certificate at the Stack Top: PendSV, SVC and the First Switch"
+  - "The Most Urgent Task Runs First: Ready Bitmaps, Three Task States, and Task Selection"
+  - "Fabricating a Birth Certificate at the Stack Top: PendSV, SVC, and the First Context Switch"
 related:
-  - "The Bug of Sleeping: Lost Wake-up, park_for and the Builder Chain That Prevents Compilation of Incorrect Usage"
+  - "When a Task Sleeps Forever: Lost Wakeups, park_for, and a Builder Chain That Rejects Misuse at Compile Time"
 current_status:
   title: Interrupts Have Learned to Knock
   detail: The ZerOS chapter is currently being polished
@@ -25,20 +25,20 @@ current_status:
   icon: 🔔
 translation:
   source: documents/vol8-domains/embedded/zeros/03-first-scheduler/04-thistask-and-irq-wakeup.md
-  source_hash: be18d2af0da2f3d9b0cf3dbb5d3cf5fdaf2a254cbeb94c5f1e73eec0baf32437
-  translated_at: '2026-11-22T13:37:26+00:00'
-  engine: qwen3:14b
-  token_count: 18196
+  source_hash: 97083391bc3f17d3293c3ce494640cd099574800c2dbadd2bd400ee4073593cc
+  translated_at: '2026-12-29T06:41:29+00:00'
+  engine: anthropic
+  token_count: 5719
 ---
 # Balancing Interrupt Priorities, Letting Interrupts Knock: ThisTask and the First Wake-up Path
 
-We mentioned at the beginning of this chapter that the scheduler can switch tasks, but there is still one thing left to do: the first path for interrupts to wake up sleeping tasks. We mentioned it in the opening words, and the mechanism article mentioned it again when talking about ICSR, saying that the delayed switching design needs to be realized on the interrupt wake-up path. Today's article will realize them. After the previous article "The Bug of Sleeping: Lost Wake-up, park_for and the Builder Chain That Prevents Compilation of Incorrect Usage" finished explaining `park_for` and the type state defense, the kernel itself is now stable, but it has never been knocked on by a real external event. What wakes it up is either the clock or a placeholder in the test that only counts.
+At the start of this chapter we said that once the scheduler could switch tasks, we still needed a way for an interrupt to wake a sleeping task. When we looked at ICSR, we promised to show how deferred switching works on that path. Now we can. In “When a Task Sleeps Forever: Lost Wakeups, park_for, and a Builder Chain That Rejects Misuse at Compile Time,” we put `park_for` and the typestate checks in place. The kernel is ready, but it hasn't handled a real external event yet. So far the only wakeups have come from the clock or a test stub that just increments a counter.
 
-Today's commit is `0e8ce6d`, and the subject is "feat: add this tasl". You didn't miss it, task is spelled as tasl, which is an original spelling error in the repository, and I quote it as is, without any embellishment. It touched 9 files, added 246 lines, deleted 28 lines, and did two things: one was to give the application code a public face of "current task" `ThisTask`, and the other was to connect the first real interrupt wake-up path. When USART1 receives a byte, the sleeping task wakes up immediately to receive the byte. Along the way, there is a hard knowledge that can be applied in production: the interrupt priority of USART1 must be set to 0x80, which is greater than the critical section's BASEPRI 0x40. If this balancing is missing, the default 0 will break into all critical sections. We will demonstrate this in Renode in front of it.
+We'll give applications a public interface to the current task, `ThisTask`, and hook up our first real interrupt-driven wakeup. When USART1 receives a byte, a sleeping task wakes up immediately to collect it. There's a lesson here for production firmware, too. We need to set the USART1 interrupt priority to 0x80, numerically greater than the critical section's BASEPRI of 0x40. Leave it at the default of 0 and the interrupt can get into any of those critical sections. We'll make that happen in Renode.
 
-## Giving the Application a "Current Task" Face
+## A Public Interface to the Current Task
 
-When a task wants to sleep, how does it know who it is? Before the previous article, the answer was in `system_sched.current_task()`, and the application code directly reached into the scheduler's singleton. `0e8ce6d` took back the action of reaching in and replaced it with a public face. Let's look at the new header file `include/ZerOS/this_task.hpp`:
+When a task wants to sleep, how does it know which task it is? Before the previous article, application code reached straight into the scheduler singleton with `system_sched.current_task()`. Let's replace that direct access with a public interface. Here's the new header, `include/ZerOS/this_task.hpp`:
 
 ```cpp
 #pragma once
@@ -84,9 +84,9 @@ The constructor was deleted by `= delete`, and the comment says "a face, not a t
 
 The last two lines are the hub of the wiring. `extern template` is a declaration of explicit instantiation, meaning that the body of the template lives in another compilation unit. When the business code's `.o` file sees it, it generates only a regular external call. `using ThisTask = BasicThisTask<detail::SystemTaskBackend>` gives the application a name without template parameters, and `SystemTaskBackend` is only a forward declaration in the public header, not even telling whether it is a struct or class. Its real body lives in which file, we will see in the next section.
 
-## Concept Checks Fall in the Backend's Complete Place
+## Check the Concept Where the Backend Type Is Complete
 
-The body of the template is not in the public header. We found it in `src/system/this_task_impl.hpp`, which is private and only the target's `.cpp` and internal kernel tests will touch it. This privacy is intentional: checking the backend's concept is only meaningful when the backend's real body is visible. The public header's `SystemTaskBackend` only has a forward declaration, and nothing else is mentioned. If the check is placed there, the concept can only be judged as不合格, and the error we get has nothing to do with the real problem. Moving the check to the backend's complete implementation header, if any function signature is written wrong or any `noexcept` is missing, the error will directly appear on the specific line. The first part is the acceptance concept:
+The template definitions live in the private header `src/system/this_task_impl.hpp`. Only the target's `.cpp` file and internal kernel tests need it. That's deliberate: checking whether the backend satisfies the concept makes sense only once the compiler can see the full definition. The public header only forward-declares `SystemTaskBackend`. A concept check there would fail for the wrong reason. In the implementation header the backend type is complete, so if a signature is wrong or a `noexcept` is missing, the diagnostic points to the offending line. Here's the concept we check:
 
 ```cpp
 #pragma once
@@ -204,28 +204,28 @@ template struct BasicThisTask<detail::SystemTaskBackend>;
 
 The last line `template struct BasicThisTask<detail::SystemTaskBackend>;` is the explicit instantiation definition. The comment's use of "stamp" is vivid: this compilation unit has stamped a face for this program, other `.o` files only need to call, and the linker naturally connects the two halves. The benefit of this pattern becomes apparent when switching boards. If we move this kernel to another board one day, the new `this_task.cpp` can be written in the same structure, and we just need to change the names of the two singletons, and we don't need to change a single line of application code.
 
-We also need to take a look at where it moved from. The changes to `switch.hpp` in this commit removed the declaration of the arch layer's `sleep_for`, and the comment said that the application side's sleep/yield/block went to `<ZerOS/this_task.hpp>` (the D20 in the comment is the internal design document number), and this layer only has assembly left. The arch layer now only has assembly-time actions such as `spawn` and `start_scheduler`, and application-side requests such as sleep are managed by the public face, and the layers are cleanly separated.
+Let's also look at what we removed. `switch.hpp` no longer declares `sleep_for` in the arch layer. The comment says the application operations sleep/yield/block have moved to `<ZerOS/this_task.hpp>` (D20 is the project's internal design document number). That leaves only setup operations such as `spawn` and `start_scheduler` in the arch layer. Application requests like going to sleep now go through the public interface.
 
 ## Handing USART1's RX to Interrupts
 
-The other end of the link is the serial port. `uart.hpp` in this commit has been upgraded from pure TX polling to RX interrupt reception. Let's take a look at the new version of `uart1_init`:
+At the other end of the wakeup path is the serial port. `uart.hpp` used to support only polled transmission. Now it also handles reception by interrupt. Here's the new `uart1_init`:
 
 ```cpp
 inline void uart1_init() {
-    // RCC 在 Renode 为假值(就绪位恒 1),此行主要服务真机
+    // Renode fakes RCC (ready bits always 1). This line is mainly for real hardware.
     RCC->APB2ENR |= RCC_APB2ENR_USART1EN | RCC_APB2ENR_IOPAEN;
-    // PA9: 复用推挽输出 2MHz;PA10: 浮空输入
+    // PA9: 2MHz alternate-function push-pull output. PA10: floating input.
     GPIOA->CRH = (GPIOA->CRH & ~(GPIO_CRH_MODE9 | GPIO_CRH_CNF9 | GPIO_CRH_MODE10 | GPIO_CRH_CNF10)) |
                  GPIO_CRH_MODE9_1 | GPIO_CRH_CNF9_1 | GPIO_CRH_CNF10_0;
     USART1->BRR = 72'000'000 / 115'200;
-    // RXNE 溢出(ORE)也会借 RXNEIE 拉起中断,handler 内自判 SR
+    // An overrun (ORE) also triggers an interrupt via RXNEIE. Check SR in the handler.
     USART1->CR1 = USART_CR1_UE | USART_CR1_TE | USART_CR1_RE | USART_CR1_RXNEIE;
 
-    // USART1 中断优先级必须压到 0x80(数值大于 BASEPRI 0x40):
-    // 默认 0 是临界区罩不住的,调度器改队列改到一半会被它打断
+    // Set the USART1 interrupt priority to 0x80 (numerically greater than BASEPRI 0x40).
+    // The default 0 bypasses the mask and could interrupt a scheduler queue update.
     auto* const kNvicIp = reinterpret_cast<volatile std::uint8_t*>(0xE000E400);
     kNvicIp[kUsart1Irq] = 0x80;
-    // ISER1 管 IRQ32-63,IRQ37 落 bit5
+    // ISER1 covers IRQ32-63. IRQ37 maps to bit 5.
     auto* const kNvicIsr1 = reinterpret_cast<volatile std::uint32_t*>(0xE000E104);
     *kNvicIsr1 = (1u << (kUsart1Irq - 32));
 }
@@ -233,12 +233,12 @@ inline void uart1_init() {
 
 PA10 has been changed to floating input (`CNF10_0` only sets the lowest bit of CNF to 1, and MODE10 remains 00), the pin is neither pushed nor pulled, and the level is handed over to the other side's TX. The baud rate is still the original 115200. `CR1` has two more bits compared to the previous version, `RE` and `RXNEIE`. `RE` opens the reception, and `RXNEIE` is the switch that lets "receiving a byte" trigger an interrupt. The comment's explanation of ORE is an easy-to-ignore corner: overflow (the previous byte hasn't been read yet, and a new byte comes) also uses the same switch `RXNEIE`, so our written handler cannot assume that an interrupt means a byte is present, we need to check the RXNE bit in the status register ourselves. When we write to the handler, we will see this self-judgment in the code.
 
-The two lines in the middle are the most valuable lesson in the entire commit, and the comment itself has already explained the reason. We will expand on it in the next section. The NVIC priority register is an array of one interrupt per byte, with the base address at 0xE000E400. USART1's interrupt number is 37, and we directly wrote 0x80 to the 37th byte. The enable bit is in ISER1, which is responsible for IRQ32 to 63. 37 minus 32 gives 5, and we wrote bit5. These are all raw register writes that bypass CMSIS. The judgment from the previous article that dissects the CMSIS shift formula is continued here: the numbers in the source code are the numbers in the register, and no one is replacing them for us.
+The two lines in the middle carry the most important lesson in this article. The comment explains why, and we'll look at it in detail in the next section. The NVIC priority registers form an array starting at 0xE000E400, with one byte per interrupt. USART1 is IRQ 37, so we write 0x80 directly to the byte at index 37. Its enable bit lives in ISER1, which covers IRQs 32 through 63. Subtract 32 from 37 and we get bit 5. These are raw register writes, bypassing CMSIS. As we saw when we worked through the CMSIS shift formula, the numbers in the source are exactly what ends up in the registers. There's no conversion in between.
 
 The vector table has also been expanded. The `vectors` array in `startup.cpp` has been expanded from 16 slots to 54, with the expanded slots being the seats of on-chip peripherals. USART1's interrupt wants to have its own handler in the table, so the table must have its seat. If the seat is empty, an erroneously triggered interrupt won't even leave us a line for debugging, so all the newly expanded slots are hung on the same `fault_handler`. We'll look at the expanded part one by one (the P4 in the comment is also an internal design document number, and it's part of the same series as D20), the first 16 new seats are all hung on the same backup:
 
 ```cpp
-    // 16-52 片上外设槽:未使能不会来;万一误触发,兜底打印比 nullptr 的 lockup 好查(P4)
+    // 16-52: Disabled peripheral IRQs should never fire. If one does, a diagnostic beats a nullptr lockup (P4).
     &fault_handler,
     &fault_handler,
     &fault_handler,
@@ -290,7 +290,7 @@ The last few seats at the end of the table are for the real handlers. Let's look
     &fault_handler,
     &fault_handler,
     &fault_handler,     // 48-52
-    &USART1_IRQHandler, // 53 USART1 全局中断(RX 事件唤醒 demo)
+    &USART1_IRQHandler, // 53 USART1 global interrupt (RX wakeup demo)
 };
 ```
 
@@ -363,7 +363,7 @@ extern "C" void USART1_IRQHandler() {
 }
 ```
 
-The first look at SR's RXNE is the self-judgment预告ed in the init comment: overflow also uses RXNEIE to trigger an interrupt, but if there's no new byte, we just return. `uart1_getc` reads the data register, and the hardware clears RXNE. The section that writes to the mailbox holds `mailbox_lock`, and the promise made in the comment is fulfilled here. The next is `ready`, and the comment says "pends PendSV, never switches here", only PendSV is queued, and no switching is done inside the interrupt.
+The first check, RXNE in SR, is the one the initialization comment warned us about. An overrun can also trigger an interrupt through RXNEIE, so we return if there's no new byte. `uart1_getc` reads the data register and the hardware clears RXNE. We hold `mailbox_lock` while writing the byte to the mailbox, just as promised. Then we call `ready`. As the comment says, it “pends PendSV, never switches here.” We queue the switch without actually switching tasks inside the interrupt.
 
 This line is where the promise left in the arbitration article is fulfilled. That article said that the scheduling API never directly switches on the call site, and the real switch is postponed to PendSV. At that time, we only saw the counter in the test stub. Now `request_switch` writes to ICSR's bit28, PendSV queues, and after the ISR exits, the hardware tail chain switches. The entire set of delayed switching mechanisms runs on the real interrupt path. Why delay? Let's think of one layer: the interrupt handler itself is on the MSP, and when it exits, the hardware has a whole set of push and pop processes to go through. If it changes the PSP and r4 to r11 inside it, it's like tearing down someone else's house. After registration, it retreats, and the switch is handed over to PendSV, which specializes in this. The order is clean.
 
@@ -375,12 +375,12 @@ The phrase "default 0 will break into all critical sections" is not spoken in va
 
 I'll honestly admit a fact I encountered right at the start: in a clean three-task demo, this flaw is not visible. I sent 24 different characters from the host side into the serial port, waiting for receipts one by one. The firmware with priority 0x00 delivered all 24 bytes, and the system was still alive. It's not strange once the idea is clear: the torn window is the dozens of instructions on the task side holding the lock, which is a few hundred nanoseconds on the 72MHz simulation timeline. The character must arrive exactly in this window to be an issue, and the probability is so low that it's not encountered in the simulation. The existence of the flaw is one thing, and the probability of it encountering a specific load is another.
 
-So I added a probe to the demo, turning the probability of encountering it into a certainty. This is my own experimental code, not part of `0e8ce6d`, and its shape is as follows:
+So we added a probe to the demo to make the problem reproducible every time. This is a standalone experiment, not part of the kernel itself. Here's what it looks like:
 
 ```cpp
-// 撕裂探针(我自己的实验,不属于 commit 0e8ce6d):
-// 探针任务几乎一直握着一把 BASEPRI 临界区,USART 的 ISR 检查旗标,
-// 若它在锁开着的时候被放行,说明这个中断闯穿了 BASEPRI(只有 0x00 做得到)
+// Probe for interrupts inside a critical section (standalone experiment, not kernel code):
+// The probe task spends nearly all its time in a BASEPRI critical section. The USART ISR
+// checks a flag. If it runs with the lock held, it got past BASEPRI (only 0x00 does that here).
 constinit ZerOS::arch::cortex_m3::CortexM3CriticalSection probe_lock{};
 volatile bool g_in_lock = false;
 volatile std::uint32_t g_lock_passes = 0;
@@ -417,7 +417,7 @@ The counter in the probe is the lower bound proof that "ISR and task see each ot
 
 Let's summarize the verifiable facts from this article, totaling four.
 
-The first thing to verify is the build. I checked out to `0e8ce6d` in the /tmp copy (the working tree under third_party is a gitfile, and `.git` is just a file pointing to the real repository, I exported the tree with `git archive 0e8ce6d`, and the STM32CubeF1 submodule also did the same export), and built it with the cross-toolchain:
+First, check the build. Configure the cross-toolchain and build the firmware:
 
 ```shell
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
@@ -452,7 +452,7 @@ The two lines of records have Timestamps in the simulation millisecond scale, X 
 
 The third thing is the tear reproduction from the previous section, the two lines of counter original text have already been posted. If you want to reproduce it, change that line of priority, add the probe, and run the same robot script. The number of tears under 0x80 is zero, and it grows under 0x00. I honestly add a boundary: my probe was done in the Renode model, and the masking of BASEPRI to external interrupts is valid in the model (the evidence that the count is always zero under 0x80). Whether it differs from the behavior of real silicon, I don't have a development board on hand, so I can't provide evidence.
 
-The fourth thing is to explain the boundary. The host-side test hasn't changed a single word in this commit, and there is no ThisTask test in the `test/` directory. `this_task.cpp` is only linked to the same target as `zeros-bluepill` in CMake, and no one on the host has stamped this seal for `SystemTaskBackend`. If the business code includes `this_task.hpp` and wants to link on the host, it will get an undefined symbol. We honestly say that this is the other side of the fact that the wiring knowledge is exactly one per target: the public face is unique, and the backend's seal is stamped by each target itself. When the host stamps its own seal, it's up to the target extension to manage.
+Fourth, here's the limit of what we've tested. We added no host tests here, and `test/` has no tests for `ThisTask`. CMake includes `this_task.cpp` only in the `zeros-bluepill` target. Nothing instantiates the template for `SystemTaskBackend` on the host, so if application code includes `this_task.hpp` and tries to link there, it will get an undefined symbol. That's the other side of having exactly one place per target where we connect the pieces. There's one public interface, but each target must supply its own backend instantiation. We'll leave the host's version for a future target extension.
 
 ## Next Article
 

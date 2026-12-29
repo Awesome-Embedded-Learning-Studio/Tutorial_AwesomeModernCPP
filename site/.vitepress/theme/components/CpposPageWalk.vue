@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useLabText } from './useLabText'
 
+const { t, en } = useLabText()
 const props = defineProps<{ scene: 'index' | 'range' }>()
 const start = ref(props.scene === 'index' ? '0x10000' : '0x1ffffe')
 const writing = ref(true)
@@ -9,6 +11,7 @@ const other = ref(false)
 const pageSize = 4096
 const boundary = 0x200000
 const hex = (value: number) => `0x${value.toString(16)}`
+const byteCount = (n: number) => en.value ? `${n} ${n === 1 ? 'byte' : 'bytes'}` : `${n} 字节`
 const address = computed(() => {
   const raw = start.value.trim()
   if (!/^(?:0x)?[0-9a-f]+$/i.test(raw)) return null
@@ -22,7 +25,7 @@ const fields = computed(() => {
   return [30, 21, 12, 0].map((shift, i) => {
     const width = shift ? 9 : 12
     const index = Math.floor(value / 2 ** shift) % 2 ** width
-    return { name: shift ? `VPN[${2 - i}]` : '页内偏移', index,
+    return { name: shift ? `VPN[${2 - i}]` : t('页内偏移', 'Page offset'), index,
       bits: index.toString(2).padStart(width, '0'), high: shift + width - 1, low: shift }
   })
 })
@@ -43,14 +46,21 @@ const segments = computed(() => {
     const page = at - (at % pageSize)
     const count = Math.min(end - at, page + pageSize - at)
     const access = rights(page)
-    const reason = at >= 0x800000 ? '超出用户地址范围' : !access ? '没有映射'
-      : writing.value && !access.includes('W') ? '不可写' : ''
+    const reason = at >= 0x800000 ? t('超出用户地址范围', 'Outside the user address range')
+      : !access ? t('没有映射', 'Unmapped')
+      : writing.value && !access.includes('W') ? t('不可写', 'Not writable') : ''
     result.push({ at, count, access, reason })
     at += count
   }
   return result
 })
 const rejected = computed(() => segments.value.some(part => part.reason))
+const resultText = computed(() => {
+  if (rejected.value) return t('整段检查失败，复制 0 字节。', 'Range check failed. No bytes copied.')
+  const count = byteCount(bytes.value)
+  return t(`检查通过，可以${writing.value ? '写入' : '读取'} ${count}。`,
+    `Check passed. You can ${writing.value ? 'write' : 'read'} ${count}.`)
+})
 function example(value: number, size: number) {
   start.value = hex(value)
   bytes.value = size
@@ -60,14 +70,15 @@ function example(value: number, size: number) {
 </script>
 
 <template>
-  <section class="page-walk" :aria-label="scene === 'index' ? 'Sv39 地址分解' : '跨页读写检查'">
-    <strong>{{ scene === 'index' ? '这个地址要查哪几个表项？' : '跨过页尾，还能继续写吗？' }}</strong>
+  <section class="page-walk" :aria-label="scene === 'index' ? t('Sv39 地址分解', 'Sv39 address fields') : t('跨页读写检查', 'Cross-page access check')">
+    <strong>{{ scene === 'index' ? t('这个地址要查哪几个表项？', 'Which entries do we look up for this address?')
+      : t('跨过页尾，还能继续写吗？', 'Can we keep writing past the end of this page?') }}</strong>
     <div class="controls">
-      <label>虚拟地址（十六进制）<input v-model="start" spellcheck="false" :aria-invalid="address === null"></label>
+      <label>{{ t('虚拟地址（十六进制）', 'Virtual address (hex)') }}<input v-model="start" spellcheck="false" :aria-invalid="address === null"></label>
       <template v-if="scene === 'range'">
-        <label>页表<select v-model="other"><option :value="false">first</option><option :value="true">second</option></select></label>
-        <label>操作<select v-model="writing"><option :value="true">写入</option><option :value="false">读取</option></select></label>
-        <label>长度<select v-model="bytes"><option v-for="n in 8" :key="n" :value="n">{{ n }} 字节</option></select></label>
+        <label>{{ t('页表', 'Page table') }}<select v-model="other"><option :value="false">first</option><option :value="true">second</option></select></label>
+        <label>{{ t('操作', 'Operation') }}<select v-model="writing"><option :value="true">{{ t('写入', 'Write') }}</option><option :value="false">{{ t('读取', 'Read') }}</option></select></label>
+        <label>{{ t('长度', 'Length') }}<select v-model="bytes"><option v-for="n in 8" :key="n" :value="n">{{ byteCount(n) }}</option></select></label>
       </template>
     </div>
     <div class="controls examples">
@@ -75,29 +86,31 @@ function example(value: number, size: number) {
         <button v-for="v in [0x10000, 0x1fffff, 0x200000, 0x80200000]" :key="v" type="button" @click="example(v, 1)">{{ hex(v) }}</button>
       </template>
       <template v-else>
-        <button type="button" @click="example(boundary - 2, 6)">跨两张可写页</button>
-        <button type="button" @click="example(boundary + pageSize - 1, 2)">第二页不可写</button>
-        <button type="button" @click="example(boundary + 2 * pageSize - 1, 2)">第二页未映射</button>
+        <button type="button" @click="example(boundary - 2, 6)">{{ t('跨两张可写页', 'Across two writable pages') }}</button>
+        <button type="button" @click="example(boundary + pageSize - 1, 2)">{{ t('第二页不可写', 'Second page not writable') }}</button>
+        <button type="button" @click="example(boundary + 2 * pageSize - 1, 2)">{{ t('第二页未映射', 'Second page unmapped') }}</button>
       </template>
     </div>
     <div role="status" aria-live="polite">
-      <div v-if="address === null">请填入 0 到 0x3fffffffff 之间的十六进制数。</div>
+      <div v-if="address === null">{{ t('请填入 0 到 0x3fffffffff 之间的十六进制数。', 'Enter a hexadecimal value from 0 to 0x3fffffffff.') }}</div>
       <template v-else-if="scene === 'index'">
         <div class="fields">
           <div v-for="f in fields" :key="f.name" class="cell">
-            <span>{{ f.name }} · 位 {{ f.high }}:{{ f.low }}</span>
+            <span>{{ f.name }} · {{ t('位', 'bits') }} {{ f.high }}:{{ f.low }}</span>
             <b>{{ f.index }}</b><samp>{{ f.bits }}</samp>
           </div>
         </div>
-        <small>仅演示 Sv39 低半区的地址字段。4 KiB 页会用到三级索引，遇到大页的叶表项会提前停止。这里没有判断地址是否已经映射。</small>
+        <small>{{ t('仅演示 Sv39 低半区的地址字段。4 KiB 页会用到三级索引，遇到大页的叶表项会提前停止。这里没有判断地址是否已经映射。',
+          'This shows only the fields of lower-half Sv39 addresses. A 4 KiB page uses all three indices. A large-page leaf ends the walk early. We don’t check whether the address is mapped here.') }}</small>
       </template>
       <template v-else>
         <div v-for="s in segments" :key="s.at" class="cell part" :class="{ denied: s.reason }">
-          <samp>{{ hex(s.at) }} 至 {{ hex(s.at + s.count - 1) }}</samp>
-          <span>{{ s.count }} 字节</span><b>{{ s.access }} {{ s.reason || '允许' }}</b>
+          <samp>{{ hex(s.at) }} {{ t('至', 'to') }} {{ hex(s.at + s.count - 1) }}</samp>
+          <span>{{ byteCount(s.count) }}</span><b>{{ s.access }} {{ s.reason || t('允许', 'Allowed') }}</b>
         </div>
-        <strong>{{ rejected ? '整段检查失败，复制 0 字节。' : `检查通过，可以${writing ? '写入' : '读取'} ${bytes} 字节。` }}</strong>
-        <small>取自 test_ranges() 的映射。R 表示可读，W 表示可写，X 表示可执行。这里只演示检查，不修改内存。</small>
+        <strong>{{ resultText }}</strong>
+        <small>{{ t('取自 test_ranges() 的映射。R 表示可读，W 表示可写，X 表示可执行。这里只演示检查，不修改内存。',
+          'These mappings come from test_ranges(). R allows reads, W allows writes, and X allows execution. This demo checks access without changing memory.') }}</small>
       </template>
     </div>
   </section>

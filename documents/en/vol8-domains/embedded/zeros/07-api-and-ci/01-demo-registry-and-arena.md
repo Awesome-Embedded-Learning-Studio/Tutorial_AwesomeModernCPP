@@ -1,6 +1,6 @@
 ---
 title: "One Scene, One Room: Demo Registration Center, Three Paths for Task Creation, and Testament Becomes an Obligation"
-description: "We split the 342-line monolithic example into a registration center with one scene per subdirectory, zeros_add_demo generates firmware and Renode targets with a single line of registration, task creation converges into three paths: hand-laid slot, arena slicing, and builder chains, weak and strong interrupt handlers hand the choice over to the linker, and the testament report becomes an obligation that must be connected. I ran all eight demos in the /tmp copy, and all 14 host-side tests passed, and both death methods in testaments left their own testaments."
+description: "We split the 342-line example into a demo registry with one subdirectory per scenario. A single zeros_add_demo call generates firmware and Renode targets. We can create tasks with manually allocated slots, arena slices or builder chains. Weak and strong interrupt handlers leave the choice to the linker, and wiring up crash reports is now mandatory. All eight demos run, all 14 host tests pass, and both ways of crashing the testaments demo leave a report of their own."
 chapter: 7
 order: 1
 tags:
@@ -27,16 +27,16 @@ current_status:
   icon: 🏠
 translation:
   source: documents/vol8-domains/embedded/zeros/07-api-and-ci/01-demo-registry-and-arena.md
-  source_hash: 9b7b16e3a24dffa2dd3b3046f8a7ecbf105f73811e1404d4a029dd19ebc4ce8f
-  translated_at: '2026-11-22T13:56:43+00:00'
-  engine: qwen3:14b
-  token_count: 21794
+  source_hash: ee0592da7022247e09ff8565fce9f92096d196a76fa9a8901e506fca4f9ed9a6
+  translated_at: '2026-12-29T06:40:51+00:00'
+  engine: anthropic
+  token_count: 5641
 ---
 # One Scene, One Room: Demo Registration Center, Three Paths for Task Creation, and Testament Becomes an Obligation
 
 Following the previous chapters, we've always seen the same face on the Renode serial window: the L, M, H of the reversed theater, the byte-queue and worker, and the A and B that type letters, all living in the same 342-line `example/main.cpp`. If you want to test priority inheritance alone, you have to include the bottom half and heartbeat in the firmware, because the 342-line house plays all the roles, and changing the lines means eight unrelated characters have to be re-introduced.
 
-`0054cf8` tore down this house. Its subject is "feat: separate the examples and find more cases" (seperate is the original spelling in the repository, the author missed an 'i', we keep it as is), and it submitted 37 files, adding 1051 lines and removing 472 lines. The old `example/main.cpp` was entirely deleted in the diff, replaced by eight subdirectories under the example directory, one for each scene. This same change also redefined three APIs: task creation changed from one path to three, logging and hardware were separated, and the death report became an obligation that must be connected, otherwise it would not pass. We'll go through these changes in order, and you'll be able to run all eight demos with a single command at the end.
+Let's give each scene its own room. In place of the old `example/main.cpp`, we now have eight subdirectories under example, one for each scenario. We also reshape the API in three places. We now have three ways to create tasks, logging is independent of the hardware, and we can no longer leave crash reporting disconnected. We'll go through each change in turn. By the end you'll be able to run any of the eight demos with a single command.
 
 ## The Old 342-Line House: How Crowded It Was
 
@@ -154,9 +154,9 @@ Its positioning is the "Three lines of boilerplate, one call" in the file header
 
 ## Three Paths for Task Creation
 
-The demos have been separated, and the old method of creating tasks should be upgraded accordingly, because the method of writing bed, box, and chain separately is exactly the soil that made the 342-line code expand. After `0054cf8`, there are now three paths for creating tasks, they all lead to the same builder chain (it was born in the scheduler period, we disassembled its type state design in the drop-wakeup chapter), the difference lies only in the source of memory.
+With the demos in separate rooms, it's time to revisit task creation. Repeating the stack, storage box, and builder chain for every task is how the example grew to 342 lines. We now have three ways to create a task. All three lead to the same builder chain whose typestate design we covered in the article on lost wakeups. They differ only in where the memory comes from.
 
-The old path is hand-laid storage: you declare an array of `TaskStack` type and a `TCBStorage` box yourself, the chain is `named().prio().stack(span).entry(fn, arg).spawn_into(box)`. We haven't abandoned the old path, the worker in the bottom half demo is still using it today, because the user_worker's embedded stack must be passed on to someone. The other two paths are new ones laid out by `0054cf8`, we'll look at them one by one.
+The old path is hand-laid storage: you declare an array of `TaskStack` type and a `TCBStorage` box yourself, the chain is `named().prio().stack(span).entry(fn, arg).spawn_into(box)`. We haven't abandoned the old path, the worker in the bottom half demo is still using it today, because the user_worker's embedded stack must be passed on to someone. The other two paths are new. Let's look at each in turn.
 
 ### Slot Path: Box and Bed Merged into One Type
 
@@ -263,7 +263,7 @@ sched::TCB* launch(task::Launchable spec) noexcept {
 The caller passes to `launch` only a `Launchable`, its fields are name, priority, number of stack words, entry function plus arguments. The TCB box and stack memory are all cut by the site, the chain therefore adds two stages, `words(n)` sends you from `Priorized` to `Worded`, `entry` then completes `Worded` into `Launchable`, the declaration is complete. You should note that after `take`, there is no `free`, nor is there any room for retry, once the scheduler starts, the entire block of memory is frozen, so it serves only the period of starting the wiring. The note in the comment, "frozen once the scheduler starts", says exactly its boundary. Another small change is that the idle bed has been incorporated into the kernel itself, `start_scheduler()` no longer takes parameters, and the declaration in `switch.hpp` has changed to:
 
 ```cpp
-[[noreturn]] void start_scheduler(); // idle 栈内核自带
+[[noreturn]] void start_scheduler(); // The kernel provides the idle stack
 ```
 
 Among the three paths, my own preference is clear: for daily demos, the arena path is preferred, the declaration is the shortest, the 2048-byte budget is watched by `Check`, if you really need to precisely control the position of a certain storage (such as putting it into a specific linking segment), the slot path and hand-laid path are still available, the path is not blocked. The heartbeat demo performs a small use of the arena path, cloning the same shape into two tasks:
@@ -288,11 +288,11 @@ The common defense line for the three paths is the same, we'll look at it: it's 
 //   named("blink").prio(1).stack(stack).entry(fn, arg).spawn_into(box)
 ```
 
-We've seen the defense line before, we've tested its value in the drop-wakeup chapter, `0054cf8` did the job of connecting all three paths to the same defense line, no constraints on the chain have been relaxed, regardless of where the memory comes from.
+We've already seen this safeguard and tested its value in the article on lost wakeups. Now all three paths use it. Every constraint on the builder chain still applies, no matter where the memory comes from.
 
 ## Writing If with the Linker: Weak and Strong Interrupt Handlers
 
-More demos mean new problems: not every demo wants to listen to the serial port. The demo that receives bytes must catch the USART1 interrupt, the timer and heartbeat demos have no interest in the bytes received by the serial port, but if no one handles the RXNE interrupt, the flag won't be cleared, and the interrupt will keep coming again and again. `0054cf8`'s answer is a single translation unit `src/board/stm32f103_bluepill/uart_drain.cpp`, its full text is only 13 lines, I'll give you the code with comments:
+More demos mean new problems: not every demo wants to listen to the serial port. The demo that receives bytes must catch the USART1 interrupt, the timer and heartbeat demos have no interest in the bytes received by the serial port, but if no one handles the RXNE interrupt, the flag won't be cleared, and the interrupt will keep coming again and again. The solution is a separate translation unit, `src/board/stm32f103_bluepill/uart_drain.cpp`. Here are all 13 lines, comments included:
 
 ```cpp
 // Default RX consumer, its OWN translation unit: when an image has nobody
@@ -359,7 +359,7 @@ We'll look at the division of `log::print`: it formats the content into a 128-by
 
 We'll read the record: a 160-byte line buffer once overflowed a 64-word task stack, the canary testified twice, and the buffer was reduced to 128. Another tightening is the default stack of the worker: the comment in `user_worker.hpp` says that `log::print` opens a 160-byte line buffer on the worker's stack, 64 words is too thin, this time it was caught by the canary, so the default value of `StackWords` was raised to 128. The default stack of the slot path and hand-laid path is still 64 words, if their tasks only print short lines, 64 words is still enough. A line that is too long will be truncated instead of going out of bounds, printing is convenient, and convenience should have a limit.
 
-Testament is the other end: what we call testament, refers to the report left by the chip before it dies. `include/ZerOS/arch/arm_cortex_m3/testaments.hpp` is a new file introduced by this commit, it brings a set of default death reports, the header comment is clear:
+A testament is the report the chip leaves just before it dies. The new `include/ZerOS/arch/arm_cortex_m3/testaments.hpp` provides a default set of crash reports. Its opening comment spells out the details:
 
 ```cpp
 // The opt-in default testaments: print-and-halt for both death styles.
@@ -389,15 +389,15 @@ If a hard error occurs and no one listens, we say it's not a working mode, but a
          }
 ```
 
-If the canary is eaten and no one listens, it's also not allowed to pass silently. Logging is a convenient thing, testament is an obligation, we laid the foundation in "Leaving a Will Before the Chip Dies: HardFault Scene, Stack Canary, and Zero Allocation Log", but at that time the reporter was optional, `0054cf8` turned optional into an obligation: you can replace the default implementation, but you can't not connect.
+If the canary is overwritten, we can't let the failure pass in silence either. Logging is a convenience, but reporting a crash is mandatory. We laid the groundwork in "Leaving a Will Before the Chip Dies: HardFault Scene, Stack Canary, and Zero Allocation Log," when the reporter was still optional. Now you can replace the default implementation, but you have to wire one in.
 
 ## Eight Demos, One by One
 
 The registration center has eight rooms, we'll report the performance of each room, and align the lineage along the way: they are mostly old plays on a new stage, the scenes we've personally tested in previous chapters now each have their own room.
 
-Heartbeat is the new host, two heartbeat tasks with a 500 millisecond rhythm, performing the shape cloning of the arena path. Event_stream performs the queue plus timer feeding, and is paired with the strong handler we just saw. Inversion performs the reversed theater: L holds the lock and waits for 300 milliseconds, M occupies the CPU's idle time, H arrives 100 milliseconds late to request the lock, its script comes from "Watching M's Three Seconds of Silence: Mutex, Priority Inheritance, and Ownership Transfer". Bottom_half performs the bottom half delay, the timer is in the position of the interrupt, every second sends a heavy job, the worker receives it and sleeps for 200 milliseconds in the task's context, the script comes from the one we disassembled, "Interrupts Only Send Notes: Ring Buffer, Worker Thread, and Bottom Half Delay". Timers perform the software timer, a one-time 300 millisecond, a periodic 250 millisecond, the script comes from the one we wrote, "Wait 300 Milliseconds, Don't Raise a Task: Software Timer and fn+void* Hard Currency". Events_notify performs the AND mask plus direct notification of the event group, two keys are pressed down at 400 and 900 milliseconds respectively, at 600 milliseconds the postman directly delivers a 42 to the task's mailbox, the script comes from the one we wrote, "Wake Everyone Up, Each Rechecks the Truth: Event Group, Direct Notification, and Full Ring Backpressure". Testaments perform the testament itself, the normal run is a quiet heartbeat, you can choose its death method by injecting characters from the monitor. Round_robin performs the equal time slice, two never-sleeping spin tasks of the same priority fight for three seconds, the alternating output is its characteristic, the script comes from the one we disassembled, "Count to Ten and Switch: Equal Time Slices and Non-Inherited Slice Debt".
+The new host, heartbeat, uses two heartbeat tasks with a 500 ms period to show how to clone a task shape with the arena. The event_stream demo feeds a queue from a timer and uses the strong handler we just saw. In inversion, L busy-waits for 300 ms with the lock held, M takes the spare CPU time, and H arrives 100 ms late to ask for the lock, as in "Watching M's Three Seconds of Silence: Mutex, Priority Inheritance, and Ownership Transfer." In bottom_half, a timer stands in for an interrupt, posting a heavy job once a second. The worker can sleep for 200 ms in task context, as in "Interrupts Only Send Notes: Ring Buffer, Worker Thread, and Bottom Half Delay." The timers demo runs a 300 ms one-shot and a 250 ms periodic timer from "Wait 300 Milliseconds, Don't Raise a Task: Software Timer and fn+void* Hard Currency." The events_notify demo combines an event group's AND mask with direct notification. The two keys are pressed at 400 and 900 ms, and at 600 ms the messenger delivers 42 straight to the task's mailbox, as in "Wake Everyone Up, Each Rechecks the Truth: Event Group, Direct Notification, and Full Ring Backpressure." The testaments demo normally runs a quiet heartbeat. Inject a character from the monitor to choose how it dies. Finally, round_robin puts two spinning tasks of equal priority on the CPU for three seconds. Neither ever sleeps. Their interleaved output is the feature we saw in "Count to Ten and Switch: Equal Time Slices and Non-Inherited Slice Debt."
 
-After you checkout the repository to `0054cf8`, follow the following commands, the firmware and simulation will all be there:
+Run these commands to build the firmware and start the simulation:
 
 ```shell
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake
@@ -500,7 +500,7 @@ cfsr's 0x00010000 is the undefined instruction bit, hfsr's 0x40000000 is the FOR
 
 We'll gather the verifiable facts, and I'll explain the verification method for each.
 
-The first is the building and running of the eight demos. You checkout to `0054cf8`, configure the cross-build with the above `cmake -B`, all eight `zeros-demo-*` targets should be compiled, and each `run-*` can be run in Renode with one line. The firmware size is real, the cross toolchain is the same one we used in the scheduler disassembly chapter, the version is arm-none-eabi-g++ 16.2.0, I copied the report from `arm-none-eabi-size` into a table (text, data, bss are code segment, initialized data, zero-initialized data):
+First, build and run the eight demos. Configure the cross-build with `cmake -B` as shown above. All eight `zeros-demo-*` targets should build, and each `run-*` target takes just one command to run in Renode. Here's the size report from `arm-none-eabi-size` (text is code, data is initialized data, and bss is zero-initialized data):
 
 | demo | text | data | bss |
 | --- | --- | --- | --- |
@@ -515,7 +515,7 @@ The first is the building and running of the eight demos. You checkout to `0054c
 
 The differences in bss have their reasons, we'll give two clues: the demos that take the arena path cut the task storage into the 2048-byte site in bss, the tasks in bottom_half and timers are either fewer or stored in the data side. I haven't verified this thoroughly, the two clues are enough, I won't make further assertions.
 
-The second is the host-side verification. I used `git archive 0054cf8` to export the repository to a copy in /tmp, the real STM32CubeF1 was copied into the third_party of the copy (it's just a reference text in the repository, the archive is empty, we filled it in when copying), and then configured the test build according to the README:
+Second, check the host tests. Configure the test build as described in the README:
 
 ```shell
 cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
@@ -523,7 +523,7 @@ cmake --build build-host
 ctest --test-dir build-host --output-on-failure
 ```
 
-My local GCC is 16.2.1, the ctest score is real: all 14 tests passed, the total time is 0.21 seconds. The scheduler test's own list is 70 assertions, 14 test cases, one of which is new in this commit, the Arena's alignment, cutting dry, not looping, all handled by it:
+All 14 tests passed under `ctest`. The scheduler suite has 70 assertions in 14 cases. The new Arena case checks alignment, refusal when the arena runs dry, and no wraparound:
 
 ```text
 startup arena: aligned slices, dry block refuses, no wraparound
@@ -537,4 +537,4 @@ The fourth is what I haven't verified in this article, I'll be honest: in the ei
 
 ## Next Article
 
-The rooms are divided, the scripts are all in place, the natural next step is to let the machine verify them one by one, its name is CI. The next article will disassemble d48f5a3, its title is what you've seen in related: "Run for Five Seconds, Say Your Line: CI Smoke Testing, Include Firewall, and Size Gate", four checks turn the eight demos of this site into one, each demo's line is guarded by grep in CI. We'll see you there.
+Each scene now has its own room and its own script. The natural next step is to let the machine check them one by one with continuous integration (CI). In "Run for Five Seconds, Say Your Line: CI Smoke Testing, Include Firewall, and Size Gate," one of the four checks runs all eight demos and uses grep to check each demo's lines. See you there.

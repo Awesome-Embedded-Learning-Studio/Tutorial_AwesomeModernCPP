@@ -1,6 +1,6 @@
 ---
 title: "Project Bring-up: From an Empty Repo to the First Line of Renode Output"
-description: "No cloning the reference repo — reproduce the whole project by hand from git init in your own directory (reference answer anchored at 6ee1d25 and fe5a0e8): a 13-line repo foundation, with a submodule pinning the official ST SDK at an exact SHA; a toolchain file whose generator expressions disable exceptions and RTTI for C++ only; a four-line linker ban written as PROVIDE+ASSERT ld errors, verified by stuffing a new into main and getting heap new banned; zero-assembly startup: a section attribute places the vector table, slot 0 holds _estack as the initial SP, and SVC/PendSV seats are left empty; reset_handler compares addresses via uintptr_t so GCC cannot optimize a pointer comparison into an endless loop; on the Renode side, the bluepill.repl header comment is a fidelity confession, and run-renode.cmake dodges the pitfall of builders' shells eating variables; acceptance = the serial window printing the banner plus one tick per second, with firmware size 536B Flash / 8B RAM"
+description: "Build the project from git init in your own directory without cloning the reference repository. We start with a 13-line setup, pin ST's official SDK to an exact SHA with a submodule, and use generator expressions to disable exceptions and RTTI for C++ only. Four PROVIDE and ASSERT checks turn banned symbols into ld errors: adding new to main produces 'heap new banned'. Startup needs no assembly. A section attribute places the vector table, slot 0 holds _estack as the initial SP, and we reserve slots for SVC and PendSV. In reset_handler we compare addresses as uintptr_t so GCC won't optimize a pointer comparison into an infinite loop. The header in bluepill.repl explains where Renode differs from hardware, and run-renode.cmake keeps the build shell from expanding variables. Look for a serial banner and one tick per second. The firmware uses 536 B of flash and 8 B of RAM."
 chapter: 0
 order: 2
 tags:
@@ -22,10 +22,10 @@ related:
   - "From the Super Loop to an RTOS: Why We Need One, and How to Verify It"
 translation:
   source: documents/vol8-domains/embedded/zeros/00-why-rtos/02-bringup-and-linker-bans.md
-  source_hash: b908a01499043e7a352002744df1fc4ff9da921565923af839aaf1618c3f3632
-  translated_at: '2026-11-23T01:12:08+00:00'
-  engine: glm-5.3-fence-fix
-  token_count: 19973
+  source_hash: 1be4582551c9e19bd2c9b0c38511d61d8ddbbf42d6f79faf87d3bb370c64beae
+  translated_at: '2026-12-29T06:41:29+00:00'
+  engine: anthropic
+  token_count: 5683
 ---
 
 # Project Bring-up: From an Empty Repo to the First Line of Renode Output
@@ -39,21 +39,21 @@ Done typing? It spits out that the repo has been initialized by git — so now, 
 STMicroelectronics maintains a dependency for the STM32 on GitHub. If you came over from ALIENTEK or Puzhong style boards and still cannot bear source-code management without the zip-archive technology, now is the time to adapt —
 
 ```shell
-cd ~/ZerOS      # 就是刚才 mkdir 的那个，名字随您
-git init        # 初始化仓库刚刚做了
+cd ~/ZerOS      # The directory you just created with mkdir, whatever you named it
+git init        # We already initialized the repository above
 git submodule add https://github.com/STMicroelectronics/STM32CubeF1.git third_party/STM32CubeF1
 ```
 
 Welcome back. The third line means — add STM32's standard library as a submodule of our project. Your author checked the size: 131 MB, so hopefully your proxy is in decent shape. If it isn't, no matter — standing up for a stretch and having some tea is a fine thing too. Once it is done, you can run the following commands:
 
 ```shell
-# 下面这一行的意思是——把咱们的子模块咔哒盯住在bb2016e
-# 效果等价于神秘厂商提供的压缩包一样，防止上游已更新
-# 我们代码起飞爆笑如雷的问题
+# Pin the submodule to bb2016e.
+# This gives us the same snapshot as a vendor's ZIP archive,
+# so an upstream update can’t blow up our code overnight.
 git -C third_party/STM32CubeF1 checkout bb2016e
 
-# 然后把这个子节点，加入到我们的Git托管商，我们现在把依赖管理起来了
-# 用一种独特的方式
+# Now stage that revision in our Git repository.
+# That’s one way to manage a dependency.
 git add third_party/STM32CubeF1
 ```
 
@@ -80,33 +80,33 @@ CMake nails the compiler into its cache on the very first configure — this mus
 Let's create `cmake/arch/arm-none-eabi.cmake`; the full contents are below, type them along:
 
 ```cmake
-# 咱们是啥系统，高情商是Generic，低情商就是不重要你别管
+# Which OS? Generic is the polite way to say “none of your business.”
 set(CMAKE_SYSTEM_NAME Generic)
-# 咱们的处理器架构是啥，ARM呗
+# And the processor architecture? ARM, of course.
 set(CMAKE_SYSTEM_PROCESSOR arm)
 
-# 这里是指定一下我们特供的编译器，不是别的，就是我们自己搞的
-# arm-none-eabi- 簇编译器
+# Choose the compilers we set up for this target:
+# the arm-none-eabi- family.
 set(CMAKE_C_COMPILER arm-none-eabi-gcc)
 set(CMAKE_CXX_COMPILER arm-none-eabi-g++)
 set(CMAKE_ASM_COMPILER arm-none-eabi-gcc)
 
-# 裸机目标没有 main(),编译器自检只编静态库
+# No main() on the bare-metal target, so compiler checks only build a static library.
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
-# 下面三行管 find_xxx() 的搜索范围:交叉编译之后,搜什么得先说清认哪个世界
-# 找程序:构建期要在您电脑上跑的工具,照常搜主机,别往 ARM 目录里翻
+# Set the search scope of find_xxx(): host or target?
+# Programs run on the build host, so search there, not in the ARM directories.
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
-# 找库、找头文件:只认工具链这一侧,主机的 /usr/lib、/usr/include 一律挡在门外
-# 防的是哪天某个依赖用 find_library/find_path,把 x86 的东西混进 Cortex-M 的固件
+# For libraries and headers, search only the toolchain, never the host’s /usr/lib or /usr/include.
+# Otherwise a dependency using find_library/find_path could pull x86 files into Cortex-M firmware.
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 
-# 目标侧编译基线
-# 使用Thumb指令集，因为这样代码出来小巧可爱
-# -Os是做体积上的优化
-# -g留着，这是调试的时候给咱们看情况用的
-# 剩下的就是禁用RTTI和异常，因为我们也会有C语言文件参加，所以的话套一层
+# Baseline compiler flags for the target
+# Use the Thumb instruction set to keep the code nice and small.
+# -Os optimizes for size.
+# Keep -g so we can see what’s happening in the debugger.
+# Disable RTTI and exceptions. We also build C files, so wrap these flags in
 # $<COMPILE_LANGUAGE:CXX>:
 add_compile_options(
     -mcpu=cortex-m3
@@ -147,7 +147,7 @@ cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake
 No heap, no exceptions, no RTTI. That is what your author's promotional banner says. But verbal agreements are worthless — C says you should trust the programmer, yet as a rule people slip up. So, let's invite the tooling to stand guard. For instance, we have the linker script, our `link.ld`, open with these four lines:
 
 ```ld
-/* 链接期反制:谁引入这些符号谁链接报错 */
+/* Fail the link if anything pulls in one of these symbols. */
 PROVIDE(__cxa_atexit = ASSERT(0, "global destructors banned"));
 PROVIDE(_Znwj = ASSERT(0, "heap new banned"));
 PROVIDE(_Znwm = ASSERT(0, "heap new banned"));
@@ -176,9 +176,9 @@ The error we get is exactly that sentence — no stack trace, no line number, bu
 Beyond the bans, the body of `link.ld` manages the memory layout: the 64K Flash / 20K SRAM boundaries go into `MEMORY`; how each section is arranged, where symbols like `_sidata` and `_estack` come from — all inside `SECTIONS`. The whole file is pasted below, type it along; what each part does will line up one by one when we discuss the startup code below:
 
 ```ld
-/* stm32f103_bluepill 链接脚本 —— C8T6: 64K Flash / 20K SRAM
- * 内存约束即真机约束(Renode 模型 sim/renode/bluepill.repl 同尺寸,越界即报)。
- * P1:链接脚本符号在代码里必须按整数地址比较,禁止指针比较。 */
+/* stm32f103_bluepill linker script — C8T6: 64K Flash / 20K SRAM
+ * Match the hardware limits. The Renode model in sim/renode/bluepill.repl uses the same sizes and reports overruns.
+ * P1: Compare linker symbols as integer addresses, never as pointers. */
 
 ENTRY(reset_handler)
 
@@ -188,7 +188,7 @@ MEMORY
     RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 20K
 }
 
-/* 链接期反制:谁引入这些符号谁链接报错 */
+/* Fail the link if anything pulls in one of these symbols. */
 PROVIDE(__cxa_atexit = ASSERT(0, "global destructors banned"));
 PROVIDE(_Znwj = ASSERT(0, "heap new banned"));
 PROVIDE(_Znwm = ASSERT(0, "heap new banned"));
@@ -213,7 +213,7 @@ SECTIONS
         *(.ARM.exidx*)
     } > FLASH
 
-    /* 初始化数据:LMA 在 Flash,启动时拷贝到 RAM */
+    /* Initialized data: LMA in flash, copied to RAM at startup */
     .data :
     {
         . = ALIGN(4);
@@ -250,28 +250,28 @@ By convention this step calls for a `startup.s`; ZerOS flat-out refuses — the 
 ```cpp
 using Isr = void (*)();
 
-// (section(".isr_vector"), used) 是一个小trick，告诉编译器
-// 大哥您请把下面的全局数组，放到.isr_vector段，因为ld要用
-// 此外，因为他是没有被直接引用的，所以，放一个used，防止链接的时候
-// 一脚踹死我们的复位向量。
+// (section(".isr_vector"), used) tells the compiler to put the
+// global array below in .isr_vector, where ld expects it.
+// Nothing refers to the array directly, so we add used to keep
+// the reset vector from disappearing at link time.
 __attribute__((section(".isr_vector"), used))
 const Isr vectors[] = {
-    reinterpret_cast<Isr>(&_estack),             // 0  初始 SP
+    reinterpret_cast<Isr>(&_estack),             // 0  Initial SP
     &reset_handler,                              // 1  Reset
     &fault_handler,                              // 2  NMI
     &fault_handler,                              // 3  HardFault
     &fault_handler,                              // 4  MemManage
     &fault_handler,                              // 5  BusFault
     &fault_handler,                              // 6  UsageFault
-    nullptr,                                     // 7-10 保留
+    nullptr,                                     // 7-10 Reserved
     nullptr,
     nullptr,
     nullptr,
-    nullptr,                                     // 11-14 (SVC/PendSV 归内核 port)
+    nullptr,                                     // 11-14 (the kernel port owns SVC/PendSV)
     nullptr,
     nullptr,
     nullptr,
-    &SysTick_Handler,                            // 15 SysTick(应用定义)
+    &SysTick_Handler,                            // 15 SysTick (defined by the application)
 };
 ```
 
@@ -285,13 +285,13 @@ Beyond the vector table, don't miss the skeleton of the startup file: three incl
 
 ```cpp
 extern "C" {
-// 链接脚本符号(P1:只按整数地址比较,禁止指针比较)
+// Linker symbols (P1: compare integer addresses only, never pointers)
 extern std::uint32_t _sidata, _sdata, _edata, _sbss, _ebss, _estack;
 
 int main();
 void SysTick_Handler();
 
-// 最小兜底:打印一行后停机;完整现场捕获属内核 HardFault 模块(roadmap 3.1)
+// Minimal fallback: print one line and halt. The kernel HardFault module captures the full context (roadmap 3.1).
 void fault_handler() {
     ZerOS::board::print("\r\n[FAULT] halted\r\n");
     for (;;) {
@@ -307,8 +307,8 @@ Whether this table is laid out right is for the machine to say. When we run Reno
 
 ```cpp
 void reset_handler() {
-    // 为什么是uintptr_t？因为uint32_t告诉编译器这个变量是数字
-    // 会做出一些失控的优化
+    // Why uintptr_t? With uint32_t the compiler sees a number,
+    // which can lead to some surprising optimizations.
     auto src = reinterpret_cast<std::uintptr_t>(&_sidata);
     auto dst = reinterpret_cast<std::uintptr_t>(&_sdata);
     const auto dend = reinterpret_cast<std::uintptr_t>(&_edata);
@@ -321,7 +321,7 @@ void reset_handler() {
         *reinterpret_cast<std::uint32_t*>(b) = 0;
     }
 
-    SystemCoreClock = 72'000'000; // 板上主频;待真时钟树初始化取代
+    SystemCoreClock = 72'000'000; // Board clock frequency, to be replaced by real clock-tree initialization
     main();
     for (;;) {
         __WFI();
@@ -368,7 +368,7 @@ Here are the initialization and whole-line printing as well; add the `#pragma on
 
 ```cpp
 inline void uart1_init() {
-    // RCC 在 Renode 为假值(就绪位恒 1),此行主要服务真机
+    // RCC is a fake value in Renode (ready bits always 1). This line mainly serves real hardware.
     RCC->APB2ENR |= RCC_APB2ENR_USART1EN | RCC_APB2ENR_IOPAEN;
     USART1->CR1 = USART_CR1_UE | USART_CR1_TE;
 }
@@ -389,25 +389,25 @@ Three files live under `sim/renode/`; let's look at them one by one — they tur
 `bluepill.repl` is the platform model, derived from Renode's built-in `stm32f103.repl` (a high-density superset) and trimmed to the C8T6's actual configuration. At this point, a thank-you to AI: your author honestly never quite mastered Renode's arcane script syntax, and it left behind the following AI slop for me —
 
 ```text
-// 按 C8T6 实际配置裁剪,让模拟器强制真机约束(越界即报,不再靠链接脚本自觉):
-//   Flash 64K @ 0x08000000(上游是 0x0 起 512M 超集窗口,已砍)
-//   SRAM  20K @ 0x20000000(上游声明 256M,已砍)
-//   D-G 为幽灵口:上游 STM32F1AFIO 构造函数硬性要求恰好 7 个口(源码实证
-//   gpioPorts[3..6] 直接索引),不给就崩。真机 C8T6 没有这四个口——
-//   固件若访问它们,真机会 BusFault,本模型会静默成功,属已知失真。
-//   RCC 无模型,Tag 假值 0x0A020083(就绪位恒 1);定时器频率按上游取 10MHz;
-//   DMA 无模型(1.16.1 平台未带;真机 C8T6 只有 DMA1)。
+// Match the C8T6 so the simulator reports out-of-bounds accesses instead of relying on the linker script:
+//   Flash 64K @ 0x08000000 (trimmed from the upstream 512M window starting at 0x0)
+//   SRAM  20K @ 0x20000000 (trimmed from the upstream 256M)
+//   D-G are dummy ports. The upstream STM32F1AFIO constructor requires exactly 7 ports
+//   (it indexes gpioPorts[3..6] directly) and crashes without them. The C8T6 lacks all four.
+//   Accesses that would cause a BusFault on hardware silently succeed here, a known discrepancy.
+//   No RCC model. Tag supplies 0x0A020083 (ready bits always 1). Timers use the upstream 10MHz.
+//   No DMA model in the 1.16.1 platform. The physical C8T6 has only DMA1.
 ```
 
 `bluepill.resc` is the run script — 22 lines, pasted in full:
 
 ```text
-# Blue Pill @ Renode 运行脚本
-# 用法(无头,日志落盘):
+# Blue Pill @ Renode run script
+# Usage (headless, logging to a file):
 #   renode --console --disable-xwt -e "logFile @run.log" \
 #     -e '$bin=@build/zeros-bluepill.elf' \
 #     -e "include @src/board/stm32f103_bluepill/sim/renode/bluepill.resc" -e "start" -e "sleep 5" -e "quit"
-# $bin 在 include 之前设置即可覆盖默认路径;须在仓库根目录下运行。
+# Set $bin before include to override the default path. Run from the repository root.
 
 using sysbus
 
@@ -431,10 +431,10 @@ Two spots are worth a look: `$bin?=@build/zeros-bluepill.elf` with its question 
 `run-renode.cmake` is the launcher, and it exists because of a pitfall — let's lay out the scene: writing `-e "$bin=@..."` directly in an `add_custom_target`'s `COMMAND` gets `$b` eaten as a single-character variable by the Makefile generator, renode receives `in=@...` instead, and reports `No such command`. The workaround is to have the target call only `cmake -P`: `execute_process` arguments go straight to the process argv, bypassing any builder's shell. 17 lines, also pasted for you:
 
 ```cmake
-# Renode 启动器:被板包的 renode-bluepill 目标以 cmake -P 调用。
-# 参数经 execute_process 直达进程 argv,不经构建器 shell——规避 $bin 被 make/ninja 当变量吃掉(见 docs/simulation.md P12)。
-# 用法参数:-DRENODE_ROOT=<仓库根> -DRENODE_ELF=<ELF 绝对路径>
-#          -DRENODE_RESC=<相对仓库根的 resc 路径> -DRENODE_SECONDS=<运行秒数>
+# Renode launcher: the board package’s renode-bluepill target calls this with cmake -P.
+# execute_process passes arguments straight to argv without a build shell so make/ninja won’t expand $bin (see docs/simulation.md P12).
+# Usage: -DRENODE_ROOT=<repository root> -DRENODE_ELF=<absolute ELF path>
+#        -DRENODE_RESC=<resc path relative to repository root> -DRENODE_SECONDS=<seconds to run>
 
 execute_process(
     COMMAND renode --console --disable-xwt
@@ -462,10 +462,10 @@ The project is built up; you open your editor, and `#include <cstdint>` is a wal
 
 ```json
 {
-    // clangd 对 arm-none-eabi 目标默认猜 libc++ 布局(c++/v1),本机工具链
-    // 实为 libstdc++ 布局(c++/<版本>),不问真编译器就找不到 <cstdint>
-    // 等标准头。--query-driver 放行 arm gcc/g++(装在 /usr/sbin),让
-    // clangd 探测真实系统头路径。它是进程旗标,进不了 .clangd,只能放这。
+    // For arm-none-eabi, clangd assumes the libc++ layout (c++/v1), but our toolchain
+    // uses libstdc++ (c++/<version>). It won’t find <cstdint> and other standard headers
+    // unless it queries the compiler. --query-driver lets clangd ask ARM gcc/g++
+    // in /usr/sbin for the system include paths. This process flag can’t go in .clangd.
     "clangd.arguments": [
         "--query-driver=**/arm-none-eabi-g*"
     ]
@@ -479,14 +479,14 @@ Once clangd gets a cross-compilation command, it guesses where the standard head
 All the source files are here; the one that glues them into the build is the board package's `src/board/stm32f103_bluepill/CMakeLists.txt` — 60 lines, type it along:
 
 ```cmake
-# Blue Pill 板包(D14 一板一包):固件目标 + Renode 仿真目标
-# 仿真资产在 sim/renode/(bluepill.repl/.resc);相对路径按启动 cwd 解析,须以仓库根为 cwd(P10)
+# Blue Pill board package (D14: one package per board): firmware and Renode simulation targets
+# Simulation files: sim/renode/bluepill.repl and .resc. Paths are relative to the working directory, which must be the repository root (P10).
 
 set(CMAKE_EXECUTABLE_SUFFIX .elf)
 
 set(CMSIS ${CMAKE_SOURCE_DIR}/third_party/STM32CubeF1/Drivers/CMSIS)
 
-# ---- 固件目标 ----
+# ---- Firmware target ----
 add_executable(
     zeros-bluepill
     ${CMAKE_SOURCE_DIR}/example/main.cpp
@@ -518,7 +518,7 @@ add_custom_command(
     COMMENT "size report (D12 预算:核心内核 flash<=6KB RAM<=1KB)"
 )
 
-# ---- 仿真目标:cmake --build build --target renode-bluepill ----
+# ---- Simulation target: cmake --build build --target renode-bluepill ----
 set(ZEROS_SIM_ELF "" CACHE STRING "覆盖仿真 ELF(空=本板默认产物)")
 set(ZEROS_SIM_SECONDS 5 CACHE STRING "仿真运行秒数")
 
@@ -544,7 +544,7 @@ add_custom_target(
 The last source file is the star of the acceptance, `example/main.cpp` — 27 lines, type it with your own hands:
 
 ```cpp
-// ZerOS 基线冒烟:banner + 1kHz SysTick —— 验收 = Renode(bluepill.resc)里两者可见
+// ZerOS smoke test: look for both the banner and 1kHz SysTick in Renode (bluepill.resc)
 #include <cstdint>
 
 #include "stm32f1xx.h"
@@ -605,7 +605,7 @@ usart1: tick 3
 
 The first line answers exactly the question we shelved in the vector-table section: SP = 0x20005000, precisely `0x20000000 + 20K`, the top of RAM — slot 0's `_estack` is in effect; PC = 0x8000165 lands in Flash — that is `reset_handler`. The machine's first two steps at boot fit our table like a glove. The two WARNING lines that follow are the other half of the evidence for that uart.hpp comment: RCC has no model in Renode, reads and writes are all SVD fake values — the confession wrote it down. Banner, gcc version number, one tick per second: all three present, and this station counts as passed. From the next station on, every station walks in with this as the regression baseline: break something, and the serial window tells you first thing.
 
-## The Skeleton Is Up — What's Next?
+## The Skeleton Is in Place: What Comes Next
 
 At the next station we hand the kernel its memory: a bitmap plus fixed-size block pools, the `new` of the heapless world — the kernel's first piece of real code will grow out from under your own hands. The `std::expected` error channel promised in the previous article and the concept-constrained interface both get put to real use at that station; and the `.init_array` blind spot this bring-up station leaves behind also gets plugged by hand when the memory line reaches real hardware.
 

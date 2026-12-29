@@ -103,7 +103,7 @@ test('unrelated commits leave every volume reusable', t => {
   assertChanged(before, keys(root), [])
 })
 
-test('English inherits changed source credits, sidebar content and assets', t => {
+test('English tracks source credits, volume metadata and shared assets', t => {
   const { root, write } = fixture(t)
   let before = keys(root)
   for (const [path, content] of [

@@ -58,10 +58,32 @@ export const localSearchBoxAlias = {
   ),
 }
 
+// Both languages must be present during SSR. The merged site hydrates each
+// volume with the root site's locales and uses their keys for local search.
+export const siteLocales = {
+  root: {
+    label: '中文', lang: 'zh-CN', title: '现代 C++ 教程',
+    description: '系统化的现代 C++ 教程 — 从基础入门到领域实战',
+  },
+  en: {
+    label: 'English', lang: 'en-US', title: 'Modern C++ Tutorial', link: '/en/',
+    description: 'A systematic modern C++ tutorial — from fundamentals to domain practice',
+    themeConfig: {
+      nav: navEn,
+      socialLinks: makeSocialLinks('/Tutorial_AwesomeModernCPP/en/community/join'),
+      editLink: {
+        pattern: 'https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/edit/main/documents/:path',
+        text: 'Edit this page on GitHub',
+      },
+    },
+  },
+}
+
 export const sharedBase = {
   base: '/Tutorial_AwesomeModernCPP/',
   cleanUrls: true,
   lastUpdated: true,
+  locales: siteLocales,
 
   // 分卷构建(scripts/build.ts)把 md 复制到 gitignored 的临时目录再交给 VitePress,
   // VitePress 默认对副本跑 `git log` 拿不到历史,"Last Updated" 渲染不出来。这里改用
@@ -194,24 +216,5 @@ export function sharedThemeConfig(): DefaultTheme.Config {
       copyright: 'Copyright 2025-2026 Charliechen',
     },
     socialLinks: makeSocialLinks('/Tutorial_AwesomeModernCPP/community/join'),
-  }
-}
-
-export function sharedEnThemeConfig(): DefaultTheme.Config {
-  return {
-    nav: navEn,
-    search: {
-      provider: 'local',
-      options: localSearchOptions,
-    },
-    editLink: {
-      pattern: 'https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/edit/main/documents/:path',
-      text: 'Edit this page on GitHub',
-    },
-    footer: {
-      message: `${buildInfo.version} · ${buildInfo.sha} · ${buildInfo.date}`,
-      copyright: 'Copyright 2025-2026 Charliechen',
-    },
-    socialLinks: makeSocialLinks('/Tutorial_AwesomeModernCPP/en/community/join'),
   }
 }

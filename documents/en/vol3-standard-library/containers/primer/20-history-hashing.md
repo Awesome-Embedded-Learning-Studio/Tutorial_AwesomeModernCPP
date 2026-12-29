@@ -26,10 +26,10 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/20-history-hashing.md
-  source_hash: 0aa532774de6b82ce5a44e6bb917a0393bdb9035d39cdc05fd42c32088f97d12
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 4616
+  source_hash: b6d7395bca703a4010fd5da6f1f3f7e3e2e57ee3dc6cd38ad17d0b7ce05c90e3
+  translated_at: '2026-12-29T06:35:06+00:00'
+  engine: anthropic
+  token_count: 3389
 ---
 
 # Hashing: Luhn's 1953 Memo
@@ -42,7 +42,7 @@ What the trouble looked like, we can see from the title of the paper. Peterson's
 
 ## The person who wrote the idea down is Hans Peter Luhn
 
-The earliest record of the answer sits in an internal IBM memo. Knuth wrote The Art of Computer Programming; the history of hashing is in volume 3, section 6.4, and we need to serve his opening wording to you verbatim. He says the idea of hashing "appears to have been originated" — apparently by H. P. Luhn, who wrote an internal IBM memo in January 1953 <RefLink :id="1" preview="Knuth, TAOCP Vol.3 §6.4 p.547, the original wording, quoted verbatim by the NIST Dictionary of Algorithms" />. The author will not wipe the "appears to" tone off Knuth's behalf; he consulted the historical record, and the judgment that reached paper still carries reservation, so we carry that tone over. The memo itself is an internal IBM document with no public version; every retelling you and I read, traced to the bottom, leads back to section 6.4 as Knuth wrote it.
+The earliest record of the answer sits in an internal IBM memo. Knuth covers the history of hashing in volume 3, section 6.4 of The Art of Computer Programming. He says the idea of hashing "appears to have been originated" — apparently by H. P. Luhn, who wrote an internal IBM memo in January 1953 <RefLink :id="1" preview="Knuth, TAOCP Vol.3 §6.4 p.547, the original wording, quoted verbatim by the NIST Dictionary of Algorithms" />. The author will not wipe the "appears to" tone off Knuth's behalf; he consulted the historical record, and the judgment that reached paper still carries reservation, so we carry that tone over. The memo itself is an internal IBM document with no public version; every retelling you and I read, traced to the bottom, leads back to section 6.4 as Knuth wrote it.
 
 The origin of chaining was recorded in the same memo. Wikipedia's Hash table article, in its History section, states plainly that Luhn's January 1953 memo used hashing with chaining <RefLink :id="2" preview="Wikipedia Hash table article, History section, secondary; its sentence cites Knuth vol. 3 p.547" />. The model we built in [Collisions: Chaining and Open Addressing](10-hash-collision.md) — an array of slots, each slot trailing a chain — according to the retelling was already drawn on paper in 1953.
 
@@ -57,6 +57,8 @@ The name has one small side episode. In a footnote on page 76 of the 1959 WJCC p
 The other path besides chaining reached paper a year later. W. W. Peterson published Addressing for Random-Access Storage in the IBM Journal of Research and Development in April 1957, vol. 1, no. 2, pp. 130–146 <RefLink :id="5" preview="Peterson, 1957, IBM J. Res. Dev. 1(2):130–146" />. The full paper is behind a paywall and the author could not open it, but de la Briandais's 1959 summary makes the shape of the scheme clear: randomize the digits of the keyword to get a number that points to the spot in memory where that record should be stored; if that spot is already occupied, put it in the next empty slot after it; and on lookup, recompute the same randomization and search from the computed spot onward in the original direction <RefLink :id="6" preview="de la Briandais, 1959, WJCC p.295, retelling Peterson's scheme" />. When a position is taken, move on sequentially; this is the linear probing we ran in [Collisions: Chaining and Open Addressing](10-hash-collision.md).
 
 The term has an account too. Wikipedia's Hash table article, quoting Konheim's book, says the term open addressing comes from Peterson and was coined by him in the paper above <RefLink :id="2" preview="Wikipedia Hash table History section quoting Konheim p.15; the term open addressing comes from Peterson" />. This sentence is a secondhand retelling; the author has not read Konheim's book, and marks it honestly for you.
+
+<StructureTrace kind="probe" />
 
 ## In the same era, more than one pair of hands was moving inside IBM
 
@@ -78,7 +80,7 @@ There are three gaps, stated honestly. The first: the original of Luhn's 1953 me
 
 ## What hash tables later became
 
-The line connects to today and becomes recognizable. Chaining became the C++ standard library's choice; cppreference's reference and pointer invalidation rules for `std::unordered_map` keep elements in nodes that do not move even when the table is rehashed. In [Collisions: Chaining and Open Addressing](10-hash-collision.md) we checked the node shape by reading libstdc++ headers, and chaining's identity was read out of those headers. Open addressing is not idle either: Python dictionaries use open addressing, which we verified in [Collisions: Chaining and Open Addressing](10-hash-collision.md) by reading CPython's comments. When the table grows and how much one growth costs was worked out in [Load Factor and Rehash](11-load-factor-and-rehash.md).
+The line connects to today and becomes recognizable. Chaining became the C++ standard library's choice; cppreference's reference and pointer invalidation rules for `std::unordered_map` keep elements in nodes that do not move even when the table is rehashed. In [Collisions: Chaining and Open Addressing](10-hash-collision.md) we looked at the node layout in the libstdc++ headers and saw how the implementation uses chaining. Open addressing is not idle either: Python dictionaries use open addressing, which we verified in [Collisions: Chaining and Open Addressing](10-hash-collision.md) by reading CPython's comments. When the table grows and how much one growth costs was worked out in [Load Factor and Rehash](11-load-factor-and-rehash.md).
 
 Hash tables brought lookup by value to average constant time, but they have a natural temperament: they do not remember order. Wanting order and speed both means changing the cast and a batch of papers; three groups published binary search tree insertion methods around 1960, and balance had to wait two more years for the AVL tree. We continue in [Binary Search Tree and AVL: Three Papers and Two Trees](21-history-bst-avl.md).
 
@@ -156,5 +158,3 @@ Hash tables brought lookup by value to average constant time, but they have a na
     url="https://www.bitsavers.org/pdf/ibm/generalInfo/C20-8062_Index_Organization_for_Information_Retrieval_1961.pdf"
   />
 </ReferenceCard>
-
-Of this article's eight sources, the titles, volumes, and issues of Peterson and Morris, and those of Luhn's KWIC paper, are primary records verified field by field against Crossref metadata — Crossref is the organization that registers DOIs and title/volume/issue data for papers. de la Briandais's retelling and the 1961 IBM manual bibliography were read from bitsavers scans, primary. Everything else is retelling; for Knuth's sentence the author could not even open the book page and took the verbatim quotation from the NIST dictionary. How many hands each sentence has passed through is marked in the text. The original memo, the chopped-up image, and Dumey's spelling are written as three open cases, without pretending to have answers.

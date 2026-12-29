@@ -23,17 +23,17 @@ tags:
 title: 'Static Reflection Basics: The Reflection Operator and Splice Recomposition'
 translation:
   source: documents/vol4-advanced/vol3-metaprogramming-cpp20-23/06-static-reflection-basics.md
-  source_hash: 3cd6650c8dd94ab28efb3fe42bd525793eb2aa22b4e4bcbcb05971bc049a9cc9
-  translated_at: '2026-11-23T01:12:36+00:00'
-  engine: glm-5.3-fence-fix
-  token_count: 5141
+  source_hash: e870b1d34a8e37ab982dc88a56fe827edd180b1ae67ce7c290711ebe1ed68ac8
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 2185
 ---
 # Static Reflection Basics: The Reflection Operator and Splice Recomposition
 
 The last piece, on compile-time strings, dropped a one-line teaser: C++26 reflection is going to turn chores like "enum to string" into built-in language capability. This piece cashes that in. Reflection is a program's ability to **introspect** its own structure at compile time — which members a class has, which values an enum has, what a function signature looks like. C++ waited over twenty years for this capability, until the P2996 proposal was voted into the C++26 working draft at the WG21 Sofia meeting in June 2025. This piece explains the reflection operator, splice, a few core APIs, and two of the most immediate use cases: walking a struct's members, and enum to string.
 
-::: warning This is C++26 — the mainstream compilers on this machine can't run it yet
-P2996 made it into the C++26 draft, but the implementation story is very early. As of July 2026, neither GCC nor MSVC ships it; the only implementations that can run it are Bloomberg's open-source clang-p2996 experimental branch and EDG's preview. The GCC 16.1.1 and clang 22.1.8 on this machine don't support it — tested directly, GCC, even with the `-freflection` flag and an empty `<meta>` header in place, still reports `expected primary-expression before '^'` the moment it sees `^^Point`, and clang flat-out doesn't recognize `-freflection-latest` as an option. So every run output for the reflection code in this piece was produced by actually running it on Godbolt's `clang_bb_p2996` (Bloomberg branch trunk-20260701), with the flags `-std=c++2c -freflection-latest`. If you want to verify it yourself, please go to Godbolt and pick that compiler too.
+::: warning This is C++26 — we can only run some of the examples locally
+P2996 made it into the C++26 draft, but implementations are still at an early stage. As of December 2026, neither GCC nor MSVC ships full support. Only Bloomberg's open-source experimental clang-p2996 branch and EDG's preview can run all the examples. With `-freflection`, our local GCC 16.2.1 can now parse `^^Point` and `std::meta::identifier_of`, but `nonstatic_data_members_of` uses `operator new` internally and can't be evaluated in a constant expression, and `enumerators_of` still has the old single-argument signature. That rules out both the example that walks a struct's members and the one that converts an enum to a string on our local GCC. Clang 23.1.5 doesn't implement reflection or recognize `-freflection-latest`. So all the reflection output in this article comes from running the code on Godbolt's `clang_bb_p2996` (Bloomberg branch trunk-20260701) with `-std=c++2c -freflection-latest`. If you want to verify it yourself, please go to Godbolt and pick that compiler too.
 :::
 
 ## The Reflection Operator ^^ and the Splice [: :]

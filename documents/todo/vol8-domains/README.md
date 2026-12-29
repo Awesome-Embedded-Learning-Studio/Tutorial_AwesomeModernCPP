@@ -13,6 +13,7 @@
 
 ## 独立项目
 
+- [CppTUI](../../vol8-domains/gui-graphics/cpptui/index.md)：从空文件夹写出终端界面框架。[课程目录](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/documents/todo/vol8-domains/outline-cpptui.md)列出逐课目标与选做实验的对应关系。
 - [STM32 实践](../embedded-f103/README.md)：从 F103 教程进入，项目进度只在项目自己的主题清单更新。
 - [TinyInferCpp](../tiny-infer/README.md)：从卷八 AI 子域进入，项目进度只在项目自己的主题清单更新。
 

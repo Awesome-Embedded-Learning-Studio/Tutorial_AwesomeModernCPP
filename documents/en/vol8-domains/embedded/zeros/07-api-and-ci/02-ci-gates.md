@@ -1,6 +1,6 @@
 ---
 title: "Run for Five Seconds, Say Your Line: CI Smoke Testing, Include Firewall, and Size Gate"
-description: "d48f5a3 transformed manual verification from station 3 to station 6 into automated checks, integrating host unit tests, include firewall, size ceiling, and Renode smoke testing into a single ./scripts/ci.sh. The same script runs on both the cloud and locally. In this article, we will walk through this flattened PR, mapping the lessons of serial simulation, grep swallowing errors, and orphaned gitlink back to the script. Finally, we will run all four checks on a copy in /tmp and ensure they all pass."
+description: "We automate the manual checks from chapters 3 through 6. The same ./scripts/ci.sh runs host unit tests, enforces the include firewall and size limits, and runs Renode smoke tests both locally and in the cloud. We trace three lessons back to the script and workflow: running simulations sequentially, losing error messages to grep, and handling an orphaned gitlink. All four checks pass locally."
 chapter: 7
 order: 2
 tags:
@@ -24,16 +24,14 @@ current_status:
   icon: 🚦
 translation:
   source: documents/vol8-domains/embedded/zeros/07-api-and-ci/02-ci-gates.md
-  source_hash: a18ccc6e45297d1fd6d0dd850893eae6ceb7ae32082d068088efc4f4b431a83d
-  translated_at: '2026-11-22T14:03:35+00:00'
-  engine: qwen3:14b
-  token_count: 16460
+  source_hash: 0cdfce50c1e5f0807fdff2092791b96a3aeb14372b6907afc99144b20d35a386
+  translated_at: '2026-12-29T06:40:51+00:00'
+  engine: anthropic
+  token_count: 4372
 ---
 # Run for Five Seconds, Say Your Line: CI Smoke Testing, Include Firewall, and Size Gate
 
-In the previous articles discussing the scheduler, mutex, queue, and event group, the verification sections all described the same kind of work: you checkout to a certain commit, configure our build, run a few commands, and compare the numbers in the serial log with the article. All of this was manual. In "One Room, One Scene: Demo Registry Center, Task Creation Three Paths, and Last Words Become Obligations," I walked through with you the process of splitting a 342-line monolithic example into eight "one room, one scene" demos. After the split, manual verification should retire, because the number of things to manually verify has increased from one log to eight. Commit `d48f5a3` did exactly this: it consolidated four checks into a single script, handing it over to the cloud CI to run, and the same script can also be run locally. In this article, we will walk through it from start to finish.
-
-One point we must honestly disclose: the subject of this commit is "Merge pull request #1 from Charliechen114514/feat/ci_ready". GitHub flattened the PR and merged it into main, leaving only one parent `0054cf8` in the git object, and the original commits on the `feat/ci_ready` branch were not preserved. In my local repository, I tried to find the commits `9dd03a8` and `6aa1e96` based on the commit archive I kept on hand (the archive is in my own work notes, not in the repository, and you won't see it). Git directly reported an unknown revision. Therefore, this article does not have a diff that can be walked step by step. We will guide through the system: the changes implemented are 8 files, 237 lines added, 11 lines deleted. What we need to read is the four checks in `.github/workflows/ci.yml` and `scripts/ci.sh`. Every file I reference is verified against the real content using `git show d48f5a3:<path>`.
+In the articles on scheduling, mutexes, queues, and event groups, verification meant configuring a build, running a few commands, and comparing the numbers in the serial log with the article. We did it all by hand. In "One Room, One Scene: Demo Registry Center, Task Creation Three Paths, and Last Words Become Obligations," we split the 342-line example into eight demos, one per scene. Now we'd have to check eight logs instead of one. Time to automate. We'll put four checks in a single script that runs both in the cloud on CI and locally. Let's follow `.github/workflows/ci.yml` and `scripts/ci.sh` from start to finish.
 
 ## One Script, Two Execution Environments
 
@@ -229,8 +227,8 @@ Where each demo's output goes is also worth a look. The startup parameters used 
 `logFile` points to a file named after the demo in the temporary directory. After the run, the script grep each file for its own line. The judgment after the check is also meticulous: if a demo doesn't speak, the failure message includes the expected original sentence, and the last 30 lines of the error log are entirely dumped to standard error. When you click on the red step, the crime scene is right in front of you, and you don't need to go back to the log file. The method of creating an independent log for each demo is the same as the modification in `run-renode.cmake` in the same change. Let's look at it:
 
 ```cmake
-# 时间戳文件名:每次运行一个独立日志,不做 .1 .2 .3 轮换——事后翻现场
-# 时一眼定位是哪一次跑出来的,不是考古一堆同名编号
+# Timestamp each run's log instead of rotating through .1 .2 .3.
+# That way we can identify the run later without digging through numbered files.
 string(TIMESTAMP _ts "%Y%m%d-%H%M%S")
 set(_log "${RENODE_LOG}")
 if(_log STREQUAL "")
@@ -240,13 +238,13 @@ endif()
 
 The `run-<demo>` target, when running Renode locally, has a log filename with a timestamp, and does not do `.1`, `.2` rotation. The comment explains the reason: when looking back at the scene after the fact, we can locate it at a glance to see which run it was. By marking the evidence with a timestamp and dumping the log on failure, this set of checks has clearly put in the effort. The next few lessons we will see are also all revolving around this matter.
 
-## Three Lessons, Mapped Back to the Script
+## Three Lessons from the CI Script
 
-The site's archives record three lessons, none of which are on the clean path, all of which are on the wrong path. The original fix commits were not preserved as the branch was flattened. I can't show you the on-site situation with line-by-line diffs. What I can do is map each one back to the existing script and workflow, and see what shape they have left in today's code.
+Building this CI setup taught us three lessons. We can still see each one in the script and workflow today. Let's trace them back to the code.
 
 ### Sequential Running Was Forced
 
-The comment in the smoke section has the answer there: the runner has only 2 to 4 cores. Eight concurrent Renode instances starve each other, and the virtual time almost doesn't move. The archive records the process: there were six fix commits in the PR before and after to confirm this fact. Initially, it was probably run concurrently, the virtual time didn't move, the simulation timed out, the author thought Renode was dead, tried various parameters, and finally admitted that it was his own concurrency that was starving. I can't verify the six fix commits, but this statement is supported by the existing code: the pre-build loop comment says `sequential, no lock contention`, and the simulation loop comment says `simulate sequentially`. Both places specifically mark sequential, as if the author was greeting us, reminding us not to go back to the old path of "goodwill" concurrency.
+The comment in the smoke test explains why. The runner has only 2 to 4 cores. Eight concurrent Renode instances starve each other of CPU time, and virtual time barely advances. The simulations timed out, and it took some debugging to trace the stalls to CPU starvation. In the current script, the prebuild loop says `sequential, no lock contention` and the simulation loop says `simulate sequentially`. Both comments are there to stop the next person from helpfully turning parallelism back on.
 
 ### grep filters logs, and real errors are filtered out together
 
@@ -258,11 +256,11 @@ Now back to the line I left in the host check:
 
 There is a similar line in the size check. Its intention is to save logs: the build output has hundreds of lines, filtering them, only leaving the lines with error and warning, usually quiet, and a few lines are enough when something goes wrong. However, this shape is connected to the two points we are about to mention. Let's look at them one by one. After filtering, the main body of the build output is entirely discarded. When the compilation really dies, the context of the error goes down the filter's drain, and we can see at most the few lines that match. The `|| true` also flattens the non-zero exit code of the pipeline. Even if the build dies without a single line of output containing error, this check line still passes, and the real failure only appears when the next line's `ctest` turns red or the size section reports `no demo ELF produced`. The place where it floats out is separated from the place where the incident happened by an entire segment.
 
-We compare them, the failure path in the smoke section is another story: when it fails, it dumps the original 30 lines of logs, not a single word is filtered. The site's lessons record an entry called "grep filtering logs swallowed real errors", which means that the build check suffered from this shape, the error text was filtered out, and the person investigating only had one line `FAILED: host build`. I can't verify the on-site situation outside the archive, and I will honestly say this. The two lines of `grep` in the existing script are still hanging, they save logs on the green path, and rely on the subsequent `ctest` and ELF count to back up on the red path. To change according to the smoke idea, we need to fully retain the build logs, and dump them all out when it fails. This is the improvement it owes. I report according to the current shape of the script, and we don't cover for it.
+Compare that with the smoke test, which dumps 30 lines of raw log on failure without filtering a word. The two `grep` filters in the build checks keep successful runs quiet, but on failure we rely entirely on `ctest` and the ELF count to catch problems later. It's easy to lose the context of an error and end up with just `FAILED: host build`. To follow the smoke test's example, we'd need to keep the entire build log and dump it on failure. That's still on the to-do list. The script doesn't do it yet.
 
 ### Orphaned gitlink: the hole left after sparse
 
-The most special step in the workflow is the one that does the slimming of the submodule. The entire official SDK submodule was buried in the repository when it was opened, and the archive records an approximate number of 131MB. The firmware actually uses only the CMSIS headers. The slimming tool is git's sparse-checkout, which we call sparse checkout in Chinese habit: the repository is cloned in full, but only the paths you specify are checked out in the working tree, and the rest are not checked out. Let's see how it is set up:
+The unusual step in this workflow trims the submodule. When the repository was set up, fetching the entire official SDK submodule took about 131 MB, but the firmware uses only the CMSIS headers. We use Git's sparse-checkout to clone the repository as usual while checking out only the paths we specify in the working tree. Here's how we set it up:
 
 ```yaml
       - name: sparse the submodule to CMSIS only + fetch the orphaned gitlink
@@ -289,11 +287,9 @@ Clone the upstream cmsis-device-f1 repository alone, `--filter=blob:none` does n
 
 ## Local Testing: The Same Set of Checks, We Run It Ourselves
 
-After we have guided through the script and workflow, we verify the most important sentence: `./scripts/ci.sh` can indeed pass all four checks locally. My reproduction path is as follows: use `git archive d48f5a3` to export that tree to a copy in /tmp, then copy CMSIS's Include and Device into the copy's third_party (the real ZerOS repository's submodule is a gitfile working tree, which cannot be exported by archiving, this is the old handling we have been using since the first article), and finally comment out the i2c1 and i2c2 nodes in bluepill.repl. The i2c step is also an old handling, my local Renode 1.17.0 does not recognize the `I2C.STM32F4_I2C` type in repl. We have explained this since the first article, and the behavior of the demo is not affected if it does not go through the i2c path.
+Now that we've seen the script and workflow, let's run `./scripts/ci.sh` locally. If Renode 1.17.0 doesn't recognize the `I2C.STM32F4_I2C` type when loading `bluepill.repl`, comment out the i2c1 and i2c2 nodes. The demos don't use I2C, so this won't affect their behavior.
 
-I need to split the version into two sentences and honestly say. The CI uses arm-none-eabi-gcc 15.2.1 plus Renode 1.16.1, while my local machine uses Arch's arm-none-eabi-gcc 16.2.0 plus Renode 1.17.0. The logic of the checks does not depend on the details of the version, but the numbers below are from my local version of this set of versions, and I have not seen the numbers on the cloud runner. We have not actually run the GitHub Actions cloud behavior in this article, and the workflow part is a guided tour based on the script and archive. We need to clarify this point.
-
-When running the entire script, we run `./scripts/ci.sh` without any parameters, and we get all four checks running. The first result sheet:
+Run `./scripts/ci.sh` without arguments to run all four checks in order. Here's the result of the first:
 
 ```text
 100% tests passed out of 14
@@ -301,7 +297,7 @@ When running the entire script, we run `./scripts/ci.sh` without any parameters,
 Total Test time (real) =   0.23 sec
 ```
 
-All 14 test targets passed. The exam ranges from bitmaps to type tables, all of which we have seen in the host exam, and the total time is 0.23 seconds. The second one is a single line to submit:
+All 14 test targets passed. Everything we've seen in the host tests is here, from bitmaps to type tables. The second check reports just one line:
 
 ```text
 clean: kernel purity / test purity / layout
@@ -340,12 +336,12 @@ Eight lines of expected values, we check them line by line, and all eight demos 
 
 We summarize the three verifiable facts of this article.
 
-The first is the local reproduction. You checkout to `d48f5a3`, prepare CMSIS's Include and Device in third_party, and follow the two sections in `third_party/README.md`. The first section is initialization, giving us submodule init and sparse set. The second is the orphaned gitlink section, giving us the manual pull of the device header warehouse. We have done both, and then ran `./scripts/ci.sh`. The host should give you 14 targets all passed, hygiene should report `clean: kernel purity / test purity / layout`, the size should print the weight of the eight demos, all of which should be within our 12288 and 6144. The ending of the smoke should be `all 8 demos spoke their lines` plus a line `ALL CHECKS PASSED`. What I ran on my local machine with GCC 16.2.0 and Renode 1.17.0 is exactly what is posted above. If you are using Renode 1.16.1, you should not need to comment out the two i2c nodes. However, I honestly say, I have not verified whether the cloud runner ran or whether 1.16.1 recognizes the i2c type. My inference is that the author probably ran it through on 1.16.1, otherwise his own smoke test would not have passed. I wear this hat of inference, and you decide for yourself.
+First, reproduce the run locally. Prepare CMSIS Include and Device under third_party by following both sections of `third_party/README.md` (submodule init and sparse set, then the manual fetch for the orphaned gitlink). Run `./scripts/ci.sh`. All 14 host targets should pass, and hygiene should report `clean: kernel purity / test purity / layout`. All eight demos should fit within the size limits of 12288 bytes of flash and 6144 bytes of RAM. The smoke test should end with `all 8 demos spoke their lines`, followed by `ALL CHECKS PASSED`.
 
 The second is what each check prevents, we can check back to the script. The host check runs `ctest`, preventing logical regression. The three greps of hygiene prevent the direction of includes, also the architecture purity of host tests, and the stacking in the root directory. The size check weighs each demo according to the specifications of `flash=text+data` and `ram=data+bss`, preventing the regression of the full image size. The smoke check runs each demo for five seconds, greps each of their lines, preventing behavioral regression. Each of the four checks guards one side, and when we combine them, we get the complete meaning. The code in our hands must pass through all three layers: host unit tests, cross-compile, and simulation behavior, and only then can this sentence be realized.
 
-The third is what hasn't been verified and what hasn't been checked, I honestly lay it out. I haven't run the execution on GitHub Actions' cloud, and the guided tour of the workflow is based on the text it currently has in the repository. The download of the toolchain, the folding effect of the Actions page, these cloud behaviors you need to push a PR to see. The nine original commits on the PR branch were not preserved after the flattening merge. The lesson of sequential running is only supported by the comments in the script and the records in the archive. I can't verify the six fix commits. The two `grep -E 'error|warning'` filters and `|| true` flattening in the script are still there, and their swallowing of the failure scene can be inferred from the shape of the script itself. However, "which real error was swallowed once" I don't have first-hand evidence, only the records in the archive, and I separate them for you.
+Third, here's what we haven't verified. To see how GitHub Actions downloads the toolchain and collapses sections on the Actions page, you need to push a PR and run the workflow in the cloud. Our walkthrough here is based only on the workflow in the repository.
 
 ## Next Article
 
-With the safety net established, we can have the confidence to make changes. According to the records in the dissection archive, when `e2b7dc0` and `fe270d9` cut the hot path of the scheduler, the records at that time were smoke and size as the criteria for regression. After the change, running `./scripts/ci.sh` once, all four banners passed, and our knife didn't cut off. The performance measurement demo later also entered the CI, and we treated it as a regular citizen. To be honest, it entered the build and size checks, and by looking at `d48f5a3`'s script, it's not in the smoke line's word list, the measurement switch is off by default, and it doesn't drag down our five seconds for everyone. We will look at what was cut, and how every microsecond saved on the hot path is measured out with Renode's virtual time.
+We can now work on the scheduler's hot path knowing how to check each change. Run `./scripts/ci.sh` after every edit and make sure all four checks pass. Later we'll add the performance demo to the build and size checks without slowing down the five-second smoke tests by default. Next, let's get out a real board and see how many CPU cycles a context switch takes on the hot path.

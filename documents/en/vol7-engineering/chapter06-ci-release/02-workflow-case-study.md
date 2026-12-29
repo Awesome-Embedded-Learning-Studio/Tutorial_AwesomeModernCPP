@@ -13,23 +13,23 @@ platform: host
 cpp_standard: [20]
 reading_time_minutes: 20
 prerequisites:
-  - "vol7 ch06 01: GitHub Actions Basics"
-  - "vol7 ch05 03: Formatting and Automation"
-  - "vol7 ch05 01: Static Analysis"
+  - "vol7 ch06 01: GitHub Actions basics"
+  - "vol7 ch05 03: Formatting and automation: leave layout to clang-format, leave checks to exit codes"
+  - "vol7 ch05 01: Static analysis: where the compiler stays quiet, clang-tidy keeps digging"
 related:
-  - "GitHub Actions Basics"
-  - "Static Analysis"
-  - "Sanitizer"
-translation:
-  source: documents/vol7-engineering/chapter06-ci-release/02-workflow-case-study.md
-  source_hash: 9385b2dba6818b6f10c5cbe06ce7c2a34715d959cbdb9743a79e6c85e67572ec
-  translated_at: '2026-12-03T16:21:07Z'
-  engine: deepseek-flash
-  token_count: 6526
+  - "GitHub Actions basics"
+  - "Static analysis: where the compiler stays quiet, clang-tidy keeps digging"
+  - "Sanitizer: the errors that only show up when you run, caught with one compiler flag"
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol7-engineering/chapter06-ci-release/02-workflow-case-study.md
+  source_hash: 48f164bc9d2bf9d67ce5c89dcc84e9565c4bde7576d21154aac33d14475d5012
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 5555
 ---
 
 # A case study: this repo's own workflows
@@ -138,13 +138,13 @@ Here's the landing point: one workflow handles multi-environment verification fo
 
 ## deploy.yml: the shape of a release line
 
-build-examples.yml is the heavyweight of verification; deploy.yml is the sample of release, 82 lines, handling the publishing of the built site to GitHub Pages. We quote lines 1 to 19 of the original file, which hold the trigger, the permissions, and the queue control:
+While `build-examples.yml` does much of the verification work, `deploy.yml` gives us an example of a release workflow. Its 82 lines publish the built site to GitHub Pages. Here are lines 1–19, covering triggers, permissions, and how deployments queue up:
 
 ```yaml
 name: Deploy VitePress
 
-# 推到 main 即自动构建,产物作为一次性 artifact 部署到 GitHub Pages(不提交进任何分支)。
-# 首次使用前:仓库 Settings → Pages → Source 必须选「GitHub Actions」(非 Deploy from a branch)。
+# Build on every push to main and deploy a one-off artifact to GitHub Pages without committing it to any branch.
+# Before the first run, set Settings → Pages → Source to “GitHub Actions” (not “Deploy from a branch”).
 on:
   push:
     branches:
@@ -154,9 +154,9 @@ on:
 permissions:
   contents: read
   pages: write
-  id-token: write   # deploy-pages 经 OIDC 验证部署来源,必需
+  id-token: write   # Required for deploy-pages to verify the deployment source via OIDC
 
-# 同一时间只跑一个部署,排队中的不取消,保证最新一次一定部署成功
+# Run one deployment at a time. Keep queued runs so the latest deployment goes through.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -178,7 +178,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # lastUpdated: true 需要完整 git 历史
+          fetch-depth: 0   # lastUpdated: true requires the full Git history
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -204,7 +204,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: site/.vitepress/.build-cache
-          # 按提交归档,逐卷指纹决定复用;与 build-check.yml 使用相同规则。
+          # Cache by commit and reuse volumes by fingerprint, just as in build-check.yml.
           key: vitepress-build-v2-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
             vitepress-build-v2-${{ runner.os }}-
@@ -215,7 +215,7 @@ jobs:
       - name: Build
         run: pnpm build
         env:
-          NODE_OPTIONS: --max-old-space-size=6144   # 分卷并行构建仍需较大堆,防 OOM
+          NODE_OPTIONS: --max-old-space-size=6144   # Parallel volume builds still need a large heap to avoid OOM errors
           BUILD_CONCURRENCY: 8
 
       - name: Upload artifact

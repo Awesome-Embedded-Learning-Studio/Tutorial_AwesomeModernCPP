@@ -14,20 +14,20 @@ cpp_standard: [20]
 reading_time_minutes: 24
 prerequisites:
   - "vol7 ch03 01: GDB and LLDB"
-  - "vol7 ch00 04: CMakePresets.json — from old-style cmake -D to reproducible --preset"
+  - "vol7 ch00 04: CMakePresets.json — from the old cmake -D way to reproducible --preset builds"
 related:
   - "GDB and LLDB"
   - "A C++ Project from Code to Delivery"
-translation:
-  source: documents/vol7-engineering/chapter03-debugging/02-advanced-debugging.md
-  source_hash: 65e1acefb859d60441c0db6e207408233b50b961fc9704790492da704fa89748
-  translated_at: '2026-12-03T16:14:41+00:00'
-  engine: deepseek-flash
-  token_count: 6381
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol7-engineering/chapter03-debugging/02-advanced-debugging.md
+  source_hash: 1aeeb04e9d5d4d017f9f4f64af34fec5efd69053f28990e349ae8691654eadcf
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 6772
 ---
 
 # Advanced Debugging
@@ -464,7 +464,7 @@ Six situations, six responses; we pick by the symptom in front of us:
 - The program isn't on this machine: separate the debugger from the program with gdbserver.
 - Only the release build has the problem, and the stack has one level and no variable names: read it under that premise.
 
-The third article of this chapter is planned as an introduction to profiling; the deep dive into profiling lives in volume six, Performance Optimization, and the entry is [Performance Mindset and Correctness First][vol6-mindset]. The introduction's map ([A C++ Project from Code to Delivery][intro-two]) puts debugging and profiling on the same link: the program either runs wrong or runs slow. This article handles wrong; the next handles slow. You can see this chapter's articles from the [chapter home page][ch03-index].
+The third article in this chapter introduces profiling. For a closer look, start with [Performance Mindset and Correctness First][vol6-mindset] in Volume 6, Performance Optimization. The diagram in [A C++ Project from Code to Delivery][intro-two] groups debugging and profiling together. Sometimes a program gives the wrong result, and sometimes it simply takes too long. We've covered the first case here. We'll tackle the second in the next article. See the [chapter overview][ch03-index] for the full list of articles.
 
 ## About reproducible output
 

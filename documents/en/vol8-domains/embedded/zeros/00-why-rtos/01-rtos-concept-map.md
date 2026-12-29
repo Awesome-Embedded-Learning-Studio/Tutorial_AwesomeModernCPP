@@ -1,6 +1,6 @@
 ---
 title: "From the Super Loop to an RTOS: Why We Need One, and How to Verify It"
-description: "In a foreground/background system the worst-case response time is dictated by one full pass of the loop — add one feature and everything slows down; an RTOS hands waiting over to the kernel, and the worst-case response becomes the longest critical section plus one context switch. This article lays out the concept map for the whole hand-rolled line, tags each concept with the ZerOS commit where it will land, and explains how the four verification environments — host, Renode, QEMU, and real hardware — divide the work"
+description: "In a foreground/background system, one full pass through the loop determines the worst-case response time. Add a feature and everything slows down. An RTOS hands waiting over to the kernel, so the worst case becomes the longest critical section plus one context switch. We show how the ideas behind our RTOS fit together and why we keep C++23 on bare metal."
 chapter: 0
 order: 1
 tags:
@@ -17,13 +17,13 @@ prerequisites:
   - "Embedded · STM32F103 + Renode: at least the Getting Started station and the UART station"
 related:
   - "LED: bare registers under the floor tiles, modern C++ above the HAL"
-  - "UART: interrupt-driven, ring buffer, expected"
+  - "UART: interrupt-driven, ring buffers, expected"
 translation:
   source: documents/vol8-domains/embedded/zeros/00-why-rtos/01-rtos-concept-map.md
-  source_hash: 95f0563258ab4f77753d9d6fed7e4e166ff1c4c41f8f3041ed794590ecaafc0f
-  translated_at: '2026-11-23T01:12:08+00:00'
-  engine: glm-5.3-fence-fix
-  token_count: 6106
+  source_hash: 04c98a5e3517a45d5e0818dec18ec2fb743031742c6739b1c043a6e8bea5a1a5
+  translated_at: '2026-12-29T06:41:29+00:00'
+  engine: anthropic
+  token_count: 2868
 ---
 
 # From Ten Thousand Scattered Chunks of Business Code to a Project an RTOS Ties Together — Why Our Extremely Complex Multi-Service Projects Need an RTOS
@@ -37,14 +37,14 @@ int main() {
     uart1_init();
     uint32_t last_sample = 0;
     while (true) {
-        oled_refresh();                          // 阻塞刷屏,50ms 走不掉
-        if (tick - last_sample >= 100) {         // 传感器:每 100ms 读一次
+        oled_refresh();                          // A blocking refresh takes at least 50 ms
+        if (tick - last_sample >= 100) {         // Read the sensor every 100 ms
             sensor_sample();
             last_sample = tick;
         }
-        button_poll();                           // 按键消抖,内部自己记时间
-        cli_process(uart_try_read());            // 命令解析,没字节就空转
-        // 下面可能还有几百行代码，忘记看哪个非RTOS版本的项目了，我只能说我大为震撼
+        button_poll();                           // Debounce the button, tracking time internally
+        cli_process(uart_try_read());            // Parse commands, spinning if no byte is available
+        // There may be hundreds more lines. I forget which non-RTOS project I saw that in, but wow.
     }
 }
 ```
@@ -93,12 +93,12 @@ But what's the price? That we must now face head-on what got decoupled — sched
 
 ```mermaid
 stateDiagram-v2
-    [*] --> 就绪: 创建(栈里伪造好起点)
-    就绪 --> 运行: 调度器选中
-    运行 --> 就绪: 被抢占或主动让出
-    运行 --> 阻塞: 等一件事
-    阻塞 --> 就绪: 事件到达或超时
-    运行 --> [*]: 函数返回
+    [*] --> Ready: Created (a start point forged on the stack)
+    Ready --> Running: Selected by the scheduler
+    Running --> Ready: Preempted or voluntarily yields
+    Running --> Blocked: Waits for an event
+    Blocked --> Ready: Event arrives or timeout expires
+    Running --> [*]: Function returns
 ```
 
 That label in the diagram, “created (a start point forged on the stack)”, deserves an early word from us: a new task has never run before, so someone has to forge, in its stack, a scene that looks like “interrupted by an interrupt right now” — only then can the first switch treat it as a “resumption”. Why written that way? Heh, that's a secret — wait patiently for its unveiling~.
@@ -113,7 +113,7 @@ And interrupts? Still foreground, really — that thing responds at the hardware
 
 Look! The desktop-development friends jump right up — folks, we know this one: at the hardware level you've changed a task from synchronous processing to asynchronous processing! Yes. We now split interrupt handling into two clearer halves, top and bottom, whereas before we had to handle it all ourselves. That's the top half: responding to an interrupt (telling the chip — me, the CPU, read and noted, now scram and keep receiving interrupts), and the bottom half: following up on the interrupt. Linux has a similar mechanism, but this is an RTOS; friends who know Linux's interrupt handling (the softirq crowd), please take a seat and hold your horses.
 
-## Why C++23? Are You Writing OOP, Good Sir?
+## Why C++23? Surely We're Not Doing OOP on Bare Metal
 
 No — C++ is a generic-programming language, not an OOP language. The C++ features we use here focus more on generic concepts than on an abstract base class. Everybody, please do keep this in mind. If I drift off course later in the text, give me a kick.
 

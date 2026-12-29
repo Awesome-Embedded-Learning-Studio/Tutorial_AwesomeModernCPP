@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useLabText } from './useLabText'
 
+const { t } = useLabText()
 const props = defineProps<{ building: boolean, step: number }>()
 // List order, deliberately different from the order of the example addresses.
 const nodes = [
@@ -18,7 +20,7 @@ const ended = computed(() => !props.building && props.step === nodes.length)
   <div class="list-board">
     <div class="stage">
       <div class="head" :class="{ linked }">head = {{ linked ? nodes[0].address : 'nullptr' }}</div>
-      <span class="legend" :class="{ ended }">地址仅作示意</span>
+      <span class="legend" :class="{ ended }">{{ t('地址仅作示意', 'Sample addresses') }}</span>
       <div class="chain">
         <div v-for="(node, i) in nodes" :key="node.name" class="slot">
           <template v-if="i >= first">
@@ -35,7 +37,7 @@ const ended = computed(() => !props.building && props.step === nodes.length)
               </svg>
             </div>
           </template>
-          <div v-else class="placeholder">尚未创建</div>
+          <div v-else class="placeholder">{{ t('尚未创建', 'Not created yet') }}</div>
         </div>
         <div v-if="!building" :key="String(ended)" class="cursor" :class="{ ended }" :style="{ '--index': Math.min(step, nodes.length - 1) }">
           p<span> = {{ nodes[step]?.address ?? 'nullptr' }}</span>

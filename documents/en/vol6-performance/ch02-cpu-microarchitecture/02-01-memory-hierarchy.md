@@ -24,10 +24,10 @@ tags:
 title: 'Memory hierarchy and the latency ladder: why sequential access is 100x faster'
 translation:
   source: documents/vol6-performance/ch02-cpu-microarchitecture/02-01-memory-hierarchy.md
-  source_hash: 5ad9a8264a290b6f9a57e08d122d42b032c91b94a6e92be5d44aae1dd989fd16
-  translated_at: '2026-11-22T16:43:35+00:00'
-  engine: glm-5.3-refresh
-  token_count: 7837
+  source_hash: 0f9473f94f735e2cd735fdb7d1de37439bac58e17e4ba3561f312f8168046f7b
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 3695
 ---
 # Memory hierarchy and the latency ladder: why sequential access is 100x faster
 

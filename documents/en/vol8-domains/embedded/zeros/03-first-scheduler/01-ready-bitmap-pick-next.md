@@ -1,6 +1,6 @@
 ---
-title: "Who's the Most Urgent, Who Steps Up: Ready Bitmaps, Task Three States, and Selection Arbitration"
-description: "We reproduce the real compile error of commit 0bf9461 on the host: the commit message says 'Sched OK', but the test stub is missing lock/unlock, and the Switchable concept immediately triggers a static_assert failure; we manually add two empty functions according to the concept, and ctest turns all green. The main body writes about the arbitration surface: TaskState's three states, 32-level ready bitmaps with FIFO per level, asymmetric enqueueing of pick_next and yield (preempted tasks go back to the front of the queue, yielding tasks go to the end), and RBIT+CLZ single-cycle selection. The selection mechanism is directly confronted in objdump disassembly."
+title: "The Most Urgent Task Runs First: Ready Bitmaps, Three Task States, and Task Selection"
+description: "We add the missing lock and unlock methods to the host test stub so the Switchable static_assert succeeds and all ctest tests pass. We cover the three TaskState values, a 32-level ready bitmap with one FIFO per level, and how pick_next and yield put preempted tasks at the front of the queue and yielding tasks at the back. We check the single-cycle RBIT+CLZ selection against the objdump disassembly."
 chapter: 3
 order: 1
 tags:
@@ -14,17 +14,17 @@ platform: stm32f1
 cpp_standard: [23]
 reading_time_minutes: 22
 prerequisites:
-  - "The Definition of a Second: Tick, Wrap Arithmetic, and Expiry Queue"
+  - "The Right to Define a Second: Ticks, Wraparound Arithmetic, and Expiry Queues"
 related:
-  - "Faking a Birth Certificate at the Stack Top: PendSV, SVC, and the First Context Switch"
+  - "Fabricating a Birth Certificate at the Stack Top: PendSV, SVC, and the First Context Switch"
 translation:
   source: documents/vol8-domains/embedded/zeros/03-first-scheduler/01-ready-bitmap-pick-next.md
-  source_hash: 2542663ae9803b5e7e416813d3e13bb0caa24ff9a34805985118889e74831ed2
-  translated_at: '2026-11-22T13:32:54+00:00'
-  engine: qwen3:14b
-  token_count: 14092
+  source_hash: 9562a02b3367bb7d7ac182fc3596df258ccc1b59522029807d276414c1985f8c
+  translated_at: '2026-12-29T06:41:29+00:00'
+  engine: anthropic
+  token_count: 4551
 ---
-# Scheduler is Here! Ready Bitmaps, Task Three States, and Selection Arbitration
+# Here Comes the Scheduler: Ready Bitmaps, Three Task States, and Task Selection
 
 When we ended the previous stop, the internal kernel was already running on both the host and the board, and Renode's ticker printed a line every second. However, if you recall the previous `main`, you will find a fact: when the period is up, the callback function is executed directly in the SysTick interrupt context, the program has no concept of tasks, and the CPU prints and returns to `main` after finishing. The answer to who is using the CPU is not found in the code we had at that time.
 
@@ -122,7 +122,7 @@ concept IsScheduler = requires(Stuff& stuff, base::BorrowedPtr<TCB> aTask) {
 };
 ```
 
-`Switchable` is a composite requirement: we require the driver to call `lock` and `unlock` (it combines the `CriticalSection` concept we discussed in the previous stop), and it must be able to make a `request_switch` request, which is a task switch request. By combining the concept from the previous stop without redeclaring it, the contract has no second copy, and the lock recognized by the time kernel and the lock recognized by the scheduler are always the same. `IsScheduler` is more like a document that can be checked by `static_assert`: it lists five actions and two return types, and the comments write them one by one. Reading the concept is like reading an interface description. These two are the guards for the commit's test, and we will see how they block the compilation in the confession section.
+`Switchable` combines two requirements. A driver must provide `lock` and `unlock` (we reuse the `CriticalSection` concept from the previous section), and it must let us request a task switch with `request_switch`. Reusing the concept rather than declaring those requirements again means the time kernel and the scheduler always agree on what counts as a lock. `IsScheduler` reads like documentation that `static_assert` can check: it lists five operations and two return types, with a comment for each. Our tests rely on both concepts. Later we'll see how they catch a test stub with missing methods.
 
 ## 32-Level Ready Queue: A Bitmap Plus 32 FIFOs
 
@@ -208,7 +208,7 @@ The implementation of `find_first_set` lives in `bitmap.hpp`. We'll look at the 
     }
 ```
 
-`__builtin_ctz` counts the number of zeros after the lowest 1, which in the bitmap is the lowest non-empty level number. The comment预告s the hardware outcome: on Cortex-M3/M4, GCC and clang will reduce it to two instructions: RBIT and CLZ. RBIT reverses the entire 32 bits, turning the lowest 1 into the highest 1. We then let CLZ count the number of zeros before the highest 1, which is exactly the position of the lowest 1 in the original number. Both instructions are single-cycle on M3, so the action of "asking the bitmap for the most urgent level" takes two cycles on the board.
+`__builtin_ctz` counts trailing zeros. In our bitmap, that's the index of the lowest-numbered nonempty priority level. The comment tells us what to expect on Cortex-M3/M4: GCC and Clang reduce it to two instructions, RBIT and CLZ. RBIT reverses all 32 bits, turning the least significant set bit into the most significant one. CLZ then counts the leading zeros, giving us the position of the least significant set bit in the original value. Both instructions take one cycle on the M3, so finding the most urgent level in the bitmap takes two cycles on the board.
 
 We accept the comments as given, and the assembly on the board still needs to be verified. I wrapped `__builtin_ctz` in a minimal function with a single `unsigned int` parameter and passed it to arm-none-eabi-g++ 16.2.0, setting the target to Cortex-M3 with `-mcpu=cortex-m3 -mthumb -O2`. The objdump output symbol is `_Z3ctzj`. We state this truthfully: the disassembled output is not from the original repository file, but from a function I wrapped myself, with parameters and return types matching the repository's `ctz`. The objdump output is as follows:
 
@@ -268,9 +268,9 @@ We look at `yield` again. The current task uses `push_back` to go to the end of 
     }
 ```
 
-The demand for fairness has led to the creation of new container interfaces. As we read the diff, we can see the correspondence between the requirements and the interfaces, which is more interesting than reading a container designed out of nowhere.
+The need for fairness is what led us to add these operations to the container. It's much more interesting to watch an interface grow out of an actual requirement than to read through a container designed in isolation.
 
-The selection decision is made, but what about the switch? You'll notice that `pick_next` and `yield` never touch any registers throughout the entire process. At most, they call `driver_.request_switch()`, and on the board, this function simply sets the PendSV suspend bit to 1. The scheduling API never directly switches at the call site in our implementation. The actual switch is postponed until the PendSV exception is executed, so any call site (including interrupt service routines) only issues a request and does not touch anyone else's stack. The assembly side is the subject of "Faking a Birth Certificate at the Stack Top," and today we only need to know that the request is safe.
+We've picked the next task, but when do we switch? `pick_next` and `yield` never touch any registers themselves. At most, they call `driver_.request_switch()`, which simply sets the PendSV pending bit to 1 on the board. Our scheduling API never switches tasks at the call site. It leaves that to the PendSV handler, so any caller, including an interrupt service routine, can request a switch without touching another task's stack. We'll cover the assembly in “Fabricating a Birth Certificate at the Stack Top.” For now, it's enough to know that requesting a switch is safe.
 
 `add`, `ready`, and `block` are the three verbs paired with the three-state vocabulary: `add` puts a new task into the ready queue, `ready` puts a sleeping task back, and `block` sends a currently running task to sleep. We'll quickly go through the three verbs, each with its own conditions. Let's start with `add`:
 
@@ -402,4 +402,4 @@ Let's go through the plot: a has a priority of 1 and is already on the CPU. Task
 
 ## Next Article
 
-We've covered the arbitration surface, and now we have a scheduler that can select, but it has never really handed the CPU from one task to another. The next article, "Faking a Birth Certificate at the Stack Top," enters the mechanism surface of the same diff: the eight words of hardware exception frames, how `fabricate_frame` forges the first context on the top of the new task's stack, `svc 0` first switch bridge and save/restore in naked assembly, and the question we left hanging in the previous stop, why the priority of SysTick in `init_time` was changed from `0xF0` to `0xFF`, placing it at the same level as PendSV. We'll see you there.
+Our scheduler can now choose the next task, but it has never actually handed the CPU from one task to another. In “Fabricating a Birth Certificate at the Stack Top,” we'll look at how that handoff works: the eight words of the hardware exception frame, how `fabricate_frame` constructs the initial context at the top of a new task's stack, how `svc 0` triggers the first switch, and how naked assembly saves and restores registers. We'll also answer a question from the previous section: why did we change the SysTick priority in `init_time` from `0xF0` to `0xFF`, putting it at the same level as PendSV? See you there.

@@ -1,4 +1,4 @@
-import type { Highlighter } from 'shiki'
+import type { Highlighter } from 'shiki/bundle/web'
 import { articleCodeThemes } from '../config/article-code-theme'
 import { getActiveCodeBlockShikiThemes } from './theme-runtime'
 

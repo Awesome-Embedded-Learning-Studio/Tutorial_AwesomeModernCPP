@@ -12,7 +12,7 @@ difficulty: beginner
 platform: host
 reading_time_minutes: 15
 prerequisites:
-  - "vol7 ch00 01: From one file to a project"
+  - "vol7 ch00 01: From a single file to using a library"
   - "vol7 ch00 03: A C++ Project from Code to Delivery"
   - "vol7 ch06 01: GitHub Actions basics"
 related:

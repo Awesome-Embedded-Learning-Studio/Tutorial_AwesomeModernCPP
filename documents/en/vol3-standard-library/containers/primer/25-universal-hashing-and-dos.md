@@ -26,10 +26,10 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/25-universal-hashing-and-dos.md
-  source_hash: 18a5bd87b301eeb8dc170afcfc421687dca5d5209fb2dc25cf120b1743849ca6
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 2333
+  source_hash: 128aa5b9583c24c5a9dfe98bc72ab6190485a512b9be8cac2c6dc3d08948af74
+  translated_at: '2026-12-29T06:35:06+00:00'
+  engine: anthropic
+  token_count: 2113
 ---
 
 # Universal Hashing and Hash DoS
@@ -60,9 +60,11 @@ $ g++ -std=c++23 -O2 code/examples/vol3/primer_25_universal_hash.cpp -o /tmp/pri
 
 Let's read experiment 2. The weak hash's three comparison counts are n(n−1)/2, respectively; at n=8000 that's 31996000, since the whole chain has to be walked before the lookup is done. The good hash's three counts rise by only a few thousand as n grows; the three thousand-odd nodes spread over 4096 buckets average less than one node per chain. Both sides insert in exactly the same order; the only difference is which buckets the hash outputs land in. What an attacker has to do is search offline for a batch of inputs that land in the same bucket against the hash function our program uses, then send them in over network requests.
 
+<StructureTrace kind="chains" />
+
 ## The universal hash family of Carter and Wegman
 
-Can we switch to a different set of hash functions so that no matter how the attacker picks inputs, they can't guarantee a collision rate? Carter and Wegman published a paper in 1979 titled Universal Classes of Hash Functions, which gives a construction. Take a prime p larger than the key range, then a bucket count m, and pick one function at random from the family below:
+Can we switch to a different set of hash functions so that no matter how the attacker picks inputs, they can't guarantee a collision rate? Carter and Wegman published a paper in 1979 titled Universal Classes of Hash Functions <RefLink :id="1" preview="Carter, Wegman, Universal Classes of Hash Functions, 1979" />, which gives a construction. Take a prime p larger than the key range, then a bucket count m, and pick one function at random from the family below:
 
 ```text
 h_{a,b}(x) = ((a * x + b) mod p) mod m，a 从 1 到 p-1，b 从 0 到 p-1
@@ -74,9 +76,9 @@ Wiring the hash family to randomization gives the hash table a provable average 
 
 ## From algorithmic complexity to denial of service
 
-Crosby and Wallach reported the algorithmic complexity attack at USENIX Security in 2003; let's look at how it turns a theoretical difference into a low-bandwidth denial-of-service tool. The attacker doesn't need to saturate bandwidth, just to make the server burn CPU on hash table collision chains. The paper's abstract is direct: these attacks exploit the gap between average and worst case, and modern universal hashing techniques can compare in performance with common hash functions while offering provable protection against such attacks.
+Crosby and Wallach reported the algorithmic complexity attack at USENIX Security in 2003 <RefLink :id="2" preview="Crosby, Wallach, Denial of Service via Algorithmic Complexity Attacks, 2003" />; let's look at how it turns a theoretical difference into a low-bandwidth denial-of-service tool. The attacker doesn't need to saturate bandwidth, just to make the server burn CPU on hash table collision chains. The paper's abstract is direct: these attacks exploit the gap between average and worst case, and modern universal hashing techniques can compare in performance with common hash functions while offering provable protection against such attacks.
 
-The industry's response landed on randomization. Starting with 3.4, Python replaced the default hash for strings and bytes with SipHash per PEP 456; the hash carries a random seed, which can be specified or disabled through the environment variable `PYTHONHASHSEED`. SipHash was proposed by Aumasson and Bernstein in 2012; its target use cases explicitly include network traffic authentication and hash table lookups resistant to hash flooding, and it's faster on short inputs than universal-hashing-based MACs. When we use a keyed hash, the key has to stay secret; if the key leaks, the randomness leaks with it.
+The industry's response landed on randomization. Starting with 3.4, Python replaced the default hash for strings and bytes with SipHash per PEP 456 <RefLink :id="3" preview="Python Software Foundation, PEP 456" />; the hash carries a random seed, which can be specified or disabled through the environment variable `PYTHONHASHSEED` <RefLink :id="4" preview="Python Software Foundation, PYTHONHASHSEED" />. SipHash was proposed by Aumasson and Bernstein in 2012 <RefLink :id="5" preview="Aumasson, Bernstein, SipHash: a fast short-input PRF, 2012" />; its target use cases explicitly include network traffic authentication and hash table lookups resistant to hash flooding, and it's faster on short inputs than universal-hashing-based MACs. When we use a keyed hash, the key has to stay secret; if the key leaks, the randomness leaks with it.
 
 The limits of randomization also need stating. It keeps the attacker from guessing this run's bucket distribution, which raises the cost of misbehavior to "recompute every time"; it doesn't make collisions themselves disappear. If the adversary your program faces can probe response times repeatedly, or the hash parameters are public, switch to a cryptographic hash protected by a fixed key. The universal hash family provides the proof of the probability bound, and keyed hashing handles actual use; the two coordinate.
 
@@ -91,11 +93,44 @@ Now that the collision probability is guaranteed, the hash table's own load limi
   allow-run
 />
 
-## References
-
-- [Carter, Wegman: Universal Classes of Hash Functions](https://doi.org/10.1016/0022-0000(79)90044-8), Journal of Computer and System Sciences 18(2):143–154, 1979
-- [Crosby, Wallach: Denial of Service via Algorithmic Complexity Attacks](https://www.usenix.org/legacy/events/sec03/tech/full_papers/crosby/crosby.pdf), USENIX Security 2003
-- [Aumasson, Bernstein: SipHash: a fast short-input PRF](https://eprint.iacr.org/2012/351), ePrint 2012/351
-- [PEP 456: Secure and interchangeable hash algorithm](https://peps.python.org/pep-0456/)
-- [Python docs: PYTHONHASHSEED](https://docs.python.org/3/using/cmdline.html#envvar-PYTHONHASHSEED)
-- Online example in this article: `code/examples/vol3/primer_25_universal_hash.cpp`
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="Carter, Wegman"
+    title="Universal Classes of Hash Functions"
+    publisher="Journal of Computer and System Sciences"
+    :year="1979"
+    chapter="18(2):143–154"
+    url="https://doi.org/10.1016/0022-0000(79)90044-8"
+  />
+  <ReferenceItem
+    :id="2"
+    author="Crosby, Wallach"
+    title="Denial of Service via Algorithmic Complexity Attacks"
+    publisher="USENIX Security"
+    :year="2003"
+    url="https://www.usenix.org/legacy/events/sec03/tech/full_papers/crosby/crosby.pdf"
+  />
+  <ReferenceItem
+    :id="3"
+    author="Python Software Foundation"
+    title="PEP 456: Secure and interchangeable hash algorithm"
+    publisher="Python Software Foundation"
+    url="https://peps.python.org/pep-0456/"
+  />
+  <ReferenceItem
+    :id="4"
+    author="Python Software Foundation"
+    title="PYTHONHASHSEED"
+    publisher="Python Software Foundation"
+    url="https://docs.python.org/3/using/cmdline.html#envvar-PYTHONHASHSEED"
+  />
+  <ReferenceItem
+    :id="5"
+    author="Aumasson, Bernstein"
+    title="SipHash: a fast short-input PRF"
+    publisher="ePrint 2012/351"
+    :year="2012"
+    url="https://eprint.iacr.org/2012/351"
+  />
+</ReferenceCard>

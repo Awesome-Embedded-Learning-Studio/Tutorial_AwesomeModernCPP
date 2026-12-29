@@ -14,10 +14,10 @@ tags:
 title: std::flat_map
 translation:
   source: documents/cpp-reference/containers/08-flat-map.md
-  source_hash: 0ac175f510184fd43b425a45874f9d9663f9390392c7000606ab856af1cc0559
-  translated_at: '2026-11-22T16:41:57.150143+00:00'
-  engine: glm-5.3-refresh
-  token_count: 2008
+  source_hash: f14693a5230bd8816505c55ef5f2828aab1bbdcb5d2fcef0e24d3a175fd03d70
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 865
 ---
 <!--
 Reference Card Template

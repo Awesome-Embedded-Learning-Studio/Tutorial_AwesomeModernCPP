@@ -26,10 +26,10 @@ contributors:
       en: "Article writing and ongoing maintenance"
 translation:
   source: documents/vol3-standard-library/containers/flat-containers/01-history-of-flat-containers.md
-  source_hash: 35fcd8076e42eb80990538edd3bce840bfe904538002b23bf4d7423569937772
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 5984
+  source_hash: 5811fe849ac161b5ec7e178cb579321e878677aa8f9b93543bbfcbd9603caf67
+  translated_at: '2026-12-29T06:41:33+00:00'
+  engine: anthropic
+  token_count: 5061
 ---
 
 # The history of flat containers: how a sorted array waited twenty years to enter the standard library
@@ -46,13 +46,15 @@ Yet the standard library waited until C++23 to take it in, as `<flat_map>` and `
 
 ## The starting point is 2000: an article arguing you shouldn't use set
 
-The topic of this section is Boost. If you know Boost, you'll know Boost.Container is the sub-library that handles containers in Boost. Its [non-standard containers documentation](https://www.boost.org/doc/libs/latest/doc/html/container/non_standard_containers.html) opens by citing an old article, Matt Austern's “Why You Shouldn't Use set, and What You Should Use Instead”, published in C++ Report in April 2000. The docs quote a few of its lines, and the meaning is plain: **a red-black tree is not the only structure that achieves logarithmic lookup; binary search needs nothing more than a sorted array.**
+Let's start with Boost. If you've used it, you'll know Boost.Container is the part of Boost that handles containers. Its documentation on non-standard containers <RefLink :id="1" preview="Boost.Container documentation, Non-standard containers" /> opens with an old article, Matt Austern's “Why You Shouldn't Use set, and What You Should Use Instead,” published in C++ Report in April 2000. The docs quote several passages that make a simple point: **red-black trees aren't the only way to get logarithmic lookup. All binary search needs is a sorted array.**
 
 Austern gives numbers in the article: with g++, doing a million lookups on a million elements, a sorted `vector<double>` is faster than `set` and uses only about a third of the memory, at the cost of insertion growing from logarithmic back to linear time.
 
+<StructureTrace kind="sorted" />
+
 ## Boost.Container's flat_map: a working implementation that had run for a decade
 
-`AssocVector` turned the idea into usable code, and Boost turned it into a ready-made implementation for large-scale production. In his 2016 proposal P0429R0, Zach Laine wrote that the proposal represents widely used existing practice and that `Boost.FlatMap` has been available since 2011 (Boost 1.48).
+`AssocVector` turned the idea into usable code, and Boost turned it into a ready-made implementation for large-scale production. In his 2016 proposal P0429R0 <RefLink :id="4" preview="Zach Laine, A Standard flat_map, P0429R0, 2016" />, Zach Laine wrote that the proposal represents widely used existing practice and that `Boost.FlatMap` has been available since 2011 (Boost 1.48).
 
 ### Lookup is faster than the standard associative containers
 
@@ -66,11 +68,11 @@ The Boost documentation says iteration is much faster than with the standard ass
 
 Why is scanning a contiguous array so cheap? Let's look at it from the hardware side: scanning a contiguous array in order is the access pattern hardware prefetchers are best at. A 64-byte cache line holds 16 ints at once; while the CPU is still working on this line, the next one has already been fetched. In-order traversal of a red-black tree looks different: each step follows pointers to find the successor, the nodes are scattered across the heap, and there is no pattern for the prefetcher to guess.
 
-The numbers we measured on this machine are collected in [Why lookup is fast](03-why-lookup-is-fast.md): over a traversal of a million elements, `flat_map` takes less than a small fraction of `map`'s time, with all five runs around 18×. That article also draws the distinction between traversal and lookup: the lookup gain varies with cache size and key distribution, while the traversal gain comes from the storage layout itself, so it's stable.
+Our measurements are in [Why lookup is fast](03-why-lookup-is-fast.md): traversing a million elements took `flat_map` a fraction of the time it took `map`, with a speedup of about 18× in all five runs. That article also draws the distinction between traversal and lookup: the lookup gain varies with cache size and key distribution, while the traversal gain comes from the storage layout itself, so it's stable.
 
 ### Iterators are random access
 
-You can only move a `map` iterator one step at a time: cppreference's member type table for `std::map` says `iterator` satisfies BidirectionalIterator, and all it can do is `++` and `--`. `flat_map`'s iterator satisfies `random_access_iterator`, as cppreference's `std::flat_map` member type table states. The article [Where flat_map differs from map](07-flat-map-vs-map-differences.md) tests this most directly; running on libstdc++, `it + 2`, `it += 1`, and `end() - begin()` all passed, with a result of 3, and the details are in that article.
+You can only move a `map` iterator one step at a time: cppreference's member types table for `std::map` says `iterator` satisfies BidirectionalIterator, so you move it with `++` and `--`. The corresponding table for `std::flat_map` <RefLink :id="2" preview="cppreference, std::flat_map" /> says the `flat_map` iterator satisfies `random_access_iterator`. We tried this directly in [Where flat_map differs from map](07-flat-map-vs-map-differences.md). With libstdc++, `it + 2`, `it += 1`, and `end() - begin()` all worked, and the last expression gave us 3. You'll find the details there.
 
 Where does this ability come from? Let's trace it down to the bottom: the iterator mirrors the underlying container's iterator; the underlying container is a random-access sequence container, so adding n to the iterator is adding n to the array index—random access comes from the storage layout.
 
@@ -102,9 +104,9 @@ C++23 also does one thing more: keys and values are split into two arrays. The k
 
 Let's look at the first of the costs we pay: references are no longer stable. Insert an element into the middle of a sorted array and every element after the insertion point shifts one slot; the iterator, pointer, or reference that used to point at element k now points at something else that moved into that slot. If the array reallocates because of this, all iterators and references dangle together. Deletion is the reverse: elements shift forward, and iterators and references at and after the deletion point all become invalid. It is unavoidable; it comes with elements living in a contiguous array. The only way not to invalidate them is not to move elements, and then it is not a flat container.
 
-P0429R9 appeared on June 17, 2022, the last revision of the proposal, and the one that went into C++23. The wording states that flat_map does not satisfy the iterator invalidation requirements. The standard classifies flat_map as a container adaptor, and in the same document, where the general requirements for container adaptors are described, it gives the example that a single `insert` can invalidate all iterators. cppreference's `insert` page says invalidation follows the underlying container, usually invalidating all iterators (including `end()`) and all references; the `erase` page says the deletion point and everything after it. We checked these cross-references; cppreference's invalidation rules were cited in [Why insertion and deletion are slow](04-why-insert-is-slow.md) and also once in [Why flat containers exist](02-why-flat-containers.md).
+P0429R9 <RefLink :id="5" preview="Zach Laine, A Standard flat_map, P0429R9, 2022" /> appeared on June 17, 2022. It was the final revision of the proposal and the one that went into C++23. The wording explicitly says that flat_map does not meet the iterator invalidation requirements. The standard classifies flat_map as a container adaptor, and the general requirements for container adaptors give an example: a single `insert` can invalidate all iterators. According to cppreference's `insert` page <RefLink :id="6" preview="cppreference, std::flat_map::insert" />, invalidation follows the underlying container's rules, typically invalidating all iterators (including `end()`) and all references. Its `erase` page <RefLink :id="7" preview="cppreference, std::flat_map::erase" /> says that erasure invalidates iterators and references at and after the point of erasure.
 
-Why can `map` keep references valid? Go back to its storage: elements live in their own nodes, insertion only changes a few pointers, and cppreference's `std::map::insert` page states plainly “No iterators or references are invalidated”; erasing invalidates only the element removed.
+Why can `map` keep references valid? Look at its storage: elements live in their own nodes, and insertion changes only a few pointers. As cppreference's `std::map::insert` page <RefLink :id="3" preview="cppreference, std::map::insert" /> puts it, “No iterators or references are invalidated.” Erasure invalidates only those referring to the erased element.
 
 Moving alone is enough to invalidate references; you don't have to wait for reallocation. The physical evidence is in the move experiment in [Why insertion and deletion are slow](04-why-insert-is-slow.md): a container holding three elements has a `capacity` of 4, so inserting one more needs no reallocation, yet the value for key 4 still moved from `...68` to `...6c`. In everyday code, saving a reference after `find`, inserting once in between, and then modifying the value through the reference is ordinary in `map` and undefined behavior in `flat_map`. The advice at the end of that article is to treat every iterator as invalidated after any insertion.
 
@@ -172,7 +174,7 @@ mutex_flat.cpp:7:22:   required from here
 
 Put the two results side by side. `std::map<int, std::mutex>` compiles and runs; `std::flat_map<int, std::mutex>` can't even insert its first element and fails at the compilation stage. All three errors come from the element-moving path, called by `<vector>`: one is assigning the new element to a freed slot, two are copying existing elements to a new location, and both `std::mutex`'s copy assignment and copy constructor are deleted. Even when the container is empty and we are inserting the first element, the element-moving code is still instantiated and still won't compile.
 
-This kind of restriction isn't unique to flat_map; `std::vector<std::mutex>` doesn't compile either. The restriction is inherited from the underlying container, and [Why they're built as adaptors](08-why-container-adaptor.md) explains how storage is handed to the underlying container. The workaround is to put the immovable thing behind a movable pointer; `std::flat_map<int, std::unique_ptr<std::mutex>>` compiled and ran on this machine.
+This restriction isn't unique to flat_map. `std::vector<std::mutex>` doesn't compile either. The restriction comes from the underlying container. See [Why they're built as adaptors](08-why-container-adaptor.md) for how flat_map delegates storage to it. We can work around this by putting the immovable object behind a movable pointer: `std::flat_map<int, std::unique_ptr<std::mutex>>` compiles and runs.
 
 ### Exception safety is weaker than the standard associative containers
 
@@ -184,27 +186,77 @@ Let's see where `flat_map` is weaker. On insertion, binary search finds the posi
 
 Slow, and slow because of moving elements. Let's walk through insertion on both sides. `map` insertion compares down the tree log₂N times, allocates one node, and changes a few pointers, without touching any other element. `flat_map` insertion binary-searches for the position, which is logarithmic, and then shifts every element after the insertion point one slot, which is linear. Deletion shifts the other way. The P0429R9 wording states this explicitly: inserting or erasing a single element is linear in time, and the overloads that take an insertion hint are linear too, because the hint saves only the search for the position and none of the element-moving work. cppreference's `insert` and `erase` pages likewise say linear in `size()`, and [Why insertion and deletion are slow](04-why-insert-is-slow.md) quotes both.
 
-The proposer's benchmarks point the same way; I checked two sections. Section 2.1 of P0429R0 says it is no surprise that insertion is slower on contiguous-storage implementations: Boost.FlatMap and a sorted `vector<pair<int, int>>` have the steepest growth curves. Section 2.4 of P0429R0 adds that deletion behaves almost the same as insertion.
+The proposer's benchmarks point the same way. Let's look at two sections. Section 2.1 of P0429R0 says it is no surprise that insertion is slower on contiguous-storage implementations: Boost.FlatMap and a sorted `vector<pair<int, int>>` have the steepest growth curves. Section 2.4 of P0429R0 adds that deletion behaves almost the same as insertion.
 
 For the title's phrase about being especially slow when elements can't move, let's do the arithmetic and it becomes clear. Moving a movable type hands over resources; moving a `string` takes over the pointer to the character buffer without allocating memory. Moving an immovable type can only copy; copying a `string` is one heap allocation plus one copy, and inserting one at the front of an array of a million elements is a million copies and a million allocations. Today's Boost documentation writes one more sentence before its nine points: since move semantics arrived, insertion and deletion got a lot faster—put the other way round, the slow path that remains is the immovable kind. There's another layer on top: when moving an element may throw, implementations don't dare use moves during reallocation and fall back to slower copies; the noexcept section of that article is about exactly this. In section 2.5 of P0429R0, the proposer says custom types whose special member functions don't throw are much faster; that article reran the experiment, and on this machine the two sets of numbers were very close—it did not measure the gap from the proposal, and the article analyzes why itself.
 
 ## Beyond the standard: each flat is its own
 
-By the time the standard was settled, there was already a ring of ready-made implementations outside it, and they were not all alike. We've already talked about Boost.Container's `flat_map`; C++23's `std::flat_map` isn't quite the same, since Boost stores one array of `pair` while the standard version uses two parallel containers for keys and values. The Boost documentation spells out this difference in its comparison section.
+By the time the standard was settled, several implementations were already available, and they weren't all alike. Take Boost.Container's `flat_map`, which we saw earlier. Boost stores one array of `pair` objects, while C++23's `std::flat_map` uses two parallel containers for keys and values.
 
-Chromium is the open-source project behind the Chrome browser; its base library has its own `base::flat_map`. Volume 9 has a series that reads that source file by file; the entry point is [flat_map Prerequisites (Part 0)](../../../vol9-open-source-project-learn/chrome/03_flat_map/full/pre-00-flat-map-ordered-assoc-container-intro.md). If you want to see how production-grade real code writes this kind of thing, that's the smoothest way in.
+Chromium is the open-source project behind the Chrome browser. Its base library has its own `base::flat_map`. Volume 9 walks through the source file by file, starting with [flat_map Prerequisites (Part 0)](../../../vol9-open-source-project-learn/chrome/03_flat_map/full/pre-00-flat-map-ordered-assoc-container-intro.md).
 
 ## That's where our history and the reasons for the choice end
 
 Yes, that's enough for now; next time we'll look at why `flat_*` containers are chosen in some scenarios.
 
-## References
-
-- [cppreference: std::flat_map](https://en.cppreference.com/w/cpp/container/flat_map)
-- [cppreference: std::map::insert](https://en.cppreference.com/w/cpp/container/map/insert)
-- [P0038R0 (wg21 proposal page)](https://wg21.link/p0038)
-- [P0429R0: A Standard flat_map (wg21 proposal page)](https://wg21.link/p0429r0)
-- [P0429R9: A Standard flat_map (wg21 proposal page)](https://wg21.link/p0429r9)
-- [P1222R4: A Standard flat_set (wg21 proposal page)](https://wg21.link/p1222r4)
-- [P2611R0: 2022-07 Library Evolution Poll Outcomes](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2611r0.html)
-- [Boost.Container documentation: Non-standard containers](https://www.boost.org/doc/libs/latest/doc/html/container/non_standard_containers.html)
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="Boost"
+    title="Boost.Container documentation: Non-standard containers"
+    publisher="boost.org"
+    chapter="Opening quotations from Matt Austern's 2000 article in C++ Report"
+    url="https://www.boost.org/doc/libs/latest/doc/html/container/non_standard_containers.html"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::flat_map"
+    publisher="cppreference.com"
+    chapter="Member types table"
+    url="https://en.cppreference.com/w/cpp/container/flat_map"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::map::insert"
+    publisher="cppreference.com"
+    chapter="Iterator invalidation"
+    url="https://en.cppreference.com/w/cpp/container/map/insert"
+  />
+  <ReferenceItem
+    :id="4"
+    author="Zach Laine"
+    title="A Standard flat_map (P0429R0)"
+    publisher="WG21"
+    :year="2016"
+    chapter="Benchmarks in sections 2.1, 2.4, and 2.5, and design in section 3.2"
+    url="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2016/p0429r0.pdf"
+  />
+  <ReferenceItem
+    :id="5"
+    author="Zach Laine"
+    title="A Standard flat_map (P0429R9)"
+    publisher="WG21"
+    :year="2022"
+    chapter="Final wording adopted for C++23, with revision history in section 0.1"
+    url="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p0429r9.pdf"
+  />
+  <ReferenceItem
+    :id="6"
+    author="cppreference.com"
+    title="std::flat_map::insert"
+    publisher="cppreference.com"
+    chapter="Linear complexity and iterator invalidation"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/insert"
+  />
+  <ReferenceItem
+    :id="7"
+    author="cppreference.com"
+    title="std::flat_map::erase"
+    publisher="cppreference.com"
+    chapter="Invalidation at and after the point of erasure"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/erase"
+  />
+</ReferenceCard>

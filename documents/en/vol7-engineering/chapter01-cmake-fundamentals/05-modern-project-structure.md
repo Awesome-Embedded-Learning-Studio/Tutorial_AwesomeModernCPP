@@ -15,21 +15,21 @@ reading_time_minutes: 17
 prerequisites:
   - "vol7 ch00 01: What is CMake — the two-stage pipeline of a build system generator"
   - "vol7 ch00 02: The target mental model — treat a target as an object, PUBLIC/PRIVATE/INTERFACE are usage requirements"
-  - "vol7 ch00 03: Dependencies and the C++ standard — the modern way to write find_package and cxx_std_NN"
+  - "vol7 ch00 03: Dependencies and the C++ standard — modern ways to write find_package and cxx_std_NN"
   - "vol7 ch00 04: CMakePresets.json — from the old cmake -D way to reproducible --preset builds"
 related:
   - "Cross-compilation and a Simple Guide to CMake"
   - "Installing and distributing libraries"
-translation:
-  source: documents/vol7-engineering/chapter01-cmake-fundamentals/05-modern-project-structure.md
-  source_hash: 37a9ba257700320660ce4ae01ba092c35af75272d843d3d2f52eebf49556266e
-  translated_at: '2026-12-03T16:13:54+00:00'
-  engine: deepseek-flash
-  token_count: 7101
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol7-engineering/chapter01-cmake-fundamentals/05-modern-project-structure.md
+  source_hash: 5f8a3bec5d39646c9cef406ed7ab732a04c160c220b21786ca3e29b85d3a8533
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 6422
 ---
 
 # Modern CMake project structure — where directories go and how to split CMakeLists
@@ -435,7 +435,7 @@ Usage requirements get passed along by PUBLIC. `include/` hangs on greet's PUBLI
 
 The preset file goes at the root. Article 4's [CMakePresets.json][presets] also lives at the project root, level with the root `CMakeLists.txt`. If this skeleton used a preset, we'd type `cmake --preset` at configure time instead of `cmake -B build -G Ninja`, and the command would still start from the project root. A preset describes how the whole project configures — a global-level concern — so it sits at the root, and that lines up exactly with the root CMakeLists's level.
 
-The library greet in the skeleton is one we wrote ourselves, headers and implementation both in hand. A real project also takes in other people's libraries; how dependencies that come from a package manager — fmt, spdlog — get into the project, where they install, and how versions get pinned is chapter 2's business, dependencies and package management. This is the first time the chapter 2 number has appeared in this article's body, so let's spell it out: this volume's chapters are numbered from 0, chapter 0 is the two-article introduction, chapter 1 covers builds and CMake and is exactly the group you're reading now (the site calls this group CMake fundamentals — the same chapter), and the chapters march on from there. You'll carry this skeleton into chapter 2; taking in someone else's library is the same move as taking in greet — the `target_link_libraries(app PRIVATE fmt::fmt)` written back in 03 just swaps one target in the link relationship. How `find_package`, covered in [Dependencies and the C++ standard][find-package], finds other people's libraries and how the PUBLIC chain keeps passing along is what that chapter will expand.
+We wrote the `greet` library in this project ourselves, so we have both the headers and the implementation. Real projects use other people's libraries too. Chapter 2, Dependencies and Package Management, covers how to bring in libraries such as fmt and spdlog through a package manager, where they go, and how to pin their versions. Since this is the first mention of chapter 2 here, a word about numbering: chapter 0 is the three-part introduction, and chapter 1 covers builds and CMake. That's the chapter you're reading now, listed as CMake Fundamentals in the sidebar. The numbering continues from there. We'll take this project into chapter 2, where linking a third-party library works just like linking `greet`. In `target_link_libraries(app PRIVATE fmt::fmt)` from article 3, all that changes is the target we link to. We'll take a closer look at how `find_package`, introduced in [Dependencies and the C++ standard][find-package], finds third-party libraries and how PUBLIC requirements propagate downstream.
 
 ## The accompanying example
 

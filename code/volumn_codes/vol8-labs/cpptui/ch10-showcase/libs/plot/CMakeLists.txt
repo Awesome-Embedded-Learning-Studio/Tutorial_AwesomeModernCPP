@@ -1,0 +1,10 @@
+add_library(cpptui_plot STATIC src/plot.cpp)
+target_include_directories(cpptui_plot PUBLIC include)
+target_link_libraries(cpptui_plot PUBLIC cpptui_base PRIVATE cpptui_warnings)
+
+if(BUILD_TESTING)
+    add_executable(cpptui_plot_test test/plot_test.cpp)
+    target_include_directories(cpptui_plot_test PRIVATE ../../test)
+    target_link_libraries(cpptui_plot_test PRIVATE cpptui_plot cpptui_warnings)
+    add_test(NAME plot.drawing COMMAND cpptui_plot_test)
+endif()

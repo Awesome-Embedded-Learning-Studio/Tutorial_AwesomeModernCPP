@@ -1,6 +1,6 @@
 ---
-title: "Watch M's Three Seconds of Silence: Mutexes, Priority Inheritance, and Ownership Transfer"
-description: "7dbbcdf added the second piece of furniture to the synchronization family: MutexBase arranges the waiting chain by priority, unlock does not re-competes, and ownership is handed over directly to the head of the waiting queue. A single layer of priority inheritance is performed by the scheduler's new reprioritize function. I ran the host stage model's promotion, transfer, and recovery in the /tmp copy, all 25 assertions passed, and in Renode's L/M/H theater, M's task (the middle-priority intruder) was silent for 2.3 seconds instead of 2.0 seconds. The window of silence is the window where the lock holder is running with a high priority."
+title: "Watch Task M Fall Silent for Three Seconds: Mutexes, Priority Inheritance, and Ownership Transfer"
+description: "Our second synchronization primitive, MutexBase, queues waiters by priority. On unlock, ownership passes directly to the first waiter without another race for the lock. The scheduler's new reprioritize function implements single-level priority inheritance. On the host, all 25 assertions pass through the full sequence of boosting, handing off, and restoring priority. In Renode's L/M/H demo, the medium-priority task M stops printing from 2.0 to 2.3 seconds while the lock holder runs at elevated priority."
 chapter: 4
 order: 2
 tags:
@@ -14,31 +14,31 @@ platform: stm32f1
 cpp_standard: [23]
 reading_time_minutes: 24
 prerequisites:
-  - "Who is the most urgent, who takes the stage: Ready bitmaps, task states, and selection arbitration"
-  - "Sleeping that bug: Lost wakeups, park_for, and builders that prevent incorrect usage"
+  - "The Most Urgent Task Runs First: Ready Bitmaps, Three Task States, and Task Selection"
+  - "When a Task Sleeps Forever: Lost Wakeups, park_for, and a Builder Chain That Rejects Misuse at Compile Time"
 related:
-  - "Events come early but must not be lost: Counting semaphores and eight operations of SystemContext"
+  - "Events Arrive Early, But They Must Not Be Lost: Counting Semaphores and the Eight-Operation SystemContext Seam"
 current_status:
-  title: M's three-second performance was successful
+  title: Task M's Three Seconds of Silence Went Off Without a Hitch
   detail: The ZerOS chapter is currently being polished
   variant: polishing
   icon: 🎭
 translation:
   source: documents/vol8-domains/embedded/zeros/04-sync-and-inheritance/02-mutex-priority-inheritance.md
-  source_hash: fcd0f1c00420325c0b3c689eb402a76289fa1a795374ddd87db3a0b95b44e0d6
-  translated_at: '2026-11-22T13:40:54+00:00'
-  engine: qwen3:14b
-  token_count: 16918
+  source_hash: 4b60caad3b26b5ab80c0fa670e63d78ea9cbcd0eed3c34721719e97221f6cf4f
+  translated_at: '2026-12-29T06:41:29+00:00'
+  engine: anthropic
+  token_count: 5505
 ---
-# Watch M's Three Seconds of Silence: Mutexes, Priority Inheritance, and Ownership Transfer
+# Watch Task M Fall Silent for Three Seconds: Mutexes, Priority Inheritance, and Ownership Transfer
 
-The previous article on semaphores left us with a natural follow-up question: semaphores count "how many times an event has occurred," but in situations where two tasks share the same hardware register or buffer, counting alone is not enough. We also need to answer "who is using it now." The furniture that answers this question is the mutex, which manages two additional aspects beyond a count: who owns it, and who decides when it is handed over. In this article, we will break down the mutex, with the commit `7dbbcdf` as our anchor, whose subject is "feat: mutex," and which involves 14 files, adding 438 lines and removing 17 lines. The main character is the 104-line `include/ZerOS/kernel/sync/mutex.hpp`.
+The article on semaphores left us with a natural question. A semaphore counts how many times an event has occurred, but when two tasks share a hardware register or a buffer, a count isn't enough. Whose turn is it to use the resource? That's what a mutex tells us. Beyond counting, it tracks who owns the resource and determines who gets it next. We'll look at the implementation in `include/ZerOS/kernel/sync/mutex.hpp`.
 
-What it brings, we summarize as three things: a waiting chain arranged by priority, an unlock that directly transfers ownership without re-competition, and a single layer of priority inheritance. The third item requires modifying the scheduler's data, so the same commit also added a new surgical tool called `reprioritize` to the scheduler and added two verbs to the `SystemContext` seam. Today's story has a specific picture down to the millisecond: in Renode's serial port window, M's task used to speak every 100 milliseconds, but from virtual time 2.0 seconds to 2.3 seconds, it didn't say a word. That silence is the trace of the lock holder running with the elevated priority.
+Our mutex queues waiters by priority and hands ownership straight to the first waiter on `unlock`, without making everyone compete again. It also supports single-level priority inheritance, which boosts only the immediate lock holder. That changes scheduler data, so we'll add `reprioritize` to the scheduler and two operations to `SystemContext`. We'll see the effect down to the millisecond in Renode's serial window. Task M normally prints every 100 ms, but from 2.0 to 2.3 seconds of virtual time it doesn't print a thing. That silence is the trace of the lock holder running at its boosted priority.
 
 ## Two new verbs added to the seam: prio and reprioritize
 
-Before locking, let's look at where the seam was changed. `SystemContext` is the list of requirements that synchronization primitives must meet. In the previous article, we counted its verbs, which included `current_task`, `ready`, `block`, `sleep_for`, `yield`, `now`, `self`, and a pair of `lock` and `unlock`. The commit `7dbbcdf` added two new members to the list. Let's look at the changes in `include/ZerOS/kernel/system_concept.hpp`:
+Before we look at the lock, let's see how the interface changes. `SystemContext` lists the requirements a system must meet for the synchronization primitives to use it. Last time we counted `current_task`, `ready`, `block`, `sleep_for`, `yield`, `now`, `self`, and the `lock`/`unlock` pair. We're adding two members to that list. Here's the change in `include/ZerOS/kernel/system_concept.hpp`:
 
 ```cpp
 template <typename System>
@@ -99,7 +99,7 @@ You might think that changing a priority is just assigning a value. But the sche
 
 As usual, it grabs the critical section before entering. Requests that don't change the level are simply dismissed. The real divergence lies in the task's state. If the task is still in the ready queue, we need to remove it from the old level's linked list. If the linked list is empty, we also need to clear the corresponding bit in the bitmap. Then we change the level and reinsert it into the queue with the new level. The bitmap and linked list are rearranged from the inside out, and they are tightly aligned. When the task is not in the queue, its state can only be `Running` or `Blocked`. There are no linked lists to maintain, so changing a number is enough. The `Running` task immediately participates in the next selection with the new level. The `Blocked` task will be naturally placed into the new level's queue when `ready` wakes it up, and the `push_back` function on the other end of the bitmap is responsible for setting the bit, and we don't need to add anything.
 
-The same commit also added a small read-only function to `Scheduler`, and we'll note its name as well:
+We also add a small read-only function to `Scheduler`. Remember its name:
 
 ```cpp
     // a plain read; diagnostics and the boost-or-not decision both want it
@@ -225,7 +225,7 @@ The loop body does four things after grabbing the critical section each time. Le
 
 The third thing is the main course today: the lock has an owner, and the owner's level is higher than ours (i.e., slower). We then store the owner's original level in `saved_prio_`, set the `boosted_` flag, and call `reprioritize` to promote the owner to our level. The single-layer `boosted_` is embodied in this flag. It ensures that the action of storing the original level only happens once. If the owner has already been promoted once, and another more urgent waiting task comes, we will continue to call `reprioritize` to promote it further, not storing the already promoted level as the original level again. The original level is always only one copy here. The fourth thing is the `block` at the end: we sleep, and after waking up, we check again from the top of the loop.
 
-Here, we'll also state the boundaries clearly: inheritance only promotes the direct holder of the lock. If the holder happens to wait for another lock, this layer of code will not recursively promote up the chain of holders. `saved_prio_` and `boosted_` are also recorded separately for each lock. The complete version of the inheritance protocol in textbooks also handles the recovery order of nested locks, but ZerOS does a single-layer version in this commit. We won't expand on it, and the boundary will appear again in the verification section.
+Here's the limit of this implementation. Inheritance only boosts the immediate lock holder. If that task is waiting on another lock, we don't propagate the boost recursively up the chain. Each mutex keeps its own `saved_prio_` and `boosted_`. A full textbook priority inheritance protocol also has to handle issues such as the order in which to restore priorities when a task holds several nested locks. ZerOS implements just one level here. We'll come back to that limitation when we look at the test results.
 
 ## unlock: No re-competition, ownership is handed over directly
 
@@ -312,7 +312,7 @@ Let's go through the plot with the assertions. The 2-level `low` takes the lock,
 
 Other test cases each guard one point. The `SelfLocked` at the door and the `NotYourLock` from another hand are verified in one test case together, and double release is also verified, and all are rejected. `reprioritize` has its own test case, named "keep the ready ring honest in all three forms," with each of the three states (in the queue, running, sleeping) coming once. After promoting the one in the queue from level 3 to 0, we can immediately select it with `pick_next`, and the surgery has not buried anyone in an unsearchable queue. I truthfully report an untested corner: the matter of multiple waiters being arranged by urgency, the host test case only did the transfer mentioned in the author's comment (the author's comment left the sorting of multiple waiters to Renode's demo), and the board's demo actually only arranged one waiter. The sorting path has not been truly run on the host or the board, and I leave this sentence to you as is.
 
-The overall test result is as follows: I built the host with GCC 16.2.1, and all nine targets of `ctest` passed, with a total time of 0.19 seconds. I'll post the results below:
+Once we set up the host build and ran `ctest`, all nine targets passed. Here's the output:
 
 ```text
 100% tests passed out of 9
@@ -349,9 +349,9 @@ void task_holder(void*) { // L
 }
 ```
 
-The comment's `busy hold` refers to the deliberate part mentioned above. Let's go through the order after the play starts: H arrives and `block` on the lock immediately, inheritance takes effect, L is `reprioritize` to level 0, and from then on, it's above level 1 M, M's printing is stopped, L's busy waiting is completed in a millisecond, `unlock` is immediately demoted and transferred, and H announces it's in hand after three microseconds. M's silent window and L's window with the high level are the same window.
+That's why the comment says `busy hold`. Watch what happens when H arrives. It calls `block` on the lock, priority inheritance kicks in, and `reprioritize` boosts L to level 0. L now outranks M at level 1, so M stops printing. L finishes its busy wait without losing a millisecond. `unlock` restores L's priority and hands over the lock, and three microseconds later H announces that it has the lock. M is silent while L runs at the elevated priority.
 
-The path I ran in my /tmp copy is as follows: I exported the tree with `git archive 7dbbcdf`, added the CMSIS header, and did a cross-compile with arm-none-eabi-g++ 16.2.0, and the volume is real:
+Here's the firmware size after cross-compilation:
 
 ```text
    FLASH:        3580 B        64 KB      5.46%
@@ -380,7 +380,7 @@ I need to give you an explanation for the "three seconds" in the title: M's sile
 
 We'll summarize the three verifiable facts from this article.
 
-The first is the host's exam. You check out to `7dbbcdf`, set up the host build and run `ctest` once, all nine targets passed. The `test_mutex` single run result is four test cases and 25 assertions. The assertions for "promotion, transfer, recovery" are on the real scheduler's `task_priority_`, the promotion was checked at 0, and the recovery was checked back to 2, the two numbers come from the source code's behavior, I didn't do any rhetorical embellishment.
+First, check the host tests. Configure the host build and run `ctest`. All nine targets passed. Running `test_mutex` on its own gave us four test cases and 25 assertions. The tests for the full sequence of priority boost, handoff, and restoration check `task_priority_` in the actual scheduler. The priority was 0 after the boost and back to 2 after restoration. Those are the values the code produced.
 
 The second is the board's theater. The cross-compile size is 3580 bytes of flash and 2248 bytes of RAM. In the 9-second log of Renode, M was silent for 300 milliseconds in the two windows from 2.0 to 2.3 seconds and from 4.3 to 4.6 seconds, and H got the lock within 3 microseconds after L released it in both cases. If you want to reproduce it, remember to comment out the two i2c nodes in the repl of Renode 1.17.0.
 

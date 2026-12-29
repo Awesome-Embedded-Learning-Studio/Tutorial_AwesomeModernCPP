@@ -141,6 +141,10 @@ def discover_projects(code_root: Path, target: str) -> list[Path]:
 
         project_dir = cmake_file.parent
 
+        # CppTUI 由 build-cpptui.yml 在 Linux 逐站构建和测试。
+        if project_dir.is_relative_to(code_root / 'volumn_codes/vol8-labs/cpptui'):
+            continue
+
         # Skip projects that are subdirectories of other CMake projects
         if has_parent_cmake(project_dir, code_root):
             continue

@@ -13,23 +13,23 @@ platform: host
 cpp_standard: [20]
 reading_time_minutes: 20
 prerequisites:
-  - "vol7 ch06 02: Using this repo's workflows as a case study"
+  - "vol7 ch06 02: A case study: this repo's own workflows"
   - "vol7 ch06 01: GitHub Actions basics"
-  - "vol7 ch05 03: Formatting and automation"
+  - "vol7 ch05 03: Formatting and automation: leave layout to clang-format, leave checks to exit codes"
 related:
   - "GitHub Actions basics"
-  - "Using this repo's workflows as a case study"
+  - "A case study: this repo's own workflows"
   - "Coverage and embedded testing"
-translation:
-  source: documents/vol7-engineering/chapter06-ci-release/03-versioning-and-release.md
-  source_hash: 0daab1b1587b3c9ce5b303741d383a86bc67b0ef1d05c4825bc55a276bf28b20
-  translated_at: '2026-12-03T16:21:12+00:00'
-  engine: deepseek-flash
-  token_count: 8415
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol7-engineering/chapter06-ci-release/03-versioning-and-release.md
+  source_hash: d4f55d4a174908218592c4b40dda4472ea5d98eb2b33970b5a4859618a6a7735
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 6812
 ---
 
 # Version Management and Releases
@@ -63,11 +63,11 @@ The two kinds of action each get a file of their own in the repo, and the reason
 
 ## Push to main once, and what happens on the site side
 
-You merge a commit into main, GitHub receives the push event, and deploy.yml starts running. Its first two lines of comments declare its identity, and here they are from lines 3 and 4 of the original file, verbatim:
+When you merge a commit into `main`, GitHub receives a `push` event and starts `deploy.yml`. The first two comments, on lines 3 and 4 of the workflow, explain what it does:
 
 ```yaml
-# 推到 main 即自动构建,产物作为一次性 artifact 部署到 GitHub Pages(不提交进任何分支)。
-# 首次使用前:仓库 Settings → Pages → Source 必须选「GitHub Actions」(非 Deploy from a branch)。
+# Build on every push to main and deploy a one-off artifact to GitHub Pages without committing it to any branch.
+# Before the first run, set Settings → Pages → Source to “GitHub Actions” (not “Deploy from a branch”).
 ```
 
 Let's read those two comment lines. The first says where the output goes: the built site files are packed into a one-off artifact and handed to Pages for deployment, not committed into any branch. Git history therefore contains no site output, and the trunk stays clean. The price is that if you want to dig the site output files for some day out of git, you can't, since Pages keeps only the currently live version.
@@ -111,7 +111,7 @@ This much we can relax about: the site won't go offline because of one failed bu
 Release-type actions have one more layer, the queueing. We'll look at lines 16 to 19:
 
 ```yaml
-# 同一时间只跑一个部署,排队中的不取消,保证最新一次一定部署成功
+# Run one deployment at a time. Keep queued runs so the latest deployment goes through.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -313,10 +313,10 @@ On a GitHub repo page, Releases and Tags are two side-by-side entrances, the for
 What tags look like on the command line, a few of the most-used ones:
 
 ```sh
-git tag                      # 列出全部 tag
-git checkout v0.14.0         # 把工作区切到某个版本的源码
-git tag -a v0.15.0 -m "..."  # 打一个带说明的 tag
-git push origin v0.15.0      # tag 不跟着分支的 push 走，要单独推
+git tag                      # List all tags
+git checkout v0.14.0         # Check out the source for a specific version
+git tag -a v0.15.0 -m "..."  # Create an annotated tag
+git push origin v0.15.0      # Pushing a branch doesn't push the tag. Push it separately.
 ```
 
 git checkout with a tag name leaves the working tree on that version's source, and to see what a repo's files looked like at some version, that is the fastest route. In the tagging command, -a and -m go together: -a creates an annotated tag, and git stores a separate annotation object for it recording who tagged it and when. Without -a you get a lightweight tag, just a pointer to a commit. Which of the repo's 27 is which, git cat-file -t with the tag name will tell you, and this article won't verify each one, though you'll need it on your own repo.

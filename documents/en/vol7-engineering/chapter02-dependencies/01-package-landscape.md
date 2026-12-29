@@ -13,35 +13,35 @@ platform: host
 cpp_standard: [20]
 reading_time_minutes: 17
 prerequisites:
-  - "vol7 engineering-intro 01: From one file to a project"
+  - "vol7 engineering-intro 01: From a single file to using a library"
   - "vol7 ch00 03: Dependencies and the C++ standard — modern ways to write find_package and cxx_std_NN"
-  - "vol7 ch00 05: Modern CMake project structure: where directories go and how CMakeLists split"
+  - "vol7 ch00 05: Modern CMake project structure — where directories go and how to split CMakeLists"
 related:
   - "A C++ Project from Code to Delivery"
   - "CMakePresets.json — from the old cmake -D way to reproducible --preset builds"
-translation:
-  source: documents/vol7-engineering/chapter02-dependencies/01-package-landscape.md
-  source_hash: d549aebec1452948b704dc1e74a7334043afa9465ea7110a66826b6c9af25cce
-  translated_at: '2026-12-03T16:14:42+00:00'
-  engine: deepseek-flash
-  token_count: 6878
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol7-engineering/chapter02-dependencies/01-package-landscape.md
+  source_hash: 4fc4a2b941fa9cd9dbd06e9472da9d290ff88c1cffa1cc3a321a7f7b60fc5492
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 6089
 ---
 
 # The package management landscape
 
-With chapter 1 behind you, you have a multi-directory skeleton project in hand: greet is the library, greet_app links it, the tests hang off ctest, and four CMakeLists.txt files each mind their own directory. Every line of code in that skeleton came from us. Real projects aren't like that: logging, reading and writing config, formatting strings, the libraries you reach for are usually written by someone else. How someone else's library gets into your project is chapter 2's business. Let's settle the chapter numbers here: this volume's chapters are numbered from 0, chapter 0 is the two introductory articles, chapter 1 covers builds and CMake (the group the site's table of contents calls CMake fundamentals), chapter 2 is the chapter this article lives in, the group the site calls dependencies and package management, and the chapters march on from there.
+By the end of chapter 1, we had a working project spread across several directories. `greet_app` links to the `greet` library, CTest runs the tests, and each of the four `CMakeLists.txt` files handles its own directory. We wrote every line of code in that project. In practice, we'll usually turn to third-party libraries for logging, reading and writing configuration files, and formatting strings. Chapter 2 is about getting those libraries into our project. A quick note on chapter numbers: we start at 0 with the three introductory articles. Chapter 1 covers builds and CMake (CMake Fundamentals in the sidebar). This is chapter 2, Dependencies and Package Management, and the numbering continues from here.
 
 This article is a map. It answers one question: to bring someone else's library into your project, what routes are there, what does each look like, and what do you ask when choosing. For each route we give its role and a small look at the real thing; the full usage of any one of them is not taught here. The example is still fmt, our running example through the introduction and chapter 1, and we'll keep using it.
 
 ## Where the trouble comes from
 
-The groundwork was laid back in [From one file to a project][intro-one]. A library is two separate halves: the headers go to the compiler, the binary goes to the linker. In that article we built, with our own hands, one incident of the halves not matching: greet-new's header gained an overload that takes two arguments, the library was still built from the old source, the compile step said not a word, and the undefined reference only showed up at link time. If a library's two halves are out of sync, the error waits until the last link in the chain to appear.
+We saw the basics in [From a single file to using a library][intro-one]. A library comes in two halves: the compiler reads the headers and the linker uses the binary. We deliberately mismatched the two in `greet-new` by adding a two-argument overload to the header but keeping the library built from the old source. The compiler didn't complain. With the two halves out of sync, we didn't see the `undefined reference` until the very last step, linking.
 
-On the fmt side, back in the introduction we used the copy installed on the system, and we never asked who installed it. The header's FMT_VERSION is 120200, the library file is called libfmt.so.12.2.0, and the two halves line up because whoever installed the package installed both at once. Change machines and the library might not be installed at all, or a different version might be. [A C++ Project from Code to Delivery][intro-two] files all this under the dependency link and says they're themselves a thing you have to manage.
+When we used fmt in the introduction, we never asked who had installed it on the system. The header defines `FMT_VERSION` as 120200 and the library file is called `libfmt.so.12.2.0`. They match because whoever installed the package installed both halves together. Another machine might have a different version or none at all. As we saw in [A C++ Project from Code to Delivery][to-delivery], keeping track of all this is a job in its own right: dependency management.
 
 Bring it down to actually hooking up a library ourselves and the things to manage come to three questions: where the library comes from, what version it is, and who guarantees the two halves match. Chapter 2 walks along these three questions. This article spreads the first one's answer out as a map, takes a look at how to read version numbers for the second, and shows how the third has an answer on each route. With the three questions in hand, you'll know what to ask when choosing a route.
 
@@ -64,7 +64,7 @@ The first one, installed system-wide. It comes from the distro's package manager
 
 The system route has one more thing to spell out. Some distros split the runtime library and the development headers into two packages, the development half carrying a -dev or -devel suffix; if you've only installed the runtime, the headers aren't on the machine and `find_package` can't find them either. The day a package goes missing, the first thing to check is whether it's installed and whether all of it is installed; [Dependencies and the C++ standard][find-package] lists the troubleshooting path.
 
-Next, source in tree. You copy the library's source into your own repo and compile it alongside your own code. We used its smallest form long ago: `greet.cpp` and `main.cpp` handed to `g++` together, exactly how [From one file to a project][intro-one] got running, the only difference being that both files came from our own hands. The example project in chapter 1's [The target mental model][target-model] did the same thing: the fmt/ directory in that project holds a minimal stand-in implementation of a third-party library, used as a library and compiled along with the project. Keeping the two halves in sync is a freebie on this route: both halves come from the same source. The price is just as plain: the repo carries the library's entire source, upgrading means fetching the new version yourself, swapping out the old one, and verifying it yourself afterwards.
+Another option is to keep the library's source in your repository and compile it alongside your own code. We saw the simplest case in [From a single file to using a library][intro-one], when we passed `greet.cpp` and `main.cpp` to `g++` together. The only difference was that we wrote both files ourselves. In chapter 1's [The target mental model][target-model], the `fmt/` directory held a minimal stand-in for a third-party library that we built along with the project. The two halves match automatically because they come from the same source. The trade-off is that your repository carries the entire library source. To upgrade, you have to fetch the new version, replace the old one, and verify the result yourself.
 
 Another one, fetched at build time. CMake ships a module called FetchContent; here's the line from the manual that gives its role:
 
@@ -193,7 +193,7 @@ README.md
 src
 ```
 
-CMakeLists.txt, include, src, doc, this is what the fmt repo looks like in full. The introduction [From one file to a project][intro-one] counted it at the end: 148 files on the default branch. fmt-build is fmt's build tree; go back to the build output and those paths prefixed `_deps/fmt-build` point at it. fmt-subbuild is a sub-build that exists purely to drive the fetching; once it's done it rests. All three directories are under build/, and the out-of-source build discussed in [Modern CMake project structure][project-structure] is unbroken: fmt's fetched source and products stay inside the build tree.
+`CMakeLists.txt`, `include`, `src`, `doc`… That's the full fmt repository. We counted 148 files on its default branch at the end of [From another machine to delivery][intro-two]. The paths starting with `_deps/fmt-build` in the build output point to `fmt-build`, fmt's build tree. The only job of `fmt-subbuild` is to fetch the source. All three directories live under `build/`, so we still have the out-of-source build we discussed in [Modern CMake project structure][project-structure]. Both the fetched source and the build artifacts stay in the build tree.
 
 Let's not touch anything and configure once more:
 
@@ -341,7 +341,8 @@ If you want to do more, change `GIT_TAG 12.2.1` to 12.2.0, delete the build dire
 - [semver.org, Semantic Versioning 2.0.0][semver]. The three original lines on what each segment means are quoted from rules 6, 7, and 8.
 
 [intro-one]: ../chapter00-engineering-intro/01-from-one-file-to-a-project.md
-[intro-two]: ../chapter00-engineering-intro/03-from-code-to-delivery.md
+[intro-two]: ../chapter00-engineering-intro/02-from-another-machine-to-delivery.md
+[to-delivery]: ../chapter00-engineering-intro/03-from-code-to-delivery.md
 [find-package]: ../chapter01-cmake-fundamentals/03-find-package-and-cxx-standard.md
 [target-model]: ../chapter01-cmake-fundamentals/02-target-and-usage-requirements.md
 [project-structure]: ../chapter01-cmake-fundamentals/05-modern-project-structure.md

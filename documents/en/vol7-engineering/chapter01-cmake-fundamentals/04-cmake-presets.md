@@ -13,21 +13,21 @@ platform: host
 cpp_standard: [17, 20]
 reading_time_minutes: 16
 prerequisites:
-  - What is CMake — the two-stage pipeline of a build system generator
-  - The target mental model — treat a target as an object, PUBLIC/PRIVATE/INTERFACE are usage requirements
+  - "vol7 ch00 01: What is CMake — the two-stage pipeline of a build system generator"
+  - "vol7 ch00 02: The target mental model — treat a target as an object, PUBLIC/PRIVATE/INTERFACE are usage requirements"
 related:
   - "Cross-compilation and a Simple Guide to CMake"
   - "Guide to Common Compiler Options"
-translation:
-  source: documents/vol7-engineering/chapter01-cmake-fundamentals/04-cmake-presets.md
-  source_hash: 34d2e0104aa9f717248b0dc6c774b7107e159b95f4f0655ff8040d927858d6f0
-  translated_at: '2026-11-22T16:43:36+00:00'
-  engine: glm-5.3-refresh
-  token_count: 11357
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol7-engineering/chapter01-cmake-fundamentals/04-cmake-presets.md
+  source_hash: 7db1b2c71e56b069f89f4c53973746854e1460966df0bca8b7b828659d3200b6
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 3378
 ---
 
 # CMakePresets.json — from the old cmake -D way to reproducible --preset builds
@@ -43,7 +43,7 @@ cmake -B build -G Ninja \
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 ```
 
-Once a command gets this long, problems start. We have stepped on this one ourselves: we copied `CMAKE_BUILD_TYPE` as `CMAKE_BUILD-TYPE`, configure did not report an error, silently ran an empty configuration, and the binary that came out carried a pile of debug symbols; colleagues kept asking each other "what did you fill in for the vcpkg path"; in CI the command got embedded into YAML, and changing one option turned a whole PR red. CMake 3.19 introduced `CMakePresets.json`, which consolidates the `-D` flags, the generator choice, and the build directory scattered across the command line into a single JSON file, and the command finally slims down to one line: `cmake --preset debug`. This article covers how to use it, and how it hooks up with the vcpkg toolchain and VSCode CMake Tools.
+Long commands are easy to get wrong. I once typed `CMAKE_BUILD-TYPE` instead of `CMAKE_BUILD_TYPE`. CMake configured the project without an error, quietly left the build type empty, and I ended up with a binary full of debug symbols. Colleagues kept asking one another, “What did you put for the vcpkg path?” In CI, once we'd embedded the command in YAML, changing a single option could turn a whole PR red. CMake 3.19 introduced `CMakePresets.json`, which collects the `-D` flags, generator choice, and build directory in one JSON file. The command shrinks to `cmake --preset debug`. We'll see how to use presets with the vcpkg toolchain and CMake Tools for VS Code.
 
 ## Why presets: four pain points of the old -D way
 
@@ -227,9 +227,9 @@ One `CMakePresets.json`, two presets, two independent build trees, two binaries 
 CMake's answer is `CMakeUserPresets.json`. It sits in the same directory as `CMakePresets.json`, has exactly the same structure, but its semantics are "personal override":
 
 ```text
-项目根/
-├── CMakePresets.json        # 进 git,团队共享
-├── CMakeUserPresets.json    # 进 .gitignore,只在本机
+project-root/
+├── CMakePresets.json        # Commit to Git for the whole team to use
+├── CMakeUserPresets.json    # Add to .gitignore to keep it local
 ├── CMakeLists.txt
 └── ...
 ```

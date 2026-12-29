@@ -12,11 +12,11 @@ difficulty: intermediate
 platform: host
 prerequisites:
   - "Deep Dive into map and set: Red-Black Trees, Heterogeneous Lookup, and Node Handles"
-  - "How flat_map differs from map: two arrays, proxy references, and no node handles"
+  - "What flat_map Does Differently from map: Two Arrays, Proxy References, and No Node Handles"
 reading_time_minutes: 10
 related:
   - "New Standard Containers: flat_map, inplace_vector, and mdspan"
-  - "How flat_map differs from map: two arrays, proxy references, and no node handles"
+  - "What flat_map Does Differently from map: Two Arrays, Proxy References, and No Node Handles"
 cpp_standard: [23]
 contributors:
   - github: Charliechen114514
@@ -26,15 +26,15 @@ contributors:
       en: "Article writing and ongoing maintenance"
 translation:
   source: documents/vol3-standard-library/containers/flat-containers/09-custom-underlying-container.md
-  source_hash: 45e14bc3ec7a4cc03ebdd58d5f95b5f7da22f1fabaec459aece9eb607e94b416
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 5244
+  source_hash: 2cbd84ea79bc79722c8577096aca73b2135e4b8728ff12076f3a2ebecf768e30
+  translated_at: '2026-12-29T06:41:33+00:00'
+  engine: anthropic
+  token_count: 5285
 ---
 
 # Replacing the Underlying Containers of a flat Container: KeyContainer and MappedContainer
 
-[The previous article](08-why-container-adaptor.md) explained why `flat_map` is an adaptor. Earlier, in [How flat_map differs from map](07-flat-map-vs-map-differences.md), we saw that the keys and values of `flat_map` live in two separate `std::vector`s, and `keys()` and `values()` hand them out. The types of those two vectors are not fixed; the declaration on cppreference has five template parameters:
+[The previous article](08-why-container-adaptor.md) explained why `flat_map` is an adaptor. Earlier, in [How flat_map differs from map](07-flat-map-vs-map-differences.md), we saw that the keys and values of `flat_map` live in two separate `std::vector`s, and `keys()` and `values()` hand them out. Neither container has to be a `vector`. The declaration on cppreference <RefLink :id="1" preview="cppreference, std::flat_map" /> has five template parameters:
 
 ```cpp
 template<
@@ -50,7 +50,7 @@ template<
 
 ## What the underlying container must satisfy
 
-The cppreference page for [`std::flat_map`](https://en.cppreference.com/w/cpp/container/flat_map) lists four requirements for `KeyContainer` and `MappedContainer`, and the [`std::flat_set` page](https://en.cppreference.com/w/cpp/container/flat_set) lists the same set for `KeyContainer`. Here they are:
+The cppreference page for `std::flat_map` <RefLink :id="1" preview="cppreference, std::flat_map" /> lists four requirements for `KeyContainer` and `MappedContainer`. The `std::flat_set` page <RefLink :id="2" preview="cppreference, std::flat_set" /> lists the same requirements for `KeyContainer`. Here they are:
 
 - The type must be a sequence container (SequenceContainer).
 - Its iterator must satisfy `LegacyRandomAccessIterator`, or meet the requirements of the `random_access_iterator` concept.
@@ -63,7 +63,7 @@ Below, let's swap in a few containers one at a time, checking each against the f
 
 ## Swapping in std::deque
 
-The smoothest case I tried was `std::deque`. We replace both underlying containers by filling in the fourth and fifth template parameters:
+`std::deque` is the simplest case. Let's replace both underlying containers by filling in the fourth and fifth template parameters:
 
 <OnlineCompilerDemo
   title="flat_map with deque as the underlying container"
@@ -106,7 +106,7 @@ keys() 返回 const deque<int>&: 1
 插 1000 个后 size=1000 at(999)=999
 ```
 
-I deliberately printed two extra lines in the output. The second line tells you that `M::key_container_type` is the `std::deque<int>` you put in; this member type alias is mandated by the standard, and using it to deduce types in generic code is safer than counting template parameters yourself. The third line is the return type of `keys()`, `const std::deque<int>&`, with `const`. The cppreference [`keys()` page](https://en.cppreference.com/w/cpp/container/flat_map/keys) states it clearly: there is only one overload, the `const` one, returning a constant reference to the underlying key container. Once you have the underlying container you can only look at it and read it; sneaking an out-of-order key in through `push_back` will not compile. That is how the adaptor guards its sorted invariant.
+Notice the two extra lines of output. The second line tells us that `M::key_container_type` is the `std::deque<int>` we supplied. The standard specifies this member type alias, so using it to deduce types in generic code is safer than counting template parameters yourself. The third line gives the return type of `keys()`: `const std::deque<int>&`. Note the `const`. The cppreference page for `keys()` <RefLink :id="3" preview="cppreference, std::flat_map::keys" /> makes this explicit: there's only one overload, the `const` one, and it returns a const reference to the underlying key container. That gives you read-only access. Trying to `push_back` an out-of-order key through that reference won't compile. That's how the adaptor keeps the keys sorted.
 
 ## The two underlying containers can have different types
 
@@ -147,7 +147,9 @@ $ ./a_diff
 
 Choosing the types separately is useful in real projects. Keys are usually small, trivially copyable types, and keeping them in a contiguous `vector` is friendliest to binary search. Values may be large strings or objects with heap memory; if you care more about the cost of insertion and deletion at either end, or do not want a large contiguous block moved around repeatedly, the standard allows you to use a `deque` for the value container. As for whether performance goes up or down after the swap, I did not measure it in this article and won't judge on your behalf.
 
-## std::string as the underlying container: the value_type requirement is watching
+<StructureTrace kind="mixed" />
+
+## std::string as the underlying container: how value_type limits the choice
 
 `std::string` is also a sequence container with random-access iterators, so it can serve as `KeyContainer`. But the fourth requirement blocks it right here: `std::string`'s `value_type` is `char`, so this only works when `Key` is `char` as well. Let's try both spellings.
 
@@ -221,7 +223,7 @@ $ g++ -std=c++23 -o c_string_key c_string_key.cpp
   • ‘class std::__cxx11::basic_string<char>’ is not the same as ‘char’
 ```
 
-libstdc++ puts a `static_assert` inside the class template, so the ill-formed case cppreference talks about reaches the compiler as the `static assertion failed` line above, and the message tells you directly that `string` and `char` do not match. The same assertion exists on the `MappedContainer` side; I wrote another file `c_mapped_string.cpp` that declares `std::flat_map<std::string, int, std::less<std::string>, std::vector<std::string>, std::string> m;` and leaves only `m.emplace(std::string("a"), 1);` in `main`:
+libstdc++ puts a `static_assert` inside the class template, so the ill-formed case cppreference talks about reaches the compiler as the `static assertion failed` line above, and the message tells you directly that `string` and `char` do not match. The same assertion applies to `MappedContainer`. In a separate file, `c_mapped_string.cpp`, declare `std::flat_map<std::string, int, std::less<std::string>, std::vector<std::string>, std::string> m;` and leave only `m.emplace(std::string("a"), 1);` in `main`:
 
 ```terminal
 $ g++ -std=c++23 -o c_mapped_string c_mapped_string.cpp
@@ -269,7 +271,7 @@ a_list.cpp:6:13:   required from here
 ...
 ```
 
-I put the compile command on the first line of the block; after the ellipsis there are more errors of the same kind, running through line 479. Look at where the errors appear: inside the standard library header `<flat_set>`, from line 446 down, and GCC also flags your call site `s.insert(1);`. The adaptor needs subscripting and iterator subtraction internally, and `list`'s iterators have neither, so compilation fails. At the standard level this is a failure to meet the random-access iterator requirement; at the compiler level it shows up as `operator[]` and `operator-` not being found. If you write your own underlying container later, you can check errors coming from deep inside a standard library header against the four requirements listed above.
+The first line of the block shows the compile command. After the ellipsis there are more errors of the same kind, running through line 479. Look at where the errors appear: inside the standard library header `<flat_set>`, from line 446 down, and GCC also flags your call site `s.insert(1);`. The adaptor needs subscripting and iterator subtraction internally, and `list`'s iterators have neither, so compilation fails. At the standard level this is a failure to meet the random-access iterator requirement; at the compiler level it shows up as `operator[]` and `operator-` not being found. If you write your own underlying container later, you can check errors coming from deep inside a standard library header against the four requirements listed above.
 
 ## Swapping in fixed-capacity std::array: can look up, cannot modify
 
@@ -317,7 +319,7 @@ $ g++ -std=c++23 -o c_array_insert c_array_insert.cpp
 /usr/include/c++/16/flat_set:483:26: error: ‘using std::_Flat_set_impl<int, std::less<int>, std::array<int, 4>, false>::container_type = struct std::array<int, 4>’ {aka ‘struct std::array<int, 4>’} has no member named ‘insert’
 ```
 
-`s.erase(1)` behaves the same; I saved a separate `c_array_erase.cpp`, replaced the last line with `s.erase(1);`, and compiled again:
+The same goes for `s.erase(1)`. Let's save a copy as `c_array_erase.cpp`, replace the last line with `s.erase(1);`, and compile again:
 
 ```terminal
 $ g++ -std=c++23 -o c_array_erase c_array_erase.cpp
@@ -332,7 +334,7 @@ The following is only a direction; I have not verified it on a development board
 If you really want a flat container on an embedded target that can insert and erase, has a capacity limit, and does not touch the heap, the underlying container must provide `insert` and `erase` itself and have random-access iterators. `std::array` has no `insert` or `erase`, so it fails the first condition. C++26's `std::inplace_vector` is designed in that direction in its interface, but I have not compile-verified its combination with `flat_set` in this article and cannot say it definitely works. If you have a fixed-capacity vector at hand — one you wrote yourself or a `static_vector`-style third-party one — go through the four requirements above item by item and use the two failing examples `a_list.cpp` and `c_array_insert.cpp` from this article as reference; you'll know whether it can be plugged in.
 :::
 
-The cppreference `flat_set` page mentions memory consumption in its list of advantages: for small objects, flat containers use less memory than other adaptors; for large objects it depends on whether `KeyContainer::shrink_to_fit()` is available. The page only goes as far as comparing; it does not say the capacity shrinks automatically after erasing elements. I tried a `flat_map` with the default `vector` underlying container on libstdc++:
+The cppreference page for `flat_set` <RefLink :id="2" preview="cppreference, std::flat_set" /> lists memory consumption among its advantages. For small objects, flat containers use less memory than other adaptors. For large objects, the savings depend on whether `KeyContainer::shrink_to_fit()` is available. That's a comparison, not a promise that capacity shrinks automatically after erasure. Let's try a `flat_map` with the default `vector` storage on libstdc++:
 
 <OnlineCompilerDemo
   title="The underlying container's capacity does not shrink after erase"
@@ -365,15 +367,35 @@ erase 前 keys().capacity()=1024
 erase 一个后 size=999 keys().capacity()=1024
 ```
 
-`vector` clearly has `shrink_to_fit()`, but the adaptor on this machine does not call it for you after `erase`, and the capacity is still 1024. If you care about memory after erasing, you have to do it yourself; you cannot expect the adaptor to do it automatically.
+Even though `vector` has `shrink_to_fit()`, the libstdc++ adaptor didn't call it for us after `erase`. Capacity stayed at 1024. If you want to reclaim memory after erasing elements, you'll need to do it yourself. You can't rely on the adaptor to do it automatically.
 
 ## The examples in this article
 
-The examples fall into two groups. Five run: `b_deque_keys.cpp`, `a_diff.cpp`, `c_string_char.cpp`, `c_array_ro.cpp`, `d_shrink.cpp`. Five fail to compile: `c_string_key.cpp`, `c_mapped_string.cpp`, `a_list.cpp`, `c_array_insert.cpp`, `c_array_erase.cpp`; of these, `c_mapped_string.cpp`, `c_array_insert.cpp`, and `c_array_erase.cpp` are not shown as separate code blocks, and the change is described in the text. I hit three kinds of errors while swapping underlying containers: `static assertion failed`, `no match for 'operator[]'`, and `has no member named 'insert'`. If you run into them later when swapping your own, you'll know which requirement was not met.
+The examples fall into two groups. Five run: `b_deque_keys.cpp`, `a_diff.cpp`, `c_string_char.cpp`, `c_array_ro.cpp`, `d_shrink.cpp`. Five fail to compile: `c_string_key.cpp`, `c_mapped_string.cpp`, `a_list.cpp`, `c_array_insert.cpp`, `c_array_erase.cpp`; of these, `c_mapped_string.cpp`, `c_array_insert.cpp`, and `c_array_erase.cpp` are not shown as separate code blocks, and the change is described in the text. Changing the underlying container can lead to three kinds of errors: `static assertion failed`, `no match for ‘operator[]'`, and `has no member named 'insert'`. If you run into them later when swapping your own, you'll know which requirement was not met.
 
-## References
-
-- [std::flat_map — cppreference](https://en.cppreference.com/w/cpp/container/flat_map) (template parameter requirements, member types `key_container_type` / `mapped_container_type`)
-- [std::flat_set — cppreference](https://en.cppreference.com/w/cpp/container/flat_set) (`KeyContainer` requirements, advantages and disadvantages list)
-- [std::flat_map::keys — cppreference](https://en.cppreference.com/w/cpp/container/flat_map/keys) (`keys()` has only the `const` overload)
-- [P0429: flat_map proposal page, wg21](https://wg21.link/p0429) (links to each revision)
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::flat_map"
+    publisher="cppreference.com"
+    chapter="Template parameter requirements and the key_container_type and mapped_container_type member types"
+    url="https://en.cppreference.com/w/cpp/container/flat_map"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::flat_set"
+    publisher="cppreference.com"
+    chapter="KeyContainer requirements and the lists of advantages and disadvantages"
+    url="https://en.cppreference.com/w/cpp/container/flat_set"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::flat_map::keys"
+    publisher="cppreference.com"
+    chapter="The only overload of keys() is const"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/keys"
+  />
+</ReferenceCard>

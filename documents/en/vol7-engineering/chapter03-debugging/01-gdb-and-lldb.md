@@ -14,34 +14,34 @@ cpp_standard: [20]
 reading_time_minutes: 20
 prerequisites:
   - "vol7 ch02 02: FetchContent and CPM.cmake"
-  - "vol7 engineering-intro 01: From one file to a project"
-  - "vol7 engineering-intro 02: A C++ Project from Code to Delivery"
+  - "vol7 engineering-intro 01: From a single file to using a library"
+  - "vol7 engineering-intro 03: A C++ Project from Code to Delivery"
   - "vol7 ch00 04: CMakePresets.json — from the old cmake -D way to reproducible --preset builds"
   - "vol7 ch00 05: Modern CMake project structure — where directories go and how to split CMakeLists"
 related:
   - "A C++ Project from Code to Delivery"
   - "CMakePresets.json — from the old cmake -D way to reproducible --preset builds"
-translation:
-  source: documents/vol7-engineering/chapter03-debugging/01-gdb-and-lldb.md
-  source_hash: 919a66e6069ffc473f1f1b9fdaef09adafb747b6e600eafbef73df32a0461c0b
-  translated_at: '2026-12-03T16:15:27+00:00'
-  engine: deepseek-flash
-  token_count: 7177
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol7-engineering/chapter03-debugging/01-gdb-and-lldb.md
+  source_hash: 4edaecb8d3d88ca472871cf5826e9141d5ed169862d65598d958795bcc92845e
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 5824
 ---
 
 # GDB and LLDB
 
-In chapter 2 we got someone else's library into the project, pulling fmt down with FetchContent and compiling it alongside our own code ([FetchContent and CPM.cmake][fetch-cpm]). Let me sort out the chapter numbering here: this volume's chapters start at 0, chapter 0 holds the two introduction articles, chapter 1 covers builds and CMake, chapter 2 covers dependencies and package management, and chapter 3 — the one this article sits in — covers debugging. When the program behaves differently from what you intended, or just dies, the reason is buried inside the running program, and the tools in this chapter are what dig it out.
+In chapter 2 we brought a third-party library into our project by fetching fmt with FetchContent and compiling it alongside our own code ([FetchContent and CPM.cmake][fetch-cpm]). Here's where we are in the volume: chapter 0 consists of three introductory articles, chapter 1 covers builds and CMake, and chapter 2 covers dependencies and package management. Now we're in chapter 3, Debugging. When a program doesn't behave as expected or crashes outright, the tools in this chapter help us look inside the running program to find out why.
 
 This article is the entry point for the chapter. We'll take two broken little programs and run GDB through its paces: what a program has to look like before the debugger can swallow it, how to set a breakpoint, how to look at a variable, how to grab a function's return value, how to dig the call stack out after a crash. Beyond GDB there's a sibling tool, LLDB, and we'll be clear about where it sits and how its commands correspond. By the end of this article you'll have a working set of debugging moves for single-threaded programs.
 
 ## print can say it's wrong, not why
 
-The sort of defect a debugger exists for, we saw one in the introductions ([From one file to a project][intro-one]). In greet.cpp the `"你好，"` had been swapped for `"你好 "` — the fullwidth comma turned into a space. The interface didn't change, `-Wall -Wextra` were both on, the compiler said nothing, and the program ran as usual. test_greet reported it as wrong, and its output looked like this:
+We saw just the kind of bug a debugger can help with in [From another machine to delivery][intro-one]. In `greet.cpp`, we changed `"你好，"` to `"你好 "`, replacing the full-width comma with a space. The interface stayed the same, the compiler didn't complain even with `-Wall -Wextra`, and the program ran as usual. But `test_greet` caught the error:
 
 ```terminal
 $ ./test_greet
@@ -310,7 +310,7 @@ Let's go look at how LLDB's own homepage positions it; the line is:
 
 > LLDB is a next generation, high-performance debugger.
 
-In translation: LLDB is a next-generation, high-performance debugger. LLDB comes out of the LLVM project. In the introductions we compared `clang++` against `g++` ([From one file to a project][intro-one]), and the chapter 1 [CMakePresets.json][presets] article mentioned clangd — both are tools from that project, and LLDB is the one it keeps for debugging. Its homepage and docs live at lldb.llvm.org; the llvm in the domain is exactly the project's name, and there's an entry in the references.
+LLDB is a next-generation, high-performance debugger from the LLVM project. We've already met two other LLVM tools: we compared `clang++` with `g++` in [From another machine to delivery][intro-one], and chapter 1's [CMakePresets.json][presets] article mentioned clangd. LLDB handles debugging. You'll find its home page and documentation at lldb.llvm.org, with the project name right in the domain. There's a link in the references.
 
 For how the commands correspond, let's go to LLDB's docs, where one page lists them: it's called GDB to LLDB command map, and the page opens with this sentence:
 
@@ -356,7 +356,7 @@ If you want more hands-on work, both directions are worth a try. Add u to the co
 - [GDB manual, Startup][gdb-startup] — .gdbinit is the initialization file GDB reads at startup; that sentence comes from here.
 
 [fetch-cpm]: ../chapter02-dependencies/02-fetchcontent-and-cpm.md
-[intro-one]: ../chapter00-engineering-intro/01-from-one-file-to-a-project.md
+[intro-one]: ../chapter00-engineering-intro/02-from-another-machine-to-delivery.md
 [intro-two]: ../chapter00-engineering-intro/03-from-code-to-delivery.md
 [presets]: ../chapter01-cmake-fundamentals/04-cmake-presets.md
 [ch03-index]: index.md

@@ -8,10 +8,10 @@ tags:
   - intermediate
 translation:
   source: documents/vol4-advanced/index.md
-  source_hash: 21a295bd53bf6707d4e09b90f2b8835d7f0333a5e305a5f04fde9337a0cb79c0
-  translated_at: '2026-09-26T02:52:46+00:00'
+  source_hash: b64a100b832ea9be8f443cdef676e009f80f39a1fc651cb5afbb58b3c9e5bc38
+  translated_at: '2026-12-29T06:36:31+00:00'
   engine: anthropic
-  token_count: 250
+  token_count: 389
 ---
 
 # Volume IV: Advanced Topics

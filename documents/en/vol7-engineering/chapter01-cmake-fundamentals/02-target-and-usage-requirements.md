@@ -13,27 +13,27 @@ platform: host
 cpp_standard: [17, 20]
 reading_time_minutes: 20
 prerequisites:
-  - "What is CMake — the two-stage pipeline of a build system generator"
+  - "vol7 ch00 01: What is CMake — the two-stage pipeline of a build system generator"
 related:
   - "Cross-compilation and a Simple Guide to CMake"
   - "Guide to Common Compiler Options"
-translation:
-  source: documents/vol7-engineering/chapter01-cmake-fundamentals/02-target-and-usage-requirements.md
-  source_hash: e7914866126d7adb4d71137e2d17ce965af46d82f4105c2bc1bce1b5fe1b9e8d
-  translated_at: '2026-11-23T01:12:08+00:00'
-  engine: glm-5.3-fence-fix
-  token_count: 13204
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol7-engineering/chapter01-cmake-fundamentals/02-target-and-usage-requirements.md
+  source_hash: 9e52984b0036dd7395d71acf3b0dad0011d945483064bd7d6731c9ce44cafac6
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 4267
 ---
 
 # The target mental model — treat a target as an object, PUBLIC/PRIVATE/INTERFACE are usage requirements
 
 In the previous article we got a minimal project running; `CMakeLists.txt` contained exactly one line of real work — `add_executable(hello main.cpp)`. We never gave a name to the thing that one line created. This article hands that name over: **target**.
 
-The word target shows up over and over in the official CMake docs, gets crowned the number-one concept in every "modern CMake" tutorial, and the community even has a catchphrase for it: think in targets, not variables. Why does modern CMake lift it so high, and why is the `include_directories()` you copied out of an old tutorial already an anti-pattern? This article works it through to the bottom. This is the watershed between modern CMake and old-style CMake — cross it, and no `CMakeLists.txt` you read afterwards will feel like reciting incantations.
+The word *target* comes up constantly in the CMake documentation. Every “modern CMake” tutorial puts it front and center, and the community even has a saying: “Think in targets, not variables.” Why do targets matter so much, and why is the `include_directories()` you picked up from an old tutorial now an anti-pattern? That's what we'll work through here. Once you see how modern CMake differs from the old approach, reading a `CMakeLists.txt` will stop feeling like reciting incantations.
 
 ## Treat a target as an object
 
@@ -92,10 +92,10 @@ Definitions alone are not enough; let's drop down to code. The project below has
 
 namespace mylib {
 
-/// @brief 把问候语格式化成带前缀的字符串
-/// @note  返回类型用 std::string —— 这是 mylib 公开 API 的一部分,
-///        下游 app 也必须看到完整的 std::string 定义,
-///        所以 <string> 对应的 include 路径属于 INTERFACE 需求
+/// @brief Format the greeting as a string with a prefix.
+/// @note  The return type, std::string, is part of mylib's public API.
+///        The downstream app also needs the full definition of std::string,
+///        so the include path for <string> is an INTERFACE requirement.
 std::string make_greeting(const std::string& name);
 
 }  // namespace mylib
@@ -111,8 +111,8 @@ std::string make_greeting(const std::string& name);
 namespace mylib {
 
 std::string make_greeting(const std::string& name) {
-    // fmt 是 mylib 内部实现细节,公开头文件 mylib.h 里看不到 fmt 的痕迹
-    // 所以下游根本不需要知道 fmt 的存在 —— 这正是 fmt 应当为 PRIVATE 的理由
+    // fmt is an implementation detail of mylib. Its public header, mylib.h, never mentions fmt.
+    // Consumers need not know about fmt, which is why the dependency should be PRIVATE.
     return fmt::format("hello, {}!", name);
 }
 
@@ -214,7 +214,7 @@ Once target privacy makes sense, look back at old-style CMake and it becomes obv
 Old-style CMake uses directory-level, global commands:
 
 ```cmake
-# 老式 CMake 写法,现代项目里见一次就该重构
+# Old-style CMake. Refactor this whenever you see it in a modern project.
 include_directories(include)
 include_directories(fmt)
 add_definitions(-DUSE_FMT)
@@ -232,11 +232,11 @@ Modern CMake solves both problems with target-level commands. `target_include_di
 Side by side:
 
 ```cmake
-# 老式(目录级,全局污染)
+# Old style: directory-wide settings affect unrelated targets
 include_directories(include)
 add_definitions(-DMYLIB_EXPORTS)
 
-# 现代(target 级,边界清晰)
+# Modern style: each setting has a clear target
 target_include_directories(mylib PUBLIC include)
 target_compile_definitions(mylib PRIVATE MYLIB_EXPORTS)
 ```
@@ -255,14 +255,14 @@ Let's assemble everything from above. We will use a complete, runnable project t
 02-target/
 ├── CMakeLists.txt
 ├── fmt/
-│   ├── fmt.h          # 模拟第三方库的极简实现
+│   ├── fmt.h          # Minimal stand-in for a third-party library
 │   └── fmt.cpp
 ├── include/
 │   └── mylib/
-│       └── mylib.h    # mylib 公开头文件
+│       └── mylib.h    # Public header for mylib
 ├── src/
-│   └── mylib.cpp      # mylib 实现
-└── main.cpp           # app 可执行
+│   └── mylib.cpp      # Implementation of mylib
+└── main.cpp           # Source for the app executable
 ```
 
 The complete `CMakeLists.txt`:
@@ -275,22 +275,22 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# fmt:仅在本工程内部使用的极简"第三方库",真实工程会换成 find_package(fmt REQUIRED)
+# fmt: a minimal stand-in for this example. In a real project, use find_package(fmt REQUIRED).
 add_library(fmt STATIC fmt/fmt.cpp)
 target_include_directories(fmt PUBLIC fmt)
 
-# mylib:对外暴露的库,公开头文件 include/mylib/mylib.h 用了 std::string
+# mylib: the library we expose. Its public header include/mylib/mylib.h uses std::string.
 add_library(mylib STATIC src/mylib.cpp)
 target_include_directories(mylib PUBLIC include)
-# fmt 在这里写成 PRIVATE —— mylib.cpp 内部要用,但 mylib.h 完全不暴露 fmt
+# fmt is PRIVATE because mylib.cpp uses it but mylib.h doesn't expose it.
 target_link_libraries(mylib PRIVATE fmt)
 
-# app:下游可执行,只链接 mylib,对 fmt 一无所知
+# app: a downstream executable that links only to mylib and knows nothing about fmt.
 add_executable(app main.cpp)
 target_link_libraries(app PRIVATE mylib)
 ```
 
-Read this config bottom-up and the intent comes into focus. `app` declares only "I link `mylib`" — nothing else. `mylib` exposes its own `include` directory as PUBLIC, so downstream gets that path automatically when linking; it locks `fmt` into PRIVATE, so downstream had better not find out `fmt` is in use. `fmt` itself exists as a STATIC library in its own right, with the include path as its own PUBLIC (so `mylib` picks up the `fmt.h` path when linking it).
+Try reading this configuration from the bottom up. All `app` declares is that it links to `mylib`. The `include` directory of `mylib` is PUBLIC, so anything that links to it automatically gets that path. Its dependency on `fmt` is PRIVATE, so consumers don't need to know it uses `fmt`. The STATIC library `fmt` makes its own include path PUBLIC, which is how `mylib` gets the path to `fmt.h` when it links to `fmt`.
 
 Three commands bring the project up:
 

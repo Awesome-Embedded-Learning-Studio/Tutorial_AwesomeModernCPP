@@ -36,7 +36,7 @@
           :class="{ 'is-active': displayKind !== 'arm' }"
           @click="switchSourceKind('default')"
         >
-          源码
+          {{ t('源码', 'Source') }}
         </button>
         <button
           type="button"
@@ -44,7 +44,7 @@
           :class="{ 'is-active': displayKind === 'arm' }"
           @click="switchSourceKind('arm')"
         >
-          ARM 精简源码
+          {{ t('ARM 精简源码', 'Minimal ARM source') }}
         </button>
       </div>
 
@@ -61,11 +61,11 @@
         v-if="sourceLoadState === 'loading' || sourceLoadState === 'error'"
         class="online-compiler-demo__source-hint"
       >
-        {{ sourceLoadState === 'error' ? '源码加载失败，可点上方源码链接查看' : '加载源码中…' }}
+        {{ sourceHint }}
       </p>
 
       <button class="online-compiler-demo__cta" type="button" @click="openModal">
-        <span class="online-compiler-demo__cta-text">动手试一试</span>
+        <span class="online-compiler-demo__cta-text">{{ t('动手试一试', 'Try it yourself') }}</span>
         <span class="online-compiler-demo__cta-arrow" aria-hidden="true">→</span>
       </button>
     </div>
@@ -91,7 +91,7 @@
             <button
               class="online-compiler-demo__modal-close"
               type="button"
-              aria-label="关闭"
+              :aria-label="t('关闭', 'Close')"
               @click="closeModal"
             >✕</button>
           </div>
@@ -105,7 +105,7 @@
             :class="{ 'is-active': displayKind !== 'arm' }"
             @click="switchSourceKind('default')"
           >
-            源码
+            {{ t('源码', 'Source') }}
           </button>
           <button
             type="button"
@@ -113,7 +113,7 @@
             :class="{ 'is-active': displayKind === 'arm' }"
             @click="switchSourceKind('arm')"
           >
-            ARM 精简源码
+            {{ t('ARM 精简源码', 'Minimal ARM source') }}
           </button>
         </div>
 
@@ -148,7 +148,7 @@
           v-if="!editorOpen && (sourceLoadState === 'loading' || sourceLoadState === 'error')"
           class="online-compiler-demo__source-hint"
         >
-          {{ sourceLoadState === 'error' ? '源码加载失败，可点上方源码链接查看' : '加载源码中…' }}
+          {{ sourceHint }}
         </p>
 
         <div v-if="editorOpen" class="online-compiler-demo__editor-actions">
@@ -158,14 +158,14 @@
             :disabled="Boolean(activeAction)"
             @click="resetEditor"
           >
-            还原源码
+            {{ t('还原源码', 'Reset source') }}
           </button>
           <button
             class="online-compiler-demo__button online-compiler-demo__button--secondary"
             type="button"
             @click="closeEditor"
           >
-            保存并收起
+            {{ t('保存并收起', 'Save and close editor') }}
           </button>
         </div>
       </div>
@@ -174,7 +174,7 @@
         <div class="online-compiler-demo__meta">
           <span v-for="action in actions" :key="action.id">
             {{ action.label }}: {{ action.compiler }} {{ action.options }}
-            <template v-if="action.id === 'arm-asm' && armSourcePath"> / 精简 ARM 源码</template>
+            <template v-if="action.id === 'arm-asm' && armSourcePath"> / {{ t('精简 ARM 源码', 'Minimal ARM source') }}</template>
           </span>
         </div>
 
@@ -187,7 +187,7 @@
             :disabled="Boolean(activeAction)"
             @click="compile(action)"
           >
-            <span v-if="activeAction === action.id">处理中...</span>
+            <span v-if="activeAction === action.id">{{ t('处理中...', 'Working…') }}</span>
             <span v-else>{{ action.label }}</span>
           </button>
           <button
@@ -197,7 +197,7 @@
             :disabled="Boolean(activeAction)"
             @click="editorOpen ? closeEditor() : openEditor()"
           >
-            {{ editorOpen ? '只读预览' : '编辑源码' }}
+            {{ editorOpen ? t('只读预览', 'Read-only preview') : t('编辑源码', 'Edit source') }}
           </button>
           <button
             class="online-compiler-demo__button online-compiler-demo__button--secondary"
@@ -205,7 +205,7 @@
             :disabled="Boolean(activeAction)"
             @click="optionsOpen = !optionsOpen"
           >
-            编译条件
+            {{ t('编译条件', 'Compiler settings') }}
           </button>
           <button
             class="online-compiler-demo__button online-compiler-demo__button--secondary"
@@ -213,14 +213,14 @@
             :disabled="Boolean(activeAction)"
             @click="openGodbolt"
           >
-            打开 Godbolt
+            {{ t('打开 Godbolt', 'Open Godbolt') }}
           </button>
         </div>
 
         <div v-if="optionsOpen && actions.length" class="online-compiler-demo__options">
           <div class="online-compiler-demo__options-header">
-            <strong>编译条件</strong>
-            <span>运行、汇编和 Godbolt 外链都会使用当前设置</span>
+            <strong>{{ t('编译条件', 'Compiler settings') }}</strong>
+            <span>{{ t('运行、汇编和 Godbolt 外链都会使用当前设置', 'These settings apply to execution, assembly, and the Godbolt link.') }}</span>
           </div>
           <div class="online-compiler-demo__option-list">
             <label
@@ -254,14 +254,14 @@
               :disabled="Boolean(activeAction)"
               @click="resetCompileOptions"
             >
-              还原编译条件
+              {{ t('还原编译条件', 'Reset settings') }}
             </button>
             <button
               class="online-compiler-demo__button online-compiler-demo__button--secondary"
               type="button"
               @click="optionsOpen = false"
             >
-              收起编译条件
+              {{ t('收起编译条件', 'Hide settings') }}
             </button>
           </div>
         </div>
@@ -298,11 +298,7 @@
       {{ error }}
     </p>
 
-    <noscript>
-      <p class="online-compiler-demo__noscript">
-        需要启用 JavaScript 才能运行示例或请求汇编输出；源码仍可通过上方链接查看。
-      </p>
-    </noscript>
+    <noscript class="online-compiler-demo__noscript">{{ t('需要启用 JavaScript 才能运行示例或请求汇编输出；源码仍可通过上方链接查看。', 'Enable JavaScript to run examples or request assembly. You can still view the source using the link above.') }}</noscript>
   </section>
 </template>
 
@@ -313,6 +309,9 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useEditorOverlay, useShikiHighlight } from '../composables/useCodeEditor'
 import { useModal } from '../composables/useModal'
 import { extractAsmText, extractExecutionText, requestCeCompile } from '../utils/ce-api'
+import { useLabText } from './useLabText'
+
+const { t, en } = useLabText()
 
 type ActionId = 'run' | 'x86-asm' | 'arm-asm'
 type SourceKind = 'default' | 'arm'
@@ -372,6 +371,9 @@ const source = ref('')
 const armSource = ref('')
 const displayKind = ref<SourceKind>('default')
 const sourceLoadState = ref<'idle' | 'loading' | 'loaded' | 'error'>('idle')
+const sourceHint = computed(() => sourceLoadState.value === 'error'
+  ? t('源码加载失败，可点上方源码链接查看', 'Could not load the source. Try the link above.')
+  : t('加载源码中…', 'Loading source…'))
 const rootElement = ref<HTMLElement | null>(null)
 const activeAction = ref<ActionId | 'godbolt' | 'source' | ''>('')
 const error = ref('')
@@ -413,7 +415,7 @@ const actions = computed<DemoAction[]>(() => {
   if (props.allowRun) {
     available.push({
       id: 'run',
-      label: '运行',
+      label: t('运行', 'Run'),
       compiler: actionSettings.run.compiler,
       options: actionSettings.run.options,
       executorRequest: true,
@@ -422,7 +424,7 @@ const actions = computed<DemoAction[]>(() => {
   if (props.allowX86Asm) {
     available.push({
       id: 'x86-asm',
-      label: '看 x86-64 汇编',
+      label: t('看 x86-64 汇编', 'View x86-64 assembly'),
       compiler: actionSettings['x86-asm'].compiler,
       options: actionSettings['x86-asm'].options,
       executorRequest: false,
@@ -431,7 +433,7 @@ const actions = computed<DemoAction[]>(() => {
   if (props.allowArmAsm) {
     available.push({
       id: 'arm-asm',
-      label: '看 ARM 汇编',
+      label: t('看 ARM 汇编', 'View ARM assembly'),
       compiler: actionSettings['arm-asm'].compiler,
       options: actionSettings['arm-asm'].options,
       executorRequest: false,
@@ -478,7 +480,8 @@ async function loadSourceForKind(kind: SourceKind): Promise<string> {
     return cachedSource.value
   }
 
-  throw new Error(`无法读取源码（本地: ${localSource.status}; GitHub raw: ${rawSource.status}）`)
+  throw new Error(t(`无法读取源码（本地: ${localSource.status}; GitHub raw: ${rawSource.status}）`,
+    `Could not load source (local: ${localSource.status}; GitHub raw: ${rawSource.status})`))
 }
 
 async function fetchText(url: string): Promise<{ ok: true; text: string } | { ok: false; status: string }> {
@@ -567,7 +570,7 @@ async function compile(action: DemoAction): Promise<void> {
 
   try {
     if (!action.compiler.trim()) {
-      throw new Error(`${action.label} 缺少 compiler id`)
+      throw new Error(t(`${action.label} 缺少 compiler id`, `Missing compiler ID for ${action.label}`))
     }
 
     if (action.id === 'arm-asm' && props.armSourcePath) {
@@ -581,12 +584,12 @@ async function compile(action: DemoAction): Promise<void> {
       options: action.options,
       executorRequest: action.executorRequest,
       intel: action.id === 'x86-asm',
-    })
+    }, en.value)
     result.value = {
       title: action.label,
       compiler: action.compiler,
       options: action.options,
-      text: action.executorRequest ? extractExecutionText(payload) : extractAsmText(payload),
+      text: action.executorRequest ? extractExecutionText(payload, en.value) : extractAsmText(payload, en.value),
     }
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err)

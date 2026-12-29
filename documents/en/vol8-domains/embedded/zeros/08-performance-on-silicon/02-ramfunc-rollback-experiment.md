@@ -23,16 +23,16 @@ current_status:
   icon: 📚
 translation:
   source: documents/vol8-domains/embedded/zeros/08-performance-on-silicon/02-ramfunc-rollback-experiment.md
-  source_hash: 809947f1203e79b9c1bb5fe0b948dcbe683e7f0ef6512c24ff564e949748271e
-  translated_at: '2026-11-22T14:02:08+00:00'
-  engine: qwen3:14b
-  token_count: 11945
+  source_hash: a1ec5c335d820136f051c50756e3c129bfd560cd6473529403b098567b894be0
+  translated_at: '2026-12-29T06:40:51+00:00'
+  engine: anthropic
+  token_count: 4114
 ---
 # Textbooks Lose to Prefetch Buffers: .ramfunc Reversal and an Honest Experiment Notebook
 
 When we wrapped up the previous stop, the average reading of yield was 489 cycles. After moving the measurement code out of the hot path of the kernel, it dropped to 354. That was a 28% drop, and I was quite pleased at the time. However, 354 was still far from the 1 microsecond budget of D12 (72MHz, 1 microsecond is 72 cycles), so we still had to keep sharpening our knife. The direction for sharpening was already written in the textbook: RAM fetches are zero wait, Flash fetches require wait cycles, so moving the hot path of switching into RAM is a natural choice and should be faster.
 
-The subject of commit `3dc60bf` is "feat: optimize the sched performance", and it shares the same name as the previous commit. I counted through its diff: it changed 2 files, added 184 lines, and deleted 17 lines. However, the actual code that was changed was only one macro definition in `switch.cpp`. The name is that of an optimization, but the body is that of a rollback. Why did an optimization that seemed so justified turn out to be a reversal? Because we placed the project on a real development board, and real silicon does not back the textbook. This article follows the five rounds of testing in the repository `documents/notes/perf_1.md`, walks through the mechanism of the reversal, and then explains another lesson from this experiment notebook: how to record numbers honestly.
+This article is about an unexpected rollback. The only code change was a single macro definition in `switch.cpp`. How did such a promising optimization backfire? We tried it on a real board, and the silicon hadn't read the textbook. We'll follow the five rounds of measurements in the repository's `documents/notes/perf_1.md` to see why the result went the other way. Then we'll look at another lesson from that notebook: how to report measurements honestly.
 
 One thing I must put at the forefront: every cycle count in the article comes from the real measurement archive `perf_1.md` in the repository. These numbers were only tested on a real development board, the board used is Blue Pill, the chip is STM32F103, and the main frequency is 72MHz. I currently do not have that board, but I will describe the steps as the author did at the time. At that time, we burned the firmware, waited for the report to be returned via the serial port, and then collected it. I will write the steps clearly, but if you want to verify those numbers yourself, you will need to prepare a board and a set of burning environments. The parts I can run for you (host testing, cross-compilation, Renode simulation), there is a section at the end of this article specifically explaining it, and I will paste the output exactly as it is.
 
@@ -44,7 +44,7 @@ We subtract 80 from 354 and get around 274. This number is tempting, and it's ju
 
 ## Moving the Hot Path into RAM: .ramfunc and Its Mover
 
-The method of moving is as per the version implemented in commit `e2b7dc0` (the previous commit). It gave three hot path functions the attribute:
+Here's how we moved the code in the previous article. We applied an attribute to three functions on the hot path:
 
 ```cpp
 #define ZEROS_RAMFUNC __attribute__((section(".ramfunc"), noinline))
@@ -64,7 +64,7 @@ extern "C" ZEROS_RAMFUNC [[gnu::naked]] void PendSV_Handler() { ... }
         _sdata = .;
         *(.data*)
 
-        /* RAM 常驻热路径:上下文切换在这里跑,零 Flash 等待周期 */
+        /* RAM-resident hot path: context switches run here with no Flash wait states */
         . = ALIGN(4);
         _sramfunc = .;
         *(.ramfunc*)
@@ -84,7 +84,7 @@ We look at the end of the line `> RAM AT > FLASH`: the segment's runtime address
     const auto dend = reinterpret_cast<std::uintptr_t>(&_edata);
 ```
 
-The main duty of the copy loop is to move the initial values of `.data` from Flash's `_sidata` to `_edata`. And `.ramfunc` lives inside the `.data` block in the linker script, in front of `_edata`, so it rides on the `.data` bus, and the entire copy is included in one copy. The boot code doesn't need to add a single line. This is also the reason why `e2b7dc0` only added 8 lines in `link.ld`: the placement of the segments was left to the linker script, the movement was left to the existing loop, and the hot path functions only needed to attach one attribute to move.
+The main duty of the copy loop is to move the initial values of `.data` from Flash's `_sidata` to `_edata`. And `.ramfunc` lives inside the `.data` block in the linker script, in front of `_edata`, so it rides on the `.data` bus, and the entire copy is included in one copy. The boot code doesn't need to add a single line. That's why we only needed eight new lines in `link.ld`: the placement of the segments was left to the linker script, the movement was left to the existing loop, and the hot path functions only needed to attach one attribute to move.
 
 In the third round, the work on the board is as follows: we burn the firmware, and the reporter returns the report after half a second, which is the reading we need. The output of the third round, the original text from the archive is pasted below as is:
 
@@ -102,7 +102,7 @@ rounds: 1000
 
 ## The Four-Cell Matrix: Two Variables Who Can't Be Mixed Together
 
-When the number turned its back, we had to look into the attribution. In the third round of the experiment, there were actually two variables: where the code lived (Flash or RAM), and how the queue inserted people (linked list or tail pointer). The tail pointer is another optimization implemented in the same commit as `e2b7dc0`. `SelfList` went from a single pointer to a double pointer, and the traversal from the head to the tail in `push_back` was replaced with a direct connection at the tail. Static assertions wrote this layout change into a document at compile time (`SelfList = head + tail (tail buys O(1) push_back)` is the original text), and the cost of one pointer was to exchange for insertion without walking the list.
+Now that the numbers have surprised us, we need to work out why. Two variables were in play in round three: where the code ran (Flash or RAM) and how we appended to the queue (walking the list or using a tail pointer). We introduced the tail pointer alongside the other optimization in the previous article. `SelfList` went from one pointer to two, so `push_back` could append directly at the tail instead of walking the list from the head. The static assertion documents the new layout at compile time: `SelfList = head + tail (tail buys O(1) push_back)`. One extra pointer saves us a traversal on every insertion.
 
 If the two variables are squeezed into the same round, the 6% increase is unclear: is it the RAM move that caused it, or the queue change? So the author completed the matrix, the four cells of position multiplied by the queue, and we filled them one by one. The fourth round is the combination of RAM and tail pointer, and the fifth round removed `.ramfunc`, and the function returned to execute on Flash, while the tail pointer was kept. The outputs of the fourth and fifth rounds, the original text from the archive is as follows:
 
@@ -149,7 +149,7 @@ The applicable domain is clearly marked in the archive, and we have to stick to 
 
 ## Rollback is also an Output: The Device Left by the Macro Switch
 
-The macro definition that `3dc60bf` changed in `switch.cpp`, we look at the state after the rollback (checked the original text in the commit, the comments are its own):
+Here's the macro definition in `switch.cpp` after the rollback:
 
 ```cpp
 // Switch hot path stays in FLASH (not .ramfunc): real-hardware measurement
@@ -165,17 +165,17 @@ The macro definition that `3dc60bf` changed in `switch.cpp`, we look at the stat
 #endif
 ```
 
-The macro has changed from unconditional definition to a switch: by default, it goes to the `#else` branch, `ZEROS_RAMFUNC` is empty, and the three functions return to Flash. If one day we use a chip with an ineffective prefetch buffer, we just need to define `ZEROS_SWITCH_IN_RAM` again, and the entire chain of moving `.ramfunc` (segment attributes, linker script, boot copy) doesn't need to be rewritten, just one test will tell us where the new balance stands. The comment "do NOT enable on F103" is a hard statement, this hard statement is obtained with the real measurement numbers of two commits, it's not something you can just guess.
+The macro has changed from unconditional definition to a switch: by default, it goes to the `#else` branch, `ZEROS_RAMFUNC` is empty, and the three functions return to Flash. If one day we use a chip with an ineffective prefetch buffer, we just need to define `ZEROS_SWITCH_IN_RAM` again, and the entire chain of moving `.ramfunc` (segment attributes, linker script, boot copy) doesn't need to be rewritten, just one test will tell us where the new balance stands. The blunt warning "do NOT enable on F103" in the comment comes from several rounds of measurements, not guesswork.
 
-We've always seen commits as units of progress, this article is a counterexample: the commit subject says optimize, but the content retracts a change from the previous commit. Rollback is also a type of engineering output, because it's supported by a complete set of measurements, the left switch and comments are a repeatable experimental device. Next time someone wants to optimize on this board, this device will save them the cost of retracing the same steps.
+Rolling back a change is useful engineering work too. Here we have a full set of measurements to back it up, and the switch and comments give us a way to repeat the experiment. The next person who wants to optimize this board won't have to take the same detour.
 
 ## How to Write an Honest Experiment Notebook
 
-`perf_1.md` in this commit was rewritten from the original 44-line notes into a complete experiment notebook of 203 lines, the number of lines doubled, and most of the added parts are about limiting the numbers. The new numbers didn't increase much, only the number of lines. The way this notebook teaches is summarized into three rules for you.
+The original 44 lines of notes in `perf_1.md` grew into a 203-line lab notebook. Most of that extra space goes to explaining the limits of the measurements. There are hardly any new numbers. I took three lessons from the way the notebook presents them.
 
 The issue of measurement pollution is marked the heaviest in the archive, and I read it as the first lesson. In the first round of output, there is a section `[1] PendSV single switch: worst: 210 cycles`, and the reading `[3] worst BASEPRI window: worst: 678 cycles`. The two numbers are marked as non-referable in the archive, because the measurement code (reading the DWT counter) was placed in the hot path of the kernel at the time, reading the register once required a round trip on the bus, which took about 80 cycles, the numbers were soaked in the cost of the measurement tool itself, the original wording of the archive is "using a stopwatch to measure a stopwatch". Polluted numbers are not marked with declarations, and later people (including the author himself three months later) used them as a baseline, the entire optimization chain started from a wrong starting point. Only `[2]` in the first round was truly usable, the min 479, avg 489, max 729 of yield throughout, because its measurement point was in the task, not in the kernel path.
 
-The quality of the numbers, I also read them clearly in the archive. The min and avg in the second, fourth, and fifth rounds are all the same number, 333, there is no coincidence here, only integer division truncation, the average is calculated over 1000 rounds, the decimal is cut off. The min 376 and avg 377 in the third round differ by one cycle, also using the integer division truncation. The max is exactly the opposite, it is about five to six times larger than the min, the archive's judgment is that these delay samples are suspected to be interrupted by SysTick, but this round was not verified, so it clearly wrote that max should not be used as WCET (worst-case execution time, the formal metric for real-time performance). The attribution for this commit stage was not completed, and the archive put the words "not verified" next to the numbers, guesses are guesses, and measurements are measurements.
+The notebook also spells out how to interpret the numbers. In rounds two, four and five, min and avg display the same value within each round. When both read 333, that's no coincidence: integer division drops the fractional part of the average over 1000 runs. The same truncation applies in round three, where min is 376 and avg is 377, one cycle apart. By contrast, max is 50–60% higher than min. The notebook suspects SysTick interrupts delayed those samples, but that hadn't been verified in this round. It explicitly warns against quoting max as WCET (worst-case execution time, the formal real-time metric). The cause was still uncertain at this stage, so the notebook puts “unverified” right next to the numbers to distinguish the hypothesis from the measurements.
 
 Numbers that are not up to standard are not allowed to enter the judgment, I read this and I'm convinced. From the second round report, it carries an estimated route `[2] non-assembly remainder: est: 314 cycles`, which is derived by subtracting a rough assembly overhead constant (about 40 cycles) from the yield throughout. The archive's judgment is that it is not an independent measurement result and cannot be used for D12 judgment. D12's budget says "context switching is no more than 1 microsecond", the archive wrote out both interpretations: according to the yield throughout, it reads 4.63 microseconds, and the judgment is FAIL. According to the PendSV body's interpretation, there was no separate measurement method at the time, and the judgment is UNVERIFIED. Both interpretations do not support the standard, and the archive did not choose one interpretation that is favorable to itself to submit the paper. On the other side, the switching numbers reported by other RTOSs have different measurement boundaries, configurations, and compilers, the original wording of the archive is that it is not making a lateral performance ranking, if you want to compare, compare under the same Blue Pill, same compiler, and same measurement code.
 
@@ -183,9 +183,9 @@ The three rules are actually the same attitude: the readers of the experiment no
 
 ## What I Can Run for You
 
-We cannot reproduce the numbers on the board, but there is still a considerable part of this commit that can be run in reality. I will paste the process and output as they are, they are different from the numbers in the archive, and I will only use them to verify the code itself.
+We can't reproduce the board measurements here, but there's still plenty we can run. I'll show the steps and output below. These checks verify the code itself, separately from the figures in the notebook.
 
-The first thing I ran was the host test. I exported the source tree of `3dc60bf` to /tmp, followed the instructions in the README to configure the host build, the GCC on my machine is 16.2.1, all 14 targets of `ctest` passed, the total time taken was 0.29 seconds:
+First, the host tests. After configuring the host build as described in the README, all 14 `ctest` targets passed:
 
 ```text
 100% tests passed out of 14
@@ -195,25 +195,25 @@ Total Test time (real) =   0.29 sec
 
 The two tests that are most relevant to the main text of this article, we look at the results separately. `test_self_list` submitted a result of 8 test cases, 32 assertions all passed, it guards the bidirectional structure itself with a tail pointer. `test_sched` submitted a result of 14 test cases, 70 assertions all passed, it guards the agreement of `pick_next_locked` and lock-free scheduling. We can say that the two data structure changes that earned cycles in the four-cell matrix have passed the behavior verification on the host.
 
-The second thing I ran was the volume comparison of the two versions of the macro switch, this is the part of this article that I am most confident to run for you, because the switch is the device left by this commit. The cross-compiler used is my local arm-none-eabi-g++ 16.2.0, the default configuration has the switch turned off, and the hot path is left in Flash. When `ZEROS_SWITCH_IN_RAM` is turned on, the hot path moves into RAM. `size` reports one version for us each:
+Second, let's compare the firmware sizes with the macro switch off and on. By default the switch is off and the hot path stays in Flash. Enabling `ZEROS_SWITCH_IN_RAM` moves it into RAM. Here's what `size` reports for each build:
 
 ```text
-# 默认(Flash):
+# Default (Flash):
    text	   data	    bss	    dec	    hex	filename
    4704	    484	   2108	   7296	   1c80	build-fw/src/board/stm32f103_bluepill/example/perf/zeros-demo-perf.elf
-# 开 ZEROS_SWITCH_IN_RAM(RAM):
+# ZEROS_SWITCH_IN_RAM enabled (RAM):
    text	   data	    bss	    dec	    hex	filename
    5188	      0	   2108	   7296	   1c80	build-fw-ram/src/board/stm32f103_bluepill/example/perf/zeros-demo-perf.elf
 ```
 
-The dec column of the two versions is exactly the same, both are 7296 bytes: the total footprint of the firmware has not changed, moving RAM only moves the location where the code lives, the 484 bytes that were reduced from `.text` have moved into the territory of `.data`, they have moved homes in the two versions: the Flash version records it under the name of data, the RAM version is recorded into text by size, `.ramfunc` moves with the `.data` block, the口径 of the column is the size tool's own, we only need to look at the dec column. Whether the relocation has really happened, the symbol table testifies for us:
+The dec column of the two versions is exactly the same, both are 7296 bytes: the total footprint of the firmware has not changed, moving RAM only moves the location where the code lives, the 484 bytes that were reduced from `.text` have moved into the territory of `.data`, they have moved homes in the two versions: the Flash version records it under the name of data, the RAM version is recorded into text by size, `.ramfunc` moves with the `.data` block, the size tool decides how to categorize the sections. We only need the dec column. Whether the relocation has really happened, the symbol table testifies for us:
 
 ```text
-# RAM 版:nm 里三个热路径符号全在 SRAM 段(0x2000 开头)
+# RAM build: nm shows all three hot-path symbols in SRAM (0x2000 prefix)
 200001e4 T context_switch
 200002c4 T SVC_Handler
 200002dc T PendSV_Handler
-# Flash 版:同样的三个符号回到 Flash(0x0800 开头)
+# Flash build: the same three symbols are back in Flash (0x0800 prefix)
 08000bf4 T context_switch
 08000cd4 T SVC_Handler
 08000cec T PendSV_Handler
@@ -232,16 +232,16 @@ The third thing I ran was Renode. I need to explain two changes in the simulated
 [INFO] usart1: [host: 0.61s (+0.21ms)|virt:   0.5s (+0s)]     max: 0 cycles (~0us)
 ```
 
-All zeros seem to be a witness, it testifies to the argument of this article: the DWT cycle counter increases based on the real beat of the clock tree, the clock in Renode is a fake RCC set (we installed a detector to catch it in the previous article), the instructions are pushed forward by event-driven, the cycle numbers are not even counted. The premise of measurement is real beat, simulation cannot provide it, so all the cycle numbers in this article have only been verified on a real development board, simulation can only prove that the program runs, but cannot prove fast or slow. This is also the reason why the archive recorded both the numbers and the口径 together: the land for measurement is only that one piece, the numbers have to grow on the land to count.
+All zeros seem to be a witness, it testifies to the argument of this article: the DWT cycle counter increases based on the real beat of the clock tree, the clock in Renode is a fake RCC set (we installed a detector to catch it in the previous article), the instructions are pushed forward by event-driven, the cycle numbers are not even counted. The premise of measurement is real beat, simulation cannot provide it, so all the cycle numbers in this article have only been verified on a real development board, simulation can only prove that the program runs, but cannot prove fast or slow. This is also the reason why the archive recorded both the figures and their measurement conditions together: the land for measurement is only that one piece, the numbers have to grow on the land to count.
 
 ## Acceptance
 
 We summarize the three verifiable facts of this article.
 
-The first is the reversal and matrix in the archive. The third, fourth, and fifth rounds in `documents/notes/perf_1.md` give all the readings of the four cells: 354, 377, 349, 333, plus the baseline of the first round 489 and the total of -32%, each number I quoted verbatim from the archive in the main text. Its domain declaration (only valid under the current configuration) and rollback comments ("do NOT enable on F103") are in the original text of `3dc60bf`'s `switch.cpp`, you can check it by `git show 3dc60bf:src/arch/arm_cortex_m3/switch.cpp`.
+First, check the reversal against the matrix in the notebook. Rounds three, four and five in `documents/notes/perf_1.md` give us all four readings: 354, 377, 349 and 333. The first-round baseline is 489 and the overall change is −32%. I've quoted each figure exactly as recorded. Open `src/arch/arm_cortex_m3/switch.cpp` to check the restriction to the current configuration and the rollback comment ("do NOT enable on F103").
 
-The second is the verification chain I ran for you. All 14 targets of the host test passed, `test_sched` submitted a result of 14 test cases and 70 assertions, `test_self_list` submitted a result of 8 test cases and 32 assertions, I cross-compiled both versions of the macro switch configuration, the dec of the two versions is the same at 7296 bytes, three hot path symbols in `nm` moved between `0x2000` and `0x0800` with the switch on and off. If you want to reproduce it, you just need to export the source tree and run cmake twice, and when you enable the RAM version, add `-DZEROS_SWITCH_IN_RAM` to `CMAKE_CXX_FLAGS`.
+Second, here's what we can verify locally. All 14 host test targets passed, including 70 assertions in 14 cases for `test_sched` and 32 assertions in 8 cases for `test_self_list`. Both cross-compiled configurations reported 7296 bytes in the dec column. In `nm`, the three hot-path symbols moved between addresses starting with `0x2000` and `0x0800` as we toggled the switch. To reproduce this, configure CMake twice, adding `-DZEROS_SWITCH_IN_RAM` to `CMAKE_CXX_FLAGS` for the RAM build.
 
-The third is what this article did not verify, I honestly put it out. I have no board for the four-cell matrix cycle numbers, they were only verified on a real development board, and reproduction requires a Blue Pill and an ST-Link burning environment. In the section on the mechanism of reversal, the口径 of prefetch failure and bus competition is consistent with the archive and manual, the two candidates of buffer depth and width, layout and alignment, the archive itself marked them as not completely isolated, I also did not retest them, the places where you are unsure are the same as the places where I am unsure.
+The third is what this article did not verify, I honestly put it out. I have no board for the four-cell matrix cycle numbers, they were only verified on a real development board, and reproduction requires a Blue Pill and an ST-Link burning environment. In the section on the mechanism of reversal, the explanation involving lost prefetch benefits and bus contention is consistent with the archive and manual, the two candidates of buffer depth and width, layout and alignment, the archive itself marked them as not completely isolated, I also did not retest them, the places where you are unsure are the same as the places where I am unsure.
 
-The next article "Pull out the heartbeat for experiments: NO_TICK, zombie tasks, and probe patches with library" will push the measurement further: turn off SysTick, identify the suspect at the end of the max, and dig out two bugs that have been lurking in the NO_TICK path, the measurement probe is peeled off from the mainline and turned into a device that comes with library patches. The UNVERIFIED PendSV body in the archive has a reading of 93 cycles with zero variance, they are added into the archive in the subsequent commits, and the current version of the archive can see them, this article is frozen at the five rounds of `3dc60bf`. We'll see you there.
+In "Removing the Heartbeat for Experimentation: NO_TICK, Zombie Tasks, and Probes as Patches," we'll turn off SysTick to find out what's behind the long tail in max. We'll uncover two bugs lurking in the NO_TICK path and move the measurement probe out of the mainline into a patch that ships with the repository. The PendSV handler body, still marked UNVERIFIED in the notebook at this point, gets a net reading of 93 cycles with zero variance in the next article. See you there.

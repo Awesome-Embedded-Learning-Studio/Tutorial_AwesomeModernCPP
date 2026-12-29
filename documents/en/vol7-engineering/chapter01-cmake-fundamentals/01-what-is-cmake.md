@@ -1,6 +1,6 @@
 ---
 title: "What is CMake — the two-stage pipeline of a build system generator"
-description: "Ground CMake's role as a build system generator: what the configure and build stages of the two-stage pipeline each do, and how to choose among the Make, Ninja, and Visual Studio generators"
+description: "How CMake generates a build system, what happens during configure and build, and how to choose between the Make, Ninja, and Visual Studio generators."
 chapter: 7
 order: 1
 tags:
@@ -13,25 +13,25 @@ platform: host
 cpp_standard: [17, 20]
 reading_time_minutes: 18
 prerequisites:
-  - "Your First C++ Program"
+  - "vol1 ch00: Your First C++ Program"
 related:
   - "Cross-compilation and a Simple Guide to CMake"
   - "Guide to Common Compiler Options"
-translation:
-  source: documents/vol7-engineering/chapter01-cmake-fundamentals/01-what-is-cmake.md
-  source_hash: db83873ea3a91d42a52abe45a363dd41caa72ff94ff86c3e6f000a0d8b1a0fe3
-  translated_at: '2026-11-23T01:12:08+00:00'
-  engine: glm-5.3-fence-fix
-  token_count: 8864
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol7-engineering/chapter01-cmake-fundamentals/01-what-is-cmake.md
+  source_hash: d6ee3bfcbfc38595c1af205808aebaa6bd74a881b4c151f5909908582905b664
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 3215
 ---
 
 # What is CMake — the two-stage pipeline of a build system generator
 
-Back in the first-program article of volume one, we dropped CMake's name and had you copy out five lines of `CMakeLists.txt` to get the project building. At the time we left a note — "we'll use `g++` for now and bring in CMake properly in a later chapter" (03-first-program.md, line 119). That debt has been outstanding for several volumes now; this article is here to pay it back.
+When we wrote our first program in Volume 1, we mentioned CMake and copied five lines into `CMakeLists.txt` to get the project running. At the time I wrote, “We'll use `g++` for now and introduce CMake properly in a later chapter” (`03-first-program.md`, line 119). It's taken a few volumes, but here we are.
 
 But today is not about teaching you how to type commands — anyone can type `cmake -B build`. What we want to nail down is what CMake actually does behind the scenes: why there are two steps, "configure" and "generate"; what its relationship to `g++` really is; why the same project can produce both a Makefile and `build.ninja`. Get all this straight, and when you later study targets, `find_package`, and cross-compilation, it won't feel like memorizing incantations.
 
@@ -119,21 +119,21 @@ Visual Studio is the option for IDE integration on Windows (`-G "Visual Studio 1
 The only difference in the command is the `-G` argument. Let's run the same project through both Generators and see what each produces:
 
 ```text
-cmake -B build      -G Ninja            # 选 Ninja
-cmake -B build-make -G "Unix Makefiles" # 选 Make
+cmake -B build      -G Ninja            # Choose Ninja
+cmake -B build-make -G "Unix Makefiles" # Choose Make
 ```
 
 The two configure commands print nearly identical output (both go through that "detect the compiler, Configuring done" sequence); the difference is in the generated build files. Let's compare the artifacts in the two `build/` directories directly:
 
 ```terminal
-$ ls build/          # Ninja 生成的
+$ ls build/          # Files generated for Ninja
 build.ninja
 cmake_install.cmake
 CMakeCache.txt
 CMakeFiles
 hello
 
-$ ls build-make/     # Make 生成的
+$ ls build-make/     # Files generated for Make
 cmake_install.cmake
 CMakeCache.txt
 CMakeFiles
@@ -153,14 +153,14 @@ That's exactly what the `-B` in `cmake -B build` is for: it tells CMake "put the
 
 ```text
 cmake-demo/
-├── CMakeLists.txt      # 您写的，进 git
-├── main.cpp            # 您写的，进 git
-└── build/              # CMake 生成的，进 .gitignore
+├── CMakeLists.txt      # You write this and commit it to Git
+├── main.cpp            # You write this and commit it to Git
+└── build/              # CMake generates this. Add it to .gitignore
     ├── CMakeCache.txt
     ├── CMakeFiles/
     ├── build.ninja
     ├── cmake_install.cmake
-    └── hello           # 最终可执行文件
+    └── hello           # Final executable
 ```
 
 The benefits of this layout are direct: not a single `.o` file in the source directory, no `a.out`, no scratch artifacts. Want to wipe it and start over? One command, `rm -rf build/`, and the source doesn't move an inch. Want to package a release? The source directory is nothing but clean source files — no agonizing over what should and shouldn't go into the archive.

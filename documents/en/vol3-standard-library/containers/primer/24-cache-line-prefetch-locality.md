@@ -26,10 +26,10 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/24-cache-line-prefetch-locality.md
-  source_hash: d457ce44dce7534be39f9c3b251563c9174edfbe998dde86f3e1a55747e55d52
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 2196
+  source_hash: 1197327295ba23a1ed71bc006d4b593b354062ae6f0c0421bc8703035bb5e375
+  translated_at: '2026-12-29T06:35:06+00:00'
+  engine: anthropic
+  token_count: 1668
 ---
 
 # Cache Lines, Prefetch, and Locality
@@ -38,7 +38,7 @@ translation:
 
 ## The CPU moves memory a line at a time
 
-Let's look at how much the CPU actually fetches when it reads one byte. Memory is cut into equal-size blocks, and one block is called a cache line; on common x86-64 processors a line is 64 bytes. When the CPU reads a variable, the machine pulls the whole line containing it into cache: read one 4-byte int and the other 60 bytes come along. Writes are the same; change one byte and the whole line has to be in cache. On this machine, `getconf LEVEL1_DCACHE_LINESIZE` gives 64, and the C++17 standard constant `std::hardware_destructive_interference_size` also gives 64; we didn't hard-code a number, we only report what the machine says.
+Let's look at how much the CPU actually fetches when it reads one byte. Memory is cut into equal-size blocks, and one block is called a cache line; on common x86-64 processors a line is 64 bytes. When the CPU reads a variable, the machine pulls the whole line containing it into cache: read one 4-byte int and the other 60 bytes come along. Writes are the same; change one byte and the whole line has to be in cache. On this machine, `getconf LEVEL1_DCACHE_LINESIZE` gives 64, and the C++17 standard constant `std::hardware_destructive_interference_size` <RefLink :id="1" preview="cppreference, std::hardware_destructive_interference_size" /> also gives 64; we didn't hard-code a number, we only report what the machine says.
 
 The cache hierarchy is built at that same granularity. L1 near the core is small and fast; moving outward, L2 and L3 get bigger and slower layer by layer, with main memory at the outside. We measure latency with a dependent chain, growing the working set from small to large and watching how long each access waits:
 
@@ -67,6 +67,8 @@ Reading an array in order is the cache's favorite way to work. When you read `v[
 
 A linked list has another hidden cost: the node itself is bigger than the element. Compare the footprint of two million ints: the array takes 8 MB, while each `std::list<int>` node carries two extra pointers, so the whole list takes tens of MB, and for the same number of accesses it moves several times as many bytes. The `list 顺序读` line at 1.81 ms versus `vector 顺序读` at 0.41 ms loses on both counts: one is a line change per node, and the other is the larger total byte count.
 
+<StructureTrace kind="stride" />
+
 ## Prefetch: the hardware guesses what you'll read next
 
 Sequential access has one more source of speed: the hardware prefetcher. When the CPU sees you touch adjacent addresses in a run, it actively pulls the following lines into cache ahead of time, so by the time you read them the data has arrived and the wait is hidden inside computation. Pointer chasing and random indexing fail that condition: the next address isn't known until the current node is finished, the prefetcher can't guess it, and the CPU has to wait for memory again and again. Experiment 1 deliberately blocks the route; that's why the dependent-chain figure climbs to 115 ns.
@@ -77,7 +79,7 @@ Sequential array reads at 0.41 ms and random array reads at 1.08 ms make the dif
 
 When we choose a container, we look at its layout. `std::vector` packs same-type elements side by side, subscript access has no pointer hop, and addresses increase monotonically during traversal, so both the hardware prefetcher and spatial locality can be used. `std::list` wraps each element in a node, each node allocated separately on the heap, and traversal degrades into serial pointer chasing. `std::deque` keeps an array shape inside each block and only changes pointers when crossing blocks; it's a compromise.
 
-Multithreading runs into another side. Suppose two threads each modify their own variable; if the variables fall on the same cache line, the two cores have to fight back and forth over write ownership of that line, and false sharing can slow things down a lot. The `std::hardware_destructive_interference_size` that C++17 gives is the alignment constant for this, letting two hot variables sit far enough apart. The details of concurrency have a dedicated article in vol5; this one only points you to where it is.
+Multithreading runs into another side. Suppose two threads each modify their own variable; if the variables fall on the same cache line, the two cores have to fight back and forth over write ownership of that line, and false sharing can slow things down a lot. The `std::hardware_destructive_interference_size` <RefLink :id="1" preview="cppreference, std::hardware_destructive_interference_size" /> that C++17 gives is the alignment constant for this, letting two hot variables sit far enough apart.
 
 ## What's next
 
@@ -90,8 +92,13 @@ These cache habits don't only affect reading arrays; they come up again and agai
   allow-run
 />
 
-## References
-
-- [cppreference: std::hardware_destructive_interference_size](https://en.cppreference.com/w/cpp/thread/hardware_destructive_interference_size): the minimum spacing needed to avoid false sharing, available since C++17, with the value determined by the implementation
-- Online example for this article: `code/examples/vol3/primer_24_cache_locality.cpp`, working-set latency and three traversal orders
-- Previous article in this series: [Three Costs: No Subscript, Cache, Pointer Overhead](04-linked-list-three-costs.md): the first round of measured comparison between arrays and linked lists
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::hardware_destructive_interference_size"
+    publisher="cppreference.com"
+    chapter="Minimum spacing needed to avoid false sharing, available since C++17. The value is implementation-defined."
+    url="https://en.cppreference.com/w/cpp/thread/hardware_destructive_interference_size"
+  />
+</ReferenceCard>

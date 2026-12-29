@@ -1,6 +1,6 @@
 ---
 title: "Wait 300ms Without Spawning a Task: Software Timers and fn+void* Hard Currency"
-description: "commit 766c462 removed waiting from tasks: base::Callback uses fn + void* as bare-metal hard currency, trivially copyable static assertions block std::function's heap and capture, TimerBase's single-shot cold on expiration, periodic self-rotation rehanging, stop idempotency, even race conditions in self-termination within callbacks are tested, six timer test cases on the host all pass, I built a cross-compile copy in /tmp, Renode with t triggered a single-shot timer for 300ms, virtual time 2.3 seconds armed, 2.6 seconds callback spoke, while task c armed and then left, worker's heavy work and timer's reminder now use the same coin"
+description: "We let software timers do the waiting. The bare-metal currency is base::Callback, a function pointer plus a void*. A static assertion requires it to be trivially copyable, keeping out the heap allocation and captures that come with std::function. TimerBase disarms a one-shot timer on expiry, rearms a periodic timer automatically and makes stop idempotent. A dedicated test even covers the race when a callback stops its own timer. All 11 assertions in six host tests pass. After cross-compiling, press t in Renode to arm a 300 ms one-shot timer. Task c arms it at 2.3 seconds of virtual time and moves on immediately. The callback fires at 2.6 seconds. Workers and timers now use the same callback for heavy jobs and reminders."
 chapter: 5
 order: 3
 tags:
@@ -26,20 +26,20 @@ current_status:
   icon: ⏰
 translation:
   source: documents/vol8-domains/embedded/zeros/05-context-economics/03-software-timer-and-callback.md
-  source_hash: d22edb73455bdc5c4a2d9c46224c9522646c99a811aeac16dea5804a0ee7a394
-  translated_at: '2026-11-22T13:46:42+00:00'
-  engine: qwen3:14b
-  token_count: 14155
+  source_hash: fb39d274943a7c16e9763baa6defc43ab3e64212575d8a9fff327c161e71d8d0
+  translated_at: '2026-12-29T06:40:51+00:00'
+  engine: anthropic
+  token_count: 4351
 ---
 # Wait 300ms Without Spawning a Task: Software Timers and fn+void* Hard Currency
 
-When we concluded the article "Interrupts Only Send Notes," we left a question: the worker does immediate work, but what if we just want to be reminded after 300ms? To get a reminder, we would have to spawn a task, which would require a task control block, an aligned stack, and a full set of procedures for its birth. However, all it does is sleep, wake up at the right time, and then sleep again. Waiting should be the cheapest service in the kernel, and `766c462` made it so, with the subject being "feat: timer setup," changing 13 files, adding 309 lines, and removing 16 lines, software timers have now entered the kernel. The theme of our site is **which context the code runs in**, "The Last Will of the Chip" handles the context after a crash, "Interrupts Only Send Notes" handles who the interrupt hands the heavy work to, and timers handle the final part: how to wait without using a task or touching the heap.
+When we concluded the article "Interrupts Only Send Notes," we left a question: the worker does immediate work, but what if we just want to be reminded after 300ms? To get a reminder, we would have to spawn a task, which would require a task control block, an aligned stack, and a full set of procedures for its birth. However, all it does is sleep, wake up at the right time, and then sleep again. Waiting should be the cheapest service in the kernel. In this article we'll add software timers to the kernel. The theme of our site is **which context the code runs in**, "The Last Will of the Chip" handles the context after a crash, "Interrupts Only Send Notes" handles who the interrupt hands the heavy work to, and timers handle the final part: how to wait without using a task or touching the heap.
 
 ## Let's Calculate the Cost of a Reminder
 
 We've already counted the cost of tasks in the scheduler section: a TCB, an aligned stack, and the kernel has to schedule it. The smallest stack in a spawned task is 64 words, 256 bytes of RAM, which is just the stack itself, not counting the management structures. The idle stack is a different story, it doesn't go through the spawn procedure, it's 32 words long, 128 bytes, and it's the dedicated stack that `start_scheduler` receives. If the system's requirement is just "remind me periodically," then having a task resident for that is like having a full-time employee sitting at their desk, whose only job is to ring a bell at noon.
 
-What is the background of the timer provided by `766c462`? Let's look at its declaration in the demo:
+What does our timer need? Let's look at its declaration in the demo:
 
 ```cpp
 // 't' arms a one-shot reminder — no task is consumed while it waits
@@ -101,7 +101,7 @@ static_assert(std::is_trivially_copyable_v<Callback>); // must ride queues and T
 
 ## TimerBase: Timers with Inherent Reactions
 
-The real body of the timer is in `include/ZerOS/kernel/clock/timer.hpp`, before we reveal the skeleton, we need to address the issue of executing at expiration. The timer needs to run the user's code when it expires, and to run it, someone has to call it. The person who calls is the time kernel seen in "The Definition of a Second": hang a waiter in the expiry queue, and when it's time, the kernel calls the reaction carried by the waiter. In the ticker section, we handled this procedure ourselves, the reaction was extracted from a lambda with no captures into a function pointer, custom on-site. The procedure itself is not difficult, the trouble is that it's all done manually, every time you make a timer, you have to go through the whole process of stripping the lambda and hanging the queue, if you miss any step, no one will answer when it's time. `766c462`'s approach is to put this procedure into the timer's own constructor, we'll look at the skeleton:
+The timer lives in `include/ZerOS/kernel/clock/timer.hpp`. Before we look at its outline, who actually runs the user's code when the timer expires? It's the time kernel we saw in "The Definition of a Second." We put a waiter on the expiry queue, and when its deadline arrives, the kernel calls the function the waiter carries. For the ticker, we did this by hand, using unary `+` to turn a captureless lambda into a function pointer on the spot. That's simple enough, but we'd have to convert the lambda and enqueue the waiter for every timer. Miss a step and nothing happens at expiry. We put that setup in the timer's own constructor. Here's the outline:
 
 ```cpp
 template <ZerOS::system::SystemContext System> struct TimerBase {
@@ -185,7 +185,7 @@ And the weight of the two lines in the comment can only be understood with the o
 
 ## The Same Coin: Work Also Became Callback
 
-The second destination of `base::Callback` in this commit is also worth looking at, that is the worker in "Interrupts Only Send Notes." The original `Work` structure in `user_worker.hpp` defined its own set of function pointers and `void*` fields, and was accompanied by a static method `InvokeSelf`. `766c462` deleted it entirely and replaced it with:
+The other place we use `base::Callback` is the worker from "Interrupts Only Send Notes." The old `Work` struct in `user_worker.hpp` had its own function pointer and `void*` fields, plus a static `InvokeSelf` method. We replace the whole struct with this:
 
 ```cpp
 using Work = base::Callback;
@@ -193,7 +193,7 @@ using Work = base::Callback;
 
 This is a light line of alias, we'll weigh its weight, the work in the worker's queue has now become the same type as the timer's callback. The signature of `defer` has changed, `Work::InvokeSelf(*user_work)` in `Loop` has been replaced with `user_work->invoke()`, the calling logic in our eyes hasn't changed a bit, because `Callback::invoke` does exactly what `InvokeSelf` used to do. The significance of the change is at the type level, we'll look at it together: all "execute later" things in the kernel now share the same simple, byte-copyable shape, the worker receives its heavy work, the timer receives its reminder, the currency is unified. In the demo, the worker's `heavy_job` and the timer's `timer_ping`, we can now measure them with the same ruler.
 
-With the currency unified, the system's interface also needs to expand. The `SystemContext` concept is the system's list, we'll look at the two requirements added by `766c462`:
+Now that we have a common callback type, the system interface needs to grow too. The `SystemContext` concept lists what the system must provide. Here are the two new requirements:
 
 ```cpp
     { s.arm_timer(w, span) };   // book a waiter on the clock ledger (timers)
@@ -297,7 +297,7 @@ The callback runs in the tick context, and the time kernel's critical section is
 
 ## Renode Acceptance: Press t to Arm 300ms
 
-I reproduce the same chain: use `git archive 766c462` to export the tree to a copy in /tmp, the real STM32CubeF1 is copied from the local third_party into the copy (it's just a reference text in the warehouse, empty in the archive), the build commands and score sheet on the host side are the two segments above. The work on the board side uses the cross-toolchain arm-none-eabi-g++ 16.2.0, the two commands used are the same as in the previous article:
+The cross-compilation commands for the board are the same as in the previous article:
 
 ```shell
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
@@ -316,7 +316,7 @@ Memory region         Used Size  Region Size  %age Used
 
 Flash has increased from 5152 bytes in the previous article to 5440 bytes, the timer and callback's belongings have all been accommodated, there's still about 700 bytes left of the 6KB budget line of D12. The budget is still within reach, but the space is so tight that you can hear the ceiling. I report the numbers honestly.
 
-For the Renode part, I'll repeat the experience honestly: my local Renode 1.17.0 can't recognize the `I2C.STM32F4_I2C` type in `bluepill.repl`, I commented out the two nodes i2c1 and i2c2 connected to the interrupt wiring in the copy, and the simulation started, the demo doesn't go through the i2c path, the behavior is unaffected. Injecting the button still uses the monitor's `WriteChar`: after the simulation runs, I feed a `0x74` to the receive side of usart1 from the monitor, it's the encoding of the character t. The real output of the serial window is as follows, I only extracted the lines related to the timer from the many M, L, H characters, they were all present in the original log:
+The Renode setup is the same as before. If Renode 1.17.0 doesn't recognize `I2C.STM32F4_I2C` in `bluepill.repl`, comment out the i2c1 and i2c2 nodes along with their interrupt wiring. The demo doesn't use I2C, so this won't affect its behavior. We still use the monitor's `WriteChar` to inject a keystroke. Once the simulation is running, send `0x74` (the code for t) to the receive side of usart1 from the monitor. Here's the actual serial output. Of the many lines from M, L and H, only those near the timer events are shown. All of them were present in the original log:
 
 ```text
 [INFO] usart1: [host:  2.13s (+0.32ms)|virt:       2s (+3.58µs)] L: locked, busy 300ms
@@ -336,9 +336,9 @@ You can see the verification facts in the virt column: I fed in t at virtual tim
 
 The verifiable facts of this article are summarized into four items, we'll go through them one by one.
 
-The first is the host exam. You check out to `766c462`, configure the build according to its commands, `ctest` should give you a score of all twelve targets passed, the score sheet of `test_timer` should be six test cases with eleven assertions.
+First, the host tests. Configure and build with the commands above. `ctest` should show all twelve targets passing, with six cases and eleven assertions for `test_timer`.
 
-The second is the expansion traces of the three old tests. In `test_sync.cpp`, `test_queue.cpp`, and `test_mutex.cpp`, the `FakeSys` in each has added two lines of relay code for `arm_timer` and `cancel_timer`, they are the products of adding two requirements to `SystemContext`, you can easily match them in the diff.
+Second, look at the changes to the three existing tests. Open `test_sync.cpp`, `test_queue.cpp` and `test_mutex.cpp`. In each file, `FakeSys` now has two lines forwarding `arm_timer` and `cancel_timer` to meet the two new `SystemContext` requirements.
 
 The third is the on-board `t` experiment. After cross-compiling, run Renode (the two i2c nodes need to be commented out as I said, or wait for the upstream to add the F1 I2C model), after the simulation runs, you feed a `t` to usart1 from the monitor, you should see the line "c: timer armed, 300ms," after exactly 300ms, "timer: fired (tick context, no task spent)" speaks, and during the virtual time in between, M, A, B's roles didn't miss a single tick.
 
