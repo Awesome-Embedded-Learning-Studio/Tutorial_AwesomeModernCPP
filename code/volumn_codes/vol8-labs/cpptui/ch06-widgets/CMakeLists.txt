@@ -14,7 +14,7 @@ add_executable(text_test text_test.cpp)
 target_link_libraries(text_test PRIVATE base)
 add_test(NAME text.width COMMAND text_test)
 
-set(examples lesson28 lesson29 lesson30 lesson31 lesson32 lesson33)
+set(examples lesson28 lesson29 lesson30 lesson31 lesson32 lesson33 gesture)
 foreach(example IN LISTS examples)
     add_executable(${example} EXCLUDE_FROM_ALL examples/${example}.cpp)
     target_link_libraries(${example} PRIVATE base)
