@@ -1,5 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useLabText } from './useLabText'
+
+const { t, en } = useLabText()
+const modeNames = computed(() => en.value
+  ? { U: 'User mode (U)', S: 'Supervisor mode (S)' }
+  : { U: '用户态 U', S: '主管态 S' })
 
 // 取自第四站的两次 GDB 会话。每个画面只列出当时检查的寄存器。
 type Stop = {
@@ -12,44 +18,52 @@ type Stop = {
 }
 const kernelSp = '0x80510ee0'
 const userSp = '0x800000'
-const start: Stop = {
-  at: '进入 RunUser', mode: 'S', sp: kernelSp, a0: '0x80510ef0',
+const start = computed<Stop>(() => ({
+  at: t('进入 RunUser', 'Entering RunUser'), mode: 'S', sp: kernelSp, a0: '0x80510ef0',
   detail: [['satp', '0'], ['ra', '0x8020059c']],
-  why: '调用者把 Context 的地址放在 a0 里。把现在的栈指针记下来，返回前还会用到它。',
-}
-const before: Stop = {
-  at: '停在 sret 上', mode: 'S', sp: userSp, a0: '0',
+  why: t('调用者把 Context 的地址放在 a0 里。把现在的栈指针记下来，返回前还会用到它。',
+    'The caller puts the address of Context in a0. Note the current stack pointer. We’ll need it again before we return.'),
+}))
+const before = computed<Stop>(() => ({
+  at: t('停在 sret 上', 'Stopped at sret'), mode: 'S', sp: userSp, a0: '0',
   detail: [['sepc', '0x10000'], ['sscratch', '0x80510ef0']],
-  why: '处理器还在主管态。汇编已经装好了用户的寄存器，连 sp 都换了。',
-}
-const normal: Stop[] = [start, before, {
-  at: '停在 li a0, 42 上', mode: 'U', sp: userSp, a0: '0',
+  why: t('处理器还在主管态。汇编已经装好了用户的寄存器，连 sp 都换了。',
+    'The CPU is still in Supervisor mode. The assembly code has already loaded the user registers, even sp.'),
+}))
+const normal = computed<Stop[]>(() => [start.value, before.value, {
+  at: t('停在 li a0, 42 上', 'Stopped at li a0, 42'), mode: 'U', sp: userSp, a0: '0',
   detail: [['pc', '0x10000']],
-  why: 'sret 让处理器从用户入口取指令。和上一个断点相比，权限变了，栈指针没变。',
+  why: t('sret 让处理器从用户入口取指令。和上一个断点相比，权限变了，栈指针没变。',
+    'sret makes the CPU fetch instructions at the user entry point. The privilege level has changed since the last breakpoint, but the stack pointer hasn’t.'),
 }, {
-  at: '停在 ecall 上', mode: 'U', sp: userSp, a0: '42',
+  at: t('停在 ecall 上', 'Stopped at ecall'), mode: 'U', sp: userSp, a0: '42',
   detail: [['pc', '0x10004']],
-  why: '用户程序已经把 42 放进了 a0。下一条要执行的指令正是 ecall。',
+  why: t('用户程序已经把 42 放进了 a0。下一条要执行的指令正是 ecall。',
+    'The user program has put 42 in a0. The very next instruction to execute is ecall.'),
 }, {
-  at: '刚到 from_user', mode: 'S', sp: userSp, a0: '42',
+  at: t('刚到 from_user', 'Entering from_user'), mode: 'S', sp: userSp, a0: '42',
   detail: [['scause', '8'], ['sepc', '0x10004'], ['stval', '0']],
-  why: '处理器回到主管态，sp 仍指向用户栈。sepc 记录了 ecall 自己的地址。',
+  why: t('处理器回到主管态，sp 仍指向用户栈。sepc 记录了 ecall 自己的地址。',
+    'The CPU is back in Supervisor mode, but sp still points to the user stack. sepc holds the address of ecall itself.'),
 }, {
-  at: '停在 ret 上', mode: 'S', sp: kernelSp, a0: '8',
+  at: t('停在 ret 上', 'Stopped at ret'), mode: 'S', sp: kernelSp, a0: '8',
   detail: [['satp', '0'], ['Context + 80', '42'], ['Context + 256', '0x10004']],
-  why: '汇编恢复了内核栈。a0 现在带回陷入原因 8，用户写的 42 已经存进 Context。',
-}]
-const fault: Stop[] = [start, {
-  ...before, detail: [['sepc', '0x11000'], ['sscratch', '0x80510ef0']],
-  why: '在调试器里把 sepc 改到下一页。这个地址没有映射，其他准备工作都照旧。',
+  why: t('汇编恢复了内核栈。a0 现在带回陷入原因 8，用户写的 42 已经存进 Context。',
+    'The assembly code has restored the kernel stack. a0 now returns trap cause 8. The 42 the user program wrote is safe in Context.'),
+}])
+const fault = computed<Stop[]>(() => [start.value, {
+  ...before.value, detail: [['sepc', '0x11000'], ['sscratch', '0x80510ef0']],
+  why: t('在调试器里把 sepc 改到下一页。这个地址没有映射，其他准备工作都照旧。',
+    'We changed sepc in the debugger to point to the next page. That address is unmapped. Everything else is set up as before.'),
 }, {
-  at: '刚到 from_user', mode: 'S', sp: userSp, a0: '0',
+  at: t('刚到 from_user', 'Entering from_user'), mode: 'S', sp: userSp, a0: '0',
   detail: [['scause', '12'], ['sepc', '0x11000'], ['stval', '0x11000']],
-  why: '用户入口处取指缺页，连给 a0 写入 42 的指令也没执行。这里的 12 和正常请求的 8 不同。',
-}]
+  why: t('用户入口处取指缺页，连给 a0 写入 42 的指令也没执行。这里的 12 和正常请求的 8 不同。',
+    'An instruction page fault at the user entry point stopped even the instruction that puts 42 in a0 from running. The cause is 12 here, not 8 as in the normal request.'),
+}])
 const missing = ref(false)
 const index = ref(0)
-const stops = computed(() => missing.value ? fault : normal)
+const stops = computed(() => missing.value ? fault.value : normal.value)
 const current = computed(() => stops.value[index.value])
 const cells = computed(() => [
   ['sp', current.value.sp], ['a0', current.value.a0], ...current.value.detail,
@@ -61,14 +75,14 @@ function select(bad: boolean) {
 </script>
 
 <template>
-  <section class="trap-walk" aria-label="用户态往返的寄存器记录">
-    <strong>从用户程序回到内核，42 去哪儿了？</strong>
-    <div class="options" role="group" aria-label="选择用户入口地址">
-      <button type="button" :aria-pressed="!missing" @click="select(false)">正常入口 0x10000</button>
-      <button type="button" :aria-pressed="missing" @click="select(true)">未映射 0x11000</button>
+  <section class="trap-walk" :aria-label="t('用户态往返的寄存器记录', 'Register trace into user mode and back')">
+    <strong>{{ t('从用户程序回到内核，42 去哪儿了？', 'Back in the kernel, where did the user program’s 42 go?') }}</strong>
+    <div class="options" role="group" :aria-label="t('选择用户入口地址', 'Choose the user entry address')">
+      <button type="button" :aria-pressed="!missing" @click="select(false)">{{ t('正常入口 0x10000', 'Normal entry 0x10000') }}</button>
+      <button type="button" :aria-pressed="missing" @click="select(true)">{{ t('未映射 0x11000', 'Unmapped 0x11000') }}</button>
     </div>
     <div role="status" aria-live="polite" aria-atomic="true">
-      <div class="checkpoint"><b>{{ current.at }}</b><span :class="{ user: current.mode === 'U' }">{{ current.mode === 'U' ? '用户态 U' : '主管态 S' }}</span></div>
+      <div class="checkpoint"><b>{{ current.at }}</b><span :class="{ user: current.mode === 'U' }">{{ modeNames[current.mode] }}</span></div>
       <dl>
         <div v-for="[label, value] in cells" :key="label">
           <dt>{{ label }}</dt><dd>{{ value }}</dd>
@@ -77,11 +91,12 @@ function select(bad: boolean) {
       <div>{{ current.why }}</div>
     </div>
     <footer>
-      <span>断点 {{ index + 1 }} / {{ stops.length }}</span>
-      <button type="button" :disabled="!index" @click="index--">上一个</button>
-      <button type="button" :disabled="index + 1 === stops.length" @click="index++">下一个</button>
+      <span>{{ t('断点', 'Breakpoint') }} {{ index + 1 }} / {{ stops.length }}</span>
+      <button type="button" :disabled="!index" @click="index--">{{ t('上一个', 'Previous') }}</button>
+      <button type="button" :disabled="index + 1 === stops.length" @click="index++">{{ t('下一个', 'Next') }}</button>
     </footer>
-    <small>按本次 GDB 实验的停靠位置回放，两个断点之间可能执行多条指令。内核地址会随构建变化。</small>
+    <small>{{ t('按本次 GDB 实验的停靠位置回放，两个断点之间可能执行多条指令。内核地址会随构建变化。',
+      'This replay follows the stops in our GDB experiment. Several instructions may run between breakpoints. Kernel addresses vary from build to build.') }}</small>
   </section>
 </template>
 

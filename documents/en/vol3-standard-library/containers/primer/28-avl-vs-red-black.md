@@ -20,16 +20,16 @@ related:
   - "Binary Search Tree and AVL: Three Papers and Two Trees"
   - "Red-Black Trees and B-Trees: Bayer's Two Papers"
 cpp_standard: [11]
-translation:
-  source: documents/vol3-standard-library/containers/primer/28-avl-vs-red-black.md
-  source_hash: 33456fb2f4393cbb59518d43da16f0bfbec8b2df030b75fcf2d5260e2d99864a
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 2192
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol3-standard-library/containers/primer/28-avl-vs-red-black.md
+  source_hash: a6b0f0ea187a529468ccd895967ef87e4a218d407cda9c59008ccf6263dca75a
+  translated_at: '2026-12-29T06:35:06+00:00'
+  engine: anthropic
+  token_count: 1795
 ---
 
 # AVL or Red-Black Tree
@@ -40,7 +40,7 @@ The AVL tree built in [Rotation: Straightening a Leaning Tree](13-rotation-avl.m
 
 Let's put the two criteria side by side. AVL's criterion is height: at each node the left and right subtrees differ in height by at most one. That constraint presses the tree tight; the lowest a thousand nodes can go is ten, and AVL's measurement is exactly ten. Rotations have to maintain a height on every node; after insertion you walk back up the path and, where you find an imbalance, do a single or double rotation.
 
-The red-black criterion is color and black height: nodes are red or black, the root is black, the children of a red node must be black, and every path from any node to a leaf has the same number of black nodes. Turn back to 2-3-4 trees: a red-black tree corresponds to a multiway tree where each node holds one to three keys, so the height is naturally looser than AVL's. We went through the derivation of the five properties in the red-black article; the longest path is at most twice the shortest, the height bound for a thousand nodes is about 2·log₂(n+1), which comes out near twenty. The red-black tree measured seventeen, inside the bound.
+The red-black criterion is color and black height: nodes are red or black, the root is black, the children of a red node must be black, and every path from any node to a leaf has the same number of black nodes. Turn back to 2-3-4 trees: a red-black tree corresponds to a multiway tree where each node holds one to three keys <RefLink :id="1" preview="Guibas, Sedgewick, A Dichromatic Framework for Balanced Trees, 1978" />, so the height is naturally looser than AVL's. We went through the derivation of the five properties in the red-black article; the longest path is at most twice the shortest, the height bound for a thousand nodes is about 2·log₂(n+1), which comes out near twenty. The red-black tree measured seventeen, inside the bound.
 
 ## The same input, two measurements
 
@@ -65,6 +65,8 @@ $ g++ -std=c++23 -O2 code/examples/vol3/primer_14_rbtree.cpp -o /tmp/primer_14_r
 
 Let's read the two outputs together. Insert a thousand nodes and AVL rotates 990 times while the red-black tree rotates 983 times, a difference of seven. The two trees pay almost the same in rotations during insertion. AVL's extra 1.4 units are the work of storing a height on every node and updating heights while walking back after each insertion — work that never entered the rotation count. The red-black tree additionally pays 978 color flips; each changes a color bit without touching a pointer, so the cost is small but not zero. The height gap, though, is plain: AVL is ten levels and the red-black tree seventeen, so looking up the deepest key means seven more steps in the red-black tree.
 
+<StructureTrace kind="comparison" />
+
 ## The claim that gets passed around
 
 "The red-black tree rotates less than AVL" is a sentence you see in interviews and articles all the time, and the numbers we measured are unkind to it. Insert a thousand nodes and the total rotation counts are 990 against 983, a gap under one percent. The reason isn't hard to see: both trees do only local repair after insertion, AVL at most one double rotation and the red-black tree at most two rotations, and with the same input order the spots that trigger rotations coincide closely.
@@ -79,7 +81,7 @@ Of the three, only the first and the third touch what these programs can measure
 
 ## What wasn't measured goes to the next article
 
-Which tree saves more during deletion, neither program measured, and we won't decide for them. The history of the two trees is in [Binary Search Tree and AVL: Three Papers and Two Trees](21-history-bst-avl.md) and [Red-Black Trees and B-Trees: Bayer's Two Papers](22-history-red-black-b-tree.md) respectively; the height bound the AVL paper itself gives, we checked at the end of [Rotation: Straightening a Leaning Tree](13-rotation-avl.md). The next article, [Why building a heap is linear, and why it still feeds on the cache](29-linear-time-heapify.md), changes topic and goes back to the complete binary tree to see how the linear heapify bound is derived.
+Which tree saves more during deletion, neither program measured, and we won't decide for them. The history of the two trees is in [Binary Search Tree and AVL: Three Papers and Two Trees](21-history-bst-avl.md) and [Red-Black Trees and B-Trees: Bayer's Two Papers](22-history-red-black-b-tree.md) respectively; the height bound the AVL paper itself gives <RefLink :id="2" preview="Adelson-Velskii, Landis, Один алгоритм организации информации, 1962" />, we checked at the end of [Rotation: Straightening a Leaning Tree](13-rotation-avl.md). The next article, [Why building a heap is linear, and why it still feeds on the cache](29-linear-time-heapify.md), changes topic and goes back to the complete binary tree to see how the linear heapify bound is derived.
 
 <OnlineCompilerDemo
   title="AVL and red-black tree: height and rotations for the same thousand nodes"
@@ -88,10 +90,23 @@ Which tree saves more during deletion, neither program measured, and we won't de
   allow-run
 />
 
-## Reference resources
-
-- [Guibas, Sedgewick: A Dichromatic Framework for Balanced Trees](https://doi.org/10.1109/SFCS.1978.3), FOCS 1978, pp. 8–21
-- [Adelson-Velskii, Landis: Один алгоритм организации информации](https://www.mathnet.ru/eng/dan26964), Doklady Akademii Nauk SSSR 146(2):263–266, 1962
-- This series: [Rotation: Straightening a Leaning Tree](13-rotation-avl.md): the rotations of AVL and the measured height
-- This series: [Red-Black Tree: Five Properties](14-red-black-tree.md): the five properties and the repair process
-- Example source: `code/examples/vol3/primer_13_avl.cpp`, `code/examples/vol3/primer_14_rbtree.cpp`
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="Leo J. Guibas, Robert Sedgewick"
+    title="A Dichromatic Framework for Balanced Trees"
+    publisher="FOCS"
+    :year="1978"
+    chapter="pp. 8–21"
+    url="https://doi.org/10.1109/SFCS.1978.3"
+  />
+  <ReferenceItem
+    :id="2"
+    author="G. M. Adel'son-Vel'skii, E. M. Landis"
+    title="Один алгоритм организации информации"
+    publisher="Доклады Академии наук СССР"
+    :year="1962"
+    chapter="146(2):263–266"
+    url="https://www.mathnet.ru/eng/dan26964"
+  />
+</ReferenceCard>

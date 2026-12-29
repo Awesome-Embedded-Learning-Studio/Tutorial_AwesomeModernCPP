@@ -1,6 +1,6 @@
 ---
 title: "Chip's Last Will: HardFault Scene, Stack Canary, and Zero-Allocated Logging"
-description: "commit feef8fb fulfilled the pending work from the initial project setup by delivering a complete fault report. The naked HardFault_Handler uses tst and ite to determine whether the current stack is MSP or PSP, and the tail jump doesn't touch a single byte. The FaultReport includes CFSR, HFSR, BFAR, and the eight-byte hardware scene. The canary 0xEF114514 is buried at the bottom of the stack in spawn and idle. The patrol is embedded in context_switch, using PendSV's path for free. The zero-allocated formatter uses a single {} to let types define the grammar and overload as extension points. printdec is retired. I built a copy in /tmp, cross-compiled, and injected udf into Renode with x to see the complete will (cfsr=0x00010000 UNDEFINR with hfsr=0x40000000 FORCED), and pressed y to smash the canary and wait for the next switch to report eaten=2. All seven test cases and fifteen assertions in test_format on the host side passed."
+description: "We finish the fault reporting promised at project setup. A naked HardFault_Handler uses tst and ite to distinguish MSP from PSP, then tail-branches without touching a byte of the stack. FaultReport captures CFSR, HFSR, BFAR and the eight-word hardware frame. We plant 0xEF114514 at the bottom of each spawned task's stack and the idle stack, then check it in context_switch on the existing PendSV path. A zero-allocation formatter replaces printdec with a single {} placeholder, letting types define the format and overloads extend it. After cross-compiling, press x in Renode to inject udf and see the full report (cfsr=0x00010000 UNDEFINR with hfsr=0x40000000 FORCED), or y to corrupt the task's own canary and see eaten=2 on the next switch. All 15 assertions in the seven test_format cases pass on the host."
 chapter: 5
 order: 1
 tags:
@@ -25,16 +25,16 @@ current_status:
   icon: 🪦
 translation:
   source: documents/vol8-domains/embedded/zeros/05-context-economics/01-fault-canary-and-log.md
-  source_hash: fee65940acf7b74ceb9ec82374299244e24f3a0f46cf01bfed2461d139d0ca52
-  translated_at: '2026-11-22T13:42:34+00:00'
-  engine: qwen3:14b
-  token_count: 18315
+  source_hash: 3b07c04251b869cd65aac0495cd967495f5c4f179ed1fde34b5fa45e84906d2a
+  translated_at: '2026-12-29T06:40:51+00:00'
+  engine: anthropic
+  token_count: 5096
 ---
 # Chip's Last Will: HardFault Scene, Stack Canary, and Zero-Allocated Logging
 
 In the vector table of the article "Engineering Setup: From Empty Repository to Renode's First Output," the HardFault slot points to `fault_handler`, which prints a single line `[FAULT] halted` and halts. At that time, I wrote that the complete scene capture should be left to the HardFault module inside the kernel. Imagine the chip as someone who dies suddenly, and you'll realize that such a fallback is not even a death certificate. We don't know where the person died, which registers they were holding, or whose stack they were on. Firmware failures in the wild are so silent that the board just goes cold, and you're left with only a USB cable and an unreadable scene.
 
-Commit `feef8fb` fulfilled the pending scene capture, with the subject being "feat: fault_package, logs ok." I counted its diff, and it changed 17 files, adding 429 lines and removing 45 lines. The theme of this site is **which context the code is running in**, and this article handles the fault context, i.e., after a crash, where the handling code runs, which stack it uses, and whether it can still speak. The way interrupts offload heavy work to workers is covered in 02 "Interrupts Only Send Notes" with ring buffer and workers. The way to wait 300 milliseconds without raising a task is covered in 03 "Wait 300 Milliseconds, No Task Raised" with software timers. They are sister articles under the same theme, and I won't go beyond that. In the main body of this article, we'll explain the will one by one: a capture port that doesn't pollute the scene, a canary buried at the bottom of the stack, and a formatter that can print numbers without touching the heap.
+Let's fill in the missing crash context. The theme of this site is **which context the code is running in**, and this article handles the fault context, i.e., after a crash, where the handling code runs, which stack it uses, and whether it can still speak. The way interrupts offload heavy work to workers is covered in 02 "Interrupts Only Send Notes" with ring buffer and workers. The way to wait 300 milliseconds without raising a task is covered in 03 "Wait 300 Milliseconds, No Task Raised" with software timers. They are sister articles under the same theme, and I won't go beyond that. In the main body of this article, we'll explain the will one by one: a capture port that doesn't pollute the scene, a canary buried at the bottom of the stack, and a formatter that can print numbers without touching the heap.
 
 ## Naked Capture Port: Not a Single Byte is Allowed to Move
 
@@ -109,12 +109,12 @@ The time of death may fall into two worlds, and we'll look at them separately. I
 
 ## How to Read the Will: Bitfields of CFSR, HFSR, BFAR
 
-The three registers passed down are a series of hexadecimal numbers. Whether they are valuable or not depends on whether we can read them. According to the "ARMv7-M Architecture Reference Manual," we'll record the口径 of ARMv7-M: CFSR (Configurable Fault Status Register) is a 32-bit tripartite, with the low byte belonging to MemManage, the second byte to BusFault, and the high half-byte to UsageFault. In HFSR (HardFault Status Register), we are most concerned about bit 30, FORCED, which is set to 1 meaning that the original light-weight fault was not caught and was forcibly upgraded to a HardFault by the hardware. BFAR is the address register for BusFault. However, it has a switch, and only when the BFARVALID (bit 15) in CFSR is set, it has meaning.
+The three registers passed down are a series of hexadecimal numbers. Whether they are valuable or not depends on whether we can read them. Here is the register layout from the "ARMv7-M Architecture Reference Manual": CFSR (Configurable Fault Status Register) is a 32-bit tripartite, with the low byte belonging to MemManage, the second byte to BusFault, and the upper halfword to UsageFault. In HFSR (HardFault Status Register), we are most concerned about bit 30, FORCED, which is set to 1 meaning that the original light-weight fault was not caught and was forcibly upgraded to a HardFault by the hardware. BFAR is the address register for BusFault. However, it has a switch, and only when the BFARVALID (bit 15) in CFSR is set, it has meaning.
 
 An empty bitfield table is not as good as a real will. Let's go to the later verification section and match it with the `cfsr=0x00010000 hfsr=0x40000000` scene injected by Renode. You'll see that the two bits UNDEFINR and FORCED match the manual one by one.
 
 ::: warning
-BFAR outputting 0x00000000 does not mean that the bad address of the bus access is zero. It only means that BFARVALID is not set, and there is no valid value in the register. When reading the fault report, each address register must be checked with its VALID bit. A single number cannot be used as evidence. The bitfield table I checked is based on the口径 of the ARMv7-M manual, and the specific bits for UNDEFINR and FORCED have been verified with real outputs in the verification section. For other bits, refer to the manual when using them.
+BFAR outputting 0x00000000 does not mean that the bad address of the bus access is zero. It only means that BFARVALID is not set, and there is no valid value in the register. When reading the fault report, each address register must be checked with its VALID bit. A single number cannot be used as evidence. I checked the bitfield layout against the ARMv7-M manual, and the specific bits for UNDEFINR and FORCED have been verified with real outputs in the verification section. For other bits, refer to the manual when using them.
 :::
 
 ## Stack Canary: Free Patrol on the Switch Path
@@ -170,7 +170,7 @@ void spawn(ZerOS::sched::TCB& t) {
 }
 ```
 
-`spawn` buries the canary, forges the frame, and then enqueues it. The idle task also goes through the same `bury_canary` in `start_scheduler`, and no one's stack is left out. Where is the real patrol? It's in the `context_switch` we read in "Faking a Birth Certificate at the Stack Top," and `feef8fb` added a section to it:
+`spawn` buries the canary, forges the frame, and then enqueues it. The idle task also goes through the same `bury_canary` in `start_scheduler`, and no one's stack is left out. Where is the real patrol? It's in the `context_switch` we read in "Faking a Birth Certificate at the Stack Top," and here's what we add to it:
 
 ```cpp
 extern "C" std::uint32_t* context_switch(std::uint32_t* saved_sp) {
@@ -193,9 +193,9 @@ The destination after detecting a problem is also a continuation of the old meth
 
 ## Zero-Allocated Formatter: Types as Grammar, Overloads as Extension Points
 
-For the will to be printed, we need a way to convert hexadecimal and decimal into characters. The early `printdec` in the first few chapters handled the decimal part, manually writing a reverse remainder loop, and the ticker in "The Definition of a Second" has been using it all along. It only has the ability of decimal, but the will needs a line like `pc=0x08000460` with formatting, and `printdec` can't handle it. `feef8fb` has retired it, and replaced it with `include/ZerOS/log/format.hpp`.
+For the will to be printed, we need a way to convert hexadecimal and decimal into characters. The early `printdec` in the first few chapters handled the decimal part, manually writing a reverse remainder loop, and the ticker in "The Definition of a Second" has been using it all along. It only has the ability of decimal, but the will needs a line like `pc=0x08000460` with formatting, and `printdec` can't handle it. We can now retire it in favor of `include/ZerOS/log/format.hpp`.
 
-The two paths that were originally in front of us are both not feasible. Following the old path of `printdec`, for each format beyond decimal, we would have to manually write another function for counting, and the kernel code would have to be reprocessed every time the will format changes. There is also a path to set up a format string grammar, like the `%08x` pattern that `printf` recognizes, but the grammar can't be turned into a parser. `feef8fb` didn't take either of these two paths, and each value enters with its own type, and how to print is decided by the type itself.
+We could take either of two approaches to replacing it, but neither works well here. If we follow the `printdec` approach, we'll have to write a separate printing function for every format beyond decimal and rework the kernel code every time the report format changes. We could also define a format string grammar like the one `printf` uses for `%08x`, but then we'd need a parser. We do neither. Each value comes with a type, and that type determines how we print it.
 
 Let's look at the header file in two parts, the first part is the facade and position:
 
@@ -271,7 +271,7 @@ void emit_value(char*& cursor, char* limit, Dec d) {
 
 Let's look at `Hex`, which prints eight digits fixed, with zeros filled in, and uppercase output. The `0x08000460` in the will is its handiwork. `Dec` is still the old technique of `printdec`, the old way of reverse remainder and writing in reverse, but it has changed positions: from the board-level's manually written function to an overload of the formatter, and decimal is now also on the type side, no longer a special case.
 
-There is also a clever idea hidden in the file header, the original comment says `ONE copy per binary, no matter how many translation units call format_to`, meaning that the entire binary has only one body, no matter how many translation units call `format_to`. The expansion of the template would normally inline the loop into each call point, resulting in dozens of identical loops in the binary. The repository's approach is a thin template shell plus a regular function body, with the body only in `src/log/format_impl.cpp`, and `feef8fb` has put it into the newly established `zeros_common` static library. Both the board package and the host test are linked from the library. Code size in our project is a hard constraint with budget number D12, and one body is one flash cost.
+There is also a clever idea hidden in the file header, the original comment says `ONE copy per binary, no matter how many translation units call format_to`, meaning that the entire binary has only one body, no matter how many translation units call `format_to`. The expansion of the template would normally inline the loop into each call point, resulting in dozens of identical loops in the binary. We use a thin template wrapper around a regular function. Its only definition lives in `src/log/format_impl.cpp`, which goes into the new `zeros_common` static library. Both the board package and the host test are linked from the library. Code size in our project is a hard constraint with budget number D12, and one body is one flash cost.
 
 Let's look at the board side, `uart.hpp`'s `printdec` is gone, and the new one is:
 
@@ -290,7 +290,7 @@ void format(const char* f, Args... args) {
 You see its one-time use, a 160-byte stack buffer, and the formatted characters are sent out one by one after formatting. It's usable in three places: tasks, ISR, and fault. Polling sending was discussed in the "Engineering Setup" article, it's slow, but the will doesn't need to hurry, and slow and stable is just right.
 
 ::: warning
-I've left one seam unpatched: the `global_channel.hpp` in the article "The Definition of a Second" has only a declaration and no implementation up to commit `feef8fb`, and the two lines of assertion logs that were commented out are still hanging. `feef8fb` has delivered the formatter and the fault report as two foundations, and the facade of the global logging channel is still empty. If you want to connect it, you'll have to wait for the later work.
+One piece is still missing. In `global_channel.hpp`, which we saw in "The Definition of a Second," `RegisterGlobalChannel` still has a declaration but no implementation, and the two assertion log lines are still commented out. We now have the formatter and the fault report, but the global logging interface is still empty. We'll wire it up later.
 :::
 
 ## Host Exam: Seven Test Cases on Grammar
@@ -332,7 +332,7 @@ Let's look at the truncation test case, four bytes of buffer filled with eight l
 
 ## Renode Acceptance: Press x to Write the Will, Press y to Smash the Canary
 
-I reproduce the chain as usual: using `git archive feef8fb` to export the tree to a copy in /tmp, CMSIS is copied in from the submodule, and the two cross-compilation commands are the same as in the previous article:
+We use the same two cross-compilation commands as in the previous article:
 
 ```shell
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
@@ -376,7 +376,7 @@ renode --console --disable-xwt \
 ```python
 import socket
 s = socket.create_connection(("127.0.0.1", 34568))
-s.sendall(b"x")  # 按 y 的实验就把 b"x" 换成 b"y"
+s.sendall(b"x")  # For the y test, replace b"x" with b"y"
 s.close()
 ```
 
@@ -421,7 +421,7 @@ The numbers of seven test cases and fifteen assertions, and these are the result
 
 The verifiable facts of this article are summarized into four items, and we'll go through them one by one.
 
-The first item is the host's exam. You checkout to `feef8fb`, configure and build with `cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug`, and `ctest` should give the result that all ten targets passed, and the scorecard of `test_format` should be seven test cases and fifteen assertions.
+First, the host tests. Configure with `cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug` and build. `ctest` should show all ten targets passing, with seven cases and fifteen assertions for `test_format`.
 
 The second item is the complete will of `x`. After cross-compiling, run Renode, inject `x` into usart1, and you should see the first line of the will `task=c prio=0`, as well as `cfsr=0x00010000` UNDEFINR, `hfsr=0x40000000` FORCED, and the eight-byte scene. The address pointed by `pc` has `udf`, and `arm-none-eabi-objdump -d` disassembles it at a glance.
 
@@ -431,4 +431,4 @@ The fourth item is the confrontation between bitfields and the manual, which is 
 
 ## Next Article
 
-The will of the fault context has been written, the cause of death, the scene, and the overflow have all been accounted for. The same theme still has two tasks left: the way interrupts offload the work is covered in "Interrupts Only Send Notes," with the anchor point at `3570f27`. The way to wait 300 milliseconds without raising a task is covered in "Wait 300 Milliseconds, No Task Raised" with the timer, with the anchor point at `766c462`. They are independent of this article, and when we combine the three articles, we have the complete answer to this chapter.
+Our last will now records the cause of the fault, the crash context, and any stack overflow. That leaves two other aspects of execution context. "Interrupts Only Send Notes" covers offloading work from interrupts. The software timer in "Wait 300 Milliseconds, No Task Raised" lets us wait without dedicating a task to it. Each article stands on its own, and together the three cover the chapter.

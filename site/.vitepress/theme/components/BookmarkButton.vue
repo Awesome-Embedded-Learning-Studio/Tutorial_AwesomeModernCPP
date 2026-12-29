@@ -6,8 +6,18 @@ import { useBookmarkState } from '../composables/useBookmarks'
 // 导航栏的收藏按钮:读到哪都能点,点击瞬间的滚动位置就是收藏位置。
 // 挂 nav-bar-content-after(桌面)与 nav-screen-content-after(移动端汉堡),与字号切换器同排。
 // 判据用 frontmatter.chapter:全站文章必填(validate_frontmatter 强制),首页/roadmap/tags/书签页都没有。
-const { frontmatter, title } = useData()
+const { frontmatter, title, lang } = useData()
 const { bookmark, toggle } = useBookmarkState()
+const en = computed(() => lang.value.startsWith('en'))
+const label = computed(() => bookmark.value ? (en.value ? 'Saved' : '已收藏') : (en.value ? 'Bookmark' : '收藏'))
+const hint = computed(() => {
+  if (!bookmark.value) return en.value
+    ? 'Save your place and return via More → Bookmarks.'
+    : '收藏本页当前位置,回头从导航「更多 → 书签」进来续读'
+  const percent = Math.round(bookmark.value.scrollPercent)
+  return en.value ? `Saved at ${percent}%. Click to remove, then bookmark again to move it.`
+    : `已收藏在 ${percent}%(点此取消,想换位置就删了重收)`
+})
 
 const isDocPage = computed(() => typeof frontmatter.value.chapter === 'number')
 
@@ -35,13 +45,12 @@ function onToggle(): void {
     class="bm-toggle"
     :class="{ 'is-active': !!bookmark }"
     :aria-pressed="!!bookmark"
-    :title="bookmark
-      ? `已收藏在 ${Math.round(bookmark.scrollPercent)}%(点此取消,想换位置就删了重收)`
-      : '收藏本页当前位置,回头从导航「更多 → 书签」进来续读'"
+    :aria-label="label"
+    :title="hint"
     @click="onToggle"
   >
     <span class="bm-toggle__mark" aria-hidden="true">{{ bookmark ? '★' : '☆' }}</span>
-    <span class="bm-toggle__label">{{ bookmark ? '已收藏' : '收藏' }}</span>
+    <span class="bm-toggle__label">{{ label }}</span>
   </button>
 </template>
 

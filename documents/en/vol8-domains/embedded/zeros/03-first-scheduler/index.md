@@ -1,6 +1,6 @@
 ---
 title: "Who Owns the CPU: From Ready Bitmaps to Interrupt Wakeups"
-description: "The Heart of the Line: A 32-level Ready Bitmap with FIFOs at Each Level Selects the Most Urgent Task, fabricate_frame Forges a Birth Certificate at the Stack Top, svc 0 Completes the First Switch, and the Race Condition and Type State Defense Are Addressed in Later Chapters; the Same Scheduler Code Runs Green 42 Assertions on the Host, and Makes Tasks A/B Print Alternately at 1000/700ms Intervals in Renode"
+description: "The scheduler selects the most urgent task with a 32-level ready bitmap and a FIFO per level. At the top of the stack, fabricate_frame creates the initial context and svc 0 triggers the first switch. Later articles cover the lost-wakeup race and typestate checks. The same scheduler passes 42 assertions on the host and interleaves output from tasks A and B every 1000 and 700 ms in Renode."
 chapter: 3
 order: 0
 tags:
@@ -14,10 +14,10 @@ platform: stm32f1
 cpp_standard: [23]
 translation:
   source: documents/vol8-domains/embedded/zeros/03-first-scheduler/index.md
-  source_hash: 0947a27408de2b6b67035b9740bf60ce8ef8e2a1200e49e459509e6e8704ee44
-  translated_at: '2026-11-22T13:37:36+00:00'
-  engine: qwen3:14b
-  token_count: 1283
+  source_hash: fee4e3e32d5a01ac6db355614a99d91ddf7d5211cd273b31c03334d5516490c6
+  translated_at: '2026-12-29T06:41:29+00:00'
+  engine: anthropic
+  token_count: 439
 ---
 # Who Owns the CPU: From Ready Bitmaps to Interrupt Wakeups
 
@@ -25,15 +25,15 @@ translation:
 
 ## Overview
 
-Time may pass, but the CPU is still dozing in WFI inside `main`. At this moment, who owns the CPU, and who decides, is exactly the question this site aims to answer. We split the largest commit in our repository (`0bf9461`) into two parts to explain. We clarify the arbitration aspect: a 32-level ready bitmap with FIFOs at each level, where the enqueue direction of `pick_next` and `yield` is intentionally asymmetric. Preempted tasks go to the front of the queue, while yielded tasks go to the end. The selection of the next task is achieved in a single cycle using RBIT and CLZ. The mechanism aspect centers around `fabricate_frame`, which forges a birth certificate at the stack top. The Thumb bit in xPSR must be correct, and `svc 0` ignites the switch, allowing the kernel to actually perform the context switch. You will witness all 42 assertions pass on the host, and see tasks A/B print alternately at 1000/700ms intervals in the Renode serial window. At that moment, ZerOS transitions from a clock library to a real RTOS.
+The clock is ticking, but the CPU is still dozing in WFI inside `main`. Who gets the CPU now, and who decides? We'll look at the scheduler in two parts. First comes task selection. We use a 32-level ready bitmap with one FIFO per level. `pick_next` and `yield` deliberately put tasks at opposite ends of the queue: preempted tasks go back to the front, while tasks that yield go to the back. RBIT and CLZ pick the next task in a single cycle. Then comes the switch itself. `fabricate_frame` forges a birth certificate at the top of the stack. We have to get the Thumb bit in xPSR right, and `svc 0` triggers the first real context switch. You'll see all 42 assertions pass on the host and watch the output from tasks A and B interleave in Renode's serial window at intervals of 1000 and 700 ms, respectively. That's when ZerOS goes from a clock library to an RTOS.
 
-## Articles on the Site
+## Articles in This Section
 
 <ChapterNav variant="sub">
-  <ChapterLink href="01-ready-bitmap-pick-next">Who is the Most Urgent, Who Takes the Stage: Ready Bitmaps, Task Three States, and Selection Arbitration</ChapterLink>
-  <ChapterLink href="02-pendsv-first-switch">Forging a Birth Certificate at the Stack Top: PendSV, SVC, and the First Switch</ChapterLink>
-  <ChapterLink href="03-lost-wakeup-and-typestate">That Bug That Sleeps: Lost Wakeups, park_for, and Builders Chains That Prevent Compile-Time Errors</ChapterLink>
-  <ChapterLink href="04-thistask-and-irq-wakeup">Balancing Interrupt Priorities and Letting Interrupts Knock: ThisTask and the First Wakeup Path</ChapterLink>
+  <ChapterLink href="01-ready-bitmap-pick-next">The Most Urgent Task Runs First: Ready Bitmaps, Three Task States, and Task Selection</ChapterLink>
+  <ChapterLink href="02-pendsv-first-switch">Fabricating a Birth Certificate at the Stack Top: PendSV, SVC, and the First Context Switch</ChapterLink>
+  <ChapterLink href="03-lost-wakeup-and-typestate">When a Task Sleeps Forever: Lost Wakeups, park_for, and a Builder Chain That Rejects Misuse at Compile Time</ChapterLink>
+  <ChapterLink href="04-thistask-and-irq-wakeup">Balancing Interrupt Priorities, Letting Interrupts Knock: ThisTask and the First Wake-up Path</ChapterLink>
 </ChapterNav>
 
 The scheduler can now perform context switches, the race condition of lost wakeups has been reproduced and fixed, and interrupts have successfully awakened sleeping tasks. Our ZerOS has now evolved from a clock library into a true RTOS. The next stop is to equip it with the correct waiting mechanism: counting semaphores and priority inheritance.

@@ -2,18 +2,19 @@
 import { LabShell } from '@aels/loupe-ui'
 import { EngineClient, type EngineClientHandlers, type SerialOptions } from '@aels/wasm-runtime-host'
 import { withBase } from 'vitepress'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import images from './cppos.json'
+import { useCpposStations } from './cpposStations'
+import { useLabText } from './useLabText'
 
+const { en, t } = useLabText()
+const stations = useCpposStations()
 // loupe 的发行包按域名根目录解析路径，分卷构建也要指向站点的公共目录。
 const asset = (file: typeof images.engine) => ({ ...file, url: withBase(file.url) })
-const manifest = 'data:application/json,' + encodeURIComponent(JSON.stringify({
+const manifest = computed(() => 'data:application/json,' + encodeURIComponent(JSON.stringify({
   engine: asset(images.engine),
-  presets: images.presets.map(item => ({
-    ...item, elf: asset(item.elf),
-    label: item.id === 'ch13-isolation' ? '第 13 站：进程隔离' : item.label,
-  })),
-}))
+  presets: stations.value.map(({ item, picker }) => ({ ...item, elf: asset(item.elf), label: picker })),
+})))
 const createWorker = () => new Worker(new URL('./cppos.worker.ts', import.meta.url), { type: 'module' })
 
 // LabShell 的预设是 Vue 响应式对象，浏览器不能把代理直接发给 Worker。
@@ -32,6 +33,33 @@ const shell = ref<InstanceType<typeof LabShell>>()
 const phase = computed(() => shell.value?.phase ?? 'idle')
 const ready = computed(() => !!shell.value?.presets.length && !['loading', 'booting'].includes(phase.value))
 const interactive = computed(() => ['ch12-shell', 'ch13-isolation'].includes(shell.value?.selectedId ?? ''))
+// LabShell 0.2 has no locale prop. Its toolbar is static, but the terminal
+// element is replaced on each boot. Leave the serial output itself untouched.
+watch([shell, phase], () => {
+  if (!en.value || !panel.value) return
+  const labels: Record<string, string> = { 启动: 'Start', 暂停: 'Pause', 继续: 'Resume' }
+  for (const button of panel.value.querySelectorAll('.bar button')) {
+    const label = labels[button.textContent?.trim() ?? '']
+    if (label) button.textContent = label
+  }
+  panel.value.querySelector('.bar select')?.setAttribute('aria-label', 'Kernel image')
+  panel.value.querySelector('.term')?.setAttribute('title', 'Click the terminal to type directly into the serial console.')
+}, { flush: 'post' })
+const hint = computed(() => {
+  const status = shell.value?.status ?? ''
+  if (phase.value === 'idle' && ready.value && !status.startsWith('失败:')) {
+    return interactive.value
+      ? t('点「启动」，在 cppos> 后敲 hello 试试。', 'Click Start, then type hello at the cppos> prompt.')
+      : t('这一站会打印实验结果，然后自动关机。', 'This kernel prints its results and shuts down automatically.')
+  }
+  if (!en.value || !status) return status
+  return status.replace(/^就绪。.*/, 'Ready to start.').replace('准备中…', 'Preparing…')
+    .replace('镜像清单加载失败:', 'Could not load kernel list: ').replace('失败:', 'Failed: ')
+    .replace('下载引擎', 'Downloading engine').replace('下载内核', 'Downloading kernel')
+    .replace('引导中', 'Booting').replace('运行中 · 引擎', 'Running · Engine')
+    .replace('已暂停', 'Paused').replace('条指令', 'instructions')
+    .replace('已正常关机', 'Shut down normally').replace('已停止：', 'Stopped: ').replaceAll('，', ', ')
+})
 function run(id: string) {
   if (!ready.value || !shell.value) return
   shell.value.selectedId = id
@@ -42,10 +70,10 @@ defineExpose({ run, ready })
 </script>
 
 <template>
-  <section id="在浏览器里试试-cppos" ref="panel" class="machine" aria-label="在浏览器里试试 cppos">
-    <div class="top"><span><i :class="phase" />cppos / RV64</span><span>128 MiB · 串口终端</span></div>
+  <section id="在浏览器里试试-cppos" ref="panel" class="machine" :aria-label="t('在浏览器里试试 cppos', 'Try cppos in your browser')">
+    <div class="top"><span><i :class="phase" />cppos / RV64</span><span>128 MiB · {{ t('串口终端', 'Serial console') }}</span></div>
     <ClientOnly>
-      <LabShell ref="shell" :manifest="manifest" :create-worker="createWorker" :create-client="createClient"
+      <LabShell :key="en ? 'en' : 'zh'" ref="shell" :manifest="manifest" :create-worker="createWorker" :create-client="createClient"
         preset="ch13-isolation" :height="208" />
     </ClientOnly>
     <div v-if="phase === 'idle'" class="blueprint" aria-hidden="true">
@@ -65,10 +93,10 @@ defineExpose({ run, ready })
       </svg>
     </div>
     <div v-if="phase === 'running' && interactive" class="commands">
-      <span>试试</span>
+      <span>{{ t('试试', 'Try') }}</span>
       <button v-for="cmd in ['hello', 'ls', 'ps', 'mem', 'exit']" :key="cmd" @click="client?.inject(cmd, true)">{{ cmd }}</button>
     </div>
-    <p v-else class="hint">{{ phase === 'idle' && ready ? (interactive ? '点「启动」，在 cppos> 后敲 hello 试试。' : '这一站会打印实验结果，然后自动关机。') : shell?.status }}</p>
+    <p v-else class="hint">{{ hint }}</p>
   </section>
 </template>
 

@@ -65,6 +65,7 @@ function scrollToRef(id: number | string) {
   color: var(--vp-c-text-2);
   font-style: italic;
   white-space: normal;
+  overflow-wrap: anywhere;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s ease, transform 0.25s ease;
@@ -97,22 +98,24 @@ function scrollToRef(id: number | string) {
   border-top-color: var(--vp-c-bg-elv);
 }
 
-/* ── Mobile: tap to toggle ───────────────── */
-
+/* A citation can end at the right edge of a short line. On small screens
+   the inline preview would widen the page even when transparent. */
 @media (max-width: 639px) {
   .ref-bubble {
-    left: 0;
-    transform: translateX(0) translateY(4px);
-    max-width: 260px;
+    position: fixed;
+    inset: auto 16px max(16px, env(safe-area-inset-bottom));
+    min-width: 0;
+    max-width: none;
+    transform: translateY(4px);
   }
 
   .ref-bubble::after {
-    left: 20px;
-    transform: none;
+    display: none;
   }
 
   .ref-link-wrapper:hover .ref-bubble {
-    transform: translateX(0) translateY(0);
+    transform: translateY(0);
+    pointer-events: none;
   }
 }
 </style>

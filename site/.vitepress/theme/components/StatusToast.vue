@@ -3,9 +3,10 @@
 // 右下角滑入一个成就风格的提示。每次进入(含刷新)都会再弹一次,
 // 悬停暂停倒计时,超时或点 × 滑出。配色走 --status-toast-* CSS 变量。
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vitepress'
+import { useData, useRoute } from 'vitepress'
 
 const route = useRoute()
+const { lang } = useData()
 
 type StatusVariant = 'polishing' | 'draft' | 'verified'
 
@@ -101,7 +102,7 @@ function maybeShow() {
 }
 
 onMounted(maybeShow)
-watch(() => [route.data.path, config.value?.title, config.value?.detail], () => {
+watch(() => [route.path, config.value?.title, config.value?.detail], () => {
   clearTimers()
   visible.value = false
   leaving.value = false
@@ -127,7 +128,7 @@ onBeforeUnmount(clearTimers)
         <div class="status-toast__title">{{ config.title }}</div>
         <div v-if="config.detail" class="status-toast__detail">{{ config.detail }}</div>
       </div>
-      <button class="status-toast__close" aria-label="关闭提示" @click="beginHide">×</button>
+      <button class="status-toast__close" :aria-label="lang.startsWith('en') ? 'Dismiss notice' : '关闭提示'" @click="beginHide">×</button>
     </div>
   </Teleport>
 </template>

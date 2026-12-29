@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useData } from 'vitepress'
+
+const { lang } = useData()
+const en = computed(() => lang.value.startsWith('en'))
 
 // 正文字号五档:超小 / 小 / 正常(默认) / 大 / 超大,用 A- / A+ 步进切换。
 // 写 documentElement.dataset.fontSize → custom.css 的 html[data-font-size] 用 zoom 整页缩放。
@@ -7,13 +11,9 @@ import { ref, computed, onMounted } from 'vue'
 type Size = 'xxsmall' | 'small' | 'normal' | 'large' | 'xxlarge'
 const STORAGE_KEY = 'vp-font-size'
 const order: Size[] = ['xxsmall', 'small', 'normal', 'large', 'xxlarge']
-const label: Record<Size, string> = {
-  xxsmall: '超小',
-  small: '小',
-  normal: '正常',
-  large: '大',
-  xxlarge: '超大',
-}
+const label = computed<Record<Size, string>>(() => en.value
+  ? { xxsmall: 'XS', small: 'S', normal: 'M', large: 'L', xxlarge: 'XL' }
+  : { xxsmall: '超小', small: '小', normal: '正常', large: '大', xxlarge: '超大' })
 const current = ref<Size>('normal')
 
 function apply(s: Size) {
@@ -44,22 +44,22 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="font-size-switcher" role="group" aria-label="正文字号">
+  <div class="font-size-switcher" role="group" :aria-label="en ? 'Text size' : '正文字号'">
     <button
       type="button"
       class="font-size-switcher__btn"
       :disabled="atMin"
-      title="调小字号"
-      aria-label="调小字号"
+      :title="en ? 'Decrease text size' : '调小字号'"
+      :aria-label="en ? 'Decrease text size' : '调小字号'"
       @click="step(-1)"
     >A-</button>
-    <span class="font-size-switcher__current" :title="'当前：' + label[current]">{{ label[current] }}</span>
+    <span class="font-size-switcher__current" :title="(en ? 'Current size: ' : '当前：') + label[current]">{{ label[current] }}</span>
     <button
       type="button"
       class="font-size-switcher__btn"
       :disabled="atMax"
-      title="调大字号"
-      aria-label="调大字号"
+      :title="en ? 'Increase text size' : '调大字号'"
+      :aria-label="en ? 'Increase text size' : '调大字号'"
       @click="step(1)"
     >A+</button>
   </div>

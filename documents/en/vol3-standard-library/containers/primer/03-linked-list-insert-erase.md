@@ -26,17 +26,17 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/03-linked-list-insert-erase.md
-  source_hash: 4751e6bf7ec206e12f6365daf83d4b99f55a5afb2cc9b6b6e1a0928ff07e9f31
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 2301
+  source_hash: ba6d482b9bae9ded310e8828d5cc880ee366ea448278acd49ba0fbf5b9b0cfe6
+  translated_at: '2026-12-29T06:41:34+00:00'
+  engine: anthropic
+  token_count: 1914
 ---
 
 # Insertion and Deletion Only Rewire Pointers
 
 Last time we took away the dynamic array's contiguous slots and let data live in nodes scattered across the heap: `next` is the slip of paper that says where the next one lives, and `head` is the entrance you hold in your hand. The chain is built; now we come back to the moving problem the previous article left behind: insert an element at the front and vector has to shift all the old elements one slot to the right — the nearer the front, the more moves. On the linked-list side the answer is two lines of code, and we start with that.
 
-A bit of backstory: `std::list` is the doubly linked list the standard library provides. The formal usage and the trade-offs between containers we postpone, expanding on them in this volume's [deque, list, and forward_list](../05-deque-list-forward-list.md). This article uses a hand-built linked list to see the actions of insertion and deletion clearly, then runs a real timing round with `std::list` at the end.
+For context, `std::list` is the standard library's doubly linked list <RefLink :id="1" preview="cppreference, std::list" />. We'll cover how to use it and how to choose between containers later in this volume, in [deque, list, and forward_list](../05-deque-list-forward-list.md). For now, we'll use a list we built ourselves to see exactly how insertion and deletion work, then time `std::list` at the end.
 
 ## Front insertion: change two slips, nobody moves
 
@@ -44,8 +44,8 @@ Insert a 99 at the front of the linked list: who has to move? We take out the ch
 
 ```cpp
 void push_front(Node*& head, int x) {
-    Node* n = new Node{x, head};  // 新节点的 next 指向原来的头节点
-    head = n;                     // head 改指新节点
+    Node* n = new Node{x, head};  // The new node's next points to the old head node
+    head = n;                     // Point head at the new node
 }
 ```
 
@@ -58,15 +58,15 @@ Deletion is the same thing done backwards. To take out a node in the middle of t
 ```cpp
 void erase_after(Node* prev) {
     if (prev == nullptr || prev->next == nullptr) {
-        return;  // 空链，或者 prev 已经是最后一个节点，没有可删的
+        return;  // Empty list or prev is the last node: nothing to erase
     }
     Node* victim = prev->next;
-    prev->next = victim->next;  // 前一家把纸条改写给下一家
+    prev->next = victim->next;  // Link the predecessor to the successor
     delete victim;
 }
 ```
 
-We actually ran it locally: string three nodes 10, 20, 30 together, remove 20, then pass in a null pointer to confirm the null check works (g++ 16.2.1, `-std=c++23`). The full program is at `code/examples/vol3/primer_03_erase_after.cpp`; above we list only the function bodies:
+Let's link three nodes holding 10, 20, and 30, remove 20, then pass in a null pointer to confirm the null check works. We've shown just the function above. The full program is in `code/examples/vol3/primer_03_erase_after.cpp`:
 
 ```terminal
 $ g++ -std=c++23 -O2 primer_03_erase_after.cpp -o erase_after_demo
@@ -79,20 +79,22 @@ $ ./erase_after_demo
 
 We've read off the four output lines: the first two are the traversal after removing 20, leaving only 10 and 30; the middle house has moved out, and the chain isn't broken. The last two are the traversal after passing in a null pointer; the same output comes back unchanged, and the null check stops the null pointer and the "nothing to delete" case at the door of the function.
 
+<StructureTrace kind="front" />
+
 ## Try it yourself
 
-You can run the front-insertion motion yourself. We've put it in the online compiler, with the steps of hand-stringing three nodes, `push_front` inserting a 99, traversing and printing, and freeing them one by one. You can also add code for middle insertion in the editor yourself and feel the insertion that only rewires pointers:
+Try the front insertion in the online compiler. The example links three nodes by hand, inserts 99 with `push_front`, walks the list to print the values, then frees each node in turn. Try adding an insertion in the middle to see how little you need to change besides the pointers:
 
 <OnlineCompilerDemo
-  title="Hand-stringing a chain and front insertion"
+  title="Linking nodes by hand and inserting at the front"
   source-path="code/examples/vol3/primer_02_node_chain.cpp"
-  description="Three nodes strung together by hand, push_front inserting a 99, traversal and printing, then freeing them one by one. You can also add code for middle insertion in the editor yourself and feel the insertion that only rewires pointers."
+  description="Link three nodes by hand, insert 99 with push_front, walk the list to print the values, then free the nodes one by one. Try adding an insertion in the middle in the editor to see how it works just by rewiring pointers."
   allow-run
 />
 
 ## Timing front insertion: O(n) vs O(1)
 
-How big is the gap the slips buy? We run `std::list` against `std::vector`, each inserting 100,000 elements at the front over three timed runs (real runs on MSVC x64 `/O2`):
+How much time do those slips save us? Let's time `std::list` and `std::vector` over three runs, inserting 100,000 elements at the front of each container per run:
 
 ```text
 run 1: front-insert 100000 elems | vector =   317366 us | list =   2783 us
@@ -100,11 +102,11 @@ run 2: front-insert 100000 elems | vector =   316133 us | list =   2785 us
 run 3: front-insert 100000 elems | vector =   317236 us | list =   2546 us
 ```
 
-Looking at the three runs, the trend is steady: vector is about a hundred times list. The gap has a source, and we already took it apart in the previous article. vector moves every element present at the time on each front insertion; the more there are, the more each one moves, so a single insertion is O(n), and 100,000 of them total about 5 billion element moves. list allocates a node and rewires two slips per front insertion, a constant number of actions, unrelated to how many are already on the chain. That is O(1).
+All three runs tell the same story: vector takes roughly a hundred times as long as list. We saw why in the previous article. Each time we insert at the front of a vector, we shift every existing element. The more elements we have, the more we move. Each insertion takes O(n) time, and 100,000 of them add up to about 5 billion element moves. In a list, each front insertion allocates one node and updates two slips. That's a constant amount of work regardless of how many nodes are already in the list: O(1) <RefLink :id="1" preview="cppreference, std::list" />.
 
-## What is the subject of O(1)?
+## What O(1) applies to
 
-But we need to say this more precisely. "Linked-list insertion and deletion is O(1)" omits the subject; the full statement is: insertion and deletion at a **known position** are O(1). Why is front insertion fast enough? Because `head` is in our hands; the position is ready-made. Deletion works the same way: in the `erase_after` snippet above, the deletion is so light because we hold the predecessor that points to it.
+We need to be precise about what takes O(1) time. The claim “insertion and deletion in a linked list take O(1) time” leaves something out: it applies to insertion and deletion at a **known position**. Why is front insertion fast? Because we already have `head`. The same goes for deletion: `erase_after` above does so little work because we already have the predecessor pointing to the node we want to erase.
 
 A linked list has no subscript; any position in the middle has to be walked to from the first node, one after another. Walking i steps takes i steps, and that journey itself is O(n). So in the linked-list world a position costs O(n) to buy: once bought, insertion and deletion at it really do cost a constant number of actions, but not one bit of the cost of buying the position is saved. From now on, when you read any claim that "linked-list insertion and deletion is faster than arrays", we suggest you add one question: is the position ready-made, or was it walked to?
 
@@ -114,9 +116,15 @@ A linked list has no subscript; any position in the middle has to be walked to f
 
 This article compared front insertion — each structure's expensive operation against the other's cheap operation: vector's front insertion moves everyone, list's front insertion only writes two slips. So it cannot settle the overall contest; list still has three costs of its own left out of the count: no subscript, the cache penalty, and the extra pointer each node carries. We work through them one by one in the next article, [Three Costs: No Subscript, Cache, Pointer Overhead](04-linked-list-three-costs.md).
 
-## Further Resources
+If you missed the earlier articles, [Dynamic Arrays: A Block of Memory That Moves House](01-dynamic-array.md) explains why contiguous storage forces us to move elements in the comparison above, and [Nodes and Pointers: Tear Out Contiguity](02-node-and-pointer.md) introduces the nodes and slips of paper.
 
-- [cppreference: std::list](https://en.cppreference.com/w/cpp/container/list): complexity guarantees and the semantics of `push_front` and `erase`
-- This volume's [Dynamic Arrays: A Block of Memory That Moves House](01-dynamic-array.md): the moving obligation of contiguous storage, this article's control group
-- This volume's [Nodes and Pointers: Tear Out Contiguity](02-node-and-pointer.md): where nodes, the `next` slip, and the `head` entrance come from
-- This volume's [Three Costs: No Subscript, Cache, Pointer Overhead](04-linked-list-three-costs.md): the next article
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::list"
+    publisher="cppreference.com"
+    chapter="Complexity guarantees and the semantics of push_front and erase"
+    url="https://en.cppreference.com/w/cpp/container/list"
+  />
+</ReferenceCard>

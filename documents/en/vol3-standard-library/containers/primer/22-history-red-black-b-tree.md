@@ -1,6 +1,6 @@
 ---
 title: "Red-Black Trees and B-Trees: Bayer's Two Papers"
-description: "This origin article takes up where AVL left off: where did the red-black tree beneath the standard library come from? The B-tree comes from Bayer and McCreight, first made public in November 1970 at the SIGFIDET conference, with the journal version appearing nearly two years later in Acta Informatica 1(3). The abstract itself says the pages of an index are organized into so-called B-trees, and an index of 100,000 keys was measured on an IBM 360/44. Bayer alone made binary B-trees in 1971 and gave symmetric binary B-trees in December 1972; the abstract says outright that it is a modification of the B-tree and properly contains balanced trees. The colors red and black and the coloring conditions come from Guibas and Sedgewick's 1978 FOCS paper, whose full-text PDF was checked against the primary source; the article closes with a minimal reproduction that decodes a red-black tree back into a 2-3-4 tree."
+description: "This origin article takes up where AVL left off: where did the red-black tree beneath the standard library come from? The B-tree comes from Bayer and McCreight, first made public in November 1970 at the SIGFIDET conference, with the journal version appearing nearly two years later in Acta Informatica 1(3). The abstract itself says the pages of an index are organized into so-called B-trees, and an index of 100,000 keys was measured on an IBM 360/44. Bayer alone made binary B-trees in 1971 and gave symmetric binary B-trees in December 1972; the abstract says outright that it is a modification of the B-tree and properly contains balanced trees. The colors red and black and the coloring conditions come from Guibas and Sedgewick's 1978 FOCS paper. The article closes with a minimal reproduction that decodes a red-black tree back into a 2-3-4 tree."
 chapter: 7
 order: 22
 tags:
@@ -25,10 +25,10 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/22-history-red-black-b-tree.md
-  source_hash: cbe08d23d7cbeea5cbe5741188ac76ccfa1d2b6fa137dbfe95ae32304f56d117
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 4378
+  source_hash: a341f2b5fa1cb0ed015967bad3e6b754c1f9461472ffe8da2ca1b026caeaa0c1
+  translated_at: '2026-12-29T06:35:06+00:00'
+  engine: anthropic
+  token_count: 3324
 ---
 
 # Red-Black Trees and B-Trees: Bayer's Two Papers
@@ -37,9 +37,9 @@ translation:
 
 ## Big Indexes Have to Live on Disk
 
-Let's turn the clock back to the machine room around 1970. An index for a dynamic random-access file is too large for memory, so it has to sit in external storage. Let me translate the assumption the Bayer and McCreight abstract opens with, straight from the original <RefLink :id="2" preview="Bayer and McCreight, Acta Informatica 1(3) article page, abstract and bibliography" />: the index must be kept in some kind of quasi-random-access backing store, such as a disk or a drum. The index is too large for memory to hold; that was an unavoidable hard constraint in those years.
+Let's turn the clock back to the machine room around 1970. An index for a dynamic random-access file is too large for memory, so it has to sit in external storage. Bayer and McCreight open their abstract with this assumption <RefLink :id="2" preview="Bayer and McCreight, Acta Informatica 1(3) article page, abstract and bibliography" />: the index must be kept in some kind of quasi-random-access backing store, such as a disk or a drum. The index is too large for memory to hold; that was an unavoidable hard constraint in those years.
 
-The abstract also states what the solution promises. Search, insertion, and deletion can all be completed in time of order log_k I, where I is the size of the index and k is a natural number that depends on the device; for a suitable value the scheme is close to optimal, with space utilization of at least 50 percent and usually much higher. The end of the abstract also carries measurements: indexes have reached 100,000 keys; an index of 15,000 keys on an IBM 360/44 with a 2311 disk averaged nine transactions per second of maintenance, and 100,000 keys still reached at least four. The origin of the name is right in the abstract, translated from the original for you: the pages of an index are organized into a special data structure, so-called B-trees.
+The abstract also states what the solution promises. Search, insertion, and deletion can all be completed in time of order log_k I, where I is the size of the index and k is a natural number that depends on the device; for a suitable value the scheme is close to optimal, with space utilization of at least 50 percent and usually much higher. The end of the abstract also carries measurements: indexes have reached 100,000 keys; an index of 15,000 keys on an IBM 360/44 with a 2311 disk averaged nine transactions per second of maintenance, and 100,000 keys still reached at least four. The abstract also tells us where the name comes from: the pages of an index are organized into a special data structure, so-called B-trees.
 
 ## The Houston Conference Came First, the Journal Version Nearly Two Years Later
 
@@ -55,17 +55,19 @@ The abstract itself explains what symmetric means. These trees maintain ordered 
 
 ## 1978: Red and Black Enter
 
-The colors were added in Palo Alto six years later. In October 1978, the 19th Annual Symposium on Foundations of Computer Science, in the IEEE proceedings, included Guibas and Sedgewick's "A dichromatic framework for balanced trees", pages 8–21 <RefLink :id="4" preview="Guibas and Sedgewick, 1978, 19th Annual Symposium on Foundations of Computer Science (FOCS), pages 8–21, full-text PDF from the author's site" />. The header gives the affiliations of both authors at the time: Guibas at Palo Alto Research Center, the same place McCreight listed in the journal version, and also at Carnegie Mellon; Sedgewick at Brown University. We took the full-text PDF from Sedgewick's own site. It is an old scan whose built-in optical character recognition (OCR) text layer misreads many letters — for example symmetric as sylnmetric and Bayer as J3ayer — so every sentence we quote was checked against the page and then transcribed.
+The colors were added in Palo Alto six years later. In October 1978, the 19th Annual Symposium on Foundations of Computer Science, in the IEEE proceedings, included Guibas and Sedgewick's "A dichromatic framework for balanced trees", pages 8–21 <RefLink :id="4" preview="Guibas and Sedgewick, 1978, 19th Annual Symposium on Foundations of Computer Science (FOCS), pages 8–21, full-text PDF from the author's site" />. The header gives the affiliations of both authors at the time: Guibas at Palo Alto Research Center, the same place McCreight listed in the journal version, and also at Carnegie Mellon; Sedgewick at Brown University. We took the full-text PDF from Sedgewick's own site. It is an old scan, and we noticed quite a few errors in the text layer produced by optical character recognition (OCR). For example, it reads symmetric as sylnmetric and Bayer as J3ayer.
 
 The second defining feature of the framework is stated in the abstract; we quote and translate it: the framework allows each node one extra bit, called the node's color, used to store balance information, and the two colors they chose are red and black. The five familiar properties of red-black trees take the form, in the paper, of three coloring conditions plus a decoding theorem. Condition one: external nodes (the null-pointer leaves of [Red-Black Tree: Five Properties](14-red-black-tree.md)) are black, and internal nodes may be red or black. Condition two: from any internal node to an external node, every path contains the same number of black links. Condition three: on a path from an internal node to an external node, two red links may not appear consecutively. The paper also derives a height bound directly from the conditions: no two reds can be adjacent, so from any node the longest path is at most twice the shortest; and a tree with N internal nodes has its longest path no longer than 2 lg N, where lg is the base-2 logarithm. The height upper bound 2log2(n+1) you saw in [Red-Black Tree: Five Properties](14-red-black-tree.md) and the 2 lg N here are two upper bounds derived from the same argument, differing by the extra plus one; the formal definition in the NIST dictionary <RefLink :id="6" preview="NIST Dictionary of Algorithms and Data Structures, red-black tree entry, secondary source, revised 2019" /> has its source in the bound the paper derives.
 
 On the name, we follow the NIST dictionary's wording, not going beyond it. The entry says these structures were originally called symmetric binary B-trees, and the red-black naming and explanation were given by Guibas and Sedgewick. The paper's own words confirm the predecessor. The body names it in one sentence: these trees 'have been called "symmetric binary B-trees", by R. Bayer'. Turned around, this says these trees were called symmetric binary B-trees by Bayer. The compound red-black tree does not appear in the paper as a term; throughout, it talks about coloring nodes and links red or black, so the claim that the name red-black tree came from them needs a discount: the colors are theirs, but the word became common later.
 
+![Five papers in order of publication, from the B-tree conference paper to the coloring rules for red-black trees](./asset/22-history-red-black-b-tree/timeline.drawio)
+
 ## One Tree, Two Drawings
 
 The paper states the correspondence plainly, translated for you. A 2-3 tree is the simplest kind of B-tree; widen the nodes to 4-nodes (three keys and four children), and with two red links folded in there is a full 4-node, and a binary tree satisfying conditions one, two, and three decodes uniquely into a 2-3-4 tree. The red-black tree is itself a symmetric binary B-tree with a different binary drawing; red links bundle nodes in the binary world into 3-nodes and 4-nodes. One nuance to keep in mind about the correspondence: Sedgewick himself wrote in his 2008 left-leaning red-black tree paper that all red-black trees implement 2-3 or 2-3-4 trees in a binary tree <RefLink :id="5" preview="Sedgewick, Left-leaning Red-Black Trees, 2008, PDF from the author's site" />; without constraints the correspondence need not be one-to-one, and it is only with constraints such as left-leaning that one can speak of a one-to-one correspondence.
 
-We took the decoding and ran it once; the program is at `code/examples/vol3/primer_22_hist_rb_btree.cpp`. It inserts 1 through 10 in order into a red-black tree, prints the colored tree by level, then folds the red links back in and prints the 2-3-4 drawing (a real run on this machine with g++ 16.2.1):
+We took the decoding and ran it once; the program is at `code/examples/vol3/primer_22_hist_rb_btree.cpp`. It inserts 1 through 10 in order into a red-black tree, prints the colored tree by level, then folds the red links back in and prints the 2-3-4 drawing:
 
 ```terminal
 $ g++ -std=c++23 -O2 primer_22_hist_rb_btree.cpp -o /tmp/primer22 && /tmp/primer22
@@ -83,6 +85,8 @@ $ g++ -std=c++23 -O2 primer_22_hist_rb_btree.cpp -o /tmp/primer22 && /tmp/primer
 ```
 
 Let's read the transcript aloud. In the red-black drawing, 8 is red and bundles with its black parent 6 into a 3-node holding 6 and 8; 10 is red too and bundles with its black parent 9 into a 3-node holding 9 and 10. Merging the square brackets folds the five-level red-black tree into a three-level 2-3-4 tree: some nodes hold just one key, others two. A dozen or so keys is no grand feat; what matters is that the merging works exactly as the paper says. Red links are the connections inside 3-nodes and 4-nodes; undo the colors and the B-tree is back.
+
+<StructureTrace kind="combine" />
 
 ## What We Could Not Verify, Stated Plainly
 
@@ -145,5 +149,3 @@ Looking back over these eight years: the 1970 B-tree was born for large indexes 
     url="https://xlinux.nist.gov/dads/HTML/redblack.html"
   />
 </ReferenceCard>
-
-Let's be upfront with you. Among this article's sources, for Bayer's two journal papers we verified the abstract and bibliography on the official Springer page; for the conference version, the Crossref record; for Guibas and Sedgewick 1978, we read the full-text scan from the author's site, the only paper here whose body we read; Sedgewick 2008 also came from the author's site, and the NIST dictionary entry is a secondary source. The bodies of the two 1972 papers, the page numbers of the conference version, and the meaning of the letter B — none of the three could be verified; the article states them as gaps.

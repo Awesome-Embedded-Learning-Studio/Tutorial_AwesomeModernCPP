@@ -4,8 +4,9 @@ cpp_standard:
 - 11
 - 14
 - 17
+- 23
 description: From syntax building blocks to working with the STL, master the core
-  usage of C++ lambda expressions
+  usage of C++ lambda expressions, including static lambdas in C++23
 difficulty: intermediate
 order: 1
 platform: host
@@ -23,10 +24,10 @@ tags:
 title: 'Lambda Basics: Elegant Anonymous Functions'
 translation:
   source: documents/vol2-modern-features/ch03-lambda/01-lambda-basics.md
-  source_hash: 8863ccc3847ed45baf9df21a42683371c95552684212123d263a4cb04f907a8a
-  translated_at: '2026-11-22T16:36:41+00:00'
-  engine: glm-5.3-refresh
-  token_count: 9770
+  source_hash: 20309f396e3fee3f1fe8baf9b7e90dcd37f70aa314e62825c94cad3bb51f83de
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 4676
 ---
 # Lambda Basics: Elegant Anonymous Functions
 
@@ -361,6 +362,28 @@ std::function<int(int)> g = [](int x) { return x * 2; };
 ```
 
 Put that difference on a performance-critical path and it can matter a lot — though let's not rush into premature optimization either: when the code isn't on a hot path, the convenience of `std::function` may well matter more.
+
+### C++23: Captureless Lambdas Can Be `static`
+
+There's a small language detail behind that 1-byte captureless lambda we just saw. A captureless lambda has no use for `this`, but before C++23 its `operator()` still had to be a non-static member function. That meant the compiler had to pass an object pointer on each call even though we had no use for it. The motivation for P1169 puts it plainly: the customization point objects (CPOs) in Ranges have no data members, yet their call operators are non-static. If the compiler doesn't inline `operator()`, passing `this` costs an extra register.
+
+In C++23 we can explicitly mark the call operator `static`. The keyword goes after the parameter list:
+
+```cpp
+auto square = [](int x) static { return x * x; };   // C++23
+
+// This works for hand-written functors too
+struct Cube {
+    static int operator()(int x) { return x * x * x; }
+};
+
+// For a generic lambda, put static after the parameter list containing auto
+auto id = [](const auto& v) static { return v; };
+```
+
+Once we write `static`, the compiler knows the lambda can't capture anything. Try adding a capture and we get an error. When we tried `[n]() static { return n; }`, GCC reported `'static' lambda specifier with lambda capture` and Clang reported `a static lambda cannot have any captures`.
+
+Captureless lambdas already convert to function pointers, and the `static` version does too. `int (*fp)(int) = square;` compiled without a hitch. We built and ran the example above with both GCC 16.2.1 and Clang 23.1.5. With arm-none-eabi-g++ 16.2.0, we only checked the syntax using `-fsyntax-only`.
 
 ---
 

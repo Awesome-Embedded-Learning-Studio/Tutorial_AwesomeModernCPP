@@ -1,8 +1,8 @@
 ---
 title: "A C++ Project from Code to Delivery"
-description: "The map of volume 7: what each of build, dependencies, debugging and profiling, testing, code quality, continuous integration, and release is responsible for, with version control running underneath, and how to read this volume"
+description: "A guide to Volume 7: how builds, dependencies, debugging and profiling, tests, code quality, continuous integration, and releases fit together, and how version control supports them all."
 chapter: 7
-order: 2
+order: 3
 tags:
   - host
   - cpp-modern
@@ -14,39 +14,36 @@ platform: host
 cpp_standard: [20]
 reading_time_minutes: 22
 prerequisites:
-  - "From one file to a project"
+  - "From another machine to delivery"
 related:
-  - "From one file to a project"
+  - "From a single file to using a library"
+  - "From another machine to delivery"
   - "What is CMake — the two-stage pipeline of a build system generator"
 translation:
   source: documents/vol7-engineering/chapter00-engineering-intro/03-from-code-to-delivery.md
-  source_hash: f8d4a23121e23d382dce1fe95388bf4e6b06381f07f8863bf5053d8a835f1eac
-  translated_at: '2026-12-03T16:12:44+00:00'
-  engine: deepseek-flash
-  token_count: 7138
-current_status:
-  title: Polishing in progress
-  detail: This is an early LLM-written draft, published to gather feedback
-  variant: polishing
+  source_hash: f5420dd9c066318df4cb3b307beec2caa5143d8dd6dd3dd10f6f5a6287f1e780
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 6420
 ---
 
 # A C++ Project from Code to Delivery
 
-Last time we walked the greeting program `greet` through five steps, and each step turned up a new problem. For most of them we only gave you one sentence about which chapter would cover it. That previous article is called "From One File to a Project"; from here on we'll call it article one. This article lays out all those "which chapter covers it" answers. It's a map, not a tutorial for any single tool: it walks through the stages between code being finished and code landing in the hands of the person who uses it, one at a time.
+In the previous two articles we took our greeting program, `greet`, through five steps. Each step brought a new problem, and I usually spent just a sentence on which chapter would cover it. I'll refer to “From a single file to using a library” and “From another machine to delivery” as articles one and two, respectively. Now let's see where each of those problems fits in. Rather than teaching any particular tool, we'll map out what happens between finishing the code and getting it into users' hands.
 
-## One Line from Build to Release
+## From build to release
 
-Let's draw the whole line. Once the code is written, it goes through build, debugging and profiling, testing, and code quality. Continuous integration strings them together and runs them automatically, and finally the thing gets released. Library dependencies are the input to the build. Version control hangs under every stage on dotted lines, holding them up.
+Let's draw the whole process. Once we've written the code, we build it, debug and profile it, run tests, and check code quality. Continuous integration ties those steps together and runs them automatically before we release the result. The libraries we depend on are inputs to the build. The dotted lines show how version control supports every stage.
 
 ```mermaid
 flowchart LR
-    D["依赖"] --> B["构建"]
-    B --> C["调试与剖析"]
-    C --> T["测试"]
-    T --> Q["代码质量"]
-    Q --> I["持续集成"]
-    I --> R["发布"]
-    V["版本控制"] -.-> B
+    D["Dependencies"] --> B["Build"]
+    B --> C["Debugging and profiling"]
+    C --> T["Testing"]
+    T --> Q["Code quality"]
+    Q --> I["Continuous integration"]
+    I --> R["Release"]
+    V["Version control"] -.-> B
     V -.-> C
     V -.-> T
     V -.-> Q
@@ -69,7 +66,21 @@ In plain terms, the gist is this: continuous integration is a software developme
 
 ## Build: from source to a file you can run
 
-With three files the compile command was already long, and that's the problem the build stage handles. In article one we put the command into a `Makefile` and typed `make`, letting it remember which files to compile and which have gone stale:
+Even with just three files, the compile command was getting long. That's where the build stage comes in. Let's put the command in a `Makefile` and let Make, a build tool, read it and keep track of which files to compile and which are out of date. Here's the one in the `04-another-machine/` example directory:
+
+```make
+CXX      := g++
+CXXFLAGS := -std=c++20 -Wall -Wextra -Iinclude
+
+hello: main.cpp greet.cpp include/greet.h
+	$(CXX) $(CXXFLAGS) main.cpp greet.cpp -o $@
+
+.PHONY: clean
+clean:
+	rm -f hello
+```
+
+In `04-another-machine/`, run `make`, then run it again:
 
 ```terminal
 $ make
@@ -92,7 +103,7 @@ $ ls -l main.o greet.o | awk '{print $5, $9}'
 
 The middle layer is the build tool, and Make and Ninja are the two common ones. They read a build file someone has written, use the dependency relationships recorded in it to decide which files need recompiling and which can be left alone, and then call the compiler. Above, `make` said `hello` was already up to date; we just saw it, and that was the build tool making a judgement. In the `Makefile`, `hello` lists three dependencies after it; none of the three is newer than `hello`, so it does nothing.
 
-The top layer is the build system generator, and CMake is the one this volume teaches. The compiler deals with source, while CMake deals with the build description: it reads the `CMakeLists.txt` you wrote and produces files for the build tool to use, and the CMake manual calls it the command-line entry point to a cross-platform build system generator. That `Makefile` above hardcodes `g++` on its first line, so switching compilers means editing the file, and the generator solves exactly this kind of thing. What it is and why it appeared is covered in detail in the first article of chapter 1, Build and CMake, [What Is CMake][what-is-cmake]; this introduction won't repeat it. Chapter 1 is currently called CMake Fundamentals in the site's table of contents; it's the same chapter. The chapter number is appearing for the first time in this article, so let's be clear about it here: this volume counts chapters from 0, and chapter 0 is the two introductions you're reading now. Kitware built CMake in 2000 for the ITK project at the US National Library of Medicine, out of a need for a cross-platform build environment.
+At the top is the build system generator. The one we'll learn in this volume is CMake. While the compiler reads source code, CMake reads a build description, the `CMakeLists.txt` you write, and generates files for the build tool. The CMake manual describes the `cmake` command as the command-line interface to a cross-platform build system generator. The first line of our `Makefile` hardcodes `g++`, so changing compilers means editing the file. That's just the sort of problem a generator solves. The first article in chapter 1, [What is CMake][what-is-cmake], explains what CMake is and why it came about, so we won't repeat that here. That chapter covers builds and CMake and appears as CMake Fundamentals in the site's table of contents. Since this is the first chapter number I've mentioned, note that we start at 0 with the three introductory articles you're reading now. Kitware built CMake in 2000 for the ITK project at the US National Library of Medicine, which needed a cross-platform build environment.
 
 ::: details What's the difference between Make and Ninja
 Make decides which files to update based on a file's last modification time; that's what the GNU Make manual says. We ran a measurement. The previous build had `您好` compiled into it, so we changed `greet.cpp` back to `你好` and set its modification time to the year 2000:
@@ -183,7 +194,7 @@ $ ./app
 你好，世界！
 ```
 
-The binary half also comes in two forms. A static library is a group of ordinary object files, as the Program Library HOWTO puts it. A shared library is loaded only when the program starts, and the first entry in `app_dyn`'s list is `libgreet.so`; in article one we copied only the main program without the library, and it wouldn't start. Different forms mean different things to ship at delivery, and we'll come to that at the release stage.
+The binary half comes in two forms. A static library is a group of ordinary object files, as the Program Library HOWTO puts it. A shared library loads when the program starts. The first entry on `app_dyn`'s list is `libgreet.so`. In article two, we copied the executable without that library and the program wouldn't start. Which form we choose affects what we need to ship. We'll come back to that at the release stage.
 
 On identifying versions, let's start from a common scheme, Semantic Versioning. The spec was originally drafted by Tom Preston-Werner, and the current version number is 2.0.0. It writes a version number in three parts: major, minor, and patch. fmt's 12.2.0 on this machine is the three-part shape; the header has `FMT_VERSION` as 120200, the library file is called `libfmt.so.12.2.0`, and programs that link it record `libfmt.so.12` in their list, carrying the major version number.
 
@@ -193,7 +204,7 @@ Where libraries come from and how versions get decided is chapter 2, Dependencie
 
 ## Debugging and profiling: when the program does the wrong thing, or just runs slow
 
-The debugging stage is about the program's behaviour not matching what you wanted. In article one we changed “你好，” to “你好 ” and the check told us the result was wrong:
+We reach for a debugger when a program behaves differently from what we expected. In article two we changed `"你好，"` to `"你好 "`, and our check reported the wrong result:
 
 ```terminal
 $ ./test_greet
@@ -214,7 +225,7 @@ Profiling is about slowness. The program runs, it's just slow. A profiler measur
 
 ## Testing: turning checks into a suite
 
-That `test_greet.cpp` in article one is already a test: it calls `greet` once, compares the result with what's expected, and exits with 1 if they differ. What it checks is whether the behaviour is right. It's the plainest kind, so let's look again at those middle lines:
+The `test_greet.cpp` we wrote in article two is already a test. It calls `greet` once, compares the result with the expected value, and exits with status 1 if they differ. That's about as simple as a check on a program's behavior gets. Let's look again at the lines in the middle:
 
 ```cpp
     if (got != want) {
@@ -227,7 +238,7 @@ Look at these four lines: it's an assertion, asserting that `got` equals `want`,
 
 A real project has more than one test, and we have to manage them. A function has several inputs, a class has several states, and together that's dozens or hundreds of checks. Done by hand, one `main` per check, or dozens of `if`s in one `main`, you can't tell which one corresponds to which. What a test framework does is manage them: organise checks into named cases, give each check an assertion, and print a report when it's done showing which passed and which didn't. In a framework those four lines become one line, and failure messages are printed by the framework, without every check writing its own. GoogleTest, Catch2, and doctest are all C++ test frameworks.
 
-Look back at the two runs in article one. When we broke it, it exited with 1; when we put it back, it printed one line, `greet: ok`. The other thing testing does is keep what's already right from going bad again, and checks like that are usually called regression tests. Change the implementation of `greet`, even just to assemble the string a different way, and you still run it to confirm the call that was right before is still right. How to write tests as a suite is chapter 4, Testing.
+Think back to the two runs in article two. When we broke `greet`, the test exited with status 1. When we fixed it, the test printed `greet: ok`. Tests also catch changes that break something that used to work. We call these checks regression tests. If I change the implementation of `greet`, even just to assemble the string differently, I still run the test to check that the same call gives the right result. Chapter 4, Testing, shows how to turn tests into a suite.
 
 On how to layer test cases, there's a widely circulated idea called the test pyramid. Most people learned about it from Mike Cohn's 2009 book "Succeeding with Agile"; that's how Martin Fowler introduced it in a 2012 article, and his summary is: do more unit tests, fewer end-to-end UI tests. We read it as three layers. The bottom is the most numerous, unit tests, checking one function at a time. Above that are tests that check several units together. Above that are tests that run the whole program from start to finish. The higher you go, the fewer there are and the slower they run. `test_greet.cpp` sits at the bottom layer.
 
@@ -254,7 +265,7 @@ Against this repo's format it's 0 lines, meaning the file was already formatted 
 
 Look at the numbers: 9 insertions, 8 deletions, when the actual change is still that one line; the real change drowned in the formatting. The good thing about formatting is that a machine can decide it entirely: the tool follows one config file, people no longer have to argue about where braces go or how many spaces to indent, and reviewers don't have to hunt for logic inside formatting.
 
-The other item is compiler warnings; we've also seen what it looks like when they say nothing. That unused parameter `factor` in article one: without options the compiler says nothing, and with `-Wall -Wextra` it speaks up:
+Then there are compiler warnings. We've seen how quiet the compiler can be. In article two, it said nothing about the unused parameter `factor` until we added `-Wall -Wextra`:
 
 ```text
 warn.cpp:1:26: warning: unused parameter ‘factor’ [-Wunused-parameter]
@@ -270,7 +281,7 @@ All the stages above were things one person does on their own computer. Continuo
 
 A run usually goes like this; let's follow one commit through. Someone commits code, the system takes the code, builds it in a clean environment, runs the tests, and notifies the person who committed. If a step fails, the committer has to go deal with it. Kent Beck, known for extreme programming and JUnit, has a line that Fowler quotes in the same article: no one has a task more important than fixing the build. When the build is broken, fixing it is the most urgent work on everyone's hands. How to set up CI is chapter 6, CI and Release.
 
-Releasing is also chapter 6. In article one's last step we saw that what you deliver is a set of files: `hello` plus the libraries on its list. `hello` keeps a list of its own:
+Chapter 6 also covers releases. In the last step of article two we saw that we need to deliver a set of files: `hello` and the libraries it lists. Here's the list that `hello` keeps:
 
 ```terminal
 $ readelf -d hello | grep NEEDED
@@ -280,13 +291,13 @@ $ readelf -d hello | grep NEEDED
  0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
 ```
 
-It doesn't carry the libraries on that list; it counts on the other machine having them, at good enough versions. In article one we copied only the main program across, and it didn't even start:
+The executable doesn't include those libraries. It expects the other machine to have sufficiently recent versions of them. In article two we copied just the executable, and the program wouldn't even start:
 
 ```text
 ./app_dyn: error while loading shared libraries: libgreet.so: cannot open shared object file: No such file or directory
 ```
 
-So we say the release stage's job is to package these files, put them somewhere the people using them can get them, and make every release able to say clearly which version of what is inside. The trade-off between static and shared libraries lives here too. In article one we tried stuffing the runtime into the executable; the sizes of the two levels were:
+At release time, we package those files, make them available to users, and record exactly which versions of which components each release contains. This is also where the trade-off between static and shared libraries comes in. In article two we tried linking some or all of the runtime libraries into the executable. Here's how the sizes compared:
 
 ```terminal
 $ ls -l hello hello_semi hello_static | awk '{print $5, $9}'
@@ -297,15 +308,15 @@ $ ls -l hello hello_semi hello_static | awk '{print $5, $9}'
 
 Let's take the two levels separately. `hello_semi`, with only the C++ runtime inside, is over 50 times `hello`; `hello_static`, with everything inside, is around 82 times. Stuff them in, and whether the other machine has these libraries stops mattering. What makes them completely irrelevant is `hello_static`; `hello_semi`'s list still has `libm`, `libc`, and the loader itself.
 
-A higher requirement than "whoever builds it gets the same thing" is reproducible builds. Article one mentioned its definition at the end; here is reproducible-builds.org's own wording:
+Reproducible builds set a higher bar than “it builds the same way for everyone.” We touched on the definition at the end of article two. Here's how reproducible-builds.org puts it:
 
 > A build is reproducible if given the same source code, build environment and build instructions, any party can recreate bit-by-bit identical copies of all specified artifacts.
 
-In plain terms: given the same source code, build environment, and build instructions, any party can regenerate bit-for-bit identical copies of all the specified artifacts. The `Makefile` we wrote in article one achieved this much: whoever builds, the same command runs. What's still missing from producing bit-identical files on any machine is the build environment layer. The same source compiles to different bytes in different environments, and timestamps are the biggest source. Get that done, and someone else with the same source, build environment, and build instructions can produce bit-identical files too.
+In other words, anyone with the same source code, build environment, and build instructions can recreate every specified artifact bit for bit. The `Makefile` we wrote earlier makes sure everyone runs the same command. To get identical files on different machines, we still need to account for the build environment. The same source can produce different bytes in different environments, with timestamps the biggest source of variation. Once we've addressed that, someone else with the same source, environment, and instructions can reproduce the files bit for bit.
 
 ## The things running underneath
 
-The thing in the diagram connecting every stage with dotted lines is version control. Without it, the line we drew is broken. Without the same code, CI has nothing to build. Without a record of each change, review has no object, and the 1 insertion and 1 deletion from that one-line change in article one has nothing to be seen against. In article one we said just one sentence: Git manages source, and build output doesn't go into the version repository.
+The dotted lines connect version control to every stage. Take it away and the process breaks down. Without a shared codebase, CI has nothing to build. Without a record of each change, there's nothing to review. We couldn't even see the single insertion and single deletion that showed up when we changed one line in article two. In article one I left it at this: Git tracks the source, and we keep build artifacts out of the repository.
 
 There are a few other things that, like version control, every stage depends on. Let's go through them one by one.
 
@@ -313,11 +324,11 @@ There are a few other things that, like version control, every stage depends on.
 - Automation lets checks like tests and static analysis run with one command, which is what gives CI something to call.
 - Documentation puts how to install dependencies, how to run the build, and where the tests are into the repo, so someone else can follow it too.
 
-Let's go over the line we drew at the start once more. These three produce no stage's result, and missing one won't immediately make anything online break. It's just that after a while, someone will find they're keeping notes for the machine, and that's exactly what article one has been handing over from the very first step.
+Look back at the diagram. None of these three produces the output of any particular stage. Leave one out and the pipeline won't immediately report an error. But sooner or later someone will find they're remembering things for the machine, just what we've been trying to put a stop to since the first step of this introduction.
 
 ## How to read this volume
 
-This volume counts from chapter 0 to chapter 6. Chapter 0 is the two introductions you're reading now. Chapter 1 covers build and CMake, chapter 2 dependencies and package management, chapter 3 debugging, chapter 4 testing, chapter 5 code quality, with formatting, static analysis, and sanitizers all in that chapter, and chapter 6 CI and release. Once the methods are done, the practice-topic articles on config files and logging use real libraries once through, and they don't take chapter numbers. The stages on the line we drew don't map one-to-one onto chapters: CI and release are both chapter 6, profiling starts in chapter 3 with the deeper material in volume six, and the practice topics aren't on the line.
+This volume runs from chapter 0 to chapter 6. Chapter 0 consists of the three introductory articles you're reading now. Chapter 1 covers builds and CMake, chapter 2 covers dependencies and package management, and chapters 3 and 4 cover debugging and testing, respectively. Chapter 5 deals with code quality, including formatting, static analysis, and sanitizers. Chapter 6 covers continuous integration and release. We then put these techniques to work with real libraries in two unnumbered sections on configuration files and logging. The chapters don't map one-to-one to the stages in our diagram. CI and release share chapter 6, profiling starts in chapter 3 and continues in depth in Volume 6, and the hands-on topics don't appear in the diagram.
 
 Three paths, depending on where you're coming from:
 

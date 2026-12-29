@@ -1,6 +1,6 @@
 ---
 title: "Dependencies and the C++ standard — modern ways to write find_package and cxx_std_NN"
-description: "A thorough look at the three ways to set the C++ standard and why hand-stuffing flags is an anti-pattern, how find_package brings a third-party library's usage requirements over through imported targets, and how to troubleshoot when a package can't be found"
+description: "Compare three ways to set the C++ standard, see why adding flags by hand is an anti-pattern, and learn how find_package imports usage requirements and what to check when it can't find a package."
 chapter: 7
 order: 3
 tags:
@@ -13,20 +13,20 @@ platform: host
 cpp_standard: [17, 20]
 reading_time_minutes: 18
 prerequisites:
-  - "The target mental model — treat a target as an object, PUBLIC/PRIVATE/INTERFACE are usage requirements"
+  - "vol7 ch00 02: The target mental model — treat a target as an object, PUBLIC/PRIVATE/INTERFACE are usage requirements"
 related:
   - CMakePresets.json — from the old cmake -D way to reproducible --preset builds
   - "Cross-compilation and a Simple Guide to CMake"
-translation:
-  source: documents/vol7-engineering/chapter01-cmake-fundamentals/03-find-package-and-cxx-standard.md
-  source_hash: 7a452e3d4ca4029e4d3887af14304c5b8bb5a4ee2fccb472cd6b2b2690282145
-  translated_at: '2026-11-23T01:12:08+00:00'
-  engine: glm-5.3-fence-fix
-  token_count: 14721
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol7-engineering/chapter01-cmake-fundamentals/03-find-package-and-cxx-standard.md
+  source_hash: 81a6afb79a12121e4f6d22b0e5de43de496fcfdf2b864a077d487d9c4403ef2a
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 4653
 ---
 
 # Dependencies and the C++ standard — modern ways to write find_package and cxx_std_NN
@@ -54,14 +54,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 The third, stuffing `-std=c++20` straight into the compile flags:
 
 ```cmake
-string(APPEND CMAKE_CXX_FLAGS " -std=c++20")   # 反模式,别抄
+string(APPEND CMAKE_CXX_FLAGS " -std=c++20")   # Anti-pattern. Don't copy this.
 ```
 
 CMake officially recognizes the first two; the third is an anti-pattern. Let measured runs make the case below.
 
-### `target_compile_features` carries "minimum requirement" semantics
+### `target_compile_features` sets a minimum requirement
 
-Translated into plain words, `target_compile_features(app PRIVATE cxx_std_20)` says: when the app target compiles, the C++ standard must be no lower than C++20. Note the wording — "no lower than", not "exactly equal to".
+In plain English, `target_compile_features(app PRIVATE cxx_std_20)` says we need at least C++20 to compile `app`. Notice the wording: “at least,” not “exactly.”
 
 This semantics matters. Once CMake has the requirement, it compares it against the compiler's default standard and, based on the result, decides whether to add a `-std` flag to the compile command. We ran the test with GCC 16.1.1, whose default standard is `gnu++20` (running `g++ -dM -E -x c++ /dev/null | grep __cplusplus` shows `202002L`, which corresponds to C++20). The following `CMakeLists.txt` creates three targets requiring 17, 20, and 23 respectively:
 
@@ -148,7 +148,7 @@ The third style looks the most "direct", and it's everywhere in old tutorials on
 
 ```cmake
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++20")
-# 或者
+# Or
 string(APPEND CMAKE_CXX_FLAGS " -std=c++20")
 add_executable(app main.cpp)
 ```
@@ -239,9 +239,9 @@ Another style you see all over old tutorials online looks like this:
 
 ```cmake
 find_package(fmt REQUIRED)
-include_directories(${fmt_INCLUDE_DIRS})                      # 反模式
+include_directories(${fmt_INCLUDE_DIRS})                      # Anti-pattern
 add_executable(app main.cpp)
-target_link_libraries(app ${fmt_LIBRARIES})                   # 反模式
+target_link_libraries(app ${fmt_LIBRARIES})                   # Anti-pattern
 ```
 
 `include_directories(${fmt_INCLUDE_DIRS})` is the directory-level global command from the previous article, contaminating every target under the current directory. The `${fmt_LIBRARIES}` variable style relies on the config file writing the library list into a variable that you read out by hand and pass to `target_link_libraries`. The problem: this style propagates no usage requirements at all. `fmt_LIBRARIES` is just a list of library names — no `-DFMT_SHARED`, no `INTERFACE_INCLUDE_DIRECTORIES`, no `cxx_std_11`; drop one of those and it either fails to compile or behaves wrongly.
@@ -255,8 +255,8 @@ A few old libraries — or hand-written config files — may provide only `${X_I
 
 ```cmake
 find_package(OldLib REQUIRED)
-add_library(OldLib::OldLib ALIAS OldLib::OldLib)   # 不行,OldLib 不是个 target
-# 正确做法:造一个 interface target 把变量包进去
+add_library(OldLib::OldLib ALIAS OldLib::OldLib)   # Won't work: OldLib isn't a target
+# Instead, wrap the variables in an interface target
 add_library(oldlib_wrapper INTERFACE)
 target_include_directories(oldlib_wrapper INTERFACE ${OldLib_INCLUDE_DIRS})
 target_link_libraries(oldlib_wrapper INTERFACE ${OldLib_LIBRARIES})
@@ -336,8 +336,8 @@ This article's example project lives in the repository at `code/examples/vol7/cm
 
 ```text
 03-find-package/
-├── CMakeLists.txt    # target_compile_features + 可选 find_package 段
-└── main.cpp          # 用 C++20 模板 lambda 验证标准生效
+├── CMakeLists.txt    # target_compile_features and an optional find_package section
+└── main.cpp          # A C++20 templated lambda checks that the standard took effect
 ```
 
 The three core lines of `CMakeLists.txt`:

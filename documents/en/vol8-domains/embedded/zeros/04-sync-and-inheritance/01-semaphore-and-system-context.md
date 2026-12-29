@@ -1,6 +1,6 @@
 ---
-title: "However Early the Event Arrives, It Must Not Be Lost: Counting Semaphores and the Eight-Operation SystemContext Seam"
-description: "Pinned to 5c62c0d, we give the one-byte mailbox from the previous installment a memory that never drops events: the release of SemaphoreBase lands the unit in the counter before waking anyone, woken sleepers re-check the count on their own, and the losers of the race go back to sleep by themselves. The same semaphore code runs on both ends through the SystemContext concept — FakeSys on host, CortexM3System on the real board — and timed waits re-arm with the remaining budget so drift never accumulates. The 188-line host test_sync passes with seven test cases and twenty assertions, and the Renode UART echo has switched from a hand-written flag to semaphore drive: I stuffed three characters into the port, and the board echoed them back one by one."
+title: "Events Arrive Early, But They Must Not Be Lost: Counting Semaphores and the Eight-Operation SystemContext Seam"
+description: "We teach the one-byte mailbox to remember early events. SemaphoreBase::release increments the count before waking anyone. Each task rechecks the count on waking and goes back to sleep if another task got there first. The SystemContext concept lets the same code run with FakeSys on the host and CortexM3System on the board. Timed waits rearm for the remaining time to avoid drift. All 20 assertions in the seven test_sync cases pass on the host. In Renode, a semaphore replaces the UART echo flag, and the board echoes all three characters one by one."
 chapter: 4
 order: 1
 tags:
@@ -14,46 +14,46 @@ platform: stm32f1
 cpp_standard: [23]
 reading_time_minutes: 24
 prerequisites:
-  - "谁最急,谁上场:就绪位图、任务三态与选人仲裁"
-  - "CPU 归谁:从就绪位图到中断唤醒"
+  - "The Most Urgent Task Runs First: Ready Bitmaps, Three Task States, and Task Selection"
+  - "Who Owns the CPU: From Ready Bitmaps to Interrupt Wakeups"
 related:
-  - "看 M 闭嘴那三秒:互斥锁、优先级继承与所有权移交"
+  - "Watch Task M Fall Silent for Three Seconds: Mutexes, Priority Inheritance, and Ownership Transfer"
 current_status:
-  title: 事件不再丢包
-  detail: ZerOS的篇章正在打磨ing
+  title: No More Lost Events
+  detail: The ZerOS chapter is currently being polished
   variant: polishing
   icon: 🎟
 translation:
   source: documents/vol8-domains/embedded/zeros/04-sync-and-inheritance/01-semaphore-and-system-context.md
-  source_hash: 99d03310ae0468a2ccedb33b24a2f58ddec6ba4750a83fd222dd76585f56ac29
-  translated_at: '2026-11-22T15:08:36+00:00'
-  engine: glm-5.3
-  token_count: 33220
+  source_hash: ee65f4d1eabafeef116b3f0ac65321d22c677699198281ad11476a342db795dc
+  translated_at: '2026-12-29T06:41:29+00:00'
+  engine: anthropic
+  token_count: 6413
 ---
 
-# However Early the Event Arrives, It Must Not Be Lost: Counting Semaphores and the Eight-Operation SystemContext Seam
+# Events Arrive Early, But They Must Not Be Lost: Counting Semaphores and the Eight-Operation SystemContext Seam
 
 When the previous installment wrapped up, we had already opened the first real-interrupt wake-up chain: the moment USART1 received a byte, the sleeping task was woken. But recall that wiring once more and you will notice its memory was poor — the wake-up traveled through a hand-written flag. If the byte arrived before the task went to sleep, the registration fell through; once the task had gone to sleep, nobody was left to wake it. In embedded work we see events that arrive earlier than the task all the time, so what we need is simple: something that records the fact that something happened as a number, and honors it when the person finally shows up.
 
-The first commit of this installment, `5c62c0d` — subject "feat: add Semaphore and system free funcs collects to Sys Concept" — delivers exactly the memory we were missing. It hands over the first member of the synchronization-primitive family, `SemaphoreBase`, and at the same time gathers the answer to "what is the system" into a `SystemContext` concept of eight groups of operations. From here on, the same semaphore code runs on host through a stand-in and on the real development board through `CortexM3System`. I walked both paths in my /tmp copy: the host-side `test_sync` is 188 lines, and its seven test cases with twenty assertions all pass; the Renode UART echo also changed drivers — I stuffed three characters into the serial port, and the board echoed them back one by one. The hard lesson about interrupt priorities and the public face of `ThisTask` were both covered in the previous installment, so we will not repeat them today. Mutexes and priority inheritance are the topic of the next installment, *The Three Seconds M Goes Silent* (《看 M 闭嘴那三秒》) — it is about ownership, and the counting we lay down today is its foundation.
+Let's give the mailbox that memory. We'll introduce our first synchronization primitive, `SemaphoreBase`, and define what counts as a system through `SystemContext`, a concept with eight groups of operations. The same semaphore code can then use a stand-in on the host and `CortexM3System` on the board. We covered interrupt priorities and the public `ThisTask` interface in the previous section, so we won't repeat them here. The next article, *Watch Task M Fall Silent for Three Seconds*, covers mutexes and priority inheritance. It builds ownership on top of the counting mechanism we'll put in place today.
 
 ## Where the One-Byte Mailbox Loses
 
 To be convinced of why it loses, we have to argue from the code. The hand-rolled wiring from the previous installment had the following skeleton (it is no longer in the repository; I am reconstructing it from the structure of the time — for details, trust the source quoted later in the text):
 
 ```cpp
-// 手写的接法(示意):标志位一根,读了就清
+// Hand-written version (sketch): one flag, cleared after reading
 volatile bool g_ready = false;
 char g_byte = 0;
 
 extern "C" void USART1_IRQHandler() {
     g_byte = uart1_getc();
-    g_ready = true; // 事件登记:只记得"有",不记得"几次"
+    g_ready = true; // Records that an event occurred, not how many times
 }
 
 void task_c(void*) {
     for (;;) {
-        if (g_ready) { // 任务还没睡下去的时候字节就到了,这里照样是 false
+        if (g_ready) { // Still false here if the byte arrives after the check but before we sleep
             consume(g_byte);
             g_ready = false;
         }
@@ -62,9 +62,9 @@ void task_c(void*) {
 }
 ```
 
-The problem lives in a timing gap, so let us lay it on the table. The interrupt's registration and the task's registration are two separate actions, and what separates them is one scheduling decision. If the byte bursts in before the task manages to sleep, the flag gets set after the check, the task then goes to sleep, and nobody ever comes to wake it. Even if the timing luck holds, the flag has the capacity of a single slot: of two back-to-back bytes, the first is overwritten by the second. `6308dd0` used `park_for` to lock the arming and the blocking into the same critical section, which closed the sleep-forever window — but the "event arrives before the person" memory problem is beyond that fix, because it treats the atomicity of arming, not the capacity of the memory.
+The problem is in the timing. The interrupt records the event and the task registers its wait in separate steps, with a scheduling decision in between. If a byte arrives after the task checks the flag but before it goes to sleep, the interrupt sets the flag too late. The task goes to sleep with nobody left to wake it up. Even if the timing works out, there's only one slot. If two bytes arrive back to back, the second overwrites the first. Earlier we used `park_for` to arm the timer and block the task in one critical section. That closed the window where the task could sleep forever, but it couldn't help us remember events that arrive before the task. It made arming and blocking atomic without giving us any extra storage.
 
-The wiring that `5c62c0d` swapped into the example states its own position right in the comments (these are the repository's words, quoted here; we will cash them in one by one below):
+Now that we've switched to a semaphore, the comment in the example explains how it works. We'll check each claim below:
 
 ```cpp
 // the event side lives in the semaphore (a unit arriving BEFORE the task
@@ -76,7 +76,7 @@ A unit that arrives before the task goes to sleep survives anyway — the hand-r
 
 ## SystemContext: Gathering "What Is the System" into Eight Groups of Operations
 
-What the semaphore code needs done includes putting someone to sleep, waking someone up, and asking what time it is now — none of which it can do by itself, so the object it has to find is this thing called the system. But what is the system? On a real development board, it is the combination of two singletons, the scheduler and the time kernel; in the host tests, a stand-in takes over instead. `5c62c0d` wrote the question of what counts as the system into a concept. It lives at `include/ZerOS/kernel/system_concept.hpp`, and only once we understand it does the rest of the code become readable.
+A semaphore needs to put tasks to sleep, wake them up, and ask what time it is. It can't do any of those things itself, so it asks the system. But what counts as a system? On the board it's a combination of two singletons, the scheduler and the time kernel. In host tests a stand-in takes their place. We express those requirements as a concept in `include/ZerOS/kernel/system_concept.hpp`. Let's read it before we go any further.
 
 The naive approach would have the semaphore header reach directly for the scheduler and time-kernel singletons, recognizing the names `system_sched` and `system_time`. We already saw the consequence once in the previous installment: `this_task.cpp` followed exactly that approach — it knew the two singletons itself and assembled its own wake-up reaction. Move to a different world and the list of acquaintances has to be edited again; generic synchronization code gets welded to one specific board, and a single implementation can no longer run on both ends. The concept inverts the direction of the lookup: the synchronization primitive does not call anyone by name, it posts a list of requirements — whatever satisfies the list is the system it recognizes. Here is the spelling:
 
@@ -160,9 +160,9 @@ void CortexM3System::lock() {
 }
 ```
 
-`sleep_for` is the only one of the eight that hands a reaction function over to the scheduler — it passes the task, the time kernel, and wake_from_sleep across together. This wake_from_sleep has moved house a few times, so let us lay out its résumé: in the two scheduler articles, it was hand-rolled in the example's application code; in the previous installment on ThisTask and interrupt wake-ups, it moved into arch's this_task.cpp; in today's commit it moved again, into system.cpp, becoming the wake-up reaction shared by every timed sleeper on this chip. What it does has not changed: walk back from the alarm node to the TCB (`owner_of` takes the address of the embedded member and subtracts the offset), then put the task back on the ready queue. The real change on the application side is that the ISR no longer touches `system_sched`: the `g_task_c` global pointer from the previous revision was deleted, and the interrupt no longer cares where task c sleeps — it simply hands the unit to the semaphore.
+Of the eight operations, only `sleep_for` needs to pass a callback to the scheduler. It passes the task, the time kernel, and `wake_from_sleep` together. That callback has moved a few times. In the two articles on the scheduler we wrote it by hand in the example application. In the article on `ThisTask` and interrupt wakeups it moved to `this_task.cpp` in the arch layer. Now it lives in `system.cpp`, where all timed sleeps on this chip share it. Its job is unchanged: get the TCB from the alarm node (`owner_of` subtracts the offset from the embedded member's address), then put the task back on the ready queue. What changes for the application is that the ISR no longer touches `system_sched`. The global pointer `g_task_c` is gone. The interrupt doesn't need to know where task C sleeps. It just releases one unit to the semaphore.
 
-With the seam in place, this commit also tore down the old declarations (the two `extern`s in `switch.hpp` and `time_kernel_cm3.hpp` were deleted). The comment spells it out as "the extern is nobody's business now": runtime users all go through the `system::os()` handover point. Look at `this_task.cpp` too — it changed as well. It used to know the two singletons itself and assemble its own wake-up reaction; now the only name the whole file knows is `os()`. The header moved house as well: this_task.hpp left the doorway of include/ZerOS and settled in kernel/sched's territory, which is where last installment's include-path fix finally lands. From now on the singletons are tucked into the arch .cpp family, and generic code that wants the system has exactly one entrance:
+With that interface in place, we can remove the old global declarations: the two `extern` declarations in `switch.hpp` and `time_kernel_cm3.hpp`. As the comment puts it, “the extern is nobody's business now.” Runtime callers all go through `system::os()`. Look at `this_task.cpp` again. It used to know about both singletons and set up its own wakeup callback. Now all it needs is `os()`. The header `this_task.hpp` has also moved from the top of `include/ZerOS` into `kernel/sched`. The singletons stay inside the arch layer's `.cpp` files, and generic code has just one way to get the system:
 
 ```cpp
 namespace ZerOS::system {
@@ -268,7 +268,7 @@ That concludes the unbounded wait; a wait with a deadline is the same loop plus 
 
 Inside the loop, `left` computes exactly that remainder. Look at its expression: take the deadline minus now, so each sleep shrinks to the part that is left. Why insist on the remaining amount? Because a round of waiting can be interrupted midway — no unit arrived, yet the system woke the task anyway (perhaps someone else's `release` happened to wake it along the way, perhaps some other cause fished it out of its sleep). It returns to the top of the loop, checks, and the count is still zero. If the duration it then sleeps were the original parameter all over again, the total deadline would be quietly stretched; the more interruptions, the larger the accumulated error grows. Re-arming with the remaining amount means: no matter how many times it gets fished out along the way, the deadline never budges, the expiry verdict is always `left <= 0`, and drift has nowhere to accumulate.
 
-One spot in the loop remains untold, and it pairs with one more line this commit changed. The time kernel's `enqueue_locked` gained one line in this commit; I moved the relevant lines over from the diff verbatim — the shape of the signature you can match against the repository at a glance:
+One detail in the loop still needs explaining. It goes hand in hand with this one-line change to `enqueue_locked` in the time kernel:
 
 ```diff
      void enqueue_locked(base::BorrowedPtr<TimeWaiter> task, Ticks::tick_t span,
@@ -287,7 +287,7 @@ The computation of `left` contains a type conversion worth keeping an eye on whe
 
 ## The Host Exam: 188 Lines of test_sync
 
-Every corner of the mechanism comes with a test case in the repository. Check out `5c62c0d` and bring the host build up:
+The repository has tests for each part of the mechanism. Let's run the host build:
 
 ```shell
 cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
@@ -370,11 +370,11 @@ TEST_CASE("timed acquire times out through the alarm", "[sync]") {
 }
 ```
 
-This time what the hook pushes is the clock: five ticks elapse, the alarm reaches its mark, and `try_acquire` honestly returns `TimedOut`. The remaining test cases sweep the corners too; let us name them once. A zero-deadline `try_acquire` is not allowed to sleep at all — the assertion checked that the task's state still sits at `Running`. When a unit and an alarm arrive at the same instant, the right to judge the outcome is in the counter's hands. The unbounded `acquire` leaves no seat for the alarm at all: the test case advanced one hundred ticks and the task is still `Blocked`, and the comment is blunt enough — even a century going by should not bring anyone to call it. And there is dedicated testimony for this commit's `queue_.remove(task)` line: the old alarm node must be forgotten for the new round of timed waiting to be clean. We will not recite these one by one — open the file once and you will see them all.
+This time the hook advances the clock. After five ticks the alarm fires and `try_acquire` returns `TimedOut`. The other tests cover the edge cases. A zero-timeout `try_acquire` must never sleep, so the test checks that the task is still `Running`. If a unit arrives just as the alarm fires, the counter decides the outcome. An unbounded `acquire` doesn't set an alarm at all. The test advances the clock by a hundred ticks and the task is still `Blocked`. As the comment puts it, even a century shouldn't wake it. There's also a test specifically for the `queue_.remove(task)` line we saw earlier. We have to discard the old alarm node before starting a fresh timed wait. You can see all these cases in the test file.
 
 ## Renode: The UART Echo Switches to Semaphore Drive
 
-With the mechanism accepted, let us run the board side in Renode. The example's `main.cpp` gained a third task in this commit; we will read it in three parts. The first part is the global estate, the registry of event and payload:
+With the host checks done, let's run the board code in Renode. The example's `main.cpp` now has a third task. We'll read it in three parts, starting with the globals that record the event and hold the payload:
 
 ```cpp
 // the event side lives in the semaphore (a unit arriving BEFORE the task
@@ -425,21 +425,21 @@ extern "C" void USART1_IRQHandler() {
 
 The comment gives the answer: the lock is implemented with BASEPRI, the switch is pended to PendSV, and an ISR never actually switches tasks. It parks the byte in the mailbox, then `release`s one unit's worth — and the event's registration is complete. There is one more layer, which our body text already covered: `release` lands the unit in the counter before waking anyone. So even if the byte arrives while the task is still busy running something else, not yet asleep inside `acquire`, the unit is already waiting in the counter for it — not a single one can be lost.
 
-I exported the tree at `5c62c0d` into a /tmp copy with `git archive` and built the firmware with the cross toolchain:
+Build the firmware with the cross-toolchain:
 
 ```shell
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-The size report is real; I paste it below:
+Here's the size report:
 
 ```text
 FLASH:        2564 B        64 KB      3.91%
   RAM:        1208 B        20 KB      5.90%
 size report (D12 预算:核心内核 flash<=6KB RAM<=1KB)
    text	   data	    bss	    dec	    hex	filename
-   2372	     192	   1016	   3580	    dfc	/tmp/zeros-t5c62/build/src/board/stm32f103_bluepill/zeros-bluepill.elf
+   2372	     192	   1016	   3580	    dfc	build/src/board/stm32f103_bluepill/zeros-bluepill.elf
 ```
 
 I counted: the semaphore, the system face, and the third task all moved in — flash used 2564 bytes, RAM took 1208 bytes, still far from the D12 budget line (flash 6KB, RAM 1KB).
@@ -458,8 +458,8 @@ import socket, time
 
 s = socket.create_connection(("127.0.0.1", 34567))
 for ch in b"hZ!":
-    s.send(bytes([ch]))  # h、Z、! 一个一个来
-    time.sleep(1.0)      # 彼此隔一秒
+    s.send(bytes([ch]))  # Send h, Z, and ! one at a time
+    time.sleep(1.0)      # Leave one second between characters
 ```
 
 The characters I sent were, in order, `h`, `Z`, `!`, spaced one second apart. An excerpt of the real serial-window output follows; the send times land at roughly 5.1, 6.1, and 7.1 seconds of emulation:
@@ -485,12 +485,12 @@ Here are the acceptance facts we read out of that output. Count them: three char
 
 Let us gather this article's verifiable facts: three in total, one at a time.
 
-The first is the full pass on host. Check out `5c62c0d` (the working tree under third_party is a gitfile; export the tree with `git archive 5c62c0d` and you are set), configure the host build with the three commands from the body, and `ctest` should hand you all eight targets passing. `test_sync`'s own report card is seven test cases and twenty assertions — the same numbers I got.
+First, check that all the host tests pass. Run the three host build and test commands above. `ctest` should report that all eight targets passed, and `test_sync` should report seven test cases and twenty assertions, matching the output above.
 
 The second is one codebase across two worlds. The concept lives in `system_concept.hpp`; the board's answer sheet carries `static_assert(ZerOS::system::SystemContext<CortexM3System>)`, and host's answer sheet carries `static_assert(ZerOS::system::SystemContext<FakeSys>)`. Delete any single function from either sheet and those two assertion lines stop you on the compiler's behalf. The alias in `sync.hpp` is the spot where the two ends share one implementation: `SemaphoreBase<FakeSys>` and `Semaphore` run the very same `acquire` and `release`.
 
-The third is the echo on the board. Produce the firmware with the same cross-build commands; once Renode is up, we wire the serial port to the socket terminal, and whatever we send in comes back. Following the same steps, you should get exactly the shape of the serial-window excerpt we pasted: three characters exchanged for three echoes, A's and B's rhythm untouched. What I did not verify, I say honestly as well: what we verified today is that events are not lost. The mutex half of it (ownership, handover, priority inheritance) is in `7dbbcdf`, the territory of the sister article *The Three Seconds M Goes Silent* (《看 M 闭嘴那三秒》) — the counter is only the foundation beneath its feet, and we will take it apart there.
+Third, check the echo on the board. Build the firmware with the same cross-compilation commands. Once Renode is running, connect the serial port to the socket terminal. Whatever you send should come back. You should see the same pattern in the serial window as above: three characters, three echoes, and no change to the timing of A or B. What we've checked here is that events aren't lost. The companion article, *Watch Task M Fall Silent for Three Seconds*, builds on that counter to cover mutual exclusion: ownership, handoff, and priority inheritance.
 
 ## Next Installment
 
-Counting records events, but it does not recognize people: who ends up acquiring a unit is something the one calling `release` can never know. When two tasks fight over the same peripheral, counting alone cannot stop them from reaching in at the same time. The next installment, *The Three Seconds M Goes Silent* (《看 M 闭嘴那三秒》), adds ownership on top of the count: the wait chain is ordered by priority, unlocking hands ownership directly to the waiter at the head of the queue (no return to open competition), plus single-level priority inheritance that temporarily raises the low task's priority, so the highest task stuck outside waits a little shorter. The finale is the UART theater staging the three tasks L, M, and H — the three seconds when M's printing suddenly falls silent is inheritance doing its work. See you there.
+A count records events, but it doesn't tell us who gets them. The task calling `release` can't know which task will acquire a unit. When two tasks need the same peripheral, counting alone can't keep them from using it at the same time. The next article, *Watch Task M Fall Silent for Three Seconds*, adds ownership. Waiters line up by priority, and unlocking hands ownership straight to the first waiter without making everyone compete again. Single-level priority inheritance temporarily boosts the low-priority task so the highest-priority task doesn't have to wait as long. We'll finish with tasks L, M, and H on the serial console. Those three seconds when M suddenly stops printing are priority inheritance at work. See you there.

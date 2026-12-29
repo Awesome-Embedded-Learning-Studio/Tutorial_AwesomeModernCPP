@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
+import { useLabText } from './useLabText'
 
+const { t, en } = useLabText()
 const props = defineProps<{ scene?: 'modal' | 'drag' }>()
 type Layer = 'confirm' | 'history' | 'none'
 type Action = 'move' | 'resize'
@@ -14,10 +16,10 @@ type Drag = {
 const initial: Box = { x: 18, y: 5, w: 36, h: 8 }
 const chips = ['F103C8', 'F103RB', 'F407VE']
 const arrows = [
-  { key: 'ArrowLeft', label: '向左', text: '←', dx: -1, dy: 0 },
-  { key: 'ArrowRight', label: '向右', text: '→', dx: 1, dy: 0 },
-  { key: 'ArrowUp', label: '向上', text: '↑', dx: 0, dy: -1 },
-  { key: 'ArrowDown', label: '向下', text: '↓', dx: 0, dy: 1 },
+  { key: 'ArrowLeft', label: t('向左', 'Left'), text: '←', dx: -1, dy: 0 },
+  { key: 'ArrowRight', label: t('向右', 'Right'), text: '→', dx: 1, dy: 0 },
+  { key: 'ArrowUp', label: t('向上', 'Up'), text: '↑', dx: 0, dy: -1 },
+  { key: 'ArrowDown', label: t('向下', 'Down'), text: '↓', dx: 0, dy: 1 },
 ]
 const screen = ref<HTMLElement>()
 const escButton = ref<HTMLButtonElement>()
@@ -28,8 +30,12 @@ const selected = ref(chips[0])
 const pending = ref(chips[0])
 const box = ref({ ...initial })
 const drag = shallowRef<Drag | null>(null)
-const route = ref(props.scene === 'drag' ? '记录窗' : '确认框')
-const note = ref(props.scene === 'drag' ? '拖动标题栏或右下角的 +，试试中途按 Esc。' : '点左边的 F407VE，看看谁收到了这次点击。')
+const historyLabel = computed(() => t('记录窗', 'History'))
+const confirmLabel = computed(() => t('确认框', 'Confirmation dialog'))
+const route = ref(props.scene === 'drag' ? historyLabel.value : confirmLabel.value)
+const note = ref(props.scene === 'drag'
+  ? t('拖动标题栏或右下角的 +，试试中途按 Esc。', 'Drag the title bar or the + at the bottom right. Try pressing Esc mid-drag.')
+  : t('点左边的 F407VE，看看谁收到了这次点击。', 'Click F407VE on the left and see who gets the click.'))
 const style = computed(() => ({
   left: `${box.value.x / 68 * 100}%`, top: `${box.value.y / 24 * 100}%`,
   width: `${box.value.w / 68 * 100}%`, height: `${box.value.h / 24 * 100}%`,
@@ -47,17 +53,19 @@ function finishDrag(undo: boolean) {
   if (undo) box.value = d.before
   // Esc 撤销模拟拖动，指针捕获由浏览器在松手时释放。
   if (!d.pointer) escButton.value?.focus({ preventScroll: true })
-  report('记录窗 → 拖动', undo ? '恢复按下前的矩形。再按 Esc 才关窗。' : '已松手，保留新的矩形。现在按 Esc 会关窗。')
+  report(t('记录窗 → 拖动', 'History → Drag'), undo
+    ? t('恢复按下前的矩形。再按 Esc 才关窗。', 'Restored the rectangle from before the press. Press Esc again to close the window.')
+    : t('已松手，保留新的矩形。现在按 Esc 会关窗。', 'Released. The new rectangle stays in place. Esc now closes the window.'))
 }
 
-function open(next: Exclude<Layer, 'none'>, source = '演示切换') {
+function open(next: Exclude<Layer, 'none'>, source = t('演示切换', 'Switch demo')) {
   if (drag.value) finishDrag(true)
   layer.value = next
   if (next === 'confirm') {
     pending.value = selected.value
-    report(`${source} → 确认框`, `预览记下了 ${pending.value}，试试点窗外的型号。`)
+    report(`${source} → ${confirmLabel.value}`, t(`预览记下了 ${pending.value}，试试点窗外的型号。`, `Preview saved ${pending.value}. Try clicking a model outside the dialog.`))
   } else {
-    report(`${source} → 记录窗`, '试试分别点窗内的空白和窗外的型号。')
+    report(`${source} → ${historyLabel.value}`, t('试试分别点窗内的空白和窗外的型号。', 'Try clicking a blank area inside the window and a model outside it.'))
   }
 }
 
@@ -66,27 +74,35 @@ function reset() {
   modal.value = true
   box.value = { ...initial }
   selected.value = chips[0]
-  open(props.scene === 'drag' ? 'history' : 'confirm', '重置')
+  open(props.scene === 'drag' ? 'history' : 'confirm', t('重置', 'Reset'))
+}
+
+function targetLabel(target: string) {
+  if (target === '预览') return t('预览', 'Preview')
+  if (target === '记录') return t('记录', 'History')
+  return target || t('窗外空白', 'The blank area outside')
 }
 
 // 只模拟一次按下的分发。外面的演示开关不属于 TinyBoard。
 function outside(target = '') {
   if (drag.value) return
   if (layer.value === 'confirm' && modal.value) {
-    report('确认框 → 停止', `${target || '窗外空白'} 没收到按下事件，表单仍选 ${selected.value}。`)
+    report(t('确认框 → 停止', 'Confirmation dialog → Stop'),
+      t(`${targetLabel(target)} 没收到按下事件，表单仍选 ${selected.value}。`, `${targetLabel(target)} did not receive the press. The form still has ${selected.value} selected.`))
     return
   }
-  const source = layer.value === 'history' ? '记录窗关闭' : layer.value === 'confirm' ? '跳过模态检查' : '表单'
+  const source = layer.value === 'history' ? t('记录窗关闭', 'History closed')
+    : layer.value === 'confirm' ? t('跳过模态检查', 'Skip modal check') : t('表单', 'Form')
   if (layer.value === 'history') layer.value = 'none'
   if (target === '预览' || target === '记录') {
-    open(target === '预览' ? 'confirm' : 'history', `${source} → ${target}`)
+    open(target === '预览' ? 'confirm' : 'history', `${source} → ${targetLabel(target)}`)
   } else if (target) {
     selected.value = target
-    report(`${source} → 芯片列表`, layer.value === 'confirm'
-      ? `表单选了 ${target}，确认框仍显示 ${pending.value}。`
-      : `这次按下选中了 ${target}。`)
+    report(`${source} → ${t('芯片列表', 'Chip list')}`, layer.value === 'confirm'
+      ? t(`表单选了 ${target}，确认框仍显示 ${pending.value}。`, `The form has ${target} selected. The dialog still shows ${pending.value}.`)
+      : t(`这次按下选中了 ${target}。`, `This press selected ${target}.`))
   } else {
-    report(`${source} → 空白处`, '没有命中表单上的按钮或型号。')
+    report(`${source} → ${t('空白处', 'Blank area')}`, t('没有命中表单上的按钮或型号。', 'The press missed all the buttons and chip models on the form.'))
   }
 }
 
@@ -100,22 +116,23 @@ function pressBackground(event: PointerEvent) {
 function inside() {
   if (drag.value) return
   if (layer.value === 'confirm' && !modal.value) {
-    report('跳过模态检查 → 表单', '确认框没有拦截，演示省略了下方的其他控件。')
+    report(t('跳过模态检查 → 表单', 'Skip modal check → Form'), t('确认框没有拦截，演示省略了下方的其他控件。', 'The dialog let the press through. This demo omits the other widgets underneath.'))
   } else {
-    report(layer.value === 'history' ? '记录窗 → 停止' : '确认框 → 停止', '点在窗里，底下的表单没有收到这次按下。')
+    report(layer.value === 'history' ? t('记录窗 → 停止', 'History → Stop') : t('确认框 → 停止', 'Confirmation dialog → Stop'),
+      t('点在窗里，底下的表单没有收到这次按下。', 'You clicked inside the window. The form underneath did not receive the press.'))
   }
 }
 
 function escape() {
   if (drag.value) return finishDrag(true)
-  const name = layer.value === 'history' ? '记录窗' : '确认框'
+  const name = layer.value === 'history' ? historyLabel.value : confirmLabel.value
   layer.value = 'none'
-  report(`Esc → ${name}`, '已关窗。点底下的预览或记录再打开。')
+  report(`Esc → ${name}`, t('已关窗。点底下的预览或记录再打开。', 'Window closed. Click Preview or History below to reopen it.'))
 }
 
 function confirm() {
   layer.value = 'none'
-  report('Enter → 确认框', `接受预览中的 ${pending.value}。这里只演示确认，不会写入记录。`)
+  report(`Enter → ${confirmLabel.value}`, t(`接受预览中的 ${pending.value}。这里只演示确认，不会写入记录。`, `Accepted ${pending.value} from Preview. This demo only confirms the choice. It does not save it to History.`))
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi))
@@ -136,7 +153,15 @@ function start(action: Action, event?: PointerEvent) {
     pointer = { id: event.pointerId, x: event.clientX, y: event.clientY }
   }
   drag.value = { action, before: { ...box.value }, pointer }
-  report(`记录窗 → ${action === 'move' ? '移动' : '缩放'}`, pointer ? '松手保留，Esc 撤销。' : '用方向键或下面的箭头调整，点「松手」保留，Esc 撤销。')
+  report(`${historyLabel.value} → ${action === 'move' ? t('移动', 'Move') : t('缩放', 'Resize')}`, pointer
+    ? t('松手保留，Esc 撤销。', 'Release to keep the change, or press Esc to undo.')
+    : t('用方向键或下面的箭头调整，点「松手」保留，Esc 撤销。', 'Use the arrow keys or the arrows below. Click Release to keep the change, or press Esc to undo.'))
+}
+
+function reportModal() {
+  report(t('实验开关', 'Demo switch'), modal.value
+    ? t('已恢复模态检查。', 'The modal check is back on.')
+    : t('模拟跳过确认框的分发分支，点一个新型号试试。', 'The demo now skips the confirmation dialog when dispatching input. Try clicking another model.'))
 }
 
 function follow(e: PointerEvent) {
@@ -169,47 +194,47 @@ function onKey(e: KeyboardEvent) {
 </script>
 
 <template>
-  <section class="windows" aria-label="TinyBoard 浮窗事件分发模拟" @keydown="onKey">
-    <header><strong>TinyBoard · 浮窗实验</strong><small>68 × 24 简化模拟</small></header>
+  <section class="windows" :class="{ en }" :aria-label="t('TinyBoard 浮窗事件分发模拟', 'TinyBoard floating window event dispatch demo')" @keydown="onKey">
+    <header><strong>TinyBoard · {{ t('浮窗实验', 'Floating windows') }}</strong><small>{{ t('68 × 24 简化模拟', 'Simplified 68 × 24 simulation') }}</small></header>
     <div class="tools">
-      <button type="button" :aria-pressed="layer === 'confirm'" @click="open('confirm')">确认框</button>
-      <button type="button" :aria-pressed="layer === 'history'" @click="open('history')">记录窗</button>
-      <button type="button" class="reset" @click="reset">重置</button>
+      <button type="button" :aria-pressed="layer === 'confirm'" @click="open('confirm')">{{ confirmLabel }}</button>
+      <button type="button" :aria-pressed="layer === 'history'" @click="open('history')">{{ historyLabel }}</button>
+      <button type="button" class="reset" @click="reset">{{ t('重置', 'Reset') }}</button>
     </div>
     <label v-if="layer === 'confirm'" class="switch">
-      <input v-model="modal" type="checkbox" @change="report('实验开关', modal ? '已恢复模态检查。' : '模拟跳过确认框的分发分支，点一个新型号试试。')">
-      限制底层输入
+      <input v-model="modal" type="checkbox" @change="reportModal">
+      {{ t('限制底层输入', 'Limit input to the dialog') }}
     </label>
     <div ref="screen" class="screen" @pointerdown="pressBackground" @pointermove="follow" @pointerup="follow" @pointercancel="cancel" @lostpointercapture="cancel">
-      <div class="project">工程名　温度记录仪</div>
+      <div class="project">{{ t('工程名　温度记录仪', 'Project: Temperature Logger') }}</div>
       <div class="devices">
-        <small>目标芯片</small>
+        <small>{{ t('目标芯片', 'Target chip') }}</small>
         <button v-for="chip in chips" :key="chip" type="button" :aria-pressed="selected === chip" @click.stop="outside(chip)">
           {{ selected === chip ? '>' : ' ' }} {{ chip }}
         </button>
       </div>
-      <div class="pins" aria-hidden="true">[x] USART<br>[ ] SPI<br><br>采样频率 21 Hz<br>-----#---------</div>
-      <div class="chosen">已选 {{ selected }}</div>
+      <div class="pins" aria-hidden="true">[x] USART<br>[ ] SPI<br><br>{{ t('采样频率', 'Sampling rate') }} 21 Hz<br>-----#---------</div>
+      <div class="chosen">{{ t('已选', 'Selected') }} {{ selected }}</div>
       <div class="actions">
-        <button type="button" @click.stop="outside('预览')">[ 预览 ]</button>
-        <button type="button" @click.stop="outside('记录')">[ 记录 ]</button>
+        <button type="button" @click.stop="outside('预览')">[ {{ targetLabel('预览') }} ]</button>
+        <button type="button" @click.stop="outside('记录')">[ {{ targetLabel('记录') }} ]</button>
       </div>
       <div v-if="layer !== 'none'" class="panel" :class="{ active: drag, alert: layer === 'confirm' && !modal }" :style="style" @click.stop="inside">
-        <button v-if="canDrag" type="button" class="handle title" aria-label="拖动记录窗，或按回车开始用方向键移动" @pointerdown="start('move', $event)" @click.stop="!$event.detail && start('move')">查看记录</button>
-        <strong v-else class="title">{{ layer === 'confirm' ? '确认配置' : '查看记录' }}</strong>
-        <div class="content">{{ layer === 'confirm' ? pending + ' · 21 Hz' : '暂无记录' }}</div>
-        <small>{{ layer === 'confirm' ? 'Enter 应用　Esc 取消' : 'Esc 关闭' }}</small>
-        <button v-if="canDrag" type="button" class="handle corner" aria-label="拖动右下角，或按回车开始用方向键缩放" @pointerdown="start('resize', $event)" @click.stop="!$event.detail && start('resize')">+</button>
+        <button v-if="canDrag" type="button" class="handle title" :aria-label="t('拖动记录窗，或按回车开始用方向键移动', 'Drag History or press Enter to start moving it with the arrow keys')" @pointerdown="start('move', $event)" @click.stop="!$event.detail && start('move')">{{ t('查看记录', 'View history') }}</button>
+        <strong v-else class="title">{{ layer === 'confirm' ? t('确认配置', 'Confirm configuration') : t('查看记录', 'View history') }}</strong>
+        <div class="content">{{ layer === 'confirm' ? pending + ' · 21 Hz' : t('暂无记录', 'No history yet') }}</div>
+        <small>{{ layer === 'confirm' ? t('Enter 应用　Esc 取消', 'Enter: Apply · Esc: Cancel') : t('Esc 关闭', 'Esc: Close') }}</small>
+        <button v-if="canDrag" type="button" class="handle corner" :aria-label="t('拖动右下角，或按回车开始用方向键缩放', 'Drag the bottom-right corner or press Enter to start resizing with the arrow keys')" @pointerdown="start('resize', $event)" @click.stop="!$event.detail && start('resize')">+</button>
         <span v-else class="corner">+</span>
       </div>
     </div>
     <div class="tools">
       <button ref="escButton" type="button" :disabled="layer === 'none'" @click="escape">Esc</button>
-      <button v-if="layer === 'confirm'" type="button" :disabled="!modal" @click="confirm">Enter 应用</button>
+      <button v-if="layer === 'confirm'" type="button" :disabled="!modal" @click="confirm">{{ t('Enter 应用', 'Enter: Apply') }}</button>
       <template v-if="canDrag">
-        <button type="button" :aria-pressed="drag?.action === 'move'" @click="start('move')">移动</button>
-        <button type="button" :aria-pressed="drag?.action === 'resize'" @click="start('resize')">缩放</button>
-        <button type="button" :disabled="!drag" @click="finishDrag(false)">松手</button>
+        <button type="button" :aria-pressed="drag?.action === 'move'" @click="start('move')">{{ t('移动', 'Move') }}</button>
+        <button type="button" :aria-pressed="drag?.action === 'resize'" @click="start('resize')">{{ t('缩放', 'Resize') }}</button>
+        <button type="button" :disabled="!drag" @click="finishDrag(false)">{{ t('松手', 'Release') }}</button>
       </template>
     </div>
     <div v-if="canDrag" class="tools">
@@ -219,7 +244,7 @@ function onKey(e: KeyboardEvent) {
     <div class="report" role="status" aria-atomic="true">
       <strong>{{ route }}</strong><span>{{ note }}</span>
     </div>
-    <small>上方切换实验场景。表单只模拟型号和两个按钮，面板按格计算，文字和点按区域为触屏做了放大。Tab 照常浏览网页。</small>
+    <small>{{ t('上方切换实验场景。表单只模拟型号和两个按钮，面板按格计算，文字和点按区域为触屏做了放大。Tab 照常浏览网页。', 'Switch scenes above. The form simulates only the chip models and two buttons. The panel uses terminal cells, with larger text and tap targets for touchscreens. Tab still navigates the page.') }}</small>
   </section>
 </template>
 
@@ -252,6 +277,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .content, .panel small { padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .content { font-size: clamp(11px, 3.5cqw, 14px); }
 .panel small { max-width: calc(100% - 24px); margin-top: auto; font-size: clamp(10px, 3cqw, 12px); }
+.en .panel .title { font-size: clamp(10px, 4cqw, 13px); white-space: normal; }
+.en .panel small { font-family: var(--vp-font-family-base); white-space: normal; }
+.en .pins { font-size: clamp(10px, 3.7cqw, 14px); }
+.en .devices small { font: 12px/1.45 var(--vp-font-family-base); }
 .corner { position: absolute; right: 0; bottom: 0; padding: 3px; color: var(--accent); font: bold 20px/1 var(--vp-font-family-mono); }
 .handle { touch-action: none; cursor: move; }
 .handle:focus-visible { outline-offset: -3px; }

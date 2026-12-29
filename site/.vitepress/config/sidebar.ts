@@ -135,9 +135,19 @@ function enSidebar(): DefaultTheme.Sidebar {
   const enDir = join(DOCS_ROOT, 'en')
   if (!existsSync(enDir)) return {}
 
-  const items = scanDir(enDir, '/en')
-  if (items.length === 0) return {}
-  return { '/en/': [{ text: 'English', items }] }
+  // Match the per-volume SSR tree after the merged root config takes over.
+  // Root-level pages only need the list of volumes, not every article twice.
+  const items: SidebarItem[] = []
+  const sidebar: Record<string, SidebarItem[]> = {}
+  for (const name of readdirSync(enDir).sort(sortEntries)) {
+    if (!existsSync(join(enDir, name, 'index.md'))) continue
+    const prefix = `/en/${name}`
+    const volume = volumeSidebar(`en/${name}`, prefix)
+    sidebar[`${prefix}/`] = volume
+    items.push(volume[0])
+  }
+  sidebar['/en/'] = [{ text: 'English', items }]
+  return sidebar
 }
 
 export function buildSidebar(): DefaultTheme.Sidebar {

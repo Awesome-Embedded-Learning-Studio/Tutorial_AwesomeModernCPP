@@ -26,10 +26,10 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/19-history-stack-queue.md
-  source_hash: cf35a551ba2e4c04043758ec60092e130b9cf66500acd2d290103a89bb4d1787
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 3862
+  source_hash: 4731e32ecef59a2384060664e17a11a3fe72a5e56b714acb52d1d6a4c892ba90
+  translated_at: '2026-12-29T06:35:06+00:00'
+  engine: anthropic
+  token_count: 2881
 ---
 
 # The History of Stacks and Queues
@@ -44,7 +44,7 @@ The people who translated expressions later wrote the method up in a paper thems
 
 ## Two Men in Munich and a Patent
 
-The Keller was built by Friedrich L. Bauer and Klaus Samelson, both then at the Technical University of Munich. On March 30, 1957, the two applied for German patent DE 1094019 in their own names. On December 1, 1960, it was published as an Auslegeschrift (a printed, examined patent specification)<RefLink :id="1" preview="First page scan of patent DE 1094019, filed 1957-03-30, published 1960-12-01" />. I checked the patent drawings against the scan: component 12 is labeled OperationsKeller, the operation cellar, and component 11 is labeled Zahl-Keller, the number cellar. Both cellars are drawn as vertical slots entered at one end and pushed down from above, so the shape of the stack is already in the drawing.
+The Keller was built by Friedrich L. Bauer and Klaus Samelson, both then at the Technical University of Munich. On March 30, 1957, the two applied for German patent DE 1094019 in their own names. On December 1, 1960, it was published as an Auslegeschrift (a printed, examined patent specification)<RefLink :id="1" preview="First page scan of patent DE 1094019, filed 1957-03-30, published 1960-12-01" />. In the patent drawings, you can see that component 12 is labeled OperationsKeller, the operation cellar, and component 11 is labeled Zahl-Keller, the number cellar. Both cellars are drawn as vertical slots entered at one end and pushed down from above, so the shape of the stack is already in the drawing.
 
 One point about the dates needs to be made clear. Wikipedia's Stack article says the two had the OperationsKeller idea as early as 1955 and filed the patent in 1957<RefLink :id="2" preview="Wikipedia, Stack (abstract data type), History section, secondary source" />; I could not trace the 1955 date to a primary document, so I write it only as Wikipedia reports it. The name Keller, though, has a firmer source. Bauer and Goos's 1982 textbook Informatik states that the name was introduced by that German patent application of March 30, 1957<RefLink :id="2" preview="Bauer and Goos, Informatik vol. 1, p. 222, cited through the Wikipedia article's references" />. As for who first used the English word stack and in what year, we'll leave that as an open case at the end of the article.
 
@@ -79,7 +79,9 @@ read ')' pop  1   top = empty
 nesting balanced: yes
 ```
 
-Let's read the fence through: three layers of parentheses, depth numbers 1, 2, 3 pushed in that order; when the three closing parentheses arrive, they pop back out as 3, 2, 1, the deepest layer closing first, whatever order went in coming out reversed. That's a real run with g++ 16.2.1 on this machine plus `-std=c++23 -O2`. The "sequence of states indicated by a cellar" from Samelson and Bauer's abstract comes down to this vertical slot in your hand.
+Let's read the fence through: three layers of parentheses, depth numbers 1, 2, 3 pushed in that order; when the three closing parentheses arrive, they pop back out as 3, 2, 1, the deepest layer closing first, whatever order went in coming out reversed. The "sequence of states indicated by a cellar" from Samelson and Bauer's abstract comes down to this vertical slot in your hand.
+
+<StructureTrace kind="brackets" />
 
 ## A Few Words Whose Origins We Could Not Find
 
@@ -152,5 +154,3 @@ Looking back over the whole line, the Keller was born to translate expressions, 
     url="https://archive.org/download/compatitive-programming/Books/The_Art_of_Computer_Programming%20-%20Vol%201_text.pdf"
   />
 </ReferenceCard>
-
-Of this article's seven sources, I read the patent scan, both Dijkstra pieces, the ALGOL 60 revised report, and the Knuth pages firsthand (the patent and MR35 as images, Knuth as page images). The abstract of the Samelson and Bauer paper comes from a snapshot of the ACM page, with the original page blocked by a human-verification check, so it is marked secondary. The year Wikipedia gives, and the Bauer and Goos textbook sentence quoted through Wikipedia, are also marked secondary. The earliest users of the four words stack, queue, overflow, and underflow were not traced, and the text records them as open cases.

@@ -1,6 +1,6 @@
 ---
-title: "The Sleep-Dead Bug: Lost Wakeup, park_for, and the Builder Chain That Blocks Bad Usage"
-description: "6308dd0 wraps up the previous article's hand-rolled task_sleep with a lost-wakeup race condition: in the /tmp copy, I placed the timer at the point between the defense and blocking, watching the task fall asleep; park_for brings the defense and blocking into the same critical section, the type-state builder chain blocks the step skipping from compiling, the friend keyhole takes away the TCB's write permission, placement new becomes the only birth method; after fixing the include path typo according to the answer in 5c62c0d, the rewritten host scheduling test passes all seven targets"
+title: "When a Task Sleeps Forever: Lost Wakeups, park_for, and a Builder Chain That Rejects Misuse at Compile Time"
+description: "We reproduce the lost wakeup in the previous article's task_sleep by letting the timer expire after we arm it but before the task blocks. With park_for, both steps share a critical section. A typestate builder chain rejects skipped steps at compile time, friend declarations restrict writes to the TCB, and placement new becomes the only way to construct it. Once we fix a typo in an include path in the rewritten scheduler tests, all seven host test targets pass."
 chapter: 3
 order: 3
 tags:
@@ -14,31 +14,31 @@ platform: stm32f1
 cpp_standard: [23]
 reading_time_minutes: 24
 prerequisites:
-  - "Who's the Most Urgent, Who Goes First: Ready Bitmap, Task Three States, and Selection Arbitration"
-  - "Faking a Birth Certificate at the Stack Top: PendSV, SVC, and the First Switch"
+  - "The Most Urgent Task Runs First: Ready Bitmaps, Three Task States, and Task Selection"
+  - "Fabricating a Birth Certificate at the Stack Top: PendSV, SVC, and the First Context Switch"
 related:
-  - "Who Owns the CPU: From Ready Bitmap to Interrupt Wakeup"
+  - "Who Owns the CPU: From Ready Bitmaps to Interrupt Wakeups"
 current_status:
-  title: The Sleep-Dead Bug Has Been Handled
+  title: The Lost-Wakeup Bug Is Behind Bars
   detail: The ZerOS chapter is being polished
   variant: polishing
   icon: 💤
 translation:
   source: documents/vol8-domains/embedded/zeros/03-first-scheduler/03-lost-wakeup-and-typestate.md
-  source_hash: 3adde677660820f39c629ccfe59e38c8b061544bd41e436779ff24793e974a12
-  translated_at: '2026-11-22T13:35:50+00:00'
-  engine: qwen3:14b
-  token_count: 23965
+  source_hash: 0c3b020a2dc02d1f84c9c3b2ec5fff4aad1c456f43a6d5805227a11e87a25c35
+  translated_at: '2026-12-29T06:41:29+00:00'
+  engine: anthropic
+  token_count: 6617
 ---
-# The Sleep-Dead Bug: Lost Wakeup, park_for, and the Builder Chain That Blocks Bad Usage
+# When a Task Sleeps Forever: Lost Wakeups, park_for, and a Builder Chain That Rejects Misuse at Compile Time
 
-At the end of the previous article, I laid the trap: the hand-rolled `task_sleep` in the example is a three-step separation, setting the callback, setting up the defense, and blocking the task, with no locks between the three steps. If the timer hits the point between the defense and the blocking, the task falls asleep and no one calls it back. In fact, the earlier promise from the arbitration article said that when we discussed `ready`, we mentioned that it only accepts tasks in the Blocked state, and it ignores any tasks that are not sleeping when they come to `ready`. Among the wakeups it blocks, there is a real lost-wakeup race condition. I said then that I would reproduce it in front of it and fix it. Today, we will settle these two debts: we will reproduce the race condition in front of everyone, then fix it, and the possibility of writing errors is also eliminated by the type system.
+At the end of the previous article we saw what could go wrong with the example’s hand-written `task_sleep`. It sets the callback, arms the timer, and blocks the task in three separate steps, with no lock spanning them. If the timer expires after we arm it but before we block, the task falls asleep and nobody wakes it up. We hinted at this even earlier, in the article on task selection. Remember how `ready` only accepts tasks in the Blocked state? One of the wakeups it ignores is the one we actually need. We promised to reproduce that race and fix it. Today we'll do both and use the type system to rule out mistakes in how we use the API.
 
-The commit we are going to break down is `6308dd0`, with the subject "optimized: better sched explanation type", it touches 13 files, adds 418 lines, and deletes 188 lines. You may not rush to think it's a performance optimization. Let's be honest about its actual content: half of it is a rework of type expressiveness, all fields are private, and the birth method is also determined. The other half is the real bug fix: `park_for` brings the defense and blocking into the same critical section, SVC first cut adds `movs r0, #0`, and the host test stub also adds the pair of empty functions we manually added in the previous article. The "type" in the title refers to the main subject, but the title doesn't say everything it does, and we will see it all in person later.
+We'll tackle this in two parts. First we'll make the types express more of the rules: all the fields become private, and there's only one way to construct a task. Then we'll fix the bugs. `park_for` puts arming the timer and blocking the task in the same critical section, the first switch through SVC gets a `movs r0, #0`, and the host test stub gets the two empty functions we added by hand in the earlier article. We'll see each change in the code.
 
-## What the Window Looks Like: Three-Step Separation of task_sleep
+## Where the Race Arises: The Three Separate Steps in task_sleep
 
-Let's bring the crime scene back to the table. The code is the previously posted `task_sleep` in `example/main.cpp` of `0bf9461`:
+Let's go back to `task_sleep` in the previous article's `example/main.cpp`:
 
 ```cpp
 void task_sleep(std::uint32_t ms) {
@@ -49,9 +49,9 @@ void task_sleep(std::uint32_t ms) {
 }
 ```
 
-You are already familiar with the division of the three steps. Let's quickly go through them: setting the callback, it attaches the wake-up action to the TimeWaiter embedded in the TCB. `call_after_span` is responsible for the defense, it registers the waiter in the time kernel and sets up the defense for the hardware timer. Finally, `block` marks the task as Blocked and requests a switch. The trouble is that the three steps are independent calls, with no critical section covering them in between, and once the defense is effective, we can't stop the timer from hitting the point.
+Here's a quick reminder of what each step does. Setting the callback attaches the wakeup action to the `TimeWaiter` embedded in the TCB. `call_after_span` registers the waiter with the time kernel and arms the hardware timer. Finally, `block` marks the task as Blocked and requests a switch. The trouble is that these are independent calls with no critical section spanning them. Once the timer is armed, nothing stops it from firing.
 
-Let's go through the worst timeline. Right after the defense is done, the task is still in the state that hasn't been blocked by `block`, and SysTick comes in. `on_elapsed` finds the expired waiter, and the callback `wake` runs, calling `ready` to put the task back into the ready queue. However, the beginning of `ready` has a judgment, which we read in the arbitration article:
+Let's walk through the worst possible timing. We've just armed the timer, but before we can call `block`, SysTick fires. `on_elapsed` finds the expired waiter and runs the `wake` callback, which calls `ready` to put the task back on the ready queue. Remember the check at the start of `ready` from the article on task selection:
 
 ```cpp
     void ready(base::BorrowedPtr<TCB> t) {
@@ -63,13 +63,13 @@ Let's go through the worst timeline. Right after the defense is done, the task i
         ...
 ```
 
-At this moment, the task is still running on the CPU, its state is still Running, and it hasn't yet obtained the Blocked state. `ready` turns away, and this wake-up is silently lost. After the interrupt exits, `task_sleep` continues to execute its third step, `block` marks the task as Blocked, and the task falls asleep. The expired record in the time queue is still hanging, but it has been popped, and no one will ever call `ready` again. The task sleeps until the end of time. You notice the conditions for the lost wake-up, which depend precisely on `ready`'s caution: it doesn't accept tasks that are not sleeping, which is correct, otherwise repeated wake-ups would mess up the queue. The mistake is not in it, but in the window left between the defense and the blocking.
+The task is still on the CPU, so its state is Running, not Blocked. `ready` returns immediately, silently dropping the wakeup. When the interrupt returns, `task_sleep` resumes at step three. `block` marks the task as Blocked, and it goes to sleep. The timer queue has already popped the expired entry, so nobody will call `ready` again. The task sleeps forever. Notice how the lost wakeup depends on `ready` being careful: it has to reject tasks that aren't asleep, or repeated wakeups would corrupt the queue. The bug is the gap between arming the timer and blocking the task.
 
-## Reproducing: Let the Timer Fall Exactly in the Window
+## Reproducing the Race: Make the Timer Expire in the Gap
 
-The window on the board is squeezed out by the hardware's timing, and the probability of hitting it is all up to luck. We can't afford to gamble, but on the host, we can make it deterministic: in the reproduction program, I placed the call to `on_elapsed` between the defense and the blocking, which is equivalent to choosing the moment when SysTick comes in for us, and the interleaving is set up by us.
+On the board, hardware timing determines the size of that window, and whether we hit it is a matter of luck. On the host we can make the race deterministic. We put the call to `on_elapsed` between arming the timer and blocking the task, effectively choosing exactly when SysTick interrupts us.
 
-The reproduction venue still follows the old path of the /tmp copy. We bypass the `.git` in the gitfile format with `git archive`. I exported the tree of `0bf9461` to `/tmp/zeros-t0bf9-repro`, and wrote a `lost_wakeup_repro.cpp`, which manually rolled out the three steps in the same way as the example, only adding one line of `tk.on_elapsed(5)` in the middle of the window. Let me explain the source of the symbols to avoid you getting lost while reading: `tk` is the object of the time kernel `Kernel`, `sched` is the scheduler that wraps the proxy port, and `kWake` corresponds to the `wake` callback in the example:
+Starting with the previous article's code, let's write a standalone reproducer, `lost_wakeup_repro.cpp`. It follows the same three steps as the example, with just one extra line in the gap: `tk.on_elapsed(5)`. A quick guide to the names: `tk` is an instance of the time kernel `Kernel`, `sched` is the scheduler wrapped around a test port, and `kWake` corresponds to the example's `wake` callback:
 
 ```cpp
     sched.add(&tcb);
@@ -109,11 +109,11 @@ after 1000 more ticks: state=2 (0=Ready 1=Running 2=Blocked)
 LOST WAKEUP REPRODUCED: task sleeps forever
 ```
 
-Let's read it line by line: the wake-up did run, `ready` was indeed called, but the task's state is 1, which corresponds to Running. The wake-up was blocked at the state check. After the blocking is executed, the task sleeps into Blocked, and the output is 2. After a thousand ticks, the state remains unchanged, and it sleeps forever. If you run the same program on your machine, the window is where the sleep-dead happens, which is the real defect left in the example by `0bf9461`, and `6308dd0` fixes it.
+Read down the output. The wakeup fired and `ready` ran, but the task's state was 1, or Running, so the state check rejected the wakeup. Once `block` ran, the state became 2, or Blocked. A thousand ticks later it's still there. The task is asleep for good. Run this on your own machine and you can reproduce the hang by making the timer expire in that gap. That's the bug in the previous article's example. Let's fix it.
 
-## park_for: Bringing the Defense and Blocking Under the Same Lock
+## park_for: Arm the Timer and Block Under One Lock
 
-The idea of the fix can be summed up in one sentence: there is no window between the defense and the blocking. `6308dd0` added a `park_for` to the time kernel. Let's look at `include/ZerOS/kernel/clock/kernel.hpp`:
+We need to close the gap between arming the timer and blocking the task. Let's add `park_for` to the time kernel in `include/ZerOS/kernel/clock/kernel.hpp`:
 
 ```cpp
     // Parking: arm AND block inside ONE guard. A wake slipping in between
@@ -128,7 +128,7 @@ The idea of the fix can be summed up in one sentence: there is no window between
     }
 ```
 
-The comments write the entire race condition into the code, even the outcome, `sleeps forever`. Let's look at its structure. `park_for` takes four things: the waiter, the deadline, the wake-up callback, and a callable `block_now`, which encapsulates the action of "blocking the task now." The two steps in the function body are covered by the same `CriticalGuard`. The defense is handed over to `enqueue_locked`, and the blocking is handed over to `block_now()`. The comment's `still under the very same lock` refers to the state that the lock is still in hand. Why does the window disappear? Let's think from the perspective of the interrupt: when the critical section is open, the interrupt cannot enter, and SysTick cannot fall between the defense and the blocking. When the critical section is released, both steps have already been completed. The task is either already asleep and the wake-up is normally registered, or it hasn't been defended yet, and the interrupt has no chance to intervene. "The order here IS the fix" can be read as: the fix relies on the order of the two steps being covered by the same lock. The defense and blocking no longer expose themselves individually, and the window naturally closes.
+The comment describes the whole race, right down to the outcome: `sleeps forever`. `park_for` takes four arguments: the waiter, the time span, the wakeup callback, and a callable, `block_now`, that blocks the task immediately. One `CriticalGuard` covers both steps. `enqueue_locked` arms the timer and `block_now()` blocks the task, `still under the very same lock`, as the comment says. Why does the gap disappear? Look at it from the interrupt's point of view. SysTick can't get into the critical section, so it can't fire between those steps. By the time we release the lock, both are complete. The interrupt sees either a sleeping task with a wakeup registered or a timer that hasn't been armed yet. That's what “the order here IS the fix” means: one lock covers both steps in that order, so the interrupt never sees a half-finished operation.
 
 Let's look at the next function, `enqueue_locked` is a private function extracted from the original `call_after_span`. It sets the callback, writes the deadline, inserts the waiter into the queue, and updates the alarm. The original set of functions is intact, only renamed, and clearly marked that the caller must hold the lock:
 
@@ -161,7 +161,7 @@ The scheduler has a member function that ties the whole thing together. Let's lo
     }
 ```
 
-The comment `Hand-rolling this ... reopens the gap` is a warning to future readers: whoever bypasses it and manually puts together `call_after_span` and `block`, the window reopens. The comment lists the death order `arm, wake, block, sleep forever` in order. The reproduction in the main text follows the same path. The lambda captures `this` and the task pointer, `park_for` calls it after the defense, and the blocking happens while the lock is still held. The end of the call chain is in the arch layer, `src/arch/arm_cortex_m3/switch.cpp` adds a free function `sleep_for`, which connects the two singletons together:
+The comment `Hand-rolling this ... reopens the gap` warns anyone tempted to call `call_after_span` and `block` separately. The sequence it spells out, `arm, wake, block, sleep forever`, is exactly what we reproduced above. The lambda captures `this` and the task pointer. `park_for` invokes it as soon as it arms the timer, so the task blocks while we still hold the lock. The call chain ends in the arch layer, where a new free function `sleep_for` in `src/arch/arm_cortex_m3/switch.cpp` connects the two singletons:
 
 ```cpp
 namespace {
@@ -178,7 +178,7 @@ void sleep_for(std::uint32_t ms) {
 `wake_from_sleep` is the official version of the `wake` in the example, and `owner_of` has also been upgraded to a static member of the TCB itself. We'll revisit it in the keyhole section. The entire three-step hand-rolled segment in the example is deleted, and the task body only has one line `sleep_for(1000)`.
 
 ::: warning
-`park_for` blocks the window between the defense and the blocking, but it does not change the semantics of the wake-up: the wake-up callback is still `ready`, and the wake-up at the same level still only queues without requesting a switch, the deadline still adds up from the current time, and the source of jitter is consistent with the previous station. If you compare it with FreeRTOS's `vTaskDelay`, the same point is the composite atomicity, and the different point is that there is no agreement here on aligning with absolute time.
+`park_for` closes the gap between arming the timer and blocking the task without changing how wakeups work. The wakeup callback still calls `ready`, and waking a task at the same priority just queues it without requesting a switch. We still calculate the deadline relative to the current time, so the source of jitter hasn't changed. Like FreeRTOS's `vTaskDelay`, we make the combined operation atomic. Here we make no promise to align it to an absolute time.
 :::
 
 The repository itself provides a regression test for this fix. We can find a test case in `test/test_sched.cpp` that specifically targets zero-deadline sleep:
@@ -194,7 +194,7 @@ The comment is honest: the hand-rolled version will crash even for a span of 0, 
 
 ## Builder Chain: Skipping a Step Won't Compile
 
-After fixing the race condition, `6308dd0` turned around to deal with another more hidden issue. We also follow it to see: the fields of TCB can be written by anyone. In the code of the previous station, the example assigned values to `tcb_a.task_priority_` and `tcb_a.name_` one by one, and the fields were all public. If the order was wrong or a field was missed, the compiler was silent, and the crash point was pushed to runtime. `6308dd0`'s answer has three layers: the outermost layer is a type-state builder chain, the middle layer is the birth ceremony of placement new, and the innermost layer is the friend keyhole that takes away the write permission of the fields. We look at them layer by layer. The outermost layer is the new `include/ZerOS/kernel/sched/task.hpp`, which is a type-state builder chain. The type-state approach, in plain language, is a way of letting the type carry the progress on its back: every step filled, the function returns a new type, and the next step only recognizes that new type. If a step is skipped, there is no type to receive it, and the compiler stops immediately. Let's look at this file:
+With the race fixed, let's tackle a subtler problem: anyone can write to the TCB fields. In the previous example we set `tcb_a.task_priority_`, `tcb_a.name_`, and the other public fields one by one. If we got them out of order or skipped one, the compiler said nothing. We'd find out at runtime. Our solution has three layers. On the outside, we have a typestate builder chain. In the middle, placement new constructs the object. On the inside, `friend` declarations restrict who can write to the fields. Let's start with the builder chain in the new `include/ZerOS/kernel/sched/task.hpp`. Typestate means the type records how far we've got. Each step returns a new type, and only that type can take the next step. Skip one and we don't have the right type to continue, so the code won't compile. Here's what that looks like:
 
 ```cpp
 #pragma once
@@ -466,7 +466,7 @@ The assembly path still works on raw bytes, and the C++ encapsulation has not sl
 
 The privatization of the fields has also extended to both ends, let's look at both ends. One end is `SelfNode`'s `next_`, which has also been privatized in `include/ZerOS/base/self_list.hpp`, and the comment is quite fierce: `a stray hand wiring nodes behind our back is how ready queues die quietly`, whoever wires the links behind our back, the ready queue dies quietly. The right to move the chain is reclaimed by `SelfList` itself, even the test code has to be changed, the white-box peeking `CHECK(a.next_ == nullptr)` in `test_self_list.cpp` has been deleted, replaced with the comment `the drain below proves re-insertion lands it back in order`, the issue of whether the linked list is normal is now proven by the assertion of behavior, and we no longer peek into its insides. The other end is the privatization of `TimeWaiter`, its `deadline_` and `OnTime` are also hidden, and the friend is only given to `Kernel` and `TimerQueue`, leaving only a read-only `deadline()` accessor outside, and the parallelism of the comment is written into the code: `reading is free for diagnosis, writing is not`.
 
-The presentation of compile-time constraints has also changed in this commit, let's see what it has changed to. The original writing put the concept on the template parameter, `template <Switchable Driver> struct Scheduler`, and when the constraints are not met, the error is a whole page of concept derivation stack. `6308dd0` has taken the concept on the template parameter and changed it to a `static_assert` inside the class:
+We've also changed how we express compile-time constraints. We used to put the concept on the template parameter, `template <Switchable Driver> struct Scheduler`. When a driver didn't meet the requirements, we'd get a whole page of diagnostics tracing the failed constraints. In the new version we move the check off the parameter and into a `static_assert` inside the class:
 
 ```cpp
 template <typename Driver> struct Scheduler {
@@ -476,7 +476,7 @@ template <typename Driver> struct Scheduler {
 
 The time kernel is the same approach, let's compare the two places: `Kernel`'s parameter has changed from `TimePortable Driver` to `static_assert(TimePortable<Driver>, "Kernel wants a TimePortable driver")`. The constraints are still the same constraints, but the error has changed, one line of human language has replaced a page of stack, and the explanation power of the API itself has also become an object of design. The accompanying `TimeKeeper` concept has solidified the ability of the time kernel to promise the scheduler: `park_for` and `current`, missing either one, `Scheduler`'s `sleep_for` will not compile.
 
-The foreshadowing is also fulfilled here. In the previous article, we admitted that no one on the first cut path of SVC clears r0, `context_switch` takes the residual value as the stack pointer, and it didn't explode by luck. `6308dd0`'s `SVC_Handler` adds a line:
+Here's the fix we mentioned in the previous article. On the first switch through SVC, nothing cleared r0, so `context_switch` treated whatever value happened to be there as a stack pointer. We were lucky it didn't crash. In this version, `SVC_Handler` gets one extra line:
 
 ```cpp
 extern "C" [[gnu::naked]] void SVC_Handler() {
@@ -491,11 +491,11 @@ extern "C" [[gnu::naked]] void SVC_Handler() {
 }
 ```
 
-`movs r0, #0` turns the fact that no one needs to save into an explicit `nullptr`, and the comment `nobody is running, nobody to save` says exactly this. In the previous article, we looked at the vulnerability and sighed, today we see it filled in by one instruction, and the first cut path has no undefined behavior from now on.
+`movs r0, #0` passes an explicit `nullptr`, just as the comment says: `nobody is running, nobody to save`. One instruction removes the undefined behavior we saw on the first switch in the previous article.
 
 ## Confession: The Rewritten Test Won't Compile Again
 
-As usual, there is a part that needs to be honestly reported. `6308dd0` has rewritten `test_sched.cpp`, with a 232-line diff, and the test tasks have changed to use the same factory path as the application. Let's look at the Rig in the test, which is the shared test fixture for these cases:
+There's one more snag to report. We've rewritten `test_sched.cpp` so the tests now create tasks through the same factory as the application. Here's `Rig`, the fixture these tests share:
 
 ```cpp
 // tasks are built the legal way: the same factory road the app walks
@@ -512,24 +512,24 @@ struct Rig {
 
 After all the fields are privatized, the test takes the state and changes the state through `TCBKeys`, and the comment at the top of the file says `whitebox key, tests only`. The `HostSwitchPort` that couldn't compile in the arbitration article this time comes with `lock` and `unlock`, and we don't need to add them anymore.
 
-However, I checked out to `6308dd0`, set up the host build with the same three commands as in the previous station, but the build stopped halfway:
+But when we set up the host build with the same three commands as before, it stopped halfway through:
 
 ```text
-/tmp/zeros-t6308/test/test_sched.cpp:8:10: fatal error: ZerOS/task.hpp: No such file or directory
+test/test_sched.cpp:8:10: fatal error: ZerOS/task.hpp: No such file or directory
     8 | #include "ZerOS/task.hpp"
       |          ^~~~~~~~~~~~~~~~
 compilation terminated.
 make[3]: *** [test/CMakeFiles/test_sched.dir/build.make:79: test/CMakeFiles/test_sched.dir/test_sched.cpp.o] Error 1
 ```
 
-The reason is obvious when you match it with the source code: the new test includes `ZerOS/task.hpp` on line 8, but we can't find this file in the repository at all, and the builder chain is in `include/ZerOS/kernel/sched/task.hpp`. I went through the history of the submission, and this path has never appeared with any header file. The include was written wrong, and it wasn't fixed until two commits later in `5c62c0d`, and the official answer is just one line:
+A look at the source explains why. Line 8 of the new test includes `ZerOS/task.hpp`, but there's no such file in the repository. The builder chain lives in `include/ZerOS/kernel/sched/task.hpp`. The fix takes one line:
 
 ```diff
 -#include "ZerOS/task.hpp"
 +#include "ZerOS/kernel/sched/task.hpp"
 ```
 
-It's almost the same story as the arbitration article: the commit message says optimized, the type system, the race condition fix, and the birth ceremony are all there, but the rewritten test itself won't compile, and most of the verification is done on the board. The green light for the host is temporarily missing in the repository's history. If we want to go through it ourselves, we change this line according to the answer in `5c62c0d`, rebuild, and run all the tests:
+It's much like what happened in the article on task selection. The type checks, race fix, and task construction code are all in place, but the rewritten tests themselves won't compile. Let's correct that include, rebuild, and run the full test suite:
 
 ```shell
 cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
@@ -555,11 +555,11 @@ All tests passed (45 assertions in 10 test cases)
 
 Let's gather the verifiable facts and sort them out, totaling three, and I will present them to you one by one.
 
-The first is the reproduction of the sleep-dead bug. You export `0bf9461` with `git archive` to `/tmp`, write the reproduction program as described in the main text, and place `on_elapsed` between the defense and the blocking. You will see that the wake-up does run, the state is indeed still Running, and after a thousand ticks, it is still Blocked, and the four-line output is exactly the same as what I posted. If you move the line `tk.on_elapsed(5)` in the window to after `block`, the program will print the word `task woke up`, and the same defect is hidden with a different timing, which is exactly why it is hard to catch.
+First, reproduce the task that sleeps forever. Start with the code from the previous article, write the reproducer as shown above, and put `on_elapsed` between arming the timer and blocking the task. The wakeup runs while the task is still Running, and a thousand ticks later it's still Blocked. The four lines of output should match ours exactly. Now move `tk.on_elapsed(5)` after `block`. The program prints `task woke up` instead. Changing the timing hides the very same bug, which is why it's so hard to catch.
 
-The second is the type checkpoint. The original error message of the skip test is in the main text, the line `same_as<Stage, Priorized>` is the restriction that the compiler reads for us. I also left the probe test for private members for you: you write `t.action.OnTime = nullptr` in the header file of `6308dd0`, and GCC gives you the error `'...TCB::action' is private within this context`, except for the three key holders, no one can write a single byte. Changing back to the legal way of the factory chain, the task is born normally, and I ran `named("a").prio(1).stack(...).entry(...).spawn_into(storage)` through the entire chain on the host.
+Second, check what the types enforce. In the diagnostic from our skipped-step experiment above, the candidate line with `same_as<Stage, Priorized>` tells us exactly which constraint failed. Try the private-member check, too. With the new headers, write `t.action.OnTime = nullptr` and GCC reports `'...TCB::action' is private within this context`. Only the three key holders can write to those fields. Follow the factory chain correctly and the task is created as usual. We ran the full `named("a").prio(1).stack(...).entry(...).spawn_into(storage)` chain on the host.
 
-The third is the full pass after the fix. After the include is corrected, `ctest` passes all seven items, and the scheduler test gives ten test cases and forty-five assertions. Among them, the regression test case for zero-deadline sleep is the official witness of the lost-wakeup fix, and it passes. The composite sleep window in the repository's acceptance is closed. I will also be honest about the parts I haven't verified: the printing rhythm of dual tasks in Renode, we haven't rerun it in this article, and according to its own description, `6308dd0` has made no changes to the behavioral semantics, the pattern of the board's interleaving should be consistent with the previous article according to our judgment, but our judgment doesn't count, if you want to be strict, just run the command from the previous article once.
+Third, all seven `ctest` targets pass after the include fix. The scheduler tests have 45 assertions in 10 cases. The zero-span sleep regression test checks the lost-wakeup fix: it passes, confirming that the combined sleep operation closes the gap in this test. One thing we didn't rerun here is the two-task timing demo in Renode. This step leaves the behavioral semantics unchanged, so we expect the same interleaved output as in the previous article. That's a prediction, not a measurement. To check it, rerun the commands from that article.
 
 ## Next Article
 

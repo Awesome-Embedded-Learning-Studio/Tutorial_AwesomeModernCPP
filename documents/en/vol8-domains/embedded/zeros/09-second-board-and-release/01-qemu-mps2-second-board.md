@@ -1,6 +1,6 @@
 ---
 title: "The Same Heartbeat in QEMU: Second Board Zero-Change, Thin Port Realized"
-description: "8efe93a brings ZerOS to the second board: QEMU's mps2-an385, with 13 new files, 445 new lines, and no changes to the kernel code. Removing CMSIS's arch layer to allow dual boards to share, CMSDK UART's flat four-piece set faces STM32 USART in a different look, and the memory-type code area has no Flash waiting; I saw the heartbeat on QEMU's serial port using run-mps2-heartbeat, and after a line-by-line diff of the two main.cpp files, only the header comments differ."
+description: "We bring ZerOS to a second board, QEMU's mps2-an385, without changing a line of kernel code. Both boards share the CMSIS-free arch layer. We compare the four-register CMSDK UART layout with the STM32 USART and see why the SRAM code region has no Flash wait states. The run-mps2-heartbeat target prints the heartbeat on QEMU's serial port. A line-by-line comparison of the two main.cpp files shows only the header comments and the demo name differ."
 chapter: 9
 order: 1
 tags:
@@ -25,10 +25,10 @@ current_status:
   icon: 🖥
 translation:
   source: documents/vol8-domains/embedded/zeros/09-second-board-and-release/01-qemu-mps2-second-board.md
-  source_hash: 0aca6dbaf86b8e639abd48b19b1ac09404020b108b6bb795bc321e2b5a73ac9c
-  translated_at: '2026-11-22T14:06:55+00:00'
-  engine: qwen3:14b
-  token_count: 12491
+  source_hash: e0b1bc0707f60282c2cf5e5b4de8a5d99da6f65410a1058651cfebd40aee0cd5
+  translated_at: '2026-12-29T06:40:51+00:00'
+  engine: anthropic
+  token_count: 3258
 ---
 # The Same Heartbeat in QEMU: Second Board Zero-Change, Thin Port Realized
 
@@ -40,13 +40,13 @@ The previous stop ended on a real development board. Let's briefly recap the thr
 
 The silicon story has come to a temporary end. Now, we return to an earlier promise: bringing the same ZerOS to the second board.
 
-The commit we're going to break down is `8efe93a`, with the subject "feat: add qemu mps2_an385". It added 13 new files, 445 new lines, and removed 6 lines. The main character is a board we've never seen or touched: QEMU's mps2-an385. It is a Cortex-M3 development board model that comes with QEMU, corresponding to Arm's MPS2+ evaluation board. However, we have never touched the real board, and it doesn't come with any vendor libraries. The register layout is entirely determined by the simulator. We chose it as the second board precisely because of its cleanliness: the Cortex-M3 core is neatly laid out, and no vendor's boot code has followed.
+Meet a board we've never seen or touched: QEMU's mps2-an385. It is a Cortex-M3 development board model that comes with QEMU, corresponding to Arm's MPS2+ evaluation board. However, we have never touched the real board, and it doesn't come with any vendor libraries. The register layout is entirely determined by the simulator. We chose it as the second board precisely because of its cleanliness: the Cortex-M3 core is neatly laid out, and no vendor's boot code has followed.
 
-We've been looking forward to "bringing it to the second board" since we started disassembling CMSIS. In 《Comments Write Lowest, Silicon Judges Highest: Removing CMSIS's Priority Shift》, we removed the vendor library from the port, and the idea of a thin port was planted at that time: the thinner the port, the easier it is to switch boards. The time has come. We don't listen to self-praise in the comments, but instead use the build, QEMU serial port logs, and line-by-line diffs to verify whether we've delivered on our promise. We'll know for ourselves after reading.
+We've been waiting to try a second board ever since we removed CMSIS. In "Comments Write Lowest, Silicon Judges Highest: Removing CMSIS's Priority Shift," we took the vendor library out of the port. The idea was simple: the thinner the port, the easier it should be to change boards. Now we can check that claim for ourselves. We'll build the firmware, read QEMU's serial log, and compare the two `main.cpp` files line by line rather than taking the comments at their word.
 
 ## The Kernel Didn't Change a Single Line, Only One Addition
 
-Let's look at all the footprints `8efe93a` left in `src/CMakeLists.txt`:
+Here's what changes in `src/CMakeLists.txt`:
 
 ```diff
  if(NOT ZEROS_BUILD_TESTS) # boards only exist for the cross build
@@ -55,11 +55,11 @@ Let's look at all the footprints `8efe93a` left in `src/CMakeLists.txt`:
  endif()
 ```
 
-The files under `include/ZerOS/kernel/` and `src/arch/arm_cortex_m3/` were not touched by this commit, not even a single byte. The new board is entirely housed in its own package under `src/board/mps2_an385/`, and the example registration file contains a public source list. Let's look at it:
+We haven't changed a single byte under `include/ZerOS/kernel/` or `src/arch/arm_cortex_m3/`. The entire new board package lives in `src/board/mps2_an385/`. Here's the list of common sources from the demo registration file:
 
 ```cmake
-# everything a demo links besides its own main.cpp: the arm bridge(与
-# bluepill 共用同一套 arch 源)+ 板级启动与 UART
+# Everything a demo links besides its own main.cpp: the Arm bridge (same
+# arch sources as bluepill) plus board startup code and UART
 set(ZEROS_DEMO_COMMON_SOURCES
     ${CMAKE_SOURCE_DIR}/src/arch/arm_cortex_m3/fault.cpp
     ${CMAKE_SOURCE_DIR}/src/arch/arm_cortex_m3/launch.cpp
@@ -75,7 +75,7 @@ set(ZEROS_DEMO_COMMON_SOURCES
 Counting the list above, the bluepill demo also links to the same set of arch files. In the board package's own `CMakeLists.txt`, the author left a self-evaluation:
 
 ```cmake
-# 同一份 src/arch/arm_cortex_m3/ 直接服务两块板——port 薄的红利首次兑现
+# Both boards use the same src/arch/arm_cortex_m3/ code. The thin port pays off here.
 ```
 
 Whether the benefits have been realized, comments don't count. Let's look ahead to the build and run. However, there is a check that has stood guard for us: the include firewall discussed in 《Run for Five Seconds, Say Your Line: CI Smoke Testing, Include Firewall, and Volume Gate》, which blocks any board or vendor names that appear in the kernel header files. We can't find "mps2" or "qemu" in `include/ZerOS/kernel/`, and if we do, that would be a problem.
@@ -86,7 +86,7 @@ The serial port is the most changed when switching boards. UART0 on the mps2 boa
 
 ```cpp
 namespace {
-// CMSDK APB UART 寄存器(字对齐,偏移即下标)
+// CMSDK APB UART registers (word-aligned, with offsets as indices)
 auto* const kData    = reinterpret_cast<volatile std::uint32_t*>(0x40004000);
 auto* const kState   = reinterpret_cast<volatile std::uint32_t*>(0x40004004);
 auto* const kCtrl    = reinterpret_cast<volatile std::uint32_t*>(0x40004008);
@@ -103,9 +103,9 @@ After recognizing the address, let's look at the initialization:
 
 ```cpp
 void uart0_init() {
-    // 无引脚无时钟门控可配——QEMU 的外设上电即在;只喂分频与使能
-    *kBaudDiv = 1;          // 全速:QEMU 模型对 chardev 直通,分频不构成节流
-    *kCtrl = kCtrlTxEnable; // TXEN(接 RX 中断时再补 RXEN 与 NVIC)
+    // No pins or clock gates to configure. QEMU's UART needs only a divisor and enable bit.
+    *kBaudDiv = 1;          // Full speed: QEMU passes data straight to chardev without throttling
+    *kCtrl = kCtrlTxEnable; // TXEN (add RXEN and NVIC setup when wiring up RX interrupts)
 }
 ```
 
@@ -148,10 +148,10 @@ The kernel's log only recognizes channels registered via `RegisterGlobalChannel`
 The second major change is in the memory map. Let's look at the beginning of `link.ld`:
 
 ```ld
-/* mps2_an385 链接脚本 —— QEMU mps2-an385(Cortex-M3 通用开发板模型,无真机)
- * 内存映射取自 QEMU 11.0.3 info mtree(最终裁决就是这台仿真器):
- *   0x00000000  ssram1  4MB(代码,内存型 SRAM——无 Flash 等待,写它即生效)
- *   0x20000000  ssram23 4MB(数据) */
+/* mps2_an385 linker script for QEMU mps2-an385 (generic Cortex-M3 board model, no hardware)
+ * Memory map from QEMU 11.0.3 info mtree (the emulator has the final say):
+ *   0x00000000  ssram1  4MB (code in SRAM, no Flash wait states, writes take effect immediately)
+ *   0x20000000  ssram23 4MB (data) */
 
 ENTRY(reset_handler)
 
@@ -165,8 +165,8 @@ MEMORY
 The CODE area on the bluepill side is a real Flash, and fetching instructions requires calculating wait cycles according to the manual's table. We counted those cycles in the previous stop. The mps2-an385 has no real Flash. QEMU makes the code area into memory-type SRAM, and the CPU fetches instructions from it with zero wait. Therefore, there is a reversed thing worth noting: we keep the `.ramfunc` segment, but the comment clearly states the reason it is not enabled on this board:
 
 ```ld
-        /* RAM 常驻热路径开关段(与 bluepill 同构;F103 上实测负优化,
-         * 本板内存型代码区无等待周期,更没有启用的理由) */
+        /* Optional RAM hot path, as on bluepill. It measured slower on the F103.
+         * This board's code region has no wait states, so there's even less reason to enable it. */
 ```
 
 In 《Textbook Loses to Prefetch Buffer: .ramfunc Reversal and an Honest Experiment Notebook》, we tested that moving the hot path into RAM is actually a negative optimization on F103. On the zero-wait code area, there is even less reason to move. The performance test results have reversed the board-level design, and we welcome this flow.
@@ -187,7 +187,7 @@ The startup code `startup.cpp` is an isomorphic version of bluepill, but it has 
 The small agreement for running demos on QEMU, let's look at `sim/qemu/run-qemu.cmake`:
 
 ```cmake
-# demo 是常驻循环,timeout 到点收场:退出码 124 = 预期内正常,其余 = 真失败
+# The demo loops forever. Exit code 124 from timeout is expected, other errors are failures.
 
 execute_process(
     COMMAND timeout ${QEMU_SECONDS} qemu-system-arm -M mps2-an385 -cpu cortex-m3
@@ -204,9 +204,9 @@ endif()
 
 The demo's main body is a dead loop, an endless loop that never ends. When the timeout is reached, it is terminated, and the exit code 124 is the timeout's own signal. The script recognizes it and we treat it as a normal ending. The `-M mps2-an385` selects the board, `-cpu cortex-m3` selects the core, `-nographic` removes the display, and the serial port is directed to our terminal, from which our output comes.
 
-## In the Same Commit, the CI Log Filtering Was Also Removed
+## Fixing CI Log Filtering Along the Way
 
-There are three changes unrelated to QEMU among the 13 files, all landing in `scripts/ci.sh`. Let's report them truthfully. Let's look at the original host check:
+While adding the second board, we also fixed log filtering in three places in `scripts/ci.sh`. Here's how the host check used to work:
 
 ```bash
 -    cmake -B "$HOST_DIR" -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug >/dev/null
@@ -216,13 +216,11 @@ There are three changes unrelated to QEMU among the 13 files, all landing in `sc
 +    cmake --build "$HOST_DIR" -j"$NCPU" || fail "host build"
 ```
 
-There is a similar line in the size check. When the author deleted it, they left an English comment, which I've translated for you: grep filtering used to swallow the real error lines, but treated simple warnings as failures. The build output has hundreds of lines, and the filtering intention is to save logs. However, when the build really fails, the error context goes down the drain of the filter, and the person troubleshooting is left with only a few fragments. The change is unconditional full printing, printing both success and failure logs, and using the real exit code to judge failure. We've discussed this filtering shape in 《Run for Five Seconds, Say Your Line》, and the original words were that we wouldn't cover for it. In this commit, the author themselves removed it. The third landing point is in the smoke check: Renode's output was originally redirected to /dev/null, and we couldn't see anything. This commit removed the redirection, and the demo scene is now directly passed to the log.
+The size check had a similar line. The comment explains why it had to go: grep hid real error messages and treated plain warnings as failures. Filtering kept hundreds of lines of build output out of the log, but when a build failed it stripped away the context, leaving us with fragments. Now we print the full log on both success and failure and use the actual exit code to decide whether the build passed. That fixes the problem we pointed out in "Run for Five Seconds, Say Your Line." The third change is in the smoke test. Renode's output used to go to /dev/null, so we couldn't see anything. With that redirection gone, the demo output goes straight to the log.
 
 ## On the Machine: Build the mps2 Target, See the Heartbeat in the Serial Port
 
-After the code tour, let's run it. My reproduction chain is the same: using `git archive 8efe93a` to export the tree to a copy in /tmp (third_party is the old handling of gitfile, and since the first cut, we've been using it), the toolchain on my machine is arm-none-eabi-g++ 16.2.0, and QEMU is 11.1.2 on my machine. The memory mapping in the comments is taken from 11.0.3's info mtree. I can't check if the two versions have bit-by-bit differences, because I only have 11.1.2 on my computer. The outputs below are all from it.
-
-The two-step build and run, the repository has prepared the target for us:
+Now let's run it. The repository provides targets for both steps, building and running:
 
 ```shell
 cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arch/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
@@ -278,7 +276,7 @@ We're also worth checking the startup ceremony. The `demo_setup.hpp` setup is th
 
 ```cpp
 inline void setup(const char* name) {
-    board::clock_init();  // 固定 25MHz,空操作——仪式同形
+    board::clock_init();  // Fixed at 25 MHz. This no-op keeps the setup sequence identical.
     board::uart0_init();
     board::register_uart_channel(); // this board talks over UART0
     log::print("\r\nZerOS demo: {}\r\n", name);
@@ -322,12 +320,12 @@ The result of the diff is only the Doxygen comment at the file header, the name 
 
 Let's summarize the verifiable facts of this article, totaling three, and we'll go through them one by one.
 
-The first is the reproduction path. You check out to `8efe93a` (or follow our old method to use `git archive` to export the tree), and you follow the three commands above. Your Memory region should report CODE 3928 and RAM 2588 (the compiler version will affect the decimal, my numbers are from 16.2.0, please remember this). The end of `run-mps2-heartbeat` should be signal 15's timeout, the log should carry the signal " (timeout - normal exit for a resident demo)", the overall exit code of the target should be 0, and the serial port should show the banner plus ten pairs of lines.
+First, build and run with the three commands above. The Memory region report should show CODE 3928 and RAM 2588, with slight variations across compiler versions. `run-mps2-heartbeat` should end with signal 15 from timeout. Look for “(timeout - normal exit for a resident demo)” in the log and an overall exit code of 0 for the target. The serial output should show the banner and ten pairs of lines.
 
-The second is the diff confrontation. We've put the two `main.cpp` files together for a diff, and you should only get the comments at the file header, the name of `setup()`, and the newline at the end. If any other line changes appear, it shouldn't be counted within the zero-change range.
+Second, compare the two `main.cpp` files line by line. Put the bluepill heartbeat `main.cpp` next to its mps2 counterpart. Only the header comments, the name passed to `setup()`, and the final newline differ. Not a single line of application logic changed.
 
-The third is unverified, and I'll be honest with you. The mapping's source is from QEMU 11.0.3's info mtree, but I have 11.1.2 on my machine, and I don't have the older version installed. I can't check if there are any differences between the two versions of the mapping on the spot. I haven't run the GitHub Actions cloud CI, and I've only verified the local part. There is a real-world development board corresponding to mps2-an385, but we haven't touched it. The CMSDK UART register behavior has only been verified in QEMU, and the performance on the real board is not part of our current verification. On the timing, I've only counted the number of pairs and the rhythm (ten pairs in five seconds), and we haven't measured how accurate the virtual time of QEMU is.
+Third, here's what we haven't verified. We checked the CMSDK UART registers only in QEMU, not on a physical MPS2+ board. For timing we counted the pairs and their cadence (ten pairs in five seconds). We didn't independently measure the accuracy of QEMU's virtual clock.
 
 ## Next Article
 
-The second board is now standing, and the four exam grids for QEMU have been filled. The next commit to be addressed is `fb9072b`, with the subject "feat: stack watermark, tickless", a commit that includes two features, which we'll split into two articles as usual: the stack canary is upgraded to full stack painting, the water level report answers how much stack each task uses, and the tickless idle changes the heartbeat to one-shot, answering how many interrupts can be saved when sleeping. We've counted the heartbeat on this new board, and in the next article, we'll learn how to slow it down. See you there.
+The second board works, so we can check off QEMU as one of our four test environments. In the next two articles we'll turn back to the kernel. First we'll extend the canary pattern across the whole stack and report a watermark showing how much stack each task used. Then we'll use tickless idle to switch the heartbeat to one-shot mode while the system sleeps and see how many interrupts we save. See you there.

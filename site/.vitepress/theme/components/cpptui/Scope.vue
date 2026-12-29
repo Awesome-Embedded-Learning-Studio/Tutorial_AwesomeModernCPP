@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Lab from './Lab.vue'
+import { useLabText } from '../useLabText'
+
+const { t } = useLabText()
 
 // Use the same half periods and bytes as wave.hpp. SVG scales the trace, not the data.
 const channels = ['SCK', 'MOSI', 'MISO', 'CS']
@@ -14,6 +17,10 @@ const paths = [0, 0xb2, 0x69, 0].map((byte, i) => {
 })
 const colors = ['#76e3d8', '#ffcb7a', '#ec9de9', '#93b9ff']
 type Action = '↑' | '↓' | '空格' | number
+function actionLabel(key: Action) {
+  if (typeof key === 'number') return t('点 ', 'Click ') + channels[key]
+  return key === '空格' ? t('空格', 'Space') : key
+}
 const history = ref<Action[]>([])
 const step = ref(0)
 const panel = ref<HTMLElement>()
@@ -75,9 +82,10 @@ function reset() {
 </script>
 
 <template>
-  <Lab title="TinyScope" detail="网页模拟 · 8 位信号">
-    <div ref="panel" class="screen" tabindex="0" role="group" aria-label="逻辑分析仪，上下选行，空格开关，左右调宽" @keydown="keyboard">
-      <div class="summary" aria-live="polite">通道 {{ state.count }}/4 <span>焦点 {{ channels[state.focus] }}</span></div>
+  <Lab title="TinyScope" :detail="t('网页模拟 · 8 位信号', 'Browser demo · 8-bit signals')">
+    <div ref="panel" class="screen" tabindex="0" role="group" @keydown="keyboard"
+      :aria-label="t('逻辑分析仪，上下选行，空格开关，左右调宽', 'Logic analyzer. Up and Down select a channel, Space toggles it, Left and Right adjust the width.')">
+      <div class="summary" aria-live="polite">{{ t('通道', 'Channels') }} {{ state.count }}/4 <span>{{ t('焦点', 'Focus') }} {{ channels[state.focus] }}</span></div>
       <div class="traces" :style="{ '--split': split + '%' }">
         <div v-for="(channel, i) in channels" :key="channel" class="signal" :style="{ color: colors[i] }">
           <button type="button" :aria-label="channel" :aria-pressed="state.enabled[i]" tabindex="-1"
@@ -87,28 +95,28 @@ function reset() {
           <svg v-if="state.enabled[i]" viewBox="0 0 160 28" preserveAspectRatio="none" aria-hidden="true">
             <path :d="paths[i]" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" />
           </svg>
-          <span v-else class="off">通道已关闭</span>
+          <span v-else class="off">{{ t('通道已关闭', 'Channel off') }}</span>
         </div>
-        <div class="handle" role="separator" aria-orientation="vertical" aria-label="通道栏宽度" tabindex="0"
+        <div class="handle" role="separator" aria-orientation="vertical" :aria-label="t('通道栏宽度', 'Channel pane width')" tabindex="0"
           :aria-valuenow="split" aria-valuemin="35" aria-valuemax="65" @pointerdown="start" @pointermove="move"
           @pointerup="e => { if (drag?.id === e.pointerId) { move(e); drag = undefined } }" @lostpointercapture="cancel" />
       </div>
     </div>
     <div class="controls">
-      <button v-for="key in (['↑', '↓', '空格'] as const)" :key="key" type="button" :disabled="step >= 64" @click="send(key)">{{ key }}</button>
-      <button type="button" @click="reset">重置</button>
-      <small>点通道名或在波形区按方向键、空格，拖竖线调宽。</small>
+      <button v-for="key in (['↑', '↓', '空格'] as const)" :key="key" type="button" :disabled="step >= 64" @click="send(key)">{{ actionLabel(key) }}</button>
+      <button type="button" @click="reset">{{ t('重置', 'Reset') }}</button>
+      <small>{{ t('点通道名或在波形区按方向键、空格，拖竖线调宽。', 'Click a channel name or use the arrow keys and Space in the plot. Drag the divider to resize.') }}</small>
     </div>
     <div v-if="history.length" class="note">
       <div class="controls">
-        <button type="button" @click="step = 0">回到开头</button>
-        <button type="button" :disabled="!step" @click="step--">上一步</button>
-        <button type="button" :disabled="step === history.length" @click="step++">回放一步</button>
-        <small>通道操作 {{ step }} / {{ history.length }}</small>
+        <button type="button" @click="step = 0">{{ t('回到开头', 'Rewind') }}</button>
+        <button type="button" :disabled="!step" @click="step--">{{ t('上一步', 'Step back') }}</button>
+        <button type="button" :disabled="step === history.length" @click="step++">{{ t('回放一步', 'Replay one step') }}</button>
+        <small>{{ t('通道操作', 'Channel actions') }} {{ step }} / {{ history.length }}</small>
       </div>
-      <div class="log"><span v-for="(item, i) in history" :key="i" :class="{ pending: i >= step }">{{ typeof item === 'number' ? '点 ' + channels[item] : item }}</span></div>
-      <small v-if="step === 64">已记满 64 次。重置后可以再试。</small>
-      <small v-else-if="step < history.length">此时改动通道，会从这一步重新记录。</small>
+      <div class="log"><span v-for="(item, i) in history" :key="i" :class="{ pending: i >= step }">{{ actionLabel(item) }}</span></div>
+      <small v-if="step === 64">{{ t('已记满 64 次。重置后可以再试。', 'All 64 steps are full. Reset to try again.') }}</small>
+      <small v-else-if="step < history.length">{{ t('此时改动通道，会从这一步重新记录。', 'Changing a channel now replaces the rest of the recording.') }}</small>
     </div>
   </Lab>
 </template>

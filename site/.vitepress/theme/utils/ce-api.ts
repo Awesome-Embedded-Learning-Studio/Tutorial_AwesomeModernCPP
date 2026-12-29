@@ -18,7 +18,7 @@ export interface CeCompileAction {
 }
 
 /** 请求 CE 编译(可选执行)。HTTP 层失败抛 Error;业务结果由调用方用下方提取函数解析 */
-export async function requestCeCompile(source: string, action: CeCompileAction): Promise<any> {
+export async function requestCeCompile(source: string, action: CeCompileAction, en = false): Promise<any> {
   const response = await fetch(`https://godbolt.org/api/compiler/${action.compiler}/compile`, {
     method: 'POST',
     headers: {
@@ -53,7 +53,7 @@ export async function requestCeCompile(source: string, action: CeCompileAction):
   })
 
   if (!response.ok) {
-    throw new Error(`Compiler Explorer 请求失败 (${response.status} ${response.statusText})`)
+    throw new Error(`Compiler Explorer ${en ? 'request failed' : '请求失败'} (${response.status} ${response.statusText})`)
   }
 
   return response.json()
@@ -78,15 +78,19 @@ function stripAnsi(value: string): string {
   return value.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '')
 }
 
-export function extractExecutionText(payload: any): string {
+function compileFailure(diag: string, en: boolean): string {
+  if (diag) return `${en ? '❌ Compilation failed:' : '❌ 编译失败：'}\n${diag}`
+  return en
+    ? '❌ Compilation failed without diagnostics. Check the source, compiler ID, and options, or open Godbolt for the full output.'
+    : '❌ 编译失败，但 Compiler Explorer 没有返回诊断信息。检查源码语法、编译器 id 与参数，或点「打开 Godbolt」看完整输出。'
+}
+
+export function extractExecutionText(payload: any, en = false): string {
   const exec = payload.execResult ?? payload.executionResult ?? payload
   // godbolt executor 响应常把程序输出同时放在 execResult 和顶层（此时 exec===payload），
   // 每路只取第一份非空的，避免把同一份输出拼两遍。（对齐 C-Journey f85300b 修复）
   if (isCompilationFailure(payload, linesToText(payload.asm))) {
-    const diag = gatherDiagnostics(payload)
-    return diag
-      ? `❌ 编译失败：\n${diag}`
-      : '❌ 编译失败，但 Compiler Explorer 没有返回诊断信息。检查源码语法、编译器 id 与参数，或点「打开 Godbolt」看完整输出。'
+    return compileFailure(gatherDiagnostics(payload), en)
   }
   const out = linesToText(exec.stdout) || linesToText(payload.stdout) || linesToText(payload.buildResult?.stdout)
   const err = linesToText(exec.stderr) || linesToText(payload.stderr) || linesToText(payload.buildResult?.stderr)
@@ -94,7 +98,7 @@ export function extractExecutionText(payload: any): string {
 
   if (exec.code !== undefined && exec.code !== 0) chunks.push(`exit code: ${exec.code}`)
   else if (payload.code !== undefined && payload.code !== 0) chunks.push(`exit code: ${payload.code}`)
-  return chunks.join('\n').trim() || '(程序无输出)'
+  return chunks.join('\n').trim() || (en ? '(No program output)' : '(程序无输出)')
 }
 
 // 收集编译/运行诊断(execResult → 顶层 → buildResult，stderr 优先再 stdout)，每路第一份非空避免重复
@@ -105,18 +109,16 @@ function gatherDiagnostics(payload: any): string {
   return [err, out].filter(Boolean).join('\n')
 }
 
-export function extractAsmText(payload: any): string {
+export function extractAsmText(payload: any, en = false): string {
   const asm = linesToText(payload.asm)
   if (isCompilationFailure(payload, asm)) {
     // 顶层与 buildResult 可能同源，每路只取第一份非空。
     const err = linesToText(payload.stderr) || linesToText(payload.buildResult?.stderr)
     const out = linesToText(payload.stdout) || linesToText(payload.buildResult?.stdout)
     const diag = [err, out].filter(Boolean).join('\n')
-    return diag
-      ? `❌ 编译失败：\n${diag}`
-      : '❌ 编译失败，但 Compiler Explorer 没有返回诊断信息。检查源码语法、编译器 id 与参数，或点「打开 Godbolt」看完整输出。'
+    return compileFailure(diag, en)
   }
-  return (asm || 'Compiler Explorer 没有返回可显示的汇编输出。').trim()
+  return (asm || (en ? 'Compiler Explorer returned no assembly to display.' : 'Compiler Explorer 没有返回可显示的汇编输出。')).trim()
 }
 
 function isCompilationFailure(payload: any, asm: string): boolean {

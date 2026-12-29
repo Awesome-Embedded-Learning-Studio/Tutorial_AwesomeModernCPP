@@ -1,6 +1,6 @@
 ---
 title: "Filling the Stack with Magic Numbers: Upgrading Canaries to Watermarks, Determining Stack Depth by Evidence"
-description: "The first half of commit fb9072b (feat: stack watermark, tickless) upgraded the stack canary: bury_canary changed from painting just eight canary words to filling the entire stack with 0xEF114514, watermark_free_words scans upward from the bottom to find the remaining empty words, and capacity_words subtracts the eight canary words to report the total capacity. The host white-box tests wrote the inaccurate paths and their respective boundaries into the test cases, and the watermark demo reported after one second: deep used 62 words at the deepest point, shallow used only 30 words, and the extra 32 words exactly matched the number of padding words. I ran 15 host test targets and cross-compiled builds in the /tmp copy, and the watermark demo in Renode produced the two readings above. The 'Wake Everyone Up' case, where eaten=6 was captured, has now been upgraded to a system where readings can be retrieved on demand."
+description: "We turn the stack canary into a high-water mark. Instead of painting just eight guard words, bury_canary fills the entire stack with 0xEF114514. watermark_free_words scans upward from the bottom to count unused words, and capacity_words subtracts the eight canary words from the total. White-box host tests document how far the readings can be off and why. After one second in Renode, the watermark demo reports that deep used 62 of its 88 words at peak, while shallow used only 30. The 32-word difference exactly matches the padding. All 15 host test targets and the cross-build pass. Where we once caught an overflow with eaten=6 in 'Wake Everyone Up', we can now read stack usage on demand."
 chapter: 9
 order: 2
 tags:
@@ -24,22 +24,22 @@ current_status:
   icon: 📏
 translation:
   source: documents/vol8-domains/embedded/zeros/09-second-board-and-release/02-stack-watermark.md
-  source_hash: 8e6ff4b6c5128dd2ab156e4a5d0a5220d386abb66cc974dac05e31176042b7bd
-  translated_at: '2026-11-22T14:07:58+00:00'
-  engine: qwen3:14b
-  token_count: 13159
+  source_hash: d2eb8b17add3f01d3314d51f1a9f1c24d60e5a0a56a9741478809efd797ae795
+  translated_at: '2026-12-29T06:40:51+00:00'
+  engine: anthropic
+  token_count: 3498
 ---
 # Filling the Stack with Magic Numbers: Upgrading Canaries to Watermarks, Determining Stack Depth by Evidence
 
 At the end of the "Wake Everyone Up" article, we had a live capture: the stack of the event task was compressed to 64 words, and the canary reported `eaten=6`, indicating that it had consumed six canary words. The overflow of six words plus a segment of extra space gave us the new stack depth of 96 words. At the time, I felt a bit proud, but upon reflection, the cost of that measurement was quite high. It required an actual overflow, followed by an immediate shutdown after reporting, and the reading was only a number at the edge of a task's crash. For other tasks, we still had to estimate the stack depth by adding a segment of extra space based on intuition, and we still lacked a table that could be retrieved on demand to know exactly how much was used in normal operation.
 
-Commit `fb9072b` has now filled in the missing table. Its subject is "feat: stack watermark, tickless", and it introduced two features in one commit. I counted its diff, and it changed 13 files, adding 431 lines and removing 7 lines. This article only discusses the first half of the watermark feature; the tickless idle portion is covered in the sister article "Sleep and Slow Down the Heartbeat". The idea of the watermark is straightforward: when a task is created, the kernel fills its entire stack with the same fixed pattern `0xEF114514`. After the task has been running for a while, we scan upward from the bottom of the stack, and stop at the first word that is not the pattern. The number of words that remain untouched is the unused space. The pattern is applied to the entire stack, and the reading is based on evidence, so your stack depth is now determined by the reading, not by intuition.
+Let's add that missing report. The idea of the watermark is straightforward: when a task is created, the kernel fills its entire stack with the same fixed pattern `0xEF114514`. After the task has been running for a while, we scan upward from the bottom of the stack, and stop at the first word that is not the pattern. The number of words that remain untouched is the unused space. The pattern is applied to the entire stack, and the reading is based on evidence, so your stack depth is now determined by the reading, not by intuition.
 
 However, we have already experienced the honesty of the repository in several places. This time, it even wrote its own error margins into the test cases. The watermark reading has ways to be inaccurate: it cannot see the deep holes, and it may optimistically assume one word if the bottom of the deepest frame is not written. Scattered out-of-bound words may make it pessimistic but safe. The test case names are straightforward, and we call them `two ways to be wrong, both bounded and known` (two ways to be wrong, but both have known boundaries). The name lists two ways, and the body is divided into three sections, which we will examine one by one.
 
 ## Full Stack Painting: Replacing Eight Canary Words with a Full Pattern
 
-The code's location hasn't changed; it's still in `include/ZerOS/kernel/sched/stack_guard.hpp`, which we read in the article "The Chip's Last Will". Let's look at the changes this commit made to it:
+The code still lives in `include/ZerOS/kernel/sched/stack_guard.hpp`, which we saw in "The Chip's Last Will." Here's the new version:
 
 ```cpp
 namespace ZerOS::task {
@@ -57,7 +57,7 @@ struct TaskGuardHelper {
 
 This change is small and unobtrusive, but we can only see its significance by placing the old version next to it. The old loop's upper bound was `i < kCanarySize && stack_view.size()`, and it only painted the lowest address's eight canary words. The new version's upper bound is only `stack_view.size()`, and the entire stack is filled with the pattern `0xEF114514`, with no words left. The density of the full stack painting is the foundation of the watermark: the scan counts the words that have never been touched. If the pattern outside the eight canary words is gone, after scanning the eighth word, we will see memory that has never been assigned a value, and the reading becomes meaningless. Here, the magic number is understood as a fixed pattern that was pre-defined, and it is `0xEF114514`, a value that is clearly visible. It was chosen without any deep meaning, but it is useful: the entire stack is uniform, and the pattern breaks where the footprints are.
 
-I will truthfully report one deletion. There was a line of comment above the old loop, which said `word-wise: memset fills BYTES, it would chop the pattern to 0x14`, explaining why we write word by word instead of using `memset` (`memset` fills by bytes, and `0xEF114514` has three `0x14` bytes, resulting in a single stripe, and the pattern is lost if we write word by word). This commit deleted the comment, but the loop still writes word by word, and the old reason still lies in the git history. I have pasted the original text from `git show` for your reference. It deleted one line of comment and the old upper bound line, but the loop body itself was not changed at all:
+Why write one word at a time instead of using `memset`? `memset` repeats a single byte, but the four bytes of `0xEF114514` aren't all the same. A bytewise fill would destroy the four-byte pattern, so the loop still writes whole words. All we change is the upper bound, from `kCanarySize` to `stack_view.size()`:
 
 ```diff
 -        // word-wise: memset fills BYTES, it would chop the pattern to 0x14
@@ -98,7 +98,7 @@ The second reading is the capacity reading, and we look at `capacity_words`:
     }
 ```
 
-The comment clearly states the口径: the canary occupies the first 8 words of the stack view, and the available capacity is the total number of words minus 8. The budget document (D24, which specifies the canary's allocation in the budget) says exactly that. If the total number of words is not greater than 8, the extreme case returns 0, and the capacity is not discussed when the canary itself cannot even fit. You subtract `watermark_free_words` from `capacity_words` to get the number of words used at the deepest point, and the demo's report directly prints it. We will look at the real numbers there.
+The comment defines usable capacity: the canary occupies the first 8 words of the stack view, and the available capacity is the total number of words minus 8. The budget document (D24, which specifies the canary's allocation in the budget) says exactly that. If the total number of words is not greater than 8, the extreme case returns 0, and the capacity is not discussed when the canary itself cannot even fit. You subtract `watermark_free_words` from `capacity_words` to get the number of words used at the deepest point, and the demo's report directly prints it. We will look at the real numbers there.
 
 The timing of the painting doesn't need to change; it's still the old three in `spawn`, painting after burying, then faking the frame and enqueuing. Idle also goes through the same `bury_canary` in `start_scheduler`. Everyone's stack is fully colored, and everyone's reading is available for scanning. This is the coverage we gain after expanding the painting from eight words to the full stack.
 
@@ -135,7 +135,7 @@ TEST_CASE("untouched task reports full capacity free", "[watermark]") {
 }
 ```
 
-We look at the empty case: when the task has never run, the remaining should be full, 24 matches 24, and the capacity and remaining coincide in the empty case, and the口径 is aligned. The third is the main character, and it checks the watermark's only downward trend. We follow the task through one life, and the code is divided into two parts:
+We look at the empty case: when the task has never run, all 24 words should still be free. Both readings are 24, so the capacity and free-space calculations agree. The third is the main character, and it checks the watermark's only downward trend. We follow the task through one life, and the code is divided into two parts:
 
 ```cpp
 TEST_CASE("pushing from the top eats the margin, deepest push wins", "[watermark]") {
@@ -185,7 +185,7 @@ The name of the fourth exam is the title of this section, and we go through the 
     }
 ```
 
-Frames write through words 12 to the end, but word 13 is untouched, and the pattern is left there. The scan starts at word 8, and stops at word 12 when it hits the first non-pattern word. The hole at word 13 is never seen. The comment's written-word semantics is the口径's answer: the watermark counts the boundary of the written words, and the reading is accurate to this口径. We put it in plain language: its blind spot is the hole that is exactly left with the pattern in the deeper part, which it cannot see, and it doesn't scan it.
+Frames write through words 12 to the end, but word 13 is untouched, and the pattern is left there. The scan starts at word 8, and stops at word 12 when it hits the first non-pattern word. The hole at word 13 is never seen. The comment calls this “written-word semantics”: the watermark tracks the boundary of the words written. By that definition, the reading is exact and the hole is not an error. We put it in plain language: its blind spot is the hole that is exactly left with the pattern in the deeper part, which it cannot see, and it doesn't scan it.
 
 The second section marks the only optimism, and we look at:
 
@@ -268,7 +268,7 @@ void reporter(void*) {
 
 `report_one` subtracts the remaining from the capacity, and reports the number of words used at the deepest point. The small formatter only recognizes `{}`, and it doesn't have any alignment patterns. We need to be precise at the moment of reading the table: `reporter` runs on a single core, and `deep` and `shallow` are both sleeping in `sleep_for` at this moment. The source code comment writes this reasoning at the end of the line: the stack reading of sleeping tasks is static, and reading them is not peeking, but reading the frozen evidence.
 
-My reproduction chain is the same as before, and I exported the tree to the /tmp copy with `git archive fb9072b`, copied CMSIS into the submodule, and built both host and cross-compiled versions. The original serial port text of the watermark report, we look at:
+After cross-compiling and running the watermark demo in Renode, we get this stack usage report on the serial port:
 
 ```text
 [INFO] usart1: [host:  1.09s (+0.96s)|virt: 1s (+1s)] watermark: read
@@ -281,13 +281,13 @@ We read the numbers together. `deep` uses a 96-word stack, its capacity is 88, a
 
 The volume is real, and the watermark demo's ELF has a text segment of 4276 bytes, I counted data and bss as 476 and 2124, and the linker reported FLASH as 4752 bytes (7.25% of 64 KB), and RAM as 2604 bytes. The CI's smoke test also added the corresponding mark, and the line added in `scripts/ci.sh` is `[watermark]="watermark: read"`, each demo reports its own line, and we consider it alive if we find this line.
 
-I truthfully report one environmental matter. In the platform description `bluepill.repl` of Renode, i2c1 and i2c2 use the `I2C.STM32F4_I2C` type. My local installation of Renode is 1.17.0, which doesn't recognize this type, and it reports `Error E04: Could not resolve type` when loading the platform. The header comment of repl itself says that our model is derived from the upstream platform of my local Renode 1.16.1, and the version difference is my environment, not the repository's problem. The demo doesn't touch I2C at all, and I comment out the two i2c lines in the /tmp copy and run it, and the output above is the real output after running. When you reproduce, just align the version with your local Renode.
+One version difference to watch for: Renode's `bluepill.repl` uses `I2C.STM32F4_I2C` for i2c1 and i2c2. If Renode 1.17.0 reports `Error E04: Could not resolve type` when loading the platform, comment out those two nodes and run it again. The demo doesn't use I2C, so this won't affect its behavior.
 
 ## Acceptance
 
 The verifiable facts of this article are summarized into four items, and we will go through them one by one.
 
-The first item is the host exam. You check out to `fb9072b`, configure it with `cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug`, and build it. `ctest` should give a reading of 15 targets all passed, and the watermark test's report is 4 test cases and 41 assertions. The original text I ran in the /tmp copy is as follows:
+First, the host tests. Configure with `cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug` and build. `ctest` should show all 15 targets passing, with 4 cases and 41 assertions in the watermark suite:
 
 ```text
 All tests passed (41 assertions in 4 test cases)
@@ -301,4 +301,4 @@ The fourth item is what I didn't verify, and I truthfully present it. The one-se
 
 ## Next Article
 
-The watermark system is now established, and the stack depth has a table that can be retrieved on demand. The other half of the same commit belongs to the sister article "Sleep and Slow Down the Heartbeat": idle sleeps and reprograms SysTick to single-fire to the next due point, clears COUNTFLAG, withdraws pending from ICPR, and manually settles the three-piece race condition, plus 24-bit amplitude control for the installment续杯, and the `-DZEROS_TICKLESS=ON` comparative experiment is waiting for us there. We'll see you there.
+We can now read the stack high-water mark whenever we need it. In "Sleep and Slow Down the Heartbeat," we'll follow the idle task as it reprograms SysTick before sleep for a one-shot interrupt at the next deadline. We'll look at the race involving clearing COUNTFLAG on read, clearing the pending interrupt via ICPR, and accounting for elapsed time by hand. We'll also see how to split long sleeps into intervals that fit the 24-bit counter and run a comparison with `-DZEROS_TICKLESS=ON`. See you there.

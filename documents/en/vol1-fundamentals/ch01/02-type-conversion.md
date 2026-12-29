@@ -19,12 +19,23 @@ tags:
 - 入门
 - 基础
 title: Type Conversion
+contributors:
+  - github: Charliechen114514
+    roles: [author, maintain]
+    note:
+      zh: "文章撰写与长期维护"
+      en: "Article writing and ongoing maintenance"
+  - github: xiaoshuaijie
+    roles: [revision]
+    note:
+      zh: "补充练习参考答案与修订正文 (PR #171)"
+      en: "Contributed exercise solutions and article revisions (PR #171)"
 translation:
   source: documents/vol1-fundamentals/ch01/02-type-conversion.md
-  source_hash: 5d73e2ec5e43394eaff365ddeb84e6fa7e5029a0715d2ed0a23ace241054aa2e
-  translated_at: '2026-11-22T16:42:44+00:00'
-  engine: glm-5.3-refresh
-  token_count: 11369
+  source_hash: a77220135452daaaf5b0721340ea603fa5baa1559eecdc30593a539960abbb83
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 5319
 ---
 # Type Conversion: The Decisions Your Compiler Quietly Makes Behind Your Back
 
@@ -159,7 +170,7 @@ warning: 'f' is used uninitialized [-Wuninitialized]
 
 The second one deserves particular thought: `f` is clearly initialized to `1.0f`, yet the compiler believes it was never initialized. The reason is that with optimizations on, the compiler understands the program through type-based alias analysis—it decides that the read through `uint32_t&` and the write to the `float` are two unrelated events, and then follows that assumption straight to an absurd conclusion. Warnings are still a gentle reminder; once code like this actually lands in the optimizer's hands, the result is pure luck. So what is the correct way to write it? C++20 built a tool precisely for this:
 
-> **`std::bit_cast`** (C++20, header `<bit>`): written `std::bit_cast<uint32_t>(f)`, it copies the underlying bytes of `f` as-is into a brand-new `uint32_t` object and hands that to you. It never borrows a reference of another type to access the `float` object, so it is fully legal; it also supports `constexpr` and can complete at compile time. The requirements are that the two types have the same size and are both trivially copyable. Get familiar with it here for now; the chapter on bit operations will work with it in earnest later on.
+> **`std::bit_cast`** (C++20, header `<bit>`): written `std::bit_cast<uint32_t>(f)`, it copies the underlying bytes of `f` as-is into a brand-new `uint32_t` object and hands that to you. It never borrows a reference of another type to access the `float` object, so it is fully legal; it also supports `constexpr` and can complete at compile time. The requirements are that the two types have the same size and are both trivially copyable. To see how to use masks to test and change individual bits in an integer, read [C++ Bitwise Operations](../ch02/04-bitwise-operations.md).
 
 ```cpp
     // 场景二（修正版）：用 std::bit_cast 查看位模式

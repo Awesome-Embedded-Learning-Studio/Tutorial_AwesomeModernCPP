@@ -27,10 +27,10 @@ tags:
 - lambda
 translation:
   source: documents/vol3-standard-library/error-utils/65-functional.md
-  source_hash: a47ad663992ac484c4176aa21f363357da603f02f679d191f4acc6b506a39e01
-  translated_at: '2026-11-23T01:11:40+00:00'
-  engine: glm-5.3-fence-fix
-  token_count: 16300
+  source_hash: 33e94017197311c89ea93e918c568f79c64d5fd17028ef92f3fda4699dca562f
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 7557
 ---
 
 # functional: The Cost of std::function and C++23's move_only_function
@@ -440,7 +440,7 @@ N=1000000000 次间接调用(同样 noinline 目标):
 Size-wise, `move_only_function` is slightly larger (`sizeof` 40 bytes vs the `function`'s 32, in libstdc++). So the selection rule is clear: **if the callable is copyable and you need to copy the whole wrapper (copying a container, say), use `std::function`; if the callable is move-only (owning exclusive resources like a `unique_ptr`, a `promise`, or a file handle), use `move_only_function`**.
 
 ::: warning function_ref didn't make it into C++23
-You may have heard of `std::function_ref`, a lightweight callable wrapper that is "non-owning, zero-allocation, pure reference". It was discussed during the C++23 time window but ultimately didn't catch that train and was deferred to C++26. So under C++23 you only have the two "owning" options, `std::function` and `move_only_function`; for a non-owning lightweight view, you currently have to write your own or use a third-party one (such as `tl::function_ref`). Don't let older materials mislead you here — we verified that under GCC 16.1.1, `std::function_ref` outright fails with `'function_ref' is not a member of 'std'`.
+You may have heard of `std::function_ref`, a lightweight callable wrapper that is "non-owning, zero-allocation, pure reference". It was discussed during the C++23 time window but ultimately didn't catch that train and was deferred to C++26. So under C++23 you only have the two "owning" options, `std::function` and `move_only_function`; for a non-owning lightweight view, you currently have to write your own or use a third-party one (such as `tl::function_ref`). Don't let older materials mislead you here. When we tried `std::function_ref` on GCC 16.1.1, we got `'function_ref' is not a member of 'std'`, but by GCC 16.2.1 it had landed. With `-std=c++26`, `__cpp_lib_function_ref` was `202603L` and the code compiled with both GCC and Clang (Clang 23.1.5 also linked against libstdc++). The standard version hasn't changed, though. It's still a C++26 feature, so you won't find it under `-std=c++23` (yes, it finally made it into C++26!).
 :::
 
 ## When to Use It, and When Not To

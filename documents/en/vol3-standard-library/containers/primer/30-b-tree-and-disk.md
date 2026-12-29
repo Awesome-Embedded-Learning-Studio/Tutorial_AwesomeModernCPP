@@ -26,15 +26,15 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/30-b-tree-and-disk.md
-  source_hash: 1f181016cb238ffc90ca265af782a2db25b5dd8b0b390fce821030f1676d9c43
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 2362
+  source_hash: b2b754712d3e3092ac9041b132e9c6bcbc30de790b429f8ccd6a8e5c97e02297
+  translated_at: '2026-12-29T06:35:06+00:00'
+  engine: anthropic
+  token_count: 1744
 ---
 
 # B-Trees and Disks
 
-[Binary Search Trees: Why Order Has to Live on a Tree](12-binary-search-tree.md) grows a tree in memory: each node is a small struct, you follow pointers along, and one lookup takes a few steps to a few dozen. On disk, following one pointer is a random read, and a few milliseconds is enough time to run millions of comparisons in memory. The height of the tree turns straight into the number of disk reads; a binary tree of thirty levels means thirty disk reads. The B-tree Bayer and McCreight gave us between 1970 and 1972 stuffs a page into one node and brings the tree down to three or five levels. Let's start from how a disk behaves and see how many children fit in one page.
+[Binary Search Trees: Why Order Has to Live on a Tree](12-binary-search-tree.md) grows a tree in memory: each node is a small struct, you follow pointers along, and one lookup takes a few steps to a few dozen. On disk, following one pointer is a random read, and a few milliseconds is enough time to run millions of comparisons in memory. The height of the tree turns straight into the number of disk reads; a binary tree of thirty levels means thirty disk reads. The B-tree Bayer and McCreight gave us between 1970 and 1972 <RefLink :id="1" preview="Bayer, McCreight, Organization and Maintenance of Large Ordered Indexes, 1972" /> stuffs a page into one node and brings the tree down to three or five levels. Let's start from how a disk behaves and see how many children fit in one page.
 
 ## How long does one disk read take?
 
@@ -68,11 +68,13 @@ Let's read the first row. With a 4 KiB page and 4-byte keys, one node holds 339 
 
 Look at these numbers and the advantage of B-trees on disk becomes clear. A binary tree over a billion keys is about 30 levels tall, so one key lookup follows 30 random reads. A B-tree over the same billion keys is around five levels, and five disk reads get you to the leaf. The price of a shorter tree is more keys to compare inside each node: a 4 KiB page holds over three hundred keys, so a binary search takes eight or nine steps. Eight or nine memory comparisons are only tens of nanoseconds, compared with the few milliseconds of one more disk read, and the trade is worth it. Insertion and deletion in a B-tree are no small matter either: a full node splits, and a node left too empty after deletion merges. These maintenance operations fill a whole chapter in the classic textbooks.
 
+<StructureTrace kind="page" />
+
 ## B-trees and B+ trees
 
 In the implementations we run into, many structures are called B+ trees; the difference is where the data sits. A B-tree's records can sit at any level, so a lookup may hit at an intermediate level. A B+ tree puts all records in the leaves, internal nodes keep only the routing keys and child pointers, and all leaves are chained in order by pointers. Internal nodes save the value field, so the same page fits more children and the tree is shorter. With the leaves chained in a linked list, a range query can walk forward from one leaf without going back to the root to look up again. Clustered indexes in databases and directory trees in filesystems commonly take the shape of B+ trees.
 
-We wrote about the years, the conferences, and the paper titles in the origin of B-trees, [Red-Black Trees and B-Trees: Bayer's Two Papers](22-history-red-black-b-tree.md). It mentions that Bayer and McCreight's paper said the index sits on disk or drum because memory can't hold it; this article turns that into a byte count. The red-black tree is the binary version of a B-tree: the coloring rules compress a multiway tree into a binary tree, and the multiple keys in a node become multiple levels on the tree, at the cost of the height climbing back to logarithmic. A B-tree skips that conversion and lets a node fill a whole page.
+We wrote about the years, the conferences, and the paper titles in the origin of B-trees, [Red-Black Trees and B-Trees: Bayer's Two Papers](22-history-red-black-b-tree.md). It mentions that Bayer and McCreight's paper said the index sits on disk or drum because memory can't hold it <RefLink :id="1" preview="Bayer, McCreight, Organization and Maintenance of Large Ordered Indexes, 1972" />; this article turns that into a byte count. The red-black tree is the binary version of a B-tree: the coloring rules compress a multiway tree into a binary tree, and the multiple keys in a node become multiple levels on the tree, at the cost of the height climbing back to logarithmic. A B-tree skips that conversion and lets a node fill a whole page.
 
 ## Wrapping up and what's next
 
@@ -85,10 +87,16 @@ At article thirty, the three blocks — data structures, origins, and principles
   allow-run
 />
 
-## References
+For a look at how array layout affects cache use in memory, read [Why building a heap is linear, and why it still feeds on the cache](29-linear-time-heapify.md) alongside this article.
 
-- [Bayer, McCreight: Organization and Maintenance of Large Ordered Indexes](https://doi.org/10.1007/BF00288683), Acta Informatica 1(3):173–189, 1972
-- [Comer: Ubiquitous B-Tree](https://doi.org/10.1145/356770.356776), ACM Computing Surveys 11(2):121–137, 1979
-- This series: [Red-Black Trees and B-Trees: Bayer's Two Papers](22-history-red-black-b-tree.md): the origin of B-trees and the conference version
-- This series: [Why Heapify Is Linear, and Why It Still Eats Cache](29-linear-time-heapify.md): a companion article on array layout and cache in memory
-- Online example for this article: `code/examples/vol3/primer_30_btree_disk.cpp`
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="R. Bayer, E. M. McCreight"
+    title="Organization and Maintenance of Large Ordered Indexes"
+    publisher="Acta Informatica"
+    :year="1972"
+    chapter="1(3):173–189"
+    url="https://doi.org/10.1007/BF00288683"
+  />
+</ReferenceCard>

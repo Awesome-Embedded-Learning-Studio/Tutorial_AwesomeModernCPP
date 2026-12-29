@@ -4,10 +4,10 @@ description: "Deep dives into the STL containers: memory layout, iterator invali
 sidebar_order: 10
 translation:
   source: documents/vol3-standard-library/containers/index.md
-  source_hash: e6f1028be79ed020f777af7d40d768410b96632a7ca70805d80e29ec92739d44
-  translated_at: '2026-09-26T01:48:41+00:00'
+  source_hash: b765f0b01fb9272cd69a1667f17bec249287656778d0474b1e3601df29f152c5
+  translated_at: '2026-12-29T06:33:27+00:00'
   engine: anthropic
-  token_count: 1100
+  token_count: 268
 ---
 
 # Containers and Data Structures
@@ -26,6 +26,7 @@ The crew that stores and manages your data. This group takes each container's in
   <ChapterLink href="08-span">span: A Non-Owning View</ChapterLink>
   <ChapterLink href="09-container-adapters">Container Adapters</ChapterLink>
   <ChapterLink href="10-new-containers-cpp23-26">New Standard Containers (C++23/26)</ChapterLink>
+  <ChapterLink href="flat-containers/">Flat Containers: The Standard Library's flat_map and flat_set</ChapterLink>
   <ChapterLink href="11-initializer-lists">initializer_list</ChapterLink>
   <ChapterLink href="12-object-size-and-trivial-types">Object Size and Trivial Types</ChapterLink>
   <ChapterLink href="13-custom-allocators">Custom Allocators</ChapterLink>

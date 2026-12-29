@@ -1,6 +1,6 @@
 ---
 title: "Wake Everyone Up, Recheck the Truth Individually: Event Groups, Direct Notifications, and Full Ring Backpressure"
-description: "92a9aae(feat: event group, mailbox, sync wait) wraps up the synchronization family: EventBase uses a uint32 bitmap and an intrusive wait chain, the wait mask supports ANY and AND reading, set() sets the bit and broadcasts to wake up all waiters without judging who's condition is met. The task control block embeds a single-slot mailbox, notify overwrites writes, the latest value wins, and the target sleeps on whichever primitive it's waiting on. The queue extracts the never-sleeping post() and backpressure post_for(), sending the sender to sleep until there's a slot available. I ran all 14 host test targets on the /tmp copy, Renode presses e and f to demonstrate dual-key AND mutual lock, presses n to see the timer directly deliver messages in the tick context, and shrinks the event task's stack back to 64 words to reproduce a live catch, the canary report shows eaten=6, the new stack depth of 96 words is measured this way"
+description: "We round out the synchronization primitives. EventBase uses a uint32 bitmap and an intrusive wait list. The wait mask supports ANY and AND. After setting bits, set() wakes all waiters without deciding whose condition is met. Each task control block has a single-slot mailbox. The latest notify overwrites the previous value, regardless of which primitive the recipient is waiting on. The queue offers post(), which never sleeps, and post_for(), which applies backpressure by sleeping until a slot opens in a full ring. All 14 host test targets pass. In Renode, press e and f for the two-key AND interlock, or n for direct delivery from a timer in tick context. Shrinking the event task's stack back to 64 words reproduces the canary report eaten=6. That's how we arrived at the new depth of 96 words."
 chapter: 6
 order: 2
 tags:
@@ -26,20 +26,20 @@ current_status:
   icon: 📣
 translation:
   source: documents/vol8-domains/embedded/zeros/06-fairness-and-closure/02-event-group-and-notify.md
-  source_hash: d26540d1ba9eb5aebbc3bd73318a7a9fd7d1aff72f8bec1fafc0e73e3a1bdc8b
-  translated_at: '2026-11-22T13:52:35+00:00'
-  engine: qwen3:14b
-  token_count: 18885
+  source_hash: 8cc912a55e02ca7c851500aeb222a6c295ac395ea3ed63dc1413203ab57aa8ad
+  translated_at: '2026-12-29T06:40:51+00:00'
+  engine: anthropic
+  token_count: 5641
 ---
 # Wake Everyone Up, Recheck the Truth Individually: Event Groups, Direct Notifications, and Full Ring Backpressure
 
-The previous article completed the fairness of the scheduler, and our synchronization family still needs the final breath. Semaphores count how many times an event has occurred, mutexes determine who is currently allowed, and queues send messages byte by byte, but they all wait for only one condition. When we want to express "all three materials are ready before starting", with only semaphores, we have to use three semaphores and wait for each one in a series of three sleep cycles. Another category of requests is even more straightforward: I just want to pass a number to a task without creating a kernel object for it. These requirements are covered by the same commit, `92a9aae`, with the subject "feat: event group, mailbox, sync wait". I counted the diff, and it affected 21 files, adding 752 lines and removing 8 lines. Event groups, direct notifications, and full ring backpressure were all completed in one go.
+The previous article completed the fairness of the scheduler, and our synchronization family still needs the final breath. Semaphores count how many times an event has occurred, mutexes determine who is currently allowed, and queues send messages byte by byte, but they all wait for only one condition. When we want to express "all three materials are ready before starting", with only semaphores, we have to use three semaphores and wait for each one in a series of three sleep cycles. Another category of requests is even more straightforward: I just want to pass a number to a task without creating a kernel object for it. Here we'll round out the set with event groups, direct notifications, and backpressure when the ring is full.
 
 This article is the final piece of the entire synchronization line. When you look back after reading it, you'll find that each primitive in the family wakes people up in the same way: the publisher does not judge who's condition is met, but wakes up everyone who might be relevant, and each person who wakes up rechecks their own truth. If they find out they're not ready yet, they go back to sleep. This rule is followed by semaphores, mutexes, queues, and event groups, and the new direct notification also follows it. We consider this as the concluding statement of this site. Every time we introduce a new primitive in the body, you will see this rule again.
 
 ## Two More Verbs Added to the Seam
 
-Before looking at the primitives, we follow the convention and see where the seam has moved. `SystemContext` is the list of requirements that synchronization primitives recognize from the system. In the semaphore article, we counted its verbs, and later the mutex added `prio` and `reprioritize`, and the timer article added `arm_timer` and `cancel_timer`. In `92a9aae`, the list has two more verbs. Let's look at the changes in `include/ZerOS/kernel/system_concept.hpp`:
+Before looking at the primitives, we follow the convention and see where the seam has moved. `SystemContext` is the list of requirements that synchronization primitives recognize from the system. In the semaphore article, we counted its verbs, and later the mutex added `prio` and `reprioritize`, and the timer article added `arm_timer` and `cancel_timer`. Now the list grows by two more operations. Let's look at the changes in `include/ZerOS/kernel/system_concept.hpp`:
 
 ```cpp
 { s.notify(t, 42u) } -> std::same_as<bool>;                    // mailbox drop
@@ -197,7 +197,7 @@ On the receiving side, we look at the probe in the scheduler. We establish its s
     }
 ```
 
-The message is read, the mailbox is empty, the same value cannot be read again. After the comment's "ONE atomic probe only", there's the most interesting trade-off in this commit: the rechecking loop is not placed in the scheduler, but in the system seam layer. The reason is written in the parentheses, if the kernel-side loop uses `block` to directly stop, the host test proxy can't see this sleep, the proxy's hook is bypassed, and the test can't arrange changes in the world at the moment the task is asleep. The loop is moved up to `CortexM3System`, the sleep goes through the seam's own `sleep_for`, and the proxy can see it. Testability thus forced the layering, this is the second time we've seen this in the semaphore article, and this is the second time we've seen it here. The implementation on the board in `src/arch/arm_cortex_m3/system.cpp` is a loop of probe and a short sleep:
+Once we've read a message, the mailbox is empty. We can't read the same message twice. What follows "ONE atomic probe only" in the comment is, to me, the most interesting trade-off in this article: we put the retry loop in the system interface rather than the scheduler. The parentheses explain why. If the kernel loop parks the task directly with `block`, it bypasses the host test double's hook. The test can't see the task go to sleep, so it can't arrange for the world to change at that instant. Moving the loop up to `CortexM3System` puts the sleep through the interface's own `sleep_for`, where the test double can see it. We saw testability shape the design like this once before, with semaphores. Here's the board implementation in `src/arch/arm_cortex_m3/system.cpp`, which alternates a probe with a short sleep:
 
 ```cpp
 std::expected<std::uint32_t, sync::SyncError>
@@ -224,7 +224,7 @@ The entry point for the application is `ThisTask::wait_notify(timeout)`, we look
 
 ## Full Ring Backpressure: The Sender Sleeps Until There's a Slot Available
 
-The queue side also had a change. Before this commit, `msg_queue.hpp` only had ISR-friendly `post`, and the ring was full directly rejected. It's appropriate for interrupts to use it, because the processing code in interrupts can't sleep. However, when tasks communicate with each other, if the consumer is temporarily slow, the producer treats "rejected" as the norm, and the data is really lost. This commit added backpressure sending for the task side, we look at the two semaphores of the queue:
+The queue changes too. Previously, `msg_queue.hpp` offered only the ISR-friendly `post`, which rejected a send immediately if the ring was full. That works for interrupt handlers because they can't sleep. But when one task sends data to another, a temporary slowdown on the consumer side can turn rejection into a routine event for the producer, and we lose data. We now add a send operation with backpressure for tasks. Let's look at the queue's two semaphores:
 
 ```cpp
     SemaphoreBase<System> semaphore{0};       // units: "there is data"
@@ -253,11 +253,11 @@ We split the process into three steps: the action of getting a slot from "space 
 
 The old version of `post` retains its original behavior: no sleep, returns `Full` when the ring is full, the implementation is changed to forward to `post_for` with zero timeout as an equivalent write. The comment also has a line that clearly draws the boundary, "the ONLY post an ISR may call". There's a small naming issue I record for you as is: the constant name used for zero timeout is `TRY_RECEIVE_TIME`, a sending path reused the constant name of the receiving side, the behavior is correct, the name is a bit off. I've left it as material in the body, when we read the code, who decides between behavior and naming, this is a ready example.
 
-The same commit also moved the `SyncError` enum from `semaphore.hpp` into the new `sync_error.hpp`, a small file of 11 lines, we read its header comment, the reason for the move is written inside, "the shared verdict of the synchronization family (and of anything that sleeps with a deadline — hence its own dependency-free home)", shared verdict with its own home. The implementation of the event group needs to include it, the notification path also needs it, the semaphore has been using it for a long time, no one should include the semaphore header for a single enum, a dependency-free shared declaration with its own header file, the family's common vocabulary now has its own household registration.
+We also move the `SyncError` enum from `semaphore.hpp` into a new 11-line file, `sync_error.hpp`. Its opening comment explains why: "the shared verdict of the synchronization family (and of anything that sleeps with a deadline — hence its own dependency-free home)". The event group and notification code both need the enum, and semaphores have used it all along. Nobody should have to include the semaphore header just for one enum, so this shared declaration gets a dependency-free header of its own.
 
 ## Host Exam: Fourteen Targets and One Confession
 
-The mechanism is explained, we go to the exam. I set up a host build in the `/tmp` copy (`git archive 92a9aae` exported, with CMSIS headers added), my local GCC is 16.2.1, the build command is still our three lines:
+Let's test it. We use the same three commands to configure, build, and run the host tests:
 
 ```shell
 cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
@@ -265,7 +265,7 @@ cmake --build build-host -j
 ctest --test-dir build-host --output-on-failure
 ```
 
-The result we ran is that all 14 test targets passed, the total time only took 0.36 seconds:
+All 14 test targets passed:
 
 ```text
 100% tests passed out of 14
@@ -304,7 +304,7 @@ Two tasks wake up from the same `set` broadcast, this scenario can't be demonstr
 
 ## Renode Theater: Dual Keys and Three Relays
 
-The board's work was done in the same `/tmp` copy, the cross-toolchain used is arm-none-eabi-g++ 16.2.0, the firmware size is real:
+Here's the size of the cross-compiled firmware:
 
 ```text
    FLASH:        7788 B        64 KB     11.88%
@@ -375,7 +375,7 @@ We read along the virtual timeline, the two lines are exactly 300 milliseconds a
 
 ## Canary Live Catch: Six Words Force Out 96
 
-The stack guard from the previous station is still on duty in the demo, the patrol is still on the required path of `context_switch`. It has another achievement in this station, the merit is written in the end-of-line comment of `stack_evt`: "wait chain + format buffer ate 6 canary words at 64 — caught live", the wait chain plus the format buffer ate 6 canary words on the 64-word stack, caught live on the spot. This sentence is the result of the reproduction, the process we can go through ourselves, I shrank `stack_evt` from 96 words back to 64 words in the `/tmp` copy, rebuilt the cross-compile, and pressed `e` and `f` again:
+The stack guard from the previous chapter still checks the stack on every trip through `context_switch`. It caught another overflow in this demo, as the comment next to `stack_evt` records: "wait chain + format buffer ate 6 canary words at 64 — caught live". On a 64-word stack, the wait chain and format buffer overwrote six canary words. We can reproduce that result ourselves. Shrink `stack_evt` from 96 words back to 64, cross-compile again, and press `e` and `f` once more:
 
 ```text
 [INFO] usart1: [host:  3.43s (+13.5ms)|virt:   3.31s (+13.24ms)] evt: both keys in (bits=0x00000003)
@@ -388,7 +388,7 @@ The overflow report appeared 1 microsecond after the "both keys in" line, `eaten
 
 Let's summarize the verifiable facts of this article, one by one.
 
-The first is the host exam. You checkout to `92a9aae`, set up the build with the three commands above, all 14 test targets passed, the three new scorecards for events, notifications, and queues are respectively seven test cases and twenty-four assertions for events, five test cases and nineteen assertions for notifications, ten test cases and eighty-two assertions for queues. Three core behaviors have their own dedicated tests: the half mask of AND doesn't go out, the latest value overwrites the old value, and the full ring sends sleep until a slot is freed. The hooks of the proxy act in the world at the moment the task is asleep, and the rechecking path is in the production code.
+First, the host tests. All 14 targets passed with the three commands above. The event tests have seven cases and 24 assertions, notifications have five cases and 19 assertions, and the queue has ten cases and 82 assertions. Dedicated tests check that half an AND mask doesn't release a waiter, the latest value overwrites the old one, and a sender facing a full ring sleeps until a slot opens. The test double's hooks change the conditions as the task falls asleep, but the code that rechecks them is the production code.
 
 The second is the board theater. The firmware size is 7788 bytes of FLASH and 4480 bytes of RAM, the output of the dual keys is at virtual time 2.3 seconds, `bits=0x00000003`, the output of the three-part relay is at virtual time 3.31 and 3.61 seconds, with a 300-millisecond interval, the value of the message is 42. When you reproduce it, remember to delete the two i2c blocks in the repl, the log uses the command `renode --console --disable-xwt -e "logFile @run-keys.log" -e '$bin=@build/src/board/stm32f103_bluepill/zeros-bluepill.elf' -e "include @src/board/stm32f103_bluepill/sim/renode/bluepill.resc" -e "start"` to start, the keys are fed into the serial port in the shape of `sysbus.usart1 WriteLine "e"`, e, f, n are fed in one second apart after `start`, the output falls into the run-keys.log we left for it.
 

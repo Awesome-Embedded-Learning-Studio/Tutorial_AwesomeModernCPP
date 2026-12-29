@@ -28,10 +28,10 @@ tags:
 title: 'Backend memory bottlenecks: cache-friendly, AoS/SoA, and prefetch'
 translation:
   source: documents/vol6-performance/ch04-tuning-by-bottleneck/04-01-backend-memory.md
-  source_hash: c4c90778860b95b8948200c054844d1d3193b3cb4e0a21b0f5ff7aa1bccf85f0
-  translated_at: '2026-11-22T16:43:35+00:00'
-  engine: glm-5.3-refresh
-  token_count: 4980
+  source_hash: cdb1d5d9ae6a041f4ec8f075330702ef37fc9cd14429818442751ba91a74dd09
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 2344
 ---
 # Backend memory bottlenecks: cache-friendly, AoS/SoA, and prefetch
 

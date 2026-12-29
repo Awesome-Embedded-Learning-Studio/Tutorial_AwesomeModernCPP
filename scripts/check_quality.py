@@ -41,6 +41,9 @@ SKIP_FILENAMES = {'index.md', 'tags.md', 'bookmarks.md', 'README.md'}
 SKIP_DIR_PARTS = {'images', 'generated'}
 
 IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.drawio'}
+# Keep in sync with copyZhAssets in scripts/build.ts. English articles share
+# media with their source volume, but Markdown still needs its own translation.
+MIRRORED_ASSETS = IMAGE_EXTENSIONS | {'.bmp', '.ico', '.mp4', '.webm', '.mov', '.mp3', '.wav', '.ogg'}
 MAX_IMAGE_SIZE_MB = 2.0
 
 
@@ -188,7 +191,13 @@ def normalize_link(link_url: str, source_file: Path, root: Path) -> str:
             resolved = (root / link_url.lstrip('/')).resolve()
         else:
             resolved = (source_file.parent / link_url).resolve()
-        return str(resolved.relative_to(root))
+        relative = resolved.relative_to(root)
+        if (relative.parts[:1] == ('en',) and len(relative.parts) >= 3
+                and relative.suffix.lower() in MIRRORED_ASSETS and not resolved.exists()):
+            source = relative.relative_to('en')
+            if (root / source).is_file():
+                return str(source)
+        return str(relative)
     except (ValueError, RuntimeError):
         return link_url
 

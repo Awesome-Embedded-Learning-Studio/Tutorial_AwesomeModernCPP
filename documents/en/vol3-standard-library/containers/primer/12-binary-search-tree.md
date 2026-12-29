@@ -1,6 +1,6 @@
 ---
 title: "Binary Search Trees: Why Order Has to Live on a Tree"
-description: "Part 12 of the data structures primer. Hash tables are fast to look up in, but the price is that they remember no order at all; to walk from smallest to largest, the order has to grow on the structure itself. One constraint, smaller on the left and larger on the right, stands up a binary search tree, and an in-order traversal comes out naturally ascending. A hand-written minimal tree is actually run with insertion order 50, 30, 70, 20, 40, 60, 80; the in-order walk gives 20 to 80; searching for 60 compares 3 times along the way. Inserting 1 to 1000 in order degenerates into a chain of height 1000, with 500500 comparisons in total; after shuffling (mt19937, seed 42) the height is 22 and the total is 12099, a gap of about 41 times. std::map still traverses in ascending order after shuffled insertion, lookup is logarithmic, and the type name inside libstdc++ is literally _Rb_tree. All output comes from a real run with g++ 16.2.1 on this machine, not from a retelling."
+description: "Part 12 of the data structures primer. Hash tables offer fast lookup but don't keep keys in order. A binary search tree builds order into the structure itself: smaller keys go on the left, larger ones on the right, so an in-order traversal visits keys in ascending order. We insert 50, 30, 70, 20, 40, 60, 80 into a minimal hand-written tree. Traversal gives us 20 through 80, and finding 60 takes 3 comparisons. Inserting 1 through 1000 in order produces a chain of height 1000 and takes 500500 comparisons. After shuffling (mt19937, seed 42), the height is 22 and the comparison count drops to 12099, a factor of about 41. Even after shuffled insertions, std::map iterates in ascending order. Lookup is logarithmic, and the underlying type in libstdc++ is called _Rb_tree."
 chapter: 7
 order: 12
 tags:
@@ -26,10 +26,10 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/12-binary-search-tree.md
-  source_hash: 94117f3266cea6ac5f2d2ce3e363b64cbf2386f950774aa7b7970eeda0c4750d
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 2848
+  source_hash: 40634f622138d66b2c6e8f3f894580e98fc54bb2462e1e74e8717073ce127cb2
+  translated_at: '2026-12-29T06:41:17+00:00'
+  engine: anthropic
+  token_count: 2346
 ---
 
 # Binary Search Trees: Why Order Has to Live on a Tree
@@ -59,15 +59,15 @@ Node* cur = root_;
 Node* parent = nullptr;
 bool  left = false;
 while (cur != nullptr) {
-    ++cmp;                      // 每层记一次比较
+    ++cmp;                      // Count one comparison per level
     parent = cur;
     if (key < cur->key) { cur = cur->left;  left = true;  }
     else                { cur = cur->right; left = false; }
 }
-++cmp;  // 决定新节点挂在哪个空位，同样是一次大小判断
+++cmp;  // Choosing the empty slot for the new node also counts as a comparison
 ```
 
-Once the constraint holds, order shows up in the traversal order. Walk in order — left subtree, root, right subtree — applied recursively. Everything in the left subtree is smaller than the root and everything in the right subtree is larger, so one pass comes out exactly ascending. Let's verify with seven nodes in a real run (g++ 16.2.1 on this machine, `-std=c++23 -O2`; the full program is at `code/examples/vol3/primer_12_bst.cpp`, with all three experiments compiled into the same program):
+Once that constraint holds, we can read the keys in order just by traversing the tree. An in-order traversal visits the left subtree, then the root, then the right subtree, applying the same rule recursively. Every key on the left is smaller than the root's key and every key on the right is larger, so one pass gives us the keys in ascending order. Let's check with seven nodes (the full program at `code/examples/vol3/primer_12_bst.cpp` includes all three experiments):
 
 ```terminal
 $ g++ -std=c++23 -O2 code/examples/vol3/primer_12_bst.cpp -o /tmp/primer_12_bst
@@ -99,9 +99,11 @@ Read those three lines of output for the search for 60 again and you'll find the
 
 We call this the height. A full tree of seven nodes has height 3, and any key is compared at most three times. A hash table runs the hash function once and is there; a tree has to ask directions level by level. That looks like a loss, but it buys order, and as long as the tree doesn't grow too lopsided, a thousand nodes stand only about twenty levels tall, so the cost grows very slowly.
 
+<StructureTrace kind="bst" />
+
 ## Insertion Order Decides the Shape
 
-Slowness depends on the tree being balanced; let's make it unbalanced for you right away. Experiment 2 takes the same thousand keys and the same insertion code and changes only the insertion order: the first tree is planted straight through from 1 to 1000, the second is shuffled with `std::mt19937` fixed at seed 42 before planting. It is the standard library's pseudo-random engine; with the seed fixed, the shuffled order comes out the same every time, so a reader can rerun and match it. The output is those two lines of experiment 2 in the fence above.
+The cost grows slowly only if the tree stays balanced. Let's see what happens when it doesn't. Experiment 2 uses the same thousand keys and the same insertion code, changing only the order. For the first tree we insert 1 through 1000 in order. For the second, we shuffle them first using `std::mt19937`, a pseudorandom number engine from the standard library. Fixing the seed at 42 gives us the same shuffle each time, so you can reproduce the two lines of output under experiment 2 above.
 
 What happens with the in-order planting you can imagine: every new key is larger than the ones before, every step goes right, and what grows is a chain hanging off the right, height 1000, where looking up the last key takes 1000 comparisons. The tree planted after shuffling has height 22; looking up the last inserted key takes only 14 comparisons; total comparisons for a thousand inserts drop from 500500 to 12099, a gap of about 41 times. The height differs by about 45 times, and total cost follows the height.
 
@@ -111,9 +113,9 @@ Set the two trees side by side and the trouble is plain: the structure itself ch
 
 ## The Standard Library Builds the Fixing into map
 
-When our hand-written tree leans, no one fixes it for us; the standard library can't be that lax. cppreference's `std::map` page states that it is an ordered associative container, with keys sorted by the comparator, lookup, deletion, and insertion logarithmic, and iterators walking in ascending key order (smallest to largest under the default comparison). The page has one more implementation-related sentence: map is usually implemented as a red-black tree. We found the actual thing in libstdc++ on this machine: `bits/stl_map.h` line 158 is `typedef _Rb_tree<key_type, value_type, _Select1st<value_type>, ...`, so the type name of the tree under map is literally `_Rb_tree`, with Rb standing for red-black. The node's base class is at lines 105 to 114 of `bits/stl_tree.h`; the enum `_Rb_tree_color` defines `_S_red = false, _S_black = true`, and `_Rb_tree_node_base` has, besides the left and right from this article, a color bit `_M_color` and a parent pointer `_M_parent`. The type name and the node structure both tell us that what sits under std::map is a tree with colors. Rotations are the next article's business; how the colors are used is the one after that.
+Our hand-written tree does nothing to correct a lean. The standard library can't leave it at that. As cppreference explains, `std::map` <RefLink :id="1" preview="cppreference, std::map" /> is an ordered associative container whose comparator determines the order of the keys. Lookup, deletion, and insertion take logarithmic time. Iterators visit keys in ascending order (smallest to largest with the default comparison). The page also notes that `map` is usually implemented as a red-black tree. We found one in libstdc++: line 158 of `bits/stl_map.h` reads `typedef _Rb_tree<key_type, value_type, _Select1st<value_type>, ...`. The tree behind `map` is literally called `_Rb_tree`, where Rb stands for red-black. The node's base class is at lines 105–114 of `bits/stl_tree.h`. The enum `_Rb_tree_color` defines `_S_red = false, _S_black = true`. In addition to the left and right pointers we've seen here, `_Rb_tree_node_base` has a color bit `_M_color` and a pointer back to the parent, `_M_parent`. Both the type name and the node layout tell us that the tree behind `std::map` has colors. We'll cover rotations in the next article and how to use the colors in the one after that.
 
-Experiment 3 verifies the page's promise that iterators follow ascending key order. We shuffle 1 to 1000 (the same seed 42, the same shuffle result) into `std::map<int, int>`; the first ten traversed out are 1 to 10, the last ten are 991 to 1000. The insertion order isn't remembered at all; the traversal order is the map's to decide. Usage of map and set is collected in this volume's [Deep Dive into map and set: Red-Black Trees, Heterogeneous Lookup, and Node Handles](../06-map-set-deep-dive.md); this article touches only the layer underneath.
+Experiment 3 tests the guarantee that iterators visit keys in ascending order <RefLink :id="1" preview="cppreference, std::map" />. We shuffle 1 through 1000 (the same seed 42, the same shuffle) and insert them into `std::map<int, int>`. When we iterate, the first ten keys are 1 through 10 and the last ten are 991 through 1000. The map determines the traversal order regardless of insertion order. For how to use `map` and `set`, see [Deep Dive into map and set: Red-Black Trees, Heterogeneous Lookup, and Node Handles](../06-map-set-deep-dive.md) in this volume. Here we're just looking at the underlying structure.
 
 One more thing to note: tree nodes, like linked-list nodes, are scattered on the heap, and asking directions level by level means touching memory one node at a time. The cache cost was already counted for linked lists in [Three Costs: No Subscript, Cache, Pointer Overhead](04-linked-list-three-costs.md); tree nodes pay it too.
 
@@ -121,8 +123,13 @@ One more thing to note: tree nodes, like linked-list nodes, are scattered on the
 
 Experiment 2 put the trouble out in the open: whether the tree leans is up to the insertion order, worst case it degenerates into a chain, and logarithmic lookup exists in name only. Straightening needs a basic move: rotate the tree half a turn in place, swap parent and child, and the height gives back one level. That move is called a rotation, and we meet it in [Rotation: Straightening a Leaning Tree](13-rotation-avl.md).
 
-## Reference Resources
-
-- [cppreference: std::map](https://en.cppreference.com/w/cpp/container/map): an ordered associative container, keys sorted by the comparator, lookup, deletion, and insertion logarithmic, iterators in ascending key order; the page states that map is usually implemented as a red-black tree
-- [cppreference: std::map::find](https://en.cppreference.com/w/cpp/container/map/find): lookup complexity is logarithmic in the size of the container
-- This article's online example: `code/examples/vol3/primer_12_bst.cpp`, all three experiments in one program, with output matching the fences in the text word for word
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::map"
+    publisher="cppreference.com"
+    chapter="An ordered associative container with keys sorted by the comparator. Lookup, deletion, and insertion take logarithmic time. Iterators visit keys in ascending order. The page notes that map is usually implemented as a red-black tree."
+    url="https://en.cppreference.com/w/cpp/container/map"
+  />
+</ReferenceCard>

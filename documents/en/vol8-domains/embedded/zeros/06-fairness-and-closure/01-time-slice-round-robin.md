@@ -1,6 +1,6 @@
 ---
 title: "Switching After Ten Counts: Equal Time Slices and Non-Inherited Slice Debt"
-description: "1006648(feat: scheduler finished) Adding fairness to the scheduler: on_tick counts ticks in the critical section for the current task, kSliceTicks=10, when the count is full, the current task is pushed back to the tail of the same-level queue and a context switch is requested. If there are no same-level tasks waiting, no idle context switch is performed. pick_next resets the slice count so that the new task does not inherit the remaining share from the previous one. I ran three new unit tests on the /tmp copy, all 14 assertions in the slice test case passed. Renode, when pressed 'r', spawns two pure spinners at the same level, rr1 and rr2 alternate in the serial port window every 500 milliseconds. The interleaved output is itself a feature."
+description: "We add fairness to the scheduler. In a critical section, on_tick counts ticks for the running task. Once it reaches kSliceTicks=10, we move the task to the back of its priority queue and request a context switch. If no peer is waiting, we skip the needless switch. pick_next resets the counter so the next task doesn't inherit the remainder of its predecessor's slice. All 14 assertions in three new time-slice tests pass. Press r in Renode to spawn two spin loops at the same priority. Each prints every 500 ms, and the interleaving of rr1 and rr2 in the serial output is the feature we're looking for."
 chapter: 6
 order: 1
 tags:
@@ -25,10 +25,10 @@ current_status:
   icon: 🤝
 translation:
   source: documents/vol8-domains/embedded/zeros/06-fairness-and-closure/01-time-slice-round-robin.md
-  source_hash: 0622dfeb65aba89704740590b4c400ec78d3a9c7706ec3b72fff791c937076c5
-  translated_at: '2026-11-22T13:50:56+00:00'
-  engine: qwen3:14b
-  token_count: 14227
+  source_hash: 4f23f3515cbb34e7ec289af118076594fd2f634efeb53a422c2d037ba629e3c0
+  translated_at: '2026-12-29T06:40:51+00:00'
+  engine: anthropic
+  token_count: 4312
 ---
 # Switching After Ten Counts: Equal Time Slices and Non-Inherited Slice Debt
 
@@ -36,15 +36,15 @@ We've reviewed the service face ourselves (the previous index called it the econ
 
 Actually, one of the service face's old debts has already been collected: the task that needs to see the cause of the crash belongs to the will report of "Before the Chip Dies: HardFault Scene, Stack Canary, and Zero Allocation Log", and the unloading of heavy work in interrupts belongs to the worker of "Interrupts Only Submit Tickets: Circular Queue, Worker Threads, and Bottom-Half Delay". So the remaining two debts of this article, one belongs to the scheduler, and the other belongs to the next article of the synchronization family, we will collect one by one.
 
-The subject of `1006648` is "feat: scheduler finished". I counted its diff, the changes are in four files, adding 146 lines and deleting 1 line. Although the number of lines is not many, the tone is quite bold. The scheduler only dares to call itself finished in its subject when it reaches this point. Why does the scheduler still owe a leg even after the priority preemption has run for five stations? Let's look at the debt clearly and see how it was repaid.
+It's a small change, but it adds the last piece the scheduler needs. We've had priority-based preemption for five chapters now, so what's still missing? Let's see where the scheduler falls short and how to fix it.
 
 ## Debt: No One in the Same Level Cares About Fairness
 
 The debt starts from a test in the arbitration article. Do you remember the test case in `test_sched.cpp`, which we call "same level round-robins via yield-to-tail": three people of the same level gather in one level, whoever calls `yield`, is pushed to the tail of the same level queue, and the next one will be the next. It was green at that time, but if we look at the script again, the original driving force of the rotation is the task itself calling `yield`.
 
-Now let's assume that the task on stage does not yield. A pure spinning task, its function body does not find a `sleep_for`, nor does it find a shadow of `block`, not even a word of `yield`, it is a dead loop that never turns back. After it comes on stage, `pick_next` can't invite anyone: it is in the `Running` state, the same-level partners are lined up in FIFO, but the scheduler has no opportunity to interrupt it. Other bits on the bitmap are not lit up because the starved partners are on the same level. I tried this script in Renode and on the scheduler before `1006648`: two such tasks are released, only one name flashes on the serial port window, and the other does not appear at all from beginning to end. It is alive, waiting in the queue, but it is not its turn to appear.
+Now let's assume that the task on stage does not yield. A pure spinning task, its function body does not find a `sleep_for`, nor does it find a shadow of `block`, not even a word of `yield`, it is a dead loop that never turns back. After it comes on stage, `pick_next` can't invite anyone: it is in the `Running` state, the same-level partners are lined up in FIFO, but the scheduler has no opportunity to interrupt it. Other bits on the bitmap are not lit up because the starved partners are on the same level. Run this scenario on the scheduler before we add time slicing: two such tasks are released, only one name flashes on the serial port window, and the other does not appear at all from beginning to end. It is alive, waiting in the queue, but it is not its turn to appear.
 
-This is the content of the debt. Priority is the main axis of the scheduler, the smaller number suppresses the larger number, everything we have built in the five stations is based on it, but the allocation within the same level, the scheduler at that time only relied on the task's own yield. Whether to yield or not is the task's self-awareness, the kernel handed over fairness to self-awareness. Self-awareness is unreliable, what is reliable is the clock: SysTick hits a beat every millisecond, it has the obligation to host the rotation between the same level. `1006648` does exactly this, let's see how it hosts.
+That's the gap. For five chapters we've built everything around priority: lower numbers take precedence over higher ones. But within a priority level, the scheduler has relied entirely on tasks yielding voluntarily. We can't count on every task to play fair. We can count on the clock, though. SysTick fires once a millisecond, so let's see how we can use it to rotate tasks at the same priority.
 
 ## on_tick: Count to Ten, Push to the Tail, Request a Switch
 
@@ -64,7 +64,7 @@ The kernel's approach is embodied in a new member function `on_tick` of the `Sch
         }
 ```
 
-The function immediately grabs the critical section, we are familiar with this writing style: `on_tick` is to be called from the interrupt context of SysTick, it modifies `ticks_served_`, the bitmap, and FIFO, which are shared with the task side, and without locking, it will eventually be written incorrectly. The first judgment after entering the function lets idle go: if idle is running on the CPU, it means there are no real tasks awake, and rotation is not possible, so counting beats is not needed. `ticks_served_` is a new member added in this commit, an integer of type `std::uint32_t`, it is the number of beats the current task has already used in this slice, it increases by one every beat, and if it hasn't reached `kSliceTicks`, the function does nothing.
+The function immediately grabs the critical section, we are familiar with this writing style: `on_tick` is to be called from the interrupt context of SysTick, it modifies `ticks_served_`, the bitmap, and FIFO, which are shared with the task side, and without locking, it will eventually be written incorrectly. The first judgment after entering the function lets idle go: if idle is running on the CPU, it means there are no real tasks awake, and rotation is not possible, so counting beats is not needed. `ticks_served_` is a new member, an integer of type `std::uint32_t`, it is the number of beats the current task has already used in this slice, it increases by one every beat, and if it hasn't reached `kSliceTicks`, the function does nothing.
 
 Let's look at the declaration of `kSliceTicks` separately, it's actually only one line:
 
@@ -122,7 +122,7 @@ The comment explains the intention, we take the focus: a fresh pick is a fresh s
 
 ## Host Exam: Our Three Test Cases Each Guard One Invariant
 
-After the mechanism is explained, we go to the exam. `test/test_sched.cpp` adds 68 lines in this commit, adding three new test cases, each test case guards one invariant, we look at them one by one.
+Let's put this to the test. Each of the three new cases in `test/test_sched.cpp` checks one of the invariants above. We'll go through them in turn.
 
 We look at the first test case that guards "switching after the beats are full", its script:
 
@@ -205,7 +205,7 @@ The third act is the good play we are waiting for: after b takes over, nine beat
 
 Let's check the intention of this act: if `pick_next` does not reset the count, the 8 beats accumulated by a before leaving would remain in the counter and be inherited by b, b would have to leave after two beats. The test blocks both paths: b must enjoy a full ten beats, and when a returns (the last line of `pick_next` selects a back), it also starts from zero.
 
-I configured the host build in the /tmp copy with GCC 16.2.1, all twelve targets of `ctest` passed, the total time taken was 0.24 seconds:
+After configuring the host build, run `ctest`. All twelve targets pass:
 
 ```text
 100% tests passed out of 12
@@ -221,7 +221,7 @@ All tests passed (14 assertions in 3 test cases)
 
 ## Renode Theater: Two Tasks That Never Sleep Alternate in Output
 
-The host checks the count and requests, the tasks are really switched, we also need to see it in the simulation. `example/main.cpp` adds an `r` key play in this commit, we look at both parts of it, the first one is the actor:
+The host tests check the tick count and switch requests. To see tasks actually trade places, we need the simulation. The new `r` key demo in `example/main.cpp` has two parts. Let's meet the actors first:
 
 ```cpp
 // 'r' spawns two NEVER-SLEEPING spinners on the SAME level for ~3 seconds.
@@ -263,7 +263,7 @@ We look at the `r` key branch that hatches the actors: both tasks are ranked at 
                                .spawn_into(tcb_rr2);
 ```
 
-My own verification chain is the same: `git archive 1006648` exports the source code tree, we add CMSIS headers, use arm-none-eabi-g++ 16.2.0 for cross-compilation, the size is real:
+Here's the size of the cross-compiled firmware:
 
 ```text
    text	   data	    bss	    dec	    hex	filename
@@ -296,12 +296,12 @@ What's more interesting is the late arrival of rr2. Each of its sounds is about 
 
 We summarize the three verifiable facts of this article.
 
-The first is the host's exam. You checkout to `1006648`, configure the host build and run `ctest`, all twelve targets will pass, the score of `test_sched` when run alone is 13 test cases and 59 assertions, the score of the `[slice]` group is 3 test cases and 14 assertions. Each of the three test cases guards one invariant: requesting a switch after ten beats, not requesting after 50 beats if no one is waiting in the same level, counting starts from zero after switching, each item can be matched back to the corresponding lines in `on_tick` and `pick_next`.
+First, configure the host build and run `ctest`. All twelve targets should pass. Running `test_sched` alone gives 13 cases and 59 assertions, including 3 cases and 14 assertions in the `[slice]` group. Each case checks one invariant: the scheduler waits ten ticks before requesting a switch, it makes no request even after 50 ticks if no peer is waiting, and the counter starts at zero after a switch. You can trace each one back to the corresponding lines of `on_tick` and `pick_next`.
 
-The second is the board's theater. The cross-compiled size is text 5684, data 224, bss 3256, in Renode's log, the two spinners each speak six times, rr1 and rr2 are strictly interleaved, and each sound of rr2 is about ten milliseconds late. To reproduce, remember to comment out the two i2c nodes in repl of Renode 1.17.0, feed `sysbus.usart1 WriteChar 0x72` in the monitor (feed it one second after the simulation starts), the complete command line to start the simulation, I paste it to you as is:
+Second, check the board demo. The cross-compiled sizes are text 5684, data 224, bss 3256. In the Renode log, each spinner prints six times. The lines alternate strictly between rr1 and rr2, with rr2 about ten milliseconds behind each time. If Renode 1.17.0 reports an I2C type error, comment out the two i2c nodes in the repl file. To press `r`, send `sysbus.usart1 WriteChar 0x72` from the monitor one second after the simulation starts. Here's the full command line:
 
 ```text
-renode --console --disable-xwt -e "$bin=@/tmp/zeros-t1006648/build/src/board/stm32f103_bluepill/zeros-bluepill.elf" -e "include @/tmp/zeros-t1006648/src/board/stm32f103_bluepill/sim/renode/bluepill.resc" -e "start" -e "sleep 1" -e "sysbus.usart1 WriteChar 0x72" -e "sleep 6" -e "quit"
+renode --console --disable-xwt -e "$bin=@build/src/board/stm32f103_bluepill/zeros-bluepill.elf" -e "include @src/board/stm32f103_bluepill/sim/renode/bluepill.resc" -e "start" -e "sleep 1" -e "sysbus.usart1 WriteChar 0x72" -e "sleep 6" -e "quit"
 ```
 
 The third is the boundary explanation, I state it truthfully. The host test case checks the count and switch request, the real context switch is not visible in the host substitute, the real interleaving is given by the serial port log in Renode, the two ends of the host and the simulation together, we have completed the verification. The length of the time slice, 10 milliseconds, depends on the 1kHz beat, and the beat is set by one line of configuration in `main`'s `init_time`, if you change the beat, the slice length will change accordingly, `kSliceTicks` counts the beats, milliseconds need to be converted using the beat. The reading of the ten-millisecond delay is my inference, the numbers are real, if you have other explanations, feel free to discuss with me using the log.

@@ -1,6 +1,6 @@
 ---
-title: "Hand-Rolling an Operating System"
-description: "Follow the sister repo Cinux-Book and write an x86-64 operating system in C++23, from a 512-byte boot sector all the way to rebuilding itself, with this page as the guide and prerequisite path."
+title: "Building an Operating System"
+description: "Write a small RISC-V kernel called cppos in C++ under WSL, or follow Cinux-Book from the boot sector to a working x86-64 operating system."
 platform: host
 tags:
   - cpp-modern
@@ -8,23 +8,23 @@ tags:
   - intermediate
 translation:
   source: documents/vol8-domains/operating-system/index.md
-  source_hash: 13547b3bffce0528744a51217d10c654b335b503b4ed3370b60d5198fc0cab9b
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 3878
+  source_hash: 5dd21b88333058b1131bc043581c25ce5f217cebf121ba0f8c4093fa32cd00c6
+  translated_at: '2026-12-29T06:13:18+00:00'
+  engine: anthropic
+  token_count: 2299
 ---
 
-# Hand-rolling the simplest operating system!
+# Let's Build a Tiny Operating System
 
-> WIP: we plan to write the simplest OS using C++ and a touch of assembly as a little exercise — we won't be stealing Cinux-Book's lunch, of course~
+If you're just getting started with WSL, start with [cppos: A Tiny Operating System in C++](./cppos/index.md). The [first time we boot our C++ kernel](./cppos/ch01-boot/01-first-boot.md), we'll have it print one line. Then we'll replace the shutdown request with `return` and see what changes in the terminal.
 
-> Status: the guide is in place; the follow-along text lives in the sister repo Cinux-Book. This page shows you what it is and how far it has got, and tells you whether you have the background to follow, how to run it, and which station to start from.
+If you want to write an OS that can run a graphical desktop on an x86-64 computer, let's take a look at our companion project Cinux-Book.
 
 ## What this is about
 
 The systems programming subdomain in this volume covers how application code calls the operating system's interfaces. There we went through POSIX on the Linux side and Win32 on the Windows side, on topics like files, processes, memory mapping, and terminals. POSIX is a set of standard interfaces shared by Linux, macOS, and BSD; Win32 is Windows' own.
 
-Hand-rolling an operating system turns the view to the other end of the interface and looks at how the OS itself gets written, step by step, from its first line of boot code. You won't find that main text here; it lives in the sister repo Cinux-Book. Its journey home page spells out the division of labor: whatever modern C++ feature the code in the text uses gets explained on the spot where it comes up. If you want to learn the language thoroughly, go to TAMCPP — this site. One side goes deep on the language, the other builds a system; the two don't repeat each other. What this page does is send you to the matching station in Cinux-Book.
+This time we'll look at the other end of those interfaces and see how the OS itself takes shape, starting with the very first line of boot code. If you're building Cinux, you'll find the walkthrough and the matching code for each station in Cinux-Book.
 
 ## What Cinux is
 
@@ -107,5 +107,5 @@ Start at the [journey home page](https://awesome-embedded-learning-studio.github
 ## Related content
 
 - [Systems Programming](../systems-programming/) sits at the other end of the interface and covers how application code calls the operating system. Come here after reading that side, and you'll see who inside the kernel handles the interfaces you call.
-- [GUI and Graphics](../gui-graphics/): the visor there is a follow-along tutorial that builds a GUI framework from scratch, and it lists Cinux as one of the hosts it can sit on. As of 2026-12-04, visor has finished translating the graphics formats and input events; the layer on the Cinux kernel side that connects to visor lives in the Cinux repository and is being pursued in a separate batch.
-- [Hand-Rolling ZerOS](../embedded/zeros/) covers an RTOS — a real-time operating system — for Cortex-M microcontrollers. Cinux-Book ships its own tutorial, so the Hand-Rolling an Operating System page here is only a guide. The ZerOS repository has code but no tutorial of its own, so its main text lives in this site's Hand-Rolling ZerOS subdomain. Read the two tracks side by side to compare what interrupts and scheduling look like on the two architectures.
+- [A Reader's Guide to visor](../gui-graphics/visor/) introduces a walkthrough that builds a GUI framework from scratch. Cinux is one of its hosts. As of 2026-12-04, visor can convert frame formats and input events. Work on the kernel adapter is a separate effort in the Cinux repository.
+- [Building ZerOS](../embedded/zeros/) covers a real-time operating system (RTOS) for Cortex-M microcontrollers. Read the two side by side to see how the architectures differ in their handling of interrupts and scheduling.

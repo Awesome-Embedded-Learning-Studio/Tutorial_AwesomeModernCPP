@@ -20,16 +20,16 @@ related:
   - "How to Choose: One Table to Finish"
   - "Heap: Williams and Floyd's 1964"
 cpp_standard: [11]
-translation:
-  source: documents/vol3-standard-library/containers/primer/29-linear-time-heapify.md
-  source_hash: f9752570324eed1193b802b8724e3fe6d49d068200549c30be8ee79d6cde7f38
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 2247
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol3-standard-library/containers/primer/29-linear-time-heapify.md
+  source_hash: 06026ec48b92e7589764f632eda50705550acbdf380ec6afe0412449fac0539d
+  translated_at: '2026-12-29T06:35:06+00:00'
+  engine: anthropic
+  token_count: 1844
 ---
 
 # Why building a heap is linear, and why it still feeds on the cache
@@ -51,6 +51,8 @@ To ask why this saves work compared with repeated insertion, we have to count ho
 
 Let's see how the sum converges. h/2^h falls fast as h grows: 0 at h=0, 0.5 at h=1, 0.5 at h=2, 0.375 at h=3, and ever smaller after that, with the infinite series summing to exactly 2. The upper bound hides a constant 2, and each step of sift-down may compare twice, so the constant picks up another factor of a few. In order of magnitude this is n to the first power, not n times log n. Looking at it layer by layer is more intuitive: the bottom layer holds half the nodes and, at height zero, doesn't move at all; the next layer up holds a quarter and moves down at most one level. Most of the total work lands on the few nodes in the upper layers.
 
+<StructureTrace kind="heapify" />
+
 ## Even ten million elements only cost a constant factor more
 
 Let's check this derivation against a program. It generates shuffled arrays with a fixed random seed, runs n from one thousand to ten million once each, and counts the comparisons made during sift-down:
@@ -66,7 +68,7 @@ N=10000000 比较   18813839 次，比较/N = 1.88，log2(N)=23.3
 
 Let's read it line by line. n grows from one thousand to ten million, a factor of ten thousand, while comparisons divided by n stays around 1.88, barely moving. The log₂n on the right grows from 10.0 to 23.3; if building a heap were n log n, the ratio should have more than doubled along with it. It didn't, so the linear claim holds up in the program. The 1.88 constant is even lower than the theoretical 2, because the half of the nodes at height zero never enter the loop, and the theoretical bound counted comparisons per step generously.
 
-cppreference's `std::make_heap` page states the complexity as "At most 3N comparisons using operator<", where N is the range length. The standard gives a worst-case upper bound; our handwritten version measures lower, at the same order of magnitude. Of the two 1964 original papers, Floyd's Treesort 3 gives heap-building code that is exactly the bottom-up sift-down approach; its origin is in [Heap: Williams and Floyd's 1964](23-history-heap.md) and isn't repeated here.
+cppreference's `std::make_heap` page <RefLink :id="1" preview="cppreference, std::make_heap" /> states the complexity as "At most 3N comparisons using operator<", where N is the range length. The standard gives a worst-case upper bound; our handwritten version measures lower, at the same order of magnitude. Of the two 1964 original papers, Floyd's Treesort 3 <RefLink :id="2" preview="Floyd, 1964, CACM 7(12):701" /> gives heap-building code that is exactly the bottom-up sift-down approach; its origin is in [Heap: Williams and Floyd's 1964](23-history-heap.md) and isn't repeated here.
 
 ## Where the heap feeds on the cache
 
@@ -87,10 +89,22 @@ A heap keeps all its data in memory, its nodes are small, and a single page can 
   allow-run
 />
 
-## Reference resources
-
-- [Floyd: Algorithm 245: Treesort 3](https://doi.org/10.1145/355588.365103), Communications of the ACM 7(12):701, December 1964
-- [cppreference: std::make_heap](https://en.cppreference.com/w/cpp/algorithm/make_heap): complexity upper bound "At most 3N comparisons using operator<"
-- This series, [Heap: A Complete Binary Tree in an Array](15-heap.md): an introductory, measured look at sifting up, sifting down, and building a heap
-- This series, [Heap: Williams and Floyd's 1964](23-history-heap.md): the original source of the heap-building code
-- This article's online example: `code/examples/vol3/primer_29_heapify_linear.cpp`
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::make_heap"
+    publisher="cppreference.com"
+    chapter="Complexity bound: “At most 3N comparisons using operator<”"
+    url="https://en.cppreference.com/w/cpp/algorithm/make_heap"
+  />
+  <ReferenceItem
+    :id="2"
+    author="Robert W. Floyd"
+    title="Algorithm 245: Treesort 3"
+    publisher="Communications of the ACM"
+    :year="1964"
+    chapter="7(12):701, December 1964"
+    url="https://doi.org/10.1145/355588.365103"
+  />
+</ReferenceCard>

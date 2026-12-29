@@ -87,6 +87,16 @@ html[data-font-size='xxlarge'] {
   max-width: 1380px;
 }
 
+/* The hamburger menu already contains these controls. Keep it reachable even
+   with the longer English site name and a narrow viewport. */
+@media (max-width: 560px) {
+  .VPNavBar .font-size-switcher,
+  .VPNavBar .theme-switcher,
+  .VPNavBar .bm-toggle { display: none; }
+  .VPNavBar .container > .title { min-width: 0; flex-shrink: 1; }
+  .VPNavBarTitle .title > span { overflow: hidden; text-overflow: ellipsis; }
+}
+
 /* 三栏文章页覆盖 VPDoc 的 scoped 688px 上限。正文随侧栏拖动伸缩，
    默认字号下每行最多约 65 个汉字，超宽屏上仍居中。 */
 @media (min-width: 1280px) {

@@ -9,10 +9,10 @@ difficulty: intermediate
 platform: host
 translation:
   source: documents/vol9-open-source-project-learn/index.md
-  source_hash: 8065125d1bb92e2db84d59aad06fa83fb4b43cf05765fe2d8aedde549af19e95
-  translated_at: '2026-09-26T03:33:38+00:00'
+  source_hash: 47dba24e77c7da531efab86fef81eb0538dad863fe3e60946c2efff01ac89764
+  translated_at: '2026-12-29T06:36:31+00:00'
   engine: anthropic
-  token_count: 300
+  token_count: 237
 ---
 # Volume 9 · Learning from Open Source Projects
 
@@ -27,4 +27,10 @@ By analyzing the source code of real open-source projects, we learn how industri
   <ChapterLink href="chrome/02_weak_ptr/">WeakPtr: weak-pointer design lessons from Chromium</ChapterLink>
   <ChapterLink href="chrome/03_flat_map/">flat_map: ordered-container design lessons from Chromium</ChapterLink>
   <ChapterLink href="chrome/04_no_destructor/">NoDestructor: static lifetime management lessons from Chromium</ChapterLink>
+</ChapterNav>
+
+### Nlohmann JSON
+
+<ChapterNav variant="sub">
+  <ChapterLink href="nlohmann_json/">Nlohmann JSON</ChapterLink>
 </ChapterNav>

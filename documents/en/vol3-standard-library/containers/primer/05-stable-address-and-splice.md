@@ -1,6 +1,6 @@
 ---
 title: "Address Stability and splice"
-description: "Part 5 of the data structures primer. The linked list pays three costs and buys back one thing: a node lives at the same address from birth to death. This article uses two real runs on this machine as evidence: erase one node from the middle and the other 7 nodes' addresses don't budge a single digit; splice cuts three nodes from one chain onto another, their addresses not changing by a single character, with the work spent only on the nodes being cut. The end answers when it is the linked list's turn."
+description: "Part 5 of the data structures primer. In exchange for the three costs of a linked list, each node keeps the same address throughout its lifetime. We see this in two sets of output. Erasing a node in the middle leaves the other 7 addresses unchanged. Calling splice transfers three nodes between lists without changing their addresses, and the work depends only on the nodes being transferred. We close with a look at when to choose a linked list."
 chapter: 7
 order: 5
 tags:
@@ -14,7 +14,7 @@ difficulty: beginner
 platform: host
 reading_time_minutes: 9
 prerequisites:
-  - "Insertion and Erasure Only Rewire Pointers"
+  - "Insertion and Deletion Only Rewire Pointers"
   - "Three Costs: No Subscript, Cache, Pointer Overhead"
 related:
   - "deque, list, and forward_list: Three Alternatives to vector"
@@ -26,23 +26,23 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/05-stable-address-and-splice.md
-  source_hash: d02aa516e76ab3f25f21b14552125e2852ceb87f83c81acaf96244bb48609476
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 3303
+  source_hash: aa0fa8b00eb0c8a41902a4ccfdcdbcdb717e232a433c89eb2dc08c6dcbaf8d8d
+  translated_at: '2026-12-29T06:41:34+00:00'
+  engine: anthropic
+  token_count: 2650
 ---
 
 # Address Stability and splice
 
-Last time we counted the linked list's costs all the way to the edge. With the three costs laid out side by side, you can't help but ask: paying this much, what did we actually buy? The answer is the linked list's most valuable property: **a node lives at the same address from birth to death**. Where a node lands when it is `new`ed, that is where it stays until it is `delete`d; other nodes come and go, and its address doesn't change a single digit.
+Last time we looked at what a linked list costs us. With all three costs in front of us, it's fair to ask: what do we get in return? The most valuable property of a linked list is that a node keeps the same address throughout its lifetime. Wherever `new` puts it, it stays there until we call `delete`. Other nodes can come and go without changing a single digit of its address.
 
-Let's call it never moving house. Pointers, references, and iterators that point at a node all find it by address. If the node doesn't move house, they won't be invalidated by other insertions and erasures. Contrast the dynamic array: when it grows, it moves house, and all the old addresses are voided — exactly the opposite direction. Claims need proof: this article uses two real runs as evidence; once you've seen them, you can decide whether this trade is worth it.
+We call this “never moving house.” Pointers, references, and iterators all find a node by its address. Since the node stays put, inserting or erasing other nodes doesn't invalidate them <RefLink :id="1" preview="cppreference, std::list" />. A dynamic array behaves just the opposite way: when it reallocates, all the old addresses become invalid.
 
 On other containers this property is hard to match; go ahead and compare them one by one. The elements of `std::vector` move in batches as it grows and as you insert or erase in the middle. The linked list is the reverse: once a node is born, its address is bound to it; whoever comes and goes doesn't disturb it. The two experiments in this article, one on erasure and one on splicing, press this property from both ends.
 
 ## Erase a Node from the Middle and See Who Moved House
 
-First experiment: a `std::list` holds 8 elements. Erase the middle node holding 4, then print the address of each remaining node. The list of the 8 addresses before the erase is in [Three Costs: No Subscript, Cache, Pointer Overhead](04-linked-list-three-costs.md); keep it open and count along. Here is the output after the erase (a real run on this machine). The numbers in brackets are indices; in this example the element values happen to be 0 through 7, so index and value look alike, and what got erased is precisely the node at index 4:
+For our first experiment, let's put 8 elements in a `std::list`, erase the middle node holding 4, then print each remaining node's address. Keep the original 8 addresses in [Three Costs: No Subscript, Cache, Pointer Overhead](04-linked-list-three-costs.md) open for comparison. Here's the output after the erase. The numbers in brackets are indices. The values happen to run from 0 through 7, so each index matches its value. We erased the node at index 4:
 
 ```text
 after erasing the node holding 4:
@@ -77,7 +77,7 @@ after splice: a = 0 1 2 11 12 13 | b = 10 14
 node addresses now: 11@0000019B991FE5F0 12@0000019B991FE5B0 13@0000019B991FE990 (unchanged)
 ```
 
-Look at the three addresses in the second line: new owner, not one digit changed. The splice moved only a few boundary pointers: `a`'s tail links to 11, and 13 links to the 14 left in `b`; not one byte of the three nodes themselves was written. The work spent depends only on the nodes being cut over, not on how long the two chains are. cppreference states: splicing a single node or a whole chain is constant time; splicing a range in the middle is linear in the length of that range. Hand the same job to `std::vector`, and it has to copy the three elements over to `a` and then shift `b`'s tail forward as a whole to fill the hole — O(n) on both ends, and the bigger the elements, the more it hurts.
+Look at the three addresses in the second line. The nodes have a new owner, but not one digit has changed. The splice only updated a few pointers at the boundaries: `a`'s tail links to 11, and 13 links to the 14 left in `b`. It didn't write a single byte to the three nodes themselves. The work depends only on the nodes we transfer, not on the lengths of the two lists. As cppreference explains <RefLink :id="2" preview="cppreference, std::list::splice" />, splicing a single node or an entire list takes constant time. Splicing a range from the middle takes time linear in the length of that range. With `std::vector`, we'd have to copy the three elements into `a`, then shift the tail of `b` forward to close the gap. That's O(n) on both sides, and the larger the elements, the more it costs.
 
 Let's weigh this difference in a practical scene. A splice moves three nodes holding integers; copying them with vector and filling the hole seems like a handful of instructions. But what if the objects being spliced are three million big structs? The linked list still rewires a few pointers; vector does a real full copy plus hole-filling. Once the scale goes up, the two paths aren't even in the same league. Nodes scattered on the heap make the linked list pay the cache price when traversing; what it gets in return is composure when handing data around.
 
@@ -85,9 +85,11 @@ Let's weigh this difference in a practical scene. A splice moves three nodes hol
 
 Any job that hands a stretch of data around between containers finds the linked list's change-ownership-only ability one of a kind. We've counted a few common shapes: several task queues merging, a buffer being handed from producer to consumer, a timer wheel relocating a batch that has come due — all of them hang existing nodes onto a different chain, with no copying and no moving house.
 
-⚠️ The only way a linked-list iterator is invalidated is that the node it points to gets erased. Other insertions and erasures can't touch it — that is the gift of never moving house. For erasing while traversing we use the `it = L.erase(it)` form, where `L` is the `std::list` variable in our hands; `erase` returns the next position, and we catch it in `it` and keep walking — the standard posture for erasing while traversing a list. Continuing to dereference an iterator to an already-erased node is a dangling pointer, the same kind of accident as the old pointer after growth in [Dynamic Arrays: A Block of Memory That Moves House](01-dynamic-array.md).
+⚠️ A linked-list iterator becomes invalid only when we erase the node it points to <RefLink :id="1" preview="cppreference, std::list" />. Other insertions and erasures leave it alone because the node stays put. The usual way to erase nodes while traversing a list is `it = L.erase(it)`, where `L` is our `std::list`. The call to `erase` returns the next position, so we assign it to `it` and keep going. Dereferencing an iterator to a node we've already erased is like using a dangling pointer, just as we did with the old pointer after reallocation in [Dynamic Arrays: A Block of Memory That Moves House](01-dynamic-array.md).
 
-If you look back at the two experiments together, you'll find they are two sides of the same fact: **addresses follow the node, not the position**. In the erase experiment the position changed and the address didn't. In the splice experiment even the ownership changed, and the address still didn't. From here on, when you store pointers, references, or iterators into a linked list, what you rely on is that nodes never move house.
+Look at the two experiments together and you'll see the same principle at work: the address belongs to the node, not its position. In the erase experiment the position changed and the address didn't. In the splice experiment even the owner changed, and the address still didn't. When you keep a pointer, reference, or iterator to a list element, you're relying on the node staying put.
+
+<StructureTrace kind="splice" />
 
 ## When It Is the Linked List's Turn
 
@@ -99,14 +101,25 @@ So our advice is to turn the question around. "Which is faster, linked list or v
 
 There is also a middle ground we tend to skip over: elements that are large and expensive to move. Moving one 4-byte `int` is an instant inside `memmove` (the C standard library function that copies a block of memory, mentioned in [Dynamic Arrays: A Block of Memory That Moves House](01-dynamic-array.md) when dynamic arrays move house). But move a million objects whose destructors and constructors are costly, and that is a real storm. Whether vector relocates on growth and how, with the `std::move_if_noexcept` subtleties, was worked out in [Deep Dive into vector: Three Pointers, Reallocation, and Iterator Invalidation](../03-vector-deep-dive.md); the linked list earns one more reason here.
 
-The formal usage of `std::list` and `std::forward_list`, and how to choose them against `deque`, continues in this volume's [deque, list, and forward_list](../05-deque-list-forward-list.md). Also, `merge` and `sort` are member functions specific to linked lists; the standard library gives them dedicated versions, with details on cppreference's `std::list` page. If you want to hand-write a linked list yourself, vol8's mini STL practice is waiting at [vol8 Data Structures in Practice](../../../vol8-domains/data-structure/index.md).
+We'll cover how to use `std::list` and `std::forward_list` and when to choose them over `deque` in this volume's [deque, list, and forward_list](../05-deque-list-forward-list.md). The standard library also provides dedicated `merge` and `sort` member functions for linked lists. See the `std::list` page on cppreference <RefLink :id="1" preview="cppreference, std::list" /> for details.
 
 The linked-list set of four articles ends here. Next article we change perspective: narrow the interface over the array and linked-list foundations until only a few operations remain, and what you get is a stack and a queue — see [Stacks and Queues: Arrays with a Narrowed Interface](06-stack-and-queue.md).
 
-## References
-
-- [cppreference: std::list](https://en.cppreference.com/w/cpp/container/list): the semantics of `splice` and `erase`, and iterator invalidation rules
-- [cppreference: std::list::splice](https://en.cppreference.com/w/cpp/container/list/splice): the complexity guarantees for the three kinds of splicing
-- This volume's [Three Costs: No Subscript, Cache, Pointer Overhead](04-linked-list-three-costs.md): the pre-erase node address list, the control group for this article's experiment
-- This volume's [deque, list, and forward_list: Three Alternatives to vector](../05-deque-list-forward-list.md): the formal usage of `std::list` and trade-offs between containers
-- This volume's [Stacks and Queues: Arrays with a Narrowed Interface](06-stack-and-queue.md): next article, narrowing the two foundations into a stack and a queue
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::list"
+    publisher="cppreference.com"
+    chapter="The semantics of splice and erase, and iterator invalidation rules"
+    url="https://en.cppreference.com/w/cpp/container/list"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::list::splice"
+    publisher="cppreference.com"
+    chapter="Complexity guarantees for the three forms of splice"
+    url="https://en.cppreference.com/w/cpp/container/list/splice"
+  />
+</ReferenceCard>

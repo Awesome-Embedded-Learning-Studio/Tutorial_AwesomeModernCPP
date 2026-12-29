@@ -1,6 +1,6 @@
 ---
 title: "Why insertion and deletion in flat containers are slow: the price of moving one element"
-description: "flat_map's keys and values live in a contiguous array, so lookup is binary search but insertion and deletion have to shift elements. This article measures where a value's address sits before and after insertion, and lays out the difference between a linear shift, a bulk byte copy, and element-by-element move construction, the effect of noexcept move on performance, why the exception guarantee is weaker than map's, and which equation the sorted_unique tag and insert_range are there for."
+description: "flat_map's keys and values live in contiguous arrays, so lookup is binary search but insertion and deletion have to shift elements. This article measures where a value's address sits before and after insertion, and lays out the difference between a linear shift, a bulk byte copy, and element-by-element move construction, the effect of noexcept move on performance, why the exception guarantee is weaker than map's, and which equation the sorted_unique tag and insert_range are there for."
 chapter: 7
 order: 4
 tags:
@@ -14,7 +14,7 @@ platform: host
 reading_time_minutes: 10
 prerequisites:
   - "Deep Dive into map and set: Red-Black Trees, Heterogeneous Lookup, and Node Handles"
-  - "Why lookup is fast"
+  - "Why flat container lookup is fast: how many memory trips one find makes"
 related:
   - "How to use flat containers: flat_map, flat_set, and the multi versions"
   - "Why flat containers exist: from red-black tree node chasing to binary search on a contiguous array"
@@ -27,15 +27,15 @@ contributors:
       en: "Article writing and ongoing maintenance"
 translation:
   source: documents/vol3-standard-library/containers/flat-containers/04-why-insert-is-slow.md
-  source_hash: 8ffb6de094c44346ea764890deb07bdaa1071fad9ecb5fc9e1d414060ad98c99
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 4354
+  source_hash: 04166fea8af91d15d35f92e26be67bf70260b239299ce3790e561281325a8ae8
+  translated_at: '2026-12-29T06:41:33+00:00'
+  engine: anthropic
+  token_count: 3879
 ---
 
 # Why insertion and deletion in flat containers are slow: the price of moving one element
 
-[The previous article](03-why-lookup-is-fast.md) counted how many memory accesses one `find` makes; flat containers turn lookup into a cache-friendly binary search over one sorted contiguous array. That array layout is bought with insertion and deletion: put an element in the middle of the array and every element after it has to shift. [Why flat containers exist](02-why-flat-containers.md) mentioned this cost; the shifting experiment was saved for this article, and we lay it out in full here. The `noexcept_bench` and `bulk_insert` programs mentioned below are timing programs I wrote for the experiments; their names are the source file names, and the compiler commands are visible in the terminal transcripts.
+In [the previous article](03-why-lookup-is-fast.md), we counted how many memory accesses one `find` makes. A sorted contiguous array lets flat containers use cache-friendly binary search. We pay for that layout on insertion and deletion: put an element in the middle of the array and every element after it has to shift. We mentioned this cost in [Why flat containers exist](02-why-flat-containers.md) but saved the experiment for this article. Let's see exactly what moves.
 
 ## What a shift looks like: pinned down with addresses
 
@@ -81,11 +81,13 @@ key 4 的值地址变了: 0
 (1,10) (2,20) (3,30) (4,40)
 ```
 
-The array's first address didn't move, and `capacity` is 4, so inserting one element into three doesn't force a reallocation. But the value for key 4 still moved from `...68` to `...6c`, one `int` later. Key 3 belongs at index 2, so the element that was at index 2 and everything after it shift back one slot; that's what the linear cost looks like. The worst case is inserting at the very front: a new element goes into position 0 and the entire array has to move. cppreference's [`flat_map::insert` page](https://en.cppreference.com/w/cpp/container/flat_map/insert) states the complexity is linear in `size()`, and the [`erase` page](https://en.cppreference.com/w/cpp/container/flat_map/erase) is likewise usually linear. Here I stored only three elements, so one shift is four bytes. Store a million elements and insert at the front and it's a million shifts, while the same operation on `map` costs a logarithmic number of steps.
+The array's first address didn't move, and `capacity` is 4, so inserting one element into three doesn't force a reallocation. But the value for key 4 still moved from `...68` to `...6c`, one `int` later. Key 3 belongs at index 2, so the element that was at index 2 and everything after it shift back one slot; that's what the linear cost looks like. The worst case is inserting at the very front: a new element goes into position 0 and the entire array has to move. According to cppreference, `insert` takes time linear in `size()` <RefLink :id="1" preview="cppreference, std::flat_map::insert" />, and `erase` is typically linear too <RefLink :id="2" preview="cppreference, std::flat_map::erase" />. Here we stored only three elements, so shifting one value means moving four bytes. With a million elements, inserting at the front takes a million shifts. The same operation on `map` takes a logarithmic number of steps.
+
+<StructureTrace kind="shift" />
 
 ## Moving an int and moving a string take different amounts of work
 
-The elements in the experiment above are two `int`s, so the implementation shifts them byte by byte. When the element is a type that owns a resource, things change. The standard divides types into two kinds, and the criterion is `std::is_trivially_copyable`; let's just ask the compiler:
+The elements in the experiment above are two `int`s, so the implementation shifts them byte by byte. When the element is a type that owns a resource, things change. The standard divides types into two kinds, and the criterion is `std::is_trivially_copyable` <RefLink :id="3" preview="cppreference, std::is_trivially_copyable" />. Let's ask the compiler:
 
 <OnlineCompilerDemo
   title="Ask the compiler whether int and string are trivially copyable"
@@ -122,9 +124,9 @@ is_trivially_copyable_v<std::string>=0
 
 There's a point that's easy to miss here: with the same move construction, whether it's marked `noexcept` changes which path the implementation takes. When inserting into the middle of a vector, the standard library's general approach is to use a temporary space as a buffer and move the elements after the insertion point into it; the way it moves is tied to what the container expects the type to do about exceptions. If the type promises that moving won't throw, the implementation can safely move all the way; if a move might throw, then to preserve the strong exception guarantee (if the operation fails, the container has to go back to its state before the operation), the implementation has to copy instead or take some other slow path. When we write a `vector` of `std::string`, that gap is real.
 
-The flat container proposers made a discovery about this. Looking at section 2.5 of [P0429R0](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2016/p0429r0.pdf), it says that in the benchmarks an ordered vector holding a custom struct performed much better than one holding `vector<pair<int, int>>`; the apparent reason is that this custom type's special member functions don't throw (the original calls them "nothrow special functions"), and once every special member function was filled in and marked as throwing, the two versions performed the same. The proposers tested on MSVC 2015, Clang 3.8 with libc++, and g++ 4.8 with libstdc++, all compilers from 2015 and 2016.
+The proposal's author noticed something interesting here. In section 2.5 of P0429R0 <RefLink :id="4" preview="Zach Laine, A Standard flat_map, P0429R0, 2016" />, he reports that a sorted vector of custom structs performed much better in his benchmarks than a `vector<pair<int, int>>`. The apparent reason was that none of the custom type's special member functions could throw (he calls them “nothrow special functions”). Once he defined each of those functions explicitly and marked it as potentially throwing, the two versions performed the same. He tested with MSVC 2015, Clang 3.8 with libc++, and g++ 4.8 with libstdc++, all compilers from 2015 and 2016.
 
-I reproduced the experiment on this machine. Two sorted `vector`s, one holding `std::pair<int, int>` and one holding a custom `NothrowPair` whose constructor, copy, and move are all marked `noexcept`; each starts empty and gets 200,000 elements inserted in the same random order, timed with `<chrono>`, five runs:
+Let's repeat the experiment on this machine. We use two sorted `vector`s, one holding `std::pair<int, int>` and one holding a custom `NothrowPair` whose construction, copy, and move operations are all marked `noexcept`. Starting with both vectors empty, we insert 200,000 elements into each in the same random order. We time the insertions with `<chrono>` and run the test five times:
 
 ```terminal
 $ g++ -std=c++23 -O2 -o noexcept_bench noexcept_bench.cpp && ./noexcept_bench
@@ -186,7 +188,7 @@ When `map` inserts an element, the node is constructed outside the container and
 
 One-at-a-time insertion is slow, but often what we need to insert is a large batch; the proposers recorded an equation in P0429R0: inserting M elements into a map of size N one at a time is O(M·log(N+M)). If M is known, there's another route: append the M elements to the end of the array and re-sort the whole thing once, which is close to O(N), with the speed depending on the sorting implementation. The proposers go on to write that many users had long hoped Boost's `flat_map` would have such an interface.
 
-In C++23, the idea above maps to two things. One is the `std::sorted_unique` tag: hand it to a constructor or `insert` and you promise the container that the data is already sorted and has no duplicate keys, so the container skips sorting and deduplication and takes it as-is. The other is the `insert_range` member, the bulk-loading interface C++23 added to associative containers; the flat version takes a batch, appends it to the end of the underlying container, sorts that segment and merges it with the existing part, and saves the cost of shifting positions in the middle on every insertion. I timed it once: the same 10,000 elements, inserted one at a time with `emplace` versus `insert_range` with the `sorted_unique` tag, three runs each:
+In C++23, the idea above maps to two things. One is the `std::sorted_unique` tag: hand it to a constructor or `insert` and you promise the container that the data is already sorted and has no duplicate keys, so the container skips sorting and deduplication and takes it as-is. The other is `insert_range`, the member function C++23 added to associative containers for bulk insertion <RefLink :id="5" preview="cppreference, std::flat_set::insert_range" />. Flat containers append the batch to the underlying container, sort the new segment, then merge it with the existing one. This avoids shifting elements in the middle on every insertion. Let's insert the same 10,000 elements one at a time with `emplace` and in one batch with `insert_range` and the `sorted_unique` tag, three runs each:
 
 ```terminal
 $ g++ -std=c++23 -O2 -o bulk_insert bulk_insert.cpp && ./bulk_insert
@@ -199,7 +201,7 @@ All three runs are of the same order of magnitude; one-at-a-time insertion takes
 
 ## Once you hold a reference, treat one insertion as invalidation
 
-Shifting has another consequence unrelated to performance, which [Why flat containers exist](02-why-flat-containers.md) mentioned; I'll record it properly here. cppreference's [`insert` page](https://en.cppreference.com/w/cpp/container/flat_map/insert) says the iterator and reference invalidation rules match the underlying container, usually invalidating all iterators (including `end()`) and all references, while the [`erase` page](https://en.cppreference.com/w/cpp/container/flat_map/erase) says iterators and references at and after the point of deletion are invalidated. The address experiment above is physical evidence for this: the spot key 4's reference points to after insertion now holds other data. `map` doesn't have this problem because its elements live in their own nodes, and inserting other keys doesn't touch that node.
+As we saw in [Why flat containers exist](02-why-flat-containers.md), shifting elements also has a consequence unrelated to performance. According to cppreference's `insert` page <RefLink :id="1" preview="cppreference, std::flat_map::insert" />, the rules for invalidating iterators and references follow those of the underlying container. Typically, all iterators (including `end()`) and all references become invalid. The `erase` page <RefLink :id="2" preview="cppreference, std::flat_map::erase" /> says that erasure invalidates iterators and references at and after the point of erasure. We saw this in the address experiment above: after insertion, the old location of the value for key 4 held different data. In `map`, each element lives in its own node, so inserting a different key leaves that node alone.
 
 ::: warning
 Once we take a reference or iterator from a `flat_map`, if we insert an element in between, treat all of them as invalid. To change a value, change it immediately after finding it, or keep the key and `find` it again later. The same goes for deletion: after erasing, don't use any reference you held that points at the erased position or anything after it.
@@ -207,11 +209,46 @@ Once we take a reference or iterator from a `flat_map`, if we insert an element 
 
 So I'd suggest using flat containers where the data is built up first, then mainly queried and occasionally modified in batches. Next let's look at [How to use flat containers](05-four-flat-containers-usage.md); the declarations, tags, and batch interfaces of the four containers are all covered there.
 
-## References
-
-- [std::flat_map: cppreference](https://en.cppreference.com/w/cpp/container/flat_map), structure and underlying container description
-- [std::flat_map::insert: cppreference](https://en.cppreference.com/w/cpp/container/flat_map/insert), linear complexity and iterator/reference invalidation
-- [std::flat_map::erase: cppreference](https://en.cppreference.com/w/cpp/container/flat_map/erase), invalidation range at and after the erase point
-- [std::flat_set::insert_range: cppreference](https://en.cppreference.com/w/cpp/container/flat_set/insert_range), bulk append, sort, and merge description
-- [std::is_trivially_copyable: cppreference](https://en.cppreference.com/w/cpp/types/is_trivially_copyable), the criterion for trivially copyable
-- [P0429R0: A Standard flat_map, open-std](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2016/p0429r0.pdf), section 2.5's noexcept benchmark finding and section 3.1's nine Boost trade-offs come from this version
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::flat_map::insert"
+    publisher="cppreference.com"
+    chapter="Linear complexity and invalidation of iterators and references"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/insert"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::flat_map::erase"
+    publisher="cppreference.com"
+    chapter="Invalidation at and after the point of erasure"
+    url="https://en.cppreference.com/w/cpp/container/flat_map/erase"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::is_trivially_copyable"
+    publisher="cppreference.com"
+    chapter="Criteria for trivially copyable types"
+    url="https://en.cppreference.com/w/cpp/types/is_trivially_copyable"
+  />
+  <ReferenceItem
+    :id="4"
+    author="Zach Laine"
+    title="A Standard flat_map (P0429R0)"
+    publisher="WG21"
+    :year="2016"
+    chapter="Section 2.5 on noexcept benchmarks, section 3.1 on Boost's nine trade-offs, and the bulk insertion formula"
+    url="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2016/p0429r0.pdf"
+  />
+  <ReferenceItem
+    :id="5"
+    author="cppreference.com"
+    title="std::flat_set::insert_range"
+    publisher="cppreference.com"
+    chapter="How bulk insertion appends, sorts, and merges elements"
+    url="https://en.cppreference.com/w/cpp/container/flat_set/insert_range"
+  />
+</ReferenceCard>

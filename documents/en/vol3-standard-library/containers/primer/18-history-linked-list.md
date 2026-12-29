@@ -26,10 +26,10 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/18-history-linked-list.md
-  source_hash: 39b7c030958b4bcf5af485dd9bd7594eefb7276f9c65bc146a6cf48b063e44cf
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 3696
+  source_hash: 0ec631e73d2cf42dec4bfbc29a8d73669fdb4d45612685e4b474bcbf674e67d9
+  translated_at: '2026-12-29T06:35:06+00:00'
+  engine: anthropic
+  token_count: 2754
 ---
 
 # Linked Lists: List Processing from 1955 to 1956
@@ -87,6 +87,8 @@ ab unchanged: A B C
 
 Let's read the fence through. The first three lines make the list and take the head and the tail: taking the head of the list (A B) gives A, taking the tail leaves (B). The fourth line concatenates, attaching C to the tail of ab; one slip is rewritten and every other cell stays where it was. The last two lines are live specimens of the requirements P-954 set: the new list z has Z as its head, and its slip points directly at ab's first cell, with not one of the three cells of (A B C) copied — the two lists share them — and ab itself still traversable as before. The six lines of output walk through the two requirements, adding data and sharing data, written on paper in 1957.
 
+<StructureTrace kind="sharing" />
+
 ## The Naming Open Case
 
 There is one more gap to state plainly. RAND documents from the mid-1950s say lists and list structures throughout; Simon and Newell's letter also organizes memory with list structures, while today's term linked list became current only later. As for who first wrote the words linked list and in what year, none of the material the author checked gives a name and a year; here we treat it as an open case and make no claim. When you read someone insisting on an inventor of the term, you can ask for the source.
@@ -140,5 +142,3 @@ Looking back, IPL's list structure and today's `std::list` of nodes plus pointer
     url="https://cs.stackexchange.com/questions/108958/the-origin-of-list-data-structure"
   />
 </ReferenceCard>
-
-Of this article's five sources, the author read the 1984 letter, the P-954 report, and McCarthy's paper firsthand; the arXiv archaeology paper is a retelling; for Knuth's note the book was not even opened, only the Stack Exchange transcription was used. Every retelling is marked as such in the text. The origin of the term is recorded as an open case, without pretending to have an answer.

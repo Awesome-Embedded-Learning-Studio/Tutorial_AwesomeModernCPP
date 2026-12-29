@@ -15,30 +15,30 @@ reading_time_minutes: 22
 prerequisites:
   - "vol7 ch03 01: GDB and LLDB"
   - "vol7 ch03 02: Advanced Debugging"
-  - "vol7 ch00 04: CMakePresets.json — from old-style cmake -D to reproducible --preset"
+  - "vol7 ch00 04: CMakePresets.json — from the old cmake -D way to reproducible --preset builds"
 related:
   - "GDB and LLDB"
   - "Advanced Debugging"
   - "A C++ Project from Code to Delivery"
-translation:
-  source: documents/vol7-engineering/chapter03-debugging/03-profiling-basics.md
-  source_hash: bdfcf7d60c42ba1ebd15fc8e122206b88b3ff6760a28a292213c92bf4b657d93
-  translated_at: '2026-12-03T16:17:05+00:00'
-  engine: deepseek-flash
-  token_count: 4133
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol7-engineering/chapter03-debugging/03-profiling-basics.md
+  source_hash: c6bac13ef559913266f56df038d7abd239fa074302659ca63f5fdb7fe660662f
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 5647
 ---
 
 # Profiling Basics
 
 In the previous article, [Advanced Debugging][advanced], we had several ways to make a program stop: core keeps the memory from the moment it crashed, a watchpoint waits for some value to change, record writes down the path the program walked, thread stacks show who's holding the lock, and gdbserver splits the debugger and the program onto two computers. The common move in all of these is to stop the program and look at the state at that moment. That set of moves treats a program doing something wrong.
 
-## The program runs right, just slow
+## The program works, but it's slow
 
-But some programs get every line right, and are simply slow. Stop on a line and that line itself is fine; put down a breakpoint and, apart from pressing continue a few more times, you can't ask it anything. The second introductory article, [A C++ Project from Code to Delivery][intro-two], puts debugging and profiling on the same link: the program runs wrong, or it runs slow. The two previous articles, [GDB and LLDB][gdb] and [Advanced Debugging][advanced], handle the first half; this article takes the second.
+Some programs do exactly what they should, just too slowly. Wherever you stop, the line you're looking at is fine. All a breakpoint buys you is a few more chances to type `continue`. In the introduction, [A C++ Project from Code to Delivery][intro-two] grouped debugging and profiling together: a program might misbehave or it might run slowly. [GDB and LLDB][gdb] and [Advanced Debugging][advanced] covered the first case. Let's take on the second.
 
 Slow can't be guessed by eye. Where a piece of code actually spends its time and where it looks suspicious while we read it often don't line up. Change a version based on a guess, and you may have wasted the change and broken a spot that was right. Measured numbers are the basis for the next step. Using tools to measure where the time goes is called profiling, and that's what this article does. This is also where profiling differs most from debugging: debugging lets you see state, profiling lets you see time and events.
 

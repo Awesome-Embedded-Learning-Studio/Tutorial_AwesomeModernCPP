@@ -21,10 +21,10 @@ video_bilibili: https://www.bilibili.com/video/BV1ptCCBKEwW?p=2
 video_youtube: https://www.youtube.com/watch?v=zoYT7R94S3c
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/02-some-assembly-required/06-toolchain-and-project-design.md
-  source_hash: ade41385eba54cfde5631d63e0b3647824478e79072613f93cc02fad2b57448b
-  translated_at: '2026-12-03T14:27:18+00:00'
-  engine: glm-5.3-fence-fix
-  token_count: 13101
+  source_hash: 36d081cad013c172ed1637ce11b586c45302a33a1d6cc063368bf6f71143afbf
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 5893
   notes: '原文一处数字断言按文意译出：中文源「首先是头文件 math_utils.h，就声明一个函数」原文疑为「就声明两个函数」——紧随其后的代码块实际声明了 square 与 add_one 两个函数，故英文作 "a couple of functions"。'
 ---
 # The C++ Assembly Project: Compilers, Toolchains, and Those "Not in the Standard but Excellent" Libraries

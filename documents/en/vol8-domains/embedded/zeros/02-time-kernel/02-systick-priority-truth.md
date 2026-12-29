@@ -15,13 +15,13 @@ reading_time_minutes: 18
 prerequisites:
   - "Give the Kernel a Second: Part 1: Defining a Second"
 related:
-  - "Defining a Second: ticks, wrap-around arithmetic, and expiration queues"
+  - "The Right to Define a Second: Ticks, Wraparound Arithmetic, and Expiry Queues"
 translation:
   source: documents/vol8-domains/embedded/zeros/02-time-kernel/02-systick-priority-truth.md
-  source_hash: f8df9e4cadec6194b506e3716cb2e565da80a95629c370ff5633b859e2441412
-  translated_at: '2026-11-22T13:28:58+00:00'
-  engine: qwen3:14b
-  token_count: 9174
+  source_hash: 73981a9e8e14d129340f8a583c92e3cd5912ebc233c61f94ad752107a01add20
+  translated_at: '2026-12-29T06:41:29+00:00'
+  engine: anthropic
+  token_count: 2635
 ---
 # Critical Section Engine Swap: From CMSIS Macros to Inline Assembly
 
@@ -85,7 +85,7 @@ The structure is the same as the previous stop: the nested count is still there,
 
 ## Direct Write to Three Registers
 
-Let's continue with `time_kernel_cm3.cpp`. Before the commit, it looked like this:
+Let's look at `time_kernel_cm3.cpp`. Here's what it looked like before the change:
 
 ```cpp
 #include "ZerOS/arch/arm_cortex_m3/time_kernel_cm3.hpp"
@@ -105,7 +105,7 @@ extern "C" void SysTick_Handler() {
 }
 ```
 
-The trap is buried in these two lines. Let's take a look at `NVIC_SetPriority` and `SysTick_Config`, and the setup from the previous article is here. After the commit, the same function has been replaced with a direct write version. We'll split the new file into two parts for viewing, the first part being the declaration area for register addresses and bit constants:
+The problem we hinted at in the previous article lies in those two calls, `NVIC_SetPriority` and `SysTick_Config`. Let's look at each in turn. In the new version, the same function writes directly to the registers. We'll read the revised file in two parts, starting with the register addresses and bit constants:
 
 ```cpp
 #include "ZerOS/arch/arm_cortex_m3/time_kernel_cm3.hpp"

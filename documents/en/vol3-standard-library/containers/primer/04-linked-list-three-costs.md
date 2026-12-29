@@ -1,6 +1,6 @@
 ---
 title: "Three Costs: No Subscript, Cache, Pointer Overhead"
-description: "Part 4 of the data structures primer. A linked list buys insertion and deletion that only change pointers, and charges three costs: no subscript, so jumping to element #900,000 puts list more than four orders of magnitude behind vector; nodes scattered across the heap, so sequential traversal measures about 15x slower, the difference being the cache; and extra pointers every node carries, with a 4-byte int living in a 24-byte node. All four outputs are real runs on this machine, not retellings."
+description: "Part 4 of the data structures primer. Inserting and erasing by rewiring pointers comes at a cost. With no indexing, list takes over four orders of magnitude longer than vector to reach element #900,000. Nodes scattered across the heap make poor use of the cache, slowing sequential traversal by a factor of about 15 in our test. And each node carries extra pointers, so a 4-byte int occupies a 24-byte node."
 chapter: 7
 order: 4
 tags:
@@ -26,21 +26,21 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/04-linked-list-three-costs.md
-  source_hash: b583c02bfdc227f5adddd7071041a82df575884da884fd923bdf5c7348344299
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 2583
+  source_hash: ebb1c19ce194d44f1ac9aeb2f9d25ca13d5a1a91675afc97492b52eb63901ee6
+  translated_at: '2026-12-29T06:41:34+00:00'
+  engine: anthropic
+  token_count: 2198
 ---
 
 # Three Costs: No Subscript, Cache, Pointer Overhead
 
-At the end of the previous article we left one sentence: the list still has three costs of its own uncounted—no subscript, the cache penalty, and the extra pointer each node carries. The hundredfold gap in front-insertion timing compared only vector's expensive case with list's cheap case; to know the overall winner you have to lay out the other side too. In this article we'll count the three one by one, each backed by output from a real run, and when we're done you can look back and decide whether the linked list is worth it.
+At the end of the previous article, we still had three costs to consider: a list has no subscript operator, makes poor use of the cache, and stores extra pointers in each node. The hundredfold gap we saw in front insertion compared an expensive operation for vector with a cheap one for list. To judge the overall trade-off, we need to look at the other side, too. We'll go through the output for each of those costs in turn, then you can decide whether a linked list is worth it.
 
 ## No Subscript: Finding an Element Is Down to Asking the Way
 
-Why does vector's `v[900000]` arrive in one step? Because the slots are contiguous, the address has a formula: base address plus 900000 times the slot width, computed with pure arithmetic. The linked list's nodes are scattered across the heap; where node #900000 lives, no formula can compute. We can only start at `head` and follow the slips 900,000 steps; that is the only road. So `std::list` simply has no `operator[]`, and writing `L[5]` doesn't even compile. The interface isn't offered because an O(1)-subscript linked list is genuinely impossible; if it were offered, every use would still start from the head.
+Why can we get straight to `v[900000]` in a vector? Because the slots are contiguous, we can calculate the address: the base address plus 900000 times the slot width. A linked list's nodes are scattered across the heap. No formula tells us where node #900000 lives. We have to start at `head` and follow the slips for 900,000 steps. That's why `std::list` has no `operator[]`, and `L[5]` won't even compile <RefLink :id="1" preview="cppreference, std::list" />. A linked list can't offer O(1) indexing. Even if it provided that operator, we'd still have to walk from the head on every call.
 
-We ran the comparison for real: access element #900,000 100 times each, using `std::next` on the list side, the standard spelling of walking n steps along the chain (real run on this machine):
+Let's access element #900,000 a hundred times in each container. For the list, we'll use `std::next`, the standard way to walk n steps along the chain:
 
 ```text
 jump to elem #900000 x 100 tries | vector = 2 us | list = 164761 us
@@ -50,9 +50,11 @@ Let's read the numbers: for the same hundred jumps, list takes more than eighty 
 
 The previous article, [Insertion and Deletion Only Rewire Pointers](03-linked-list-insert-erase.md), left one caveat: the O(1) in linked-list insertion and deletion has “at a known position” as its subject, and finding the position is a separate matter. We've just put the timing numbers on the page, so the caveat has its measurement: position itself must be bought with O(n). The only positions you can jump to in one step are the two ends (`begin()` and `end()`); any position in between has to be walked to.
 
+<StructureTrace kind="access" />
+
 ## The Cache Hurdle: The Price of Being Scattered Across the Heap
 
-Sequential traversal is the linked list's most presentable job; let's count the second cost. Walking head to tail without a single detour, O(n), the same as vector—on the complexity table the two are even. But let's actually run it: each container holds 1,000,000 elements, summed head to tail, timed over 20 rounds (real run on this machine):
+For the second cost, let's give the linked list its best shot: sequential traversal. A single pass from head to tail takes O(n) time, just as it does for vector. On paper, that's a tie. Let's put 1,000,000 elements in each container and time 20 rounds of summing them from start to finish:
 
 ```text
 walk 1000000 elems x 20 rounds | vector = 2462 us | list = 37271 us | sink = 19999980000000
@@ -62,7 +64,7 @@ Same 1,000,000 elements, the same single pass, and list is about 15x slower. Sam
 
 A CPU does not fetch memory byte by byte; it moves whole cache lines (usually 64 bytes). Vector's 1,000,000 `int`s are packed into about 4 MB of contiguous memory: one cache miss brings 64 bytes into cache, all 16 `int`s are inside, and the next 15 accesses are all hits. And the access pattern is strictly increasing addresses; the hardware prefetcher recognizes the rhythm and brings later lines in early, so the data is already in place by the time the CPU actually needs it. Traversing a vector, we barely wait.
 
-How scattered the linked list's nodes live, the address list shows us directly. A `std::list` holding 8 elements, printing each element's address (real run on this machine):
+To see how far apart the nodes are, let's put 8 elements in a `std::list` and print each element's address:
 
 ```text
 list of 8, element addresses:
@@ -84,7 +86,7 @@ I'd like you to take one lesson away on its own: same complexity, different phys
 
 ## The Extra Pointers Every Node Carries
 
-The third cost is the most blunt, and it lands on memory. Nodes have to carry slips, and the slips themselves take up space. We measured two hand-written nodes and two standard containers: the doubly linked list's node is called `DNode`, the singly linked list's `SNode` (real run on x64 on this machine):
+The third cost is easy to measure: memory. Each node has to carry its slips, and those slips take up space. Let's measure two node types of our own and two standard containers. We'll call the doubly linked node `DNode` and the singly linked node `SNode`:
 
 ```text
 sizes: int=4 ptr=8 DNode=24 SNode=16 std::list<int>=16 std::forward_list<int>=8
@@ -94,14 +96,36 @@ Let's do the arithmetic with `DNode`: it's a doubly linked list node—the data 
 
 The good news is that the ratio thins out as elements grow. Storing `int`, the pointers take up most of the node; store a 1 KB struct and the pointers are only one and a half percent. So the claim that linked lists have big memory overhead needs a condition: dense scenes of small elements are the disaster zone, and those same scenes also eat the cache loss from the previous section—the two weak spots often show up together.
 
-The last two numbers in the output also deserve a look. The `std::list<int>` object itself is only 16 bytes: inside it are a pointer to the head node and an element count, while `next` and `prev` live in the heap nodes, so it's quite slim. `std::forward_list<int>` saves more, a single pointer at 8 bytes. But the singly linked list saves harder still: it doesn't even provide `size()`. To count its own elements it can only walk the whole chain, O(n), so the standard simply withholds the interface. Savings this deep change even the API—we've counted what the linked list pays for its structure down to the edge.
+Take a look at the last two numbers in the output. The `std::list<int>` object itself occupies just 16 bytes: a pointer to the head node and an element count <RefLink :id="2" preview="Microsoft STL Team, stl/inc/list in microsoft/STL" />. The `next` and `prev` pointers live in the nodes on the heap. `std::forward_list<int>` is even smaller, just one 8-byte pointer. The singly linked list goes so far as to omit `size()`. Counting its elements would require an O(n) walk through the entire list, so the standard leaves that function out <RefLink :id="3" preview="cppreference, std::forward_list" />. We've now traced the cost of the linked list's layout all the way to its public interface.
 
 With the three costs counted, we look back at the linked list's most valuable property: a node lives at the same address from birth to death. No subscript, cache loss, and extra pointers buy you never moving house, so pointers, references, and iterators to a node aren't invalidated by other insertions and deletions. What never moving house really means is what the next article shows with the post-erase address experiment and `splice`; see [Address Stability and splice](05-stable-address-and-splice.md).
 
-## References
+For the full comparison from the contiguous-storage side, see [Deep Dive into vector: Three Pointers, Reallocation, and Iterator Invalidation](../03-vector-deep-dive.md) in this volume.
 
-- [cppreference: std::list](https://en.cppreference.com/w/cpp/container/list): the interface note explaining there is no `operator[]`, and the complexity guarantees
-- [cppreference: std::forward_list](https://en.cppreference.com/w/cpp/container/forward_list): the singly linked list, and the design note on the absence of `size()`
-- [MSVC STL's list source](https://github.com/microsoft/STL/blob/main/stl/inc/list): the two members `_Myhead` (pointer to the head node) and `_Mysize` (element count)
-- In this volume: [Insertion and Deletion Only Rewire Pointers](03-linked-list-insert-erase.md) — the front-insertion timing and the known-position caveat that this article picks up
-- In this volume: [Deep Dive into vector: Three Pointers, Reallocation, and Iterator Invalidation](../03-vector-deep-dive.md) — the full comparison from the contiguous-storage side
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::list"
+    publisher="cppreference.com"
+    chapter="The interface without operator[] and the complexity guarantees"
+    url="https://en.cppreference.com/w/cpp/container/list"
+  />
+  <ReferenceItem
+    :id="2"
+    author="Microsoft STL Team"
+    title="_Myhead and _Mysize in the list header"
+    publisher="microsoft/STL repository"
+    :year="2026"
+    chapter="The _Myhead (pointer to the head node) and _Mysize (element count) members on the main branch"
+    url="https://github.com/microsoft/STL/blob/main/stl/inc/list"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::forward_list"
+    publisher="cppreference.com"
+    chapter="The singly linked list and the rationale for omitting size()"
+    url="https://en.cppreference.com/w/cpp/container/forward_list"
+  />
+</ReferenceCard>

@@ -1,6 +1,6 @@
 ---
 title: "Interrupts Only Send Notes: Ring Buffers, Worker Threads, and Bottom-Half Delay"
-description: "We disassemble 3570f27(feat: message queue and worker thread): the fixed-capacity ring buffer has its capacity set to a power of two at compile time, the modulo operation for finding empty slots is replaced with a bitwise AND, a counting semaphore acts as a signal for data availability, and the worker thread is connected to the queue along with the task control block, without using a single heap memory. The ISR only sends and never sleeps, while the worker's heavy work can sleep for 200ms, which is the entire meaning of bottom-half delay. I ran seven host test cases in the /tmp copy, all 54 assertions passed, and I injected a character 'd' into USART1 in Renode, watching the worker report 'got the job', sleep for 200ms, and then report 'job done'. During its sleep, A prints once per second and B prints every 700ms, both printing as usual."
+description: "We fix the ring buffer capacity at a power of two at compile time, so a bitwise AND replaces modulo when we look for a free slot. A counting semaphore signals that data is available. The worker thread, its queue and its task control block need no heap allocation. The ISR only posts and never sleeps, while the worker can sleep for 200 ms on the job. That's the point of deferring the bottom half. All 54 assertions in seven host tests pass. Inject d into USART1 in Renode and the worker prints 'got the job', sleeps for 200 ms, then prints 'job done'. Meanwhile A keeps printing once a second and B every 700 ms."
 chapter: 5
 order: 2
 tags:
@@ -27,16 +27,16 @@ current_status:
   icon: 📮
 translation:
   source: documents/vol8-domains/embedded/zeros/05-context-economics/02-msg-queue-and-worker.md
-  source_hash: af84a5dca807f6c0b3e3ca4eb3919568ae0cea73dc73e282df8b6db4bde9a270
-  translated_at: '2026-11-22T13:45:28+00:00'
-  engine: qwen3:14b
-  token_count: 16038
+  source_hash: 7726d9d90f2d3dd9bdbf4ce28b94b716d406dbacc6a4cd92199ce6e1664f740e
+  translated_at: '2026-12-29T06:40:51+00:00'
+  engine: anthropic
+  token_count: 4636
 ---
 # Interrupts Only Send Notes: Ring Buffers, Worker Threads, and Bottom-Half Delay
 
 After wrapping up the previous station, the byte-receiving chain in the demo was a version we had verified as working: the USART1 interrupt receives a byte, stores it in a global `char`, and sends a semaphore to wake up the sleeping task. However, if you take another look, you'll notice an awkward fact hidden in the skeleton: the mailbox has only one slot. The byte is stored by the interrupt, and the retrieval is done by the task. Both contexts share the same `char`. If you type two keys in a row, the second byte will overwrite the first one that hasn't been retrieved yet, silently, without even giving an error.
 
-`3570f27` ends this awkward situation. Its subject is "feat: message queue and worker thread", and in one go, it submitted 7 files, adding 365 lines. From this commit, the message queue and worker thread entered the kernel. The sister article "The Last Will of the Chip" deals with the other side of the context, explaining how the chip leaves a will in the HardFault context. We won't touch that content in this article, but we'll use its title to point the way. The only question we want to answer in this article is: **Which context is the code currently running in?** What can and cannot be done in the interrupt, and how can the things that cannot be done be passed on, and to whom? After disassembling the diff of `3570f27`, the answer is on the table.
+We add a message queue and a worker thread to the kernel so the next byte no longer overwrites the previous one in a single slot. Our companion article "The Last Will of the Chip" looks at a different context: how a chip leaves a report when it hits a HardFault. We'll leave that topic there. Here we're asking one question: **Which context is the code currently running in?** What can we do in an interrupt? If a job can't run there, how do we pass it on, and who takes it? We'll see the answers in the implementation.
 
 ## The Suffering of a Single Slot, Let's Count from the Beginning
 
@@ -50,7 +50,7 @@ char g_rx_byte = 0;
 
 The semaphore's job is to wake people up, and the critical section protects the byte inside. The `char` itself is the entire mailbox. Let's count the task's posture: it `acquire`s the semaphore and sleeps, the byte comes, the interrupt puts in a unit, and it wakes up, locks the critical section, and copies the byte away. Have you noticed? The semaphore's count and the mailbox's slot are two separate things: the semaphore faithfully records how many bytes have arrived, but the mailbox only provides one slot. If two bytes arrive in quick succession, the count climbs to 2, and the task wakes up twice, but the two times it retrieves are the same slot's content. Let's go through the two times: the first retrieval gets the later byte, and the second retrieval still gets it, because the slot was already overwritten. The semaphore didn't make a mistake, it's the mailbox that can't hold it.
 
-The new code merges both sides into the same thing. Let's look at the `3570f27` demo mailbox:
+The new code combines the two into a single object. Here's the mailbox in the new demo:
 
 ```cpp
 // the RX mailbox: a real queue now — a burst of bytes survives intact,
@@ -64,7 +64,7 @@ It has a total of 16 slots, each byte occupies its own slot, and no one can over
 
 The mailbox has expanded from one slot to sixteen, and the problem of arranging the slots has followed. Following the naive array arrangement, every time a byte is taken from the head, the elements behind it are shifted forward one slot. The cost of taking one and shifting one is a normal expense on the serial port path where bytes are coming in continuously. The ring arrangement connects the beginning and end of the array, and the used slots are reused after a full rotation. The elements left in the slots remain untouched from head to tail, and the return to the beginning is achieved through simple arithmetic.
 
-The queue in `3570f27` uses the ring arrangement. Its real home is in `include/ZerOS/kernel/sync/msg_queue.hpp`. Let's take a look at its skeleton:
+ZerOS uses a ring buffer for its queue. Here's the outline from `include/ZerOS/kernel/sync/msg_queue.hpp`:
 
 ```cpp
 // messages cross the ring by memcpy
@@ -104,7 +104,7 @@ The write and read operations are short, let's look at them one by one:
     }
 ```
 
-`post` grabs the critical section right away, and we've seen this technique in previous stations. As long as a function is potentially called by an interrupt, shared state must be accessed with interrupts disabled. The check for being full is `count_ == capacity`, and if it's full, it returns `QueueError::Full` directly, not writing a single byte, and not moving any old data. This is called full rejection: the queue is full, and the new one is rejected, never silently overwriting. `Capacity` is set to a power of two by the compile-time assertion, so the lower bits of `capacity - 1` are all 1, and after a bitwise AND, `(head_ + count_)`老实ly wraps back to the beginning of the array, and modulo is downgraded to an `and` instruction. After writing, `count_` increases by one, and then it's `semaphore.release()`'s turn to appear. The comment's line "the unit is handed out only AFTER the data landed" explains the order: the unit is only handed out after the data has landed. If it were the other way around, the awakened person would grab the queue and find old data that hasn't been written in yet. We've had a loss from the order in the previous article on missed wakeups, and the warehouse hasn't had that loss again.
+`post` grabs the critical section right away, and we've seen this technique in previous stations. As long as a function is potentially called by an interrupt, shared state must be accessed with interrupts disabled. The check for being full is `count_ == capacity`, and if it's full, it returns `QueueError::Full` directly, not writing a single byte, and not moving any old data. This is called full rejection: the queue is full, and the new one is rejected, never silently overwriting. `Capacity` is set to a power of two by the compile-time assertion, so the lower bits of `capacity - 1` are all 1, and after a bitwise AND, `(head_ + count_)` wraps back to the beginning of the array, and modulo is downgraded to an `and` instruction. After writing, `count_` increases by one, and then it's `semaphore.release()`'s turn to appear. The comment's line "the unit is handed out only AFTER the data landed" explains the order: the unit is only handed out after the data has landed. If it were the other way around, the awakened person would grab the queue and find old data that hasn't been written in yet. We've had a loss from the order in the previous article on missed wakeups, and the warehouse hasn't had that loss again.
 
 The read side is even shorter, let's see:
 
@@ -339,9 +339,7 @@ The remaining four test cases, the clean timeout of the empty queue without slee
 
 ## Acceptance
 
-Let's summarize the verifiable facts of this article, and I'll truthfully report how I verified each one.
-
-I exported the repository to a copy in /tmp (the ZerOS under third_party is a gitfile working tree, I used `git archive 3570f27` to export the tree of that commit as is, and also copied the real STM32CubeF1 into the copy's third_party, it's just a reference text in the repository, and it's empty in the archive), the host side configured the test build according to the README:
+On the host, configure the test build as described in the README:
 
 ```shell
 cmake -B build-host -DZEROS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
@@ -363,7 +361,7 @@ All eleven tests passed, let's take a look at the queue's scorecard:
 All tests passed (54 assertions in 7 test cases)
 ```
 
-The seven test cases, the number of 54 assertions, match what we've looked at one by one above, this line is the acceptance written by the commit itself, I didn't move a single assertion.
+Those seven cases and 54 assertions match the tests we went through above.
 
 On the board side, I used the cross toolchain (arm-none-eabi-g++ 16.2.0) to compile the firmware, and the size is real:
 
@@ -394,4 +392,4 @@ You can see the column of virt, all the acceptance facts we want are in there: `
 
 ## Next Article
 
-The queue can now hold things, and the worker can do the work, but `heavy_job` is an immediate execution. What if we only want to be reminded after 300ms? It would be too extravagant to raise a task and allocate a whole stack just for that reminder. Our next article is "Waiting 300ms Without Raising a Task: Software Timers and fn+void* Hard Currency", disassembling the commit `766c462`, we'll see how software timers use callbacks to remove waiting from tasks, and why `base::Callback` (fn plus `void*`) is hard currency in the bare-metal world. See you there.
+We can queue work and the worker can run it, but `heavy_job` runs right away. What if all we want is a reminder in 300 ms? Spawning a task and allocating an entire stack just for that reminder would be expensive. In the next article, "`Wait 300ms Without Spawning a Task: Software Timers and fn+void* Hard Currency`," we'll see how software timers use callbacks to take the waiting out of tasks and why `base::Callback` (fn plus `void*`) is hard currency in the bare-metal world. See you there.

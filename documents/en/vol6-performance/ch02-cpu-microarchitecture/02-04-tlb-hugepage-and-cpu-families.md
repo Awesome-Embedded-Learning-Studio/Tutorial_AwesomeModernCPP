@@ -26,10 +26,10 @@ tags:
 title: 'TLB, huge pages, and a microarchitecture cheat sheet across CPU families'
 translation:
   source: documents/vol6-performance/ch02-cpu-microarchitecture/02-04-tlb-hugepage-and-cpu-families.md
-  source_hash: b1823377a05f909c3179a3ea86ef945ada77c05432c537e3e906d07391408620
-  translated_at: '2026-11-22T16:43:35+00:00'
-  engine: glm-5.3-refresh
-  token_count: 5554
+  source_hash: 9aa993368dc3e115b6af2752eab22d169de368f91b4e22950b0438a2d1f445a1
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 2699
 ---
 # TLB, huge pages, and a microarchitecture cheat sheet across CPU families
 

@@ -1,6 +1,6 @@
 ---
 title: "Heap: A Complete Binary Tree in an Array"
-description: "Part 15 of the data structures primer. The last two tree articles kept the whole tree ordered; a heap narrows the order down to one thing, the largest element is always at the root, and the remaining elements are not sorted among themselves. This article goes from the constraint that a parent is not smaller than its children to array index arithmetic (left child 2i+1, right child 2i+2, parent (i−1)/2), walks through insertion and removal with ten-line sift-up and sift-down routines, and then measures heap building with a counting comparator: on the same ascending input, std::make_heap and repeated push_heap differ by a factor of ten in comparison count; on descending input, repeated insertion actually costs less; and make_heap is always linear. All output comes from a real local run of g++ 16.2.1, not a retelling."
+description: "Part 15 of the data structures primer. The trees in the last two articles maintain a total order. A heap keeps the largest element at the root without sorting the rest. We start with the rule that a parent is at least as large as its children, work out the array indices (left child 2i+1, right child 2i+2, parent (i−1)/2), and implement insertion and removal with about ten lines each for sifting up and down. We then count comparisons while building a heap. On the same ascending input, std::make_heap and repeated push_heap calls differ by a factor of ten. On descending input, repeated insertion actually takes fewer comparisons, while make_heap stays linear throughout."
 chapter: 7
 order: 15
 tags:
@@ -17,26 +17,26 @@ prerequisites:
   - "Binary Search Trees: Why Order Has to Live on a Tree"
   - "Dynamic Arrays: A Block of Memory That Moves House"
 related:
-  - "How to Choose: One Table to Finish"
+  - "How to Choose: Wrapping Up with One Table"
   - 'Container Adapters: How stack, queue, and priority_queue Are "Wrapped"'
 cpp_standard: [11]
-translation:
-  source: documents/vol3-standard-library/containers/primer/15-heap.md
-  source_hash: 16940c7d9d30e98baacf04dd6b8bced64ad265f6b8cbf9b744d987f336ef808b
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 3501
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol3-standard-library/containers/primer/15-heap.md
+  source_hash: 4392b1d71f7583e9ebf994defde5ea0f8c81348d22ac2a05415a9277b2beb7bd
+  translated_at: '2026-12-29T06:41:17+00:00'
+  engine: anthropic
+  token_count: 3382
 ---
 
 # Heap: A Complete Binary Tree in an Array
 
 The previous article, [Red-Black Tree: Five Properties](14-red-black-tree.md), finished with how color keeps a tree within twice logarithmic height; color and height alike are about ordering the whole tree. Look back at the jobs in front of you and quite a few never need a total order. Task scheduling always takes the task that is currently most urgent, a leaderboard always takes the current highest score, and Top-K always takes the first few; the answer always lands on the same position, the maximum. To fetch it you'd maintain a whole ordered tree, searching for a position on insertion and filling the gap on deletion, spending effort on an order you don't use.
 
-I think of a heap as a tree that only subtracts. It narrows the scope of the ordering down to one thing: the largest element is always at the root, and the heap doesn't care at all how the remaining elements compare among themselves. For its shape it chooses a complete binary tree, filled level by level from left to right, which fits straight into an array without a single pointer. The full program is `code/examples/vol3/primer_15_heap.cpp`; it ran on this machine with g++ 16.2.1 and `-std=c++23 -O2`, all three experiments in one program, and the output as a whole is below. We'll walk through it section by section.
+We can think of a heap as a tree stripped down to one job: keep the largest element at the root without sorting the rest. Its shape is a complete binary tree, filled level by level from left to right, so it fits straight into an array without a single pointer. The full program at `code/examples/vol3/primer_15_heap.cpp` combines all three experiments. Here's the complete output. We'll walk through it section by section.
 
 ```terminal
 $ g++ -std=c++23 -O2 -Wall code/examples/vol3/primer_15_heap.cpp -o /tmp/primer_15_heap && /tmp/primer_15_heap
@@ -83,9 +83,9 @@ Let's state the constraint as briefly as possible: in a max-heap every node is a
 
 A complete binary tree is the most disciplined shape there is. The level above is full before the next one gets new nodes, and nodes are only added from left to right. Number the nodes in level order starting at 0; once the numbering is fixed, family relations become arithmetic: the left child of index i is 2i+1, the right child is 2i+2, and the parent is (i−1)/2. Experiment 1 in the terminal builds a heap from the eight-element `{3,1,4,1,5,9,2,6}`, then lays the array out as a tree by level, checks the constraint pair by pair, and prints each index's relatives; let's draw a diagram from that output.
 
-![An eight-slot array and its three-level tree, with dashed lines linking each index to the same circle in the tree](./asset/15-heap/array-as-tree.drawio)
+![An eight-slot array represents a four-level complete binary tree. Index 7 is the left child of index 3.](./asset/15-heap/array-as-tree.drawio)
 
-The line in the output, "父亲不小于孩子：全部通过", was computed pair by pair by the program. We checked the printed parent and child indices of every index against the formulas, and every one matched. Contiguous storage plus fixed formulas means finding any relative is one multiply and one add. A linked list has to follow pointers to find an element, the way it works in [Insertion and Deletion Only Rewire Pointers](03-linked-list-insert-erase.md); the array version skips even that.
+The program checks every parent-child pair before reporting that all parents are at least as large as their children. Compare the parent and child indices it prints with the formulas. They match at every position. With contiguous storage and fixed formulas, finding a relative takes just a multiply and an add. A linked list has to follow pointers to find an element, as we saw in [Insertion and Deletion Only Rewire Pointers](03-linked-list-insert-erase.md). The array version skips that step.
 
 ## Sifting up and sifting down: both walk the height of the tree
 
@@ -121,19 +121,21 @@ Experiment 2 in the terminal runs each operation once; follow along in the outpu
 
 ![Inserting 10, swapping all the way up (left); removing, with the 1 at the end moved to the root and then sifted down (right)](./asset/15-heap/up-and-down.drawio)
 
+<StructureTrace kind="heap" />
+
 ## Building a heap: all at once versus one insertion at a time
 
 We won't guess how many comparisons building a heap takes; we'll measure with a counting comparator. For the same ascending batch from 1 to 100000, one copy is built in one go with `std::make_heap`, another is inserted one at a time with `push_heap`, and the two counts in the terminal differ by a factor of ten. Descending input is more interesting: one-at-a-time insertion costs only a fraction of the ascending case, and the reason lies in the input itself. A descending array is already a valid max-heap, every new element is the current smallest, and inserting it can't even take one sift-up step. `make_heap` is indifferent to the input's disposition; it measures as linear on both orders. The cost of one-at-a-time insertion depends on what the input looks like, so if your maximum-fetching task starts from a batch of data you already have, building in one go is far cheaper.
 
-cppreference's `std::make_heap` page says it "Constructs a heap out of the target range [first, last)", and the complexity line is "At most 3N comparisons using operator<", where N = std::distance(first, last). 3N is an upper bound; the comparison counts we measured are far below it, so the linear bound is concrete. The `std::push_heap` page writes "Inserts the element at the position last - 1 into the heap [first, last - 1)" with complexity "At most log(N) comparisons"; inserting N times at an upper bound of log N each gives an N log N shape that always matches the measured gap. The `std::pop_heap` page describes removal by swapping the root and the end: it writes "Removes the first element from the non-empty heap … by swapping the value at first and the value at last - 1", and after the swap "The heap after the removal will be [first, last - 1)", with complexity "At most 2log(N) comparisons", matching the number of sift-down steps in the handwritten version. All three algorithms live in `<algorithm>`, entered the standard in C++98, and this article uses them as C++11.
+The cppreference page for `std::make_heap` <RefLink :id="1" preview="cppreference, std::make_heap" /> says it “Constructs a heap out of the target range [first, last)” and gives the complexity as “At most 3N comparisons using operator<”, where N = std::distance(first, last). Our comparison counts fall well below that linear upper bound of 3N. For `std::push_heap` <RefLink :id="2" preview="cppreference, std::push_heap" />, the description is “Inserts the element at the position last - 1 into the heap [first, last - 1)” with “At most log(N) comparisons”. With N insertions at a cost of at most log N each, the N log N pattern fits the gap we measured. The `std::pop_heap` page <RefLink :id="3" preview="cppreference, std::pop_heap" /> describes swapping the root with the last element: “Removes the first element from the non-empty heap … by swapping the value at first and the value at last - 1”. After the swap, “The heap after the removal will be [first, last - 1)”. The bound of “At most 2log(N) comparisons” matches the steps in our hand-written sift-down. All three algorithms live in `<algorithm>` and have been in the standard since C++98. We're using them as of C++11 here.
 
 ## priority_queue is these operations wrapped in a shell
 
-The standard library wraps exactly the actions above into a container. cppreference's `std::priority_queue` page calls it a container adaptor that offers constant-time lookup of the largest element at the price of logarithmic insertion and removal, with the template parameter defaulting to `Container = std::vector<T>` and the comparator to `std::less`. The member function descriptions land directly on the heap algorithms: the equivalent call for push is `c.push_back(value); std::push_heap(c.begin(), c.end(), comp);`, and for pop it is `std::pop_heap(c.begin(), c.end(), comp); c.pop_back();`. When you call its push and pop, what runs underneath is the handwritten sift-up and sift-down above. Usage details, how to change the underlying container, and the push_range added in C++23 are covered in this volume's [Container Adapters: How stack, queue, and priority_queue Are "Wrapped"](../09-container-adapters.md); this article only touches on them.
+The standard library wraps these operations in a container adaptor. As cppreference explains, `std::priority_queue` <RefLink :id="4" preview="cppreference, std::priority_queue" /> gives us constant-time access to the largest element at the cost of logarithmic insertion and removal. The defaults are `Container = std::vector<T>` and `std::less` for the comparator. The member functions map directly to the heap algorithms: `push` is equivalent to `c.push_back(value); std::push_heap(c.begin(), c.end(), comp);`, and `pop` to `std::pop_heap(c.begin(), c.end(), comp); c.pop_back();`. Calling `push` and `pop` puts the same sift-up and sift-down operations we just wrote to work. For usage details, how to change the underlying container, and `push_range` added in C++23, see [Container Adapters: stack, queue, and priority_queue](../09-container-adapters.md) in this volume.
 
 To flatten a heap into an ascending sequence, `<algorithm>` also has `std::sort_heap`, and the name is the answer. Behind it is heap sort; the 1964 Williams paper, and where all this came from, is covered in [Heap: Williams and Floyd's 1964](23-history-heap.md). Variants such as leftist heaps, binomial heaps, and Fibonacci heaps are out of scope here.
 
-You can run this article's three experiments yourself online; all three are in the same program, and the terminal output above is exactly what it prints. The two comparison-count lines in experiment 3 deserve a second look.
+You can run all three experiments online in a single program. Take a close look at the two lines of comparison counts in experiment 3.
 
 <OnlineCompilerDemo
   title="Three heap experiments: array as tree, sift up and down, heap-building comparison counts"
@@ -144,13 +146,39 @@ You can run this article's three experiments yourself online; all three are in t
 
 ## What comes next
 
-By now arrays, linked lists, stacks and queues, ring buffers, deque, hash tables, search trees, red-black trees, and heaps have all shown up, each handling its own job. Which one to pick depends on what your queries look like; the next article in this series, [How to Choose: One Table to Finish](16-how-to-choose.md), lines them all up in one table so you can judge against the scenario.
+We've now seen arrays, linked lists, stacks and queues, ring buffers, deque, hash tables, search trees, red-black trees, and heaps. Each has its own job. Which one to pick depends on the queries you need to run. In [How to Choose: Wrapping Up with One Table](16-how-to-choose.md), we'll put the structures side by side and work through some examples.
 
-## Reference resources
-
-- [cppreference: std::make_heap](https://en.cppreference.com/w/cpp/algorithm/make_heap): the page says "Constructs a heap out of the target range [first, last)", complexity "At most 3N comparisons using operator<"
-- [cppreference: std::push_heap](https://en.cppreference.com/w/cpp/algorithm/push_heap): the page says "Inserts the element at the position last - 1 into the heap [first, last - 1)", complexity "At most log(N) comparisons"
-- [cppreference: std::pop_heap](https://en.cppreference.com/w/cpp/algorithm/pop_heap): the page's description of swapping the root and sifting down, complexity "At most 2log(N) comparisons"
-- [cppreference: std::priority_queue](https://en.cppreference.com/w/cpp/container/priority_queue): container adaptor; constant-time access to the largest element, logarithmic insertion and removal; default underlying container `std::vector`; the equivalent push and pop calls land on push_heap and pop_heap
-- This article's online example: `code/examples/vol3/primer_15_heap.cpp`, with all three experiments in one program and output matching the terminal block above word for word
-- The previous article in this series, [Red-Black Tree: Five Properties](14-red-black-tree.md): the full-tree ordering approach is covered there
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::make_heap"
+    publisher="cppreference.com"
+    chapter="“Constructs a heap out of the target range [first, last)”. Complexity: “At most 3N comparisons using operator<”."
+    url="https://en.cppreference.com/w/cpp/algorithm/make_heap"
+  />
+  <ReferenceItem
+    :id="2"
+    author="cppreference.com"
+    title="std::push_heap"
+    publisher="cppreference.com"
+    chapter="“Inserts the element at the position last - 1 into the heap [first, last - 1)”. Complexity: “At most log(N) comparisons”."
+    url="https://en.cppreference.com/w/cpp/algorithm/push_heap"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="std::pop_heap"
+    publisher="cppreference.com"
+    chapter="Description of swapping the root and sifting down. Complexity: “At most 2log(N) comparisons”."
+    url="https://en.cppreference.com/w/cpp/algorithm/pop_heap"
+  />
+  <ReferenceItem
+    :id="4"
+    author="cppreference.com"
+    title="std::priority_queue"
+    publisher="cppreference.com"
+    chapter="A container adaptor with constant-time access to the largest element and logarithmic insertion and removal. The default underlying container is std::vector. The equivalent operations for push and pop use push_heap and pop_heap."
+    url="https://en.cppreference.com/w/cpp/container/priority_queue"
+  />
+</ReferenceCard>

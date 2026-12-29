@@ -7,6 +7,7 @@ import {
 import { join, resolve, relative, basename, dirname, extname } from 'path'
 import { createRequire } from 'module'
 import { hashBuildInputs, hashVolumeInputs } from './build-cache'
+import { mirroredAssets } from '../site/.vitepress/config/mirror-assets'
 import { isTodoDraft } from '../site/.vitepress/config/todo-drafts'
 const require = createRequire(import.meta.url)
 
@@ -114,10 +115,6 @@ function countMdFiles(dir: string): number {
   return count
 }
 
-// 图片类资产扩展名:en 正文以卷内相对路径引图,但资产往往只存在中文侧
-// (含音视频:HTML <video>/<audio> 标签的相对 src 也走同样的回拷路径)
-const ASSET_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.bmp', '.ico', '.drawio', '.mp4', '.webm', '.mov', '.mp3', '.wav', '.ogg'])
-
 /**
  * 把中文卷目录下的图片资产回拷进 en 暂存树(en 侧已有同名文件则跳过)。
  * compilation 卷的 compilation-linking-2-reuse-concept 整目录回拷是更早的特例,
@@ -130,7 +127,7 @@ function copyZhAssets(srcDir: string, enDestRoot: string): void {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const full = join(dir, e.name)
       if (e.isDirectory()) walk(full)
-      else if (ASSET_EXTENSIONS.has(extname(e.name).toLowerCase())) {
+      else if (mirroredAssets.has(extname(e.name).toLowerCase())) {
         const dest = join(enDestRoot, relative(zhRoot, full))
         if (existsSync(dest)) continue
         mkdirSync(dirname(dest), { recursive: true })
@@ -176,17 +173,18 @@ const LEGACY_DIR_RENAMES: Array<{ vol: string; old: string; now: string }> = [
 ]
 
 function redirectPageHtml(target: string): string {
+  const en = target.includes('/en/')
   return [
     '<!DOCTYPE html>',
-    '<html lang="zh-CN">',
+    `<html lang="${en ? 'en' : 'zh-CN'}">`,
     '<head>',
     '<meta charset="utf-8">',
     `<meta http-equiv="refresh" content="0;url=${target}">`,
     `<link rel="canonical" href="${target}">`,
-    '<title>页面已迁移</title>',
+    `<title>${en ? 'Page moved' : '页面已迁移'}</title>`,
     '</head>',
     '<body>',
-    `<p>该页面已迁移，正在跳转到 <a href="${target}">${target}</a>。</p>`,
+    `<p>${en ? 'This page has moved. Redirecting to' : '该页面已迁移，正在跳转到'} <a href="${target}">${target}</a>${en ? '.' : '。'}</p>`,
     '</body>',
     '</html>',
   ].join('\n')
@@ -194,6 +192,14 @@ function redirectPageHtml(target: string): string {
 
 function writeLegacyRedirects(distDir: string): void {
   const base = '/Tutorial_AwesomeModernCPP/'
+  // The linked-list primer became four lessons. Keep bookmarks pointing at
+  // the beginning of the sequence, not a second, obsolete chapter 02.
+  for (const lang of ['', 'en/']) {
+    const primer = `${lang}vol3-standard-library/containers/primer/`
+    if (existsSync(join(distDir, primer, '02-node-and-pointer.html'))) {
+      writeFileSync(join(distDir, primer, '02-linked-list.html'), redirectPageHtml(`${base}${primer}02-node-and-pointer`))
+    }
+  }
   for (const { vol, old, now } of LEGACY_DIR_RENAMES) {
     for (const lang of ['', 'en/'] as const) {
       const srcDir = join(DOCUMENTS, lang, vol, now)
@@ -220,9 +226,7 @@ function generateVolumeConfig(vol: Volume, lang: 'zh' | 'en', absSiteDir: string
   const outDirName = lang === 'en' ? `${vol.name}-en` : vol.name
   const relOut = relative(absSiteDir, join(BUILD_TMP, 'output', outDirName))
   const prefix = lang === 'en' ? `/en${vol.urlPrefix}` : vol.urlPrefix
-  const locale = lang === 'en'
-    ? `locales: { root: { label: 'English', lang: 'en-US', title: 'Modern C++ Tutorial', description: 'A systematic modern C++ tutorial' } },`
-    : `locales: { root: { label: '中文', lang: 'zh-CN', title: '现代 C++ 教程', description: '系统化的现代 C++ 教程' } },`
+  const sidebarDir = lang === 'en' ? `en/${vol.srcDir}` : vol.srcDir
   const vpDir = join(absSiteDir, '.vitepress')
   const relShared = relative(vpDir, join(MAIN_VP, 'config', 'shared')).replace(/\\/g, '/')
   const relSidebar = relative(vpDir, join(MAIN_VP, 'config', 'sidebar')).replace(/\\/g, '/')
@@ -232,7 +236,7 @@ function generateVolumeConfig(vol: Volume, lang: 'zh' | 'en', absSiteDir: string
 
   return `import { defineConfig } from 'vitepress'
 import withDrawio from '@dhlx/vitepress-plugin-drawio'
-import { sharedBase, ${lang === 'en' ? 'sharedEnThemeConfig' : 'sharedThemeConfig'} } from '${relShared}'
+import { sharedBase, sharedThemeConfig } from '${relShared}'
 import { volumeSidebar } from '${relSidebar}'
 import { applyTagsPageData } from '${relTagsManifest}'
 import { applyArticleContributors } from '${relContributors}'
@@ -251,10 +255,9 @@ export default withDrawio(defineConfig({
   },
   title: '${lang === 'en' ? 'Modern C++ Tutorial' : '现代 C++ 教程'}',
   lang: '${lang === 'en' ? 'en-US' : 'zh-CN'}',
-  ${locale}
   themeConfig: {
-    ...${lang === 'en' ? 'sharedEnThemeConfig' : 'sharedThemeConfig'}(),
-    sidebar: { '${prefix}': volumeSidebar('${vol.srcDir}', '${prefix}') },
+    ...sharedThemeConfig(),
+    sidebar: { '${prefix}/': volumeSidebar('${sidebarDir}', '${prefix}') },
   },
 }), {
   width: '100%',
@@ -272,15 +275,13 @@ function generateRootConfig(absSiteDir: string, absSrcDir: string): string {
   const relOut = relative(absSiteDir, join(BUILD_TMP, 'output', 'root'))
   const vpDir = join(absSiteDir, '.vitepress')
   const relShared = relative(vpDir, join(MAIN_VP, 'config', 'shared')).replace(/\\/g, '/')
-  const relNav = relative(vpDir, join(MAIN_VP, 'config', 'nav')).replace(/\\/g, '/')
   const relSidebar = relative(vpDir, join(MAIN_VP, 'config', 'sidebar')).replace(/\\/g, '/')
   const relTagsManifest = relative(vpDir, join(MAIN_VP, 'config', 'tags-manifest')).replace(/\\/g, '/')
   const relContributors = relative(vpDir, join(MAIN_VP, 'config', 'article-contributors')).replace(/\\/g, '/')
 
   return `import { defineConfig } from 'vitepress'
 import withDrawio from '@dhlx/vitepress-plugin-drawio'
-import { sharedBase, sharedThemeConfig, sharedEnThemeConfig, makeSocialLinks } from '${relShared}'
-import { navEn } from '${relNav}'
+import { sharedBase, sharedThemeConfig } from '${relShared}'
 import { buildSidebar } from '${relSidebar}'
 import { applyTagsPageData } from '${relTagsManifest}'
 import { applyArticleContributors } from '${relContributors}'
@@ -302,11 +303,6 @@ export default withDrawio(defineConfig({
   title: '现代 C++ 教程',
   description: '系统化的现代 C++ 教程 — 从基础入门到领域实战',
   lang: 'zh-CN',
-  locales: {
-    root: { label: '中文', lang: 'zh-CN', title: '现代 C++ 教程', description: '系统化的现代 C++ 教程 — 从基础入门到领域实战' },
-    en: { label: 'English', lang: 'en-US', title: 'Modern C++ Tutorial', description: 'A systematic modern C++ tutorial', link: '/en/',
-      themeConfig: { nav: navEn, socialLinks: makeSocialLinks('/Tutorial_AwesomeModernCPP/en/community/join'), editLink: { pattern: 'https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/edit/main/documents/:path', text: 'Edit this page on GitHub' } } },
-  },
   themeConfig: {
     ...sharedThemeConfig(),
     sidebar: buildSidebar(),
@@ -330,11 +326,6 @@ interface BuildTask {
   lang: 'zh' | 'en'
   cacheKey: string          // hash of shared inputs and this volume's inputs
   cached: boolean           // can skip build?
-}
-
-interface SearchIndexSource {
-  dir: string
-  lang: 'zh' | 'en' | 'mixed'
 }
 
 function prepareVolume(vol: Volume, lang: 'zh' | 'en', manifest: Manifest, buildInputsHash: string): BuildTask {
@@ -701,20 +692,18 @@ function buildSearchIndexJs(index: SerializedSearchIndex): string {
   return `const e=${JSON.stringify(json)};export{e as default};`
 }
 
-async function mergeSearchIndexes(sources: SearchIndexSource[], finalDist: string) {
+async function mergeSearchIndexes(sources: string[], finalDist: string) {
   logStep('Step 3/4: Merging search indexes')
 
   const indexesByLang: Record<'zh' | 'en', SerializedSearchIndex[]> = { zh: [], en: [] }
   const targetsByLang: Record<'zh' | 'en', Set<string>> = { zh: new Set(), en: new Set() }
 
   for (const source of sources) {
-    for (const [locale, indexPath] of findSearchIndexFiles(source.dir)) {
-      const lang = source.lang === 'mixed'
-        ? (locale === 'en' ? 'en' : 'zh')
-        : source.lang
+    for (const [locale, indexPath] of findSearchIndexFiles(source)) {
+      const lang = locale === 'en' ? 'en' : 'zh'
       const index = extractSearchIndex(indexPath)
       if (!index) continue
-      log(`  ${lang}: ${index.documentCount} docs from ${relative(PROJECT_ROOT, source.dir)} (${locale})`)
+      log(`  ${lang}: ${index.documentCount} docs from ${relative(PROJECT_ROOT, source)} (${locale})`)
       indexesByLang[lang].push(index)
 
       const target = join(finalDist, 'assets', 'chunks', basename(indexPath))
@@ -822,7 +811,7 @@ async function main() {
   log(`  Tasks: ${tasks.length} total, ${cachedCount} cached, ${buildCount} to build`)
   log(`  Concurrency: ${CONCURRENCY}\n`)
 
-  const searchSources: SearchIndexSource[] = [{ dir: rootOutput, lang: 'mixed' }]
+  const searchSources = [rootOutput]
   const newManifest: Manifest = {}
   const volumeOutputs = new Map<string, string>()
 
@@ -838,7 +827,7 @@ async function main() {
     const volOutput = volumeOutputs.get(task.id)
     if (!volOutput) throw new Error(`${task.id}: build output missing`)
     if (!task.cached) await saveVolumeToCache(task.id, volOutput)
-    searchSources.push({ dir: volOutput, lang: task.lang })
+    searchSources.push(volOutput)
     cpSync(volOutput, DIST_FINAL, { recursive: true })
     newManifest[task.id] = { hash: task.cacheKey, timestamp: new Date().toISOString() }
   }

@@ -1,6 +1,6 @@
 ---
 title: "Ring Buffer: An Array That Wraps Around"
-description: "An array used as a queue has to shift everything left on each dequeue; join its two ends into a ring and let head and tail walk around, and no element has to move a single step. A real run in a buffer of capacity 8 wraps 9 back to the start and rejects 10 because the buffer is full, and a timing comparison of 100,000 enqueue/dequeue pairs pits vector, std::queue, and a hand-written ring buffer against each other, median of five runs. What you take away: how the indices wrap, where the two common solutions to the empty/full ambiguity go, and what a fixed capacity buys you."
+description: "A plain array used as a queue shifts everything left on each dequeue. Join the ends into a ring and let the head and tail indices wrap around instead, and no element has to move. The output for a buffer of capacity 8 shows 9 wrapping back to the start and 10 being rejected because the buffer is full. We compare vector, std::queue, and a hand-written ring buffer over 100,000 enqueues and dequeues, taking the median of five runs. We cover how indices wrap, two ways to distinguish empty from full, and what we gain by fixing the capacity."
 chapter: 7
 order: 7
 tags:
@@ -19,7 +19,7 @@ prerequisites:
   - "Dynamic Arrays: A Block of Memory That Moves House"
 related:
   - "deque's Chunked Layout"
-  - "mini STL in Practice (Part 4): RingBuffer — the Shortest Introduction to Ring Buffers"
+  - "mini STL in Action (4): RingBuffer, the Shortest Introduction to a Ring"
 cpp_standard: [11]
 current_status:
   title: Polishing in progress
@@ -27,10 +27,10 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/07-ring-buffer.md
-  source_hash: 00d7d78c9c0bfc44bc8a2cee0073cdd9363fedd5c4dec89821700290b4abe1fe
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 2848
+  source_hash: 6901960181b6bbc5bb4a3624b285058ff67c45df26f7fcb8d81e41d465df8b45
+  translated_at: '2026-12-29T06:41:34+00:00'
+  engine: anthropic
+  token_count: 2574
 ---
 
 # Ring Buffer: An Array That Wraps Around
@@ -44,17 +44,17 @@ Wait a moment — does it really need filling? Ask it a different way: after a d
 The arithmetic inside the ring fits in one line. The position that is logically the i-th has physical index `i % N` (N being the capacity); watching the two indices walk independently is enough:
 
 ```cpp
-buf[tail] = v;            // 入队：写在 tail
-tail = (tail + 1) % N;    // 写完 tail 前移，走到 N 就绕回 0
-v = buf[head];            // 出队：从 head 读
-head = (head + 1) % N;    // 读完 head 前移
+buf[tail] = v;            // Enqueue: write at tail
+tail = (tail + 1) % N;    // Advance tail after writing, wrapping from N to 0
+v = buf[head];            // Dequeue: read at head
+head = (head + 1) % N;    // Advance head after reading
 ```
 
 Notice the work `%` does: it folds the end of the linear array back to the start. With capacity 8, index 7 takes one more step and lands back at 0; logical index 8 modulo 8 comes out 0. The array is the same block of memory from creation to destruction; all that moves from start to finish is the two integers head and tail.
 
 ## Watching It Wrap Around
 
-The formula alone doesn't feel solid, so let's run it for real. With capacity set to 8 and the empty/full distinction made by sacrificing one cell, the full program is at `code/examples/vol3/primer_07_ring_demo.cpp`; only the core lines are listed below (g++ 16.2.1, compiled with `-std=c++23 -O2`):
+Let's see the formula in action. We'll set the capacity to 8 and leave one slot unused to distinguish an empty buffer from a full one. The full program is in `code/examples/vol3/primer_07_ring_demo.cpp`. Here are the lines that do the work:
 
 ```cpp
 constexpr int N = 8;
@@ -90,19 +90,21 @@ The figure shows the state after push 8, with head and tail drawn separately and
 
 ![A ring buffer mid-wrap: head points at the dequeue position, tail points at the enqueue position](./asset/07-ring-buffer/ring-loop.drawio)
 
-## When head and tail Coincide: Empty or Full?
+<StructureTrace kind="ring" />
 
-Here comes the trouble. When head equals tail the array is empty, but when tail has gone a full lap and caught up with head the array is full; empty and full look exactly the same in those two integers, so from head and tail alone we can't tell them apart. There are two common roads. One sacrifices a cell so tail can never catch head: it holds N minus 1 elements at the price of one wasted cell, and it's what this article's experiment uses — push 10 being rejected is that rule in action. The other keeps a separate counter recording how many are in right now: no cell wasted, at the price of maintaining one more integer on every push and pop. More ways to tell empty from full and a complete implementation are in vol8's [mini STL in Practice (Part 4): RingBuffer — the Shortest Introduction to Ring Buffers](../../../vol8-domains/data-structure/04-ring-buffer.md); this article only touches on it.
+## When head and tail Coincide: Empty or Full
+
+Here's the problem. When head equals tail, the buffer is empty. But if tail makes a full lap and catches up with head, the buffer is full. We can't tell the two states apart by looking at those indices alone. One common solution is to leave a slot unused so tail can never catch up with head. That gives us room for N minus 1 elements at the cost of one slot. It's the approach we used above, and it's why the buffer rejected 10. The other common solution is to keep a separate count of the elements in the buffer. We can use every slot, but we have to update one more integer on every push and pop.
 
 ## Fixed Capacity, and It Isn't in the Standard Library Either
 
-A ring buffer doesn't grow, and the cost has to be laid out. You have to know how much you'll hold in advance: capacity 8 means 8, and a write when it's full is either rejected or overwrites the oldest element according to policy. The Boost library's ring buffer implementation is called Boost.CircularBuffer, and its documentation states that the choice once full is to overwrite. For a container that is fast at both ends and can grow at any time, switch to the standard library's `std::deque`; cppreference's deque page lists insertion and deletion at both ends as constant O(1) in its complexity table — the previous article noted that, and this one just points back.
+A ring buffer doesn't grow, so we need to know up front how much space we'll need. A capacity of 8 stays at 8. Once the buffer is full, the policy determines whether a new write fails or overwrites the oldest element. Boost's implementation, Boost.CircularBuffer, documents its choice <RefLink :id="2" preview="Boost, Boost.CircularBuffer documentation, 2013" />: it overwrites. If you need fast operations at both ends and room to grow, use the standard library's `std::deque`. As we saw last time, the complexity table on cppreference's deque page <RefLink :id="1" preview="cppreference, std::deque" /> lists insertion and deletion at either end as constant time, O(1).
 
-One more fact we checked on its own: the standard library's container list has no ring buffer. cppreference's containers page lays out five categories clearly — sequence containers, associative containers, unordered associative containers, container adaptors, and views — and none of them carries its name. In industry, ring buffers live in libraries and kernels: Boost.CircularBuffer is a fixed-length sequence container in Boost supporting random-access iterators, constant-time insertion and deletion at both ends, and overwriting the oldest element when full. The Linux kernel has a kfifo interface; looking through the kernel API documentation, the kfifo interface section lists enqueue, dequeue, empty, and full interfaces one by one, all clearly laid out.
+One more thing: the standard library's list of containers doesn't include a ring buffer. The Containers library page on cppreference <RefLink :id="3" preview="cppreference, Containers library" /> lists five categories: sequence containers, associative containers, unordered associative containers, container adapters, and views. None includes a ring buffer. In practice, you'll find ring buffers in libraries and kernels. Boost.CircularBuffer is a fixed-capacity sequence container in Boost. It supports random-access iterators, offers constant-time insertion and removal at both ends, and overwrites the oldest element when full <RefLink :id="2" preview="Boost, Boost.CircularBuffer documentation, 2013" />. The Linux kernel provides a kfifo interface. The “kfifo interface” section of the kernel API documentation lists the functions for enqueueing, dequeueing, and checking whether the buffer is empty or full <RefLink :id="4" preview="Linux kernel documentation, kfifo interface" />.
 
 ## Timing: Three Queues Doing the Same Job
 
-With the complexity done, we put three contestants on the same workload: enqueue N, then dequeue N, with N at a hundred thousand. The first contestant uses `std::vector` as a queue: enqueue with `push_back`, dequeue with `erase(begin())`. Next up is `std::queue<int>`, defaulting to `deque` underneath. The finale is the hand-written ring buffer from the wrap demo above, with physical capacity N plus 1 so it holds N. Both vector and the ring buffer reserve capacity in advance so growth doesn't muddy things; each runs five times and we take the median (g++ 16.2.1, `-std=c++23 -O2`, full program at `code/examples/vol3/primer_07_ring_bench.cpp`):
+Now that we've looked at complexity, let's time three implementations on the same workload: enqueue N elements, then dequeue N, with N set to 100,000. First we use `std::vector` as a queue, enqueueing with `push_back` and dequeueing with `erase(begin())`. Next comes `std::queue<int>` with its default underlying `deque`. Finally, we'll use the ring buffer from the wraparound demo, giving it N plus 1 physical slots so it can hold N elements. We reserve space for both the vector and the ring buffer in advance to keep reallocation out of the timings. We take the median of five runs for each implementation (full program in `code/examples/vol3/primer_07_ring_bench.cpp`):
 
 ```terminal
 $ g++ -std=c++23 -O2 primer_07_ring_bench.cpp -o ring_bench && ./ring_bench
@@ -112,17 +114,44 @@ std::queue<int>      : runs = 72 85 113 144 219, median = 113
 ring buffer          : runs = 334 336 344 397 578, median = 344
 ```
 
-All five runs point the same way, so we'll only talk multiples. Vector shifts everything left on every dequeue; a hundred thousand enqueues plus a hundred thousand dequeues move roughly five billion integers, three orders of magnitude slower than `std::queue` and more than two orders slower than the ring buffer. `std::queue` and the hand-written ring buffer sit in the same order of magnitude, both managing to never move an element a step. We didn't dig into the causes; one visible source is that the hand-written version does a division and modulo on every step, while deque's operations at both ends are polished constants.
+All five runs show the same pattern, so let's compare ratios. The vector shifts every remaining element left on each dequeue. Across 100,000 enqueues and 100,000 dequeues, it moves roughly five billion integers and takes three orders of magnitude longer than `std::queue` and more than two orders of magnitude longer than the ring buffer. The timings for `std::queue` and our hand-written ring buffer are in the same order of magnitude, and neither has to shift any elements. We didn't dig further into the difference, but one thing stands out: our implementation takes a remainder by division at every step, while `deque` has well-optimized constant-time operations at both ends.
 
 ## Saved for the Next Article
 
 A new question follows. A ring buffer's capacity is fixed, but if you want constant-time insertion and deletion at both ends, random access, and growth at any time, you need a different structure. `std::queue` defaults to sitting on `std::deque`; how deque stitches fixed-length arrays into a queue with two openings that can still grow is laid out in the next article, [deque's Chunked Layout](08-deque-blocks.md).
 
-## Reference Resources
-
-- [cppreference: Containers library](https://en.cppreference.com/w/cpp/container): the complete list of the five container categories — sequence, associative, unordered associative, adaptors, and views — contains no ring buffer
-- [cppreference: std::deque](https://en.cppreference.com/w/cpp/container/deque): the complexity table lists insertion and deletion at both ends as constant O(1)
-- [Boost.CircularBuffer](https://www.boost.org/doc/libs/latest/doc/html/circular_buffer.html): a fixed-length sequence container; when capacity is exhausted, new writes overwrite the oldest elements; constant-time insertion and deletion at both ends
-- [Linux kernel API: kfifo interface](https://docs.kernel.org/6.8/core-api/kernel-api.html): the kernel FIFO interface section, a list of enqueue, dequeue, empty, and full interfaces
-- This volume's [Stacks and Queues: Arrays with a Narrowed Interface](06-stack-and-queue.md): the previous article, an array as a queue shifts everything left on dequeue
-- vol8 [mini STL in Practice (Part 4): RingBuffer — the Shortest Introduction to Ring Buffers](../../../vol8-domains/data-structure/04-ring-buffer.md): solutions for telling empty from full, and a complete ring buffer implementation
+<ReferenceCard title="References">
+  <ReferenceItem
+    :id="1"
+    author="cppreference.com"
+    title="std::deque"
+    publisher="cppreference.com"
+    chapter="The complexity table lists insertion and deletion at both ends as constant time, O(1)"
+    url="https://en.cppreference.com/w/cpp/container/deque"
+  />
+  <ReferenceItem
+    :id="2"
+    author="Boost"
+    title="Boost.CircularBuffer"
+    publisher="boost.org"
+    :year="2013"
+    chapter="A fixed-capacity sequence container with constant-time insertion and deletion at both ends. New writes overwrite the oldest element when full. Page copyright 2003–2013"
+    url="https://www.boost.org/doc/libs/latest/doc/html/circular_buffer.html"
+  />
+  <ReferenceItem
+    :id="3"
+    author="cppreference.com"
+    title="Containers library"
+    publisher="cppreference.com"
+    chapter="The full list of sequence containers, associative containers, unordered associative containers, adapters, and views includes no ring buffer"
+    url="https://en.cppreference.com/w/cpp/container"
+  />
+  <ReferenceItem
+    :id="4"
+    author="Linux kernel documentation"
+    title="kfifo interface, The Linux Kernel API"
+    publisher="docs.kernel.org"
+    chapter="The kernel FIFO section lists functions for enqueueing, dequeueing, and testing for empty and full buffers. Documentation version 6.8.0"
+    url="https://docs.kernel.org/6.8/core-api/kernel-api.html"
+  />
+</ReferenceCard>

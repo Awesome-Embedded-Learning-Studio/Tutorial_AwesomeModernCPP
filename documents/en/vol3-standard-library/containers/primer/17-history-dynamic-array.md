@@ -1,6 +1,6 @@
 ---
 title: "Resizable Arrays and the Origin of Amortization"
-description: "The previous group of articles spread out what each structure looks like now; this group turns back to where it came from: a program needs a table whose size is only known at run time and that still has to keep growing; ALGOL 68 opened the door at the language level with flexible names, C's realloc handed growth to the allocator, Stepanov's HP STL took a factor of 2, MSVC picked 1.5, folly's documentation gave an argument from the golden ratio, and Tarjan in 1985 fixed the word amortized into computational complexity. Every statement comes from a source checked one by one, paired with a minimal reproduction that compares the total moves of the two factors."
+description: "The previous group of articles spread out what each structure looks like now; this group turns back to where it came from: a program needs a table whose size is only known at run time and that still has to keep growing; ALGOL 68 opened the door at the language level with flexible names, C's realloc handed growth to the allocator, Stepanov's HP STL took a factor of 2, MSVC picked 1.5, folly's documentation gave an argument from the golden ratio, and Tarjan in 1985 fixed the word amortized into computational complexity. A small example compares the total number of elements moved with each growth factor."
 chapter: 7
 order: 17
 tags:
@@ -25,10 +25,10 @@ current_status:
   variant: polishing
 translation:
   source: documents/vol3-standard-library/containers/primer/17-history-dynamic-array.md
-  source_hash: 95690130227d99bd1e6b6554c61d53a867681ff8c83234a79bc21cf822e76fd2
-  translated_at: '2026-12-18T08:40:00+00:00'
-  engine: deepseek-flash
-  token_count: 3820
+  source_hash: cc15d095a7c07e04e7b4223d887dc06ea2e673978028c474b84c627204ea8330
+  translated_at: '2026-12-29T06:35:06+00:00'
+  engine: anthropic
+  token_count: 2812
 ---
 
 # Resizable Arrays and the Origin of Amortization
@@ -53,7 +53,7 @@ The mechanism level's answer is in C. The malloc(III) page of the UNIX Seventh E
 
 The standard-library layer's answer comes from Alexander Stepanov, the principal designer of the Standard Template Library (STL, the one that later went into the C++ standard library). We found an account in the documentation the folly library wrote for its own FBVector; when the document opens the topic of memory handling it says: <RefLink :id="3" preview="folly documentation, FBVector.md, the Memory Handling section" /> “Stepanov's original HP implementation used a growth factor of 2 — that is, whenever `push_back` found there was no room, it doubled the current capacity.” The HP implementation is the version of STL he worked on at Hewlett-Packard Laboratories at the time; the factor of 2 came out of there.
 
-The factor of 2 traveled with the STL into various implementations. On this machine, libstdc++ (the g++ 16.2.1 headers; the author read `/usr/include/c++/16/bits/stl_vector.h` and `bits/vector.tcc` directly) has no comment that says “double”; the factor hides in the formula <RefLink :id="6" preview="the _M_check_len in libstdc++'s stl_vector.h, g++ 16.2.1 on this machine" />: the new capacity equals `size() + std::max(size(), n)`. For a single-element append n is 1, so what the parentheses return is size itself, and the two terms add up to exactly twice the old capacity. When many elements are stuffed in at once, the formula takes size plus n — demand rules.
+The factor of 2 traveled with the STL into various implementations. In the version of libstdc++ we use, no comment mentions doubling. The factor is in the formula <RefLink :id="6" preview="_M_check_len in libstdc++'s stl_vector.h" />: the new capacity equals `size() + std::max(size(), n)`. For a single-element append n is 1, so what the parentheses return is size itself, and the two terms add up to exactly twice the old capacity. When many elements are stuffed in at once, the formula takes size plus n — demand rules.
 
 ## MSVC Chose 1.5, and folly Supplied the Golden-Ratio Argument
 
@@ -69,11 +69,11 @@ Beyond factors there is a third path. The growth code CPython writes for list ha
 
 Every article before this one used amortized; the word has a formal source. Robert Endre Tarjan published Amortized Computational Complexity in SIAM Journal on Algebraic and Discrete Methods in 1985, and the opening of the paper explains where the word comes from <RefLink :id="4" preview="Tarjan, Amortized Computational Complexity, 1985, page 306, section 1" />: “Webster's dictionary defines amortize as setting aside money over time to gradually settle a debt. We bring the word into computational complexity to mean averaged over time — more precisely, taking the times of the individual operations in a sequence and averaging them over the whole sequence.”
 
-His reason is recorded as well: many uses of data structures execute a whole sequence of operations rather than a single one, and what matters is the total time of the sequence; adding up the worst cases item by item is often far too pessimistic. The doubling array is the specimen for this observation — most appends are cheap, one at a capacity boundary is occasionally expensive, and when that expensive one is spread back out, each remains constant. The derivation itself was done in [Dynamic Arrays: A Block of Memory That Moves House](01-dynamic-array.md); here we only claim the word's source. Later, [Load Factor and Rehash](11-load-factor-and-rehash.md) on hash tables also uses this algorithm when measuring the price of rehashing.
+His reasoning was this: many uses of data structures execute a whole sequence of operations rather than a single one, and what matters is the total time of the sequence; adding up the worst cases item by item is often far too pessimistic. The doubling array is the specimen for this observation — most appends are cheap, one at a capacity boundary is occasionally expensive, and when that expensive one is spread back out, each remains constant. The derivation itself was done in [Dynamic Arrays: A Block of Memory That Moves House](01-dynamic-array.md); here we only claim the word's source. Later, [Load Factor and Rehash](11-load-factor-and-rehash.md) on hash tables also uses this algorithm when measuring the price of rehashing.
 
 ## Weighing the Two Factors
 
-The origin story is told; now let's run a minimal reproduction, a program at `code/examples/vol3/primer_17_hist_growth.cpp`. It does two things: it appends 16 numbers in a row and prints this machine's real libstdc++ capacity sequence, then counts how many elements get moved over 100,000 appends under each of the factors 2 and 1.5:
+The origin story is told; now let's run a minimal reproduction, a program at `code/examples/vol3/primer_17_hist_growth.cpp`. It does two things: it appends 16 numbers in a row and prints the libstdc++ capacity sequence, then counts how many elements get moved over 100,000 appends under each of the factors 2 and 1.5:
 
 ```terminal
 $ g++ -std=c++23 -O2 primer_17_hist_growth.cpp -o primer17
@@ -85,6 +85,8 @@ factor 1.5 : moved = 276521
 ```
 
 Let's read the block: the capacity sequence reproduces the formula one for one, starting at 1 and doubling each time. The two lines of total moves show the price 1.5 has to pay — at 100,000 elements it moves a bit more than twice as many, and what it buys is the block reuse from the fifth expansion onward that the folly document describes. Both sets of numbers are out in the open; implementers choose according to their own allocator's temperament.
+
+<StructureTrace kind="factors" />
 
 ## Who Came First: We Didn't Find Out
 
@@ -157,5 +159,3 @@ Looking back over the whole line, the three layers of answers each sit in place:
     url="https://github.com/microsoft/STL/blob/main/stl/inc/vector"
   />
 </ReferenceCard>
-
-Of the seven sources in this article — the ALGOL 68 clause, the realloc manual page, Tarjan's paper, the folly documentation, the CPython comment, the libstdc++ headers, and the MSVC headers — the author read the verbatim originals of each, with no secondhand relay. The open question (who came first) is treated as unverified, and the body says so.

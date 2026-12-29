@@ -14,29 +14,29 @@ cpp_standard: [20]
 reading_time_minutes: 22
 prerequisites:
   - "vol7 ch02 02: FetchContent and CPM.cmake"
-  - "vol7 ch00 04: CMakePresets.json — from old-school cmake -D to reproducible --preset"
-  - "vol7 ch03 03: Getting Started with Profiling"
+  - "vol7 ch00 04: CMakePresets.json — from the old cmake -D way to reproducible --preset builds"
+  - "vol7 ch03 03: Profiling Basics"
 related:
   - "FetchContent and CPM.cmake"
-  - "Modern CMake Project Structure: how to lay out directories, how to split CMakeLists"
-  - "A C++ Project from Written to Delivered"
-translation:
-  source: documents/vol7-engineering/chapter04-testing/01-framework-selection.md
-  source_hash: 09f0d2c70ca740982c7fb73026ee0eb0f6b542e71c318399a5df34e27cced2d3
-  translated_at: 2026-12-03T16:17:22+00:00
-  engine: deepseek-flash
-  token_count: 6651
+  - "Modern CMake project structure — where directories go and how to split CMakeLists"
+  - "A C++ Project from Code to Delivery"
 current_status:
   title: Polishing in progress
   detail: This is an early LLM-written draft, published to gather feedback
   variant: polishing
+translation:
+  source: documents/vol7-engineering/chapter04-testing/01-framework-selection.md
+  source_hash: 9224843c1d5d5a6a028e0b05344e274b9b5f229dd8abbfdaadd183515cb50e72
+  translated_at: '2026-12-29T06:42:49+00:00'
+  engine: anthropic
+  token_count: 6480
 ---
 
 # Choosing a Test Framework
 
-The previous chapter dealt with programs going wrong and programs running slow. The debugger stops us on the line where things break, and [Getting Started with Profiling][profiling] tells us where the time goes. This article asks a different question: the program runs, we change one place — did we break something somewhere else? The second intro article, [A C++ Project from Written to Delivered][intro-two], puts debugging and testing on the same line: debugging handles "the program is wrong," testing handles "the places that used to be right are still right after the change."
+The previous chapter dealt with programs that misbehave or run too slowly. The debugger lets us stop on the line where things go wrong, and [Profiling Basics][profiling] shows us where the time goes. Now suppose the program works and we change one part of it. Did we break something elsewhere? In the introduction, [A C++ Project from Code to Delivery][intro-two] put debugging and testing on the same path. We debug to find out what's wrong and test to make sure that what worked before still works after a change.
 
-We start from `test_greet.cpp` in the first intro article, [From One File to a Project][intro-one]. It has one `main`, one check, and exits with 1 on failure. Stuff the three checks for `add` and `join` into that same `main` as three lines of `assert`, and we have a minimal test set. This article starts from what those three `assert` lines are missing, then looks at how each of the three frameworks fills in the missing part.
+Let's start with `test_greet.cpp`, which we wrote in [From another machine to delivery][intro-one]. It has one `main` and one check, and it exits with status 1 on failure. Put three checks for `add` and `join` in a single `main` as three lines of `assert`, and we've got a minimal test suite. We'll see what's missing from those three lines and how each of the three frameworks fills the gaps.
 
 ## Hand-rolled main plus assert, five gaps
 
@@ -414,7 +414,7 @@ If you want to redo the failure group yourself, change the expected value 5 to 6
 [fetch-cpm]: ../chapter02-dependencies/02-fetchcontent-and-cpm.md
 [profiling]: ../chapter03-debugging/03-profiling-basics.md
 [intro-two]: ../chapter00-engineering-intro/03-from-code-to-delivery.md
-[intro-one]: ../chapter00-engineering-intro/01-from-one-file-to-a-project.md
+[intro-one]: ../chapter00-engineering-intro/02-from-another-machine-to-delivery.md
 [ch04-index]: index.md
 [gtest-guide]: https://google.github.io/googletest/
 [gtest-repo]: https://github.com/google/googletest

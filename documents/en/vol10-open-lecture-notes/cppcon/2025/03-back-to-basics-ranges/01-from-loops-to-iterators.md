@@ -25,10 +25,10 @@ title: 'From Loops to Iterators: The Path to Data Traversal Abstraction'
 video_youtube: https://www.youtube.com/watch?v=Q434UHWRzI0
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/2025/03-back-to-basics-ranges/01-from-loops-to-iterators.md
-  source_hash: e82c0e3d7fa67dcba55be13eb78dd784687788e2afa90ffe4942f574a0adb25c
-  translated_at: '2026-11-23T01:11:40+00:00'
-  engine: glm-5.3-fence-fix
-  token_count: 16051
+  source_hash: 1ccef05e5171f10f2760531c4b3d64657662ae36f30b70dcc88b12dc580f9d84
+  translated_at: '2026-12-29T06:36:31+00:00'
+  engine: anthropic
+  token_count: 7070
 ---
 # From Loops to Iterators: The Path to Data Traversal Abstraction
 
@@ -282,7 +282,7 @@ for (const auto& [name, score] : scores) {
 :::warning Pinning down the standard version for structured bindings
 Shah used structured bindings in the talk but **never labeled which standard they belong to** — so let's add it: **structured bindings were introduced in C++17 (proposal P0217)**<RefLink :id="4" preview="cppreference, Structured binding declaration (since C++17)" />. If your codebase is still on C++14, this snippet will not compile.
 
-Also, Shah dropped a line about "ellipsis syntax enabling further unpacking," and that phrasing is a bit fuzzy. Structured bindings themselves do not support variadic unpacking (the number of bound elements is fixed and must match the member count of the right-hand type); ellipses in C++ belong to the worlds of template parameter pack expansion and fold expressions — not the same thing as structured bindings. Best to treat that sentence as a slip of the tongue and not dig into it.
+Shah also mentioned that "ellipsis syntax enables further unpacking." That's a little vague if we go by the standard in effect at the time of the talk. From C++17 through C++23, structured bindings didn't support variadic unpacking. The number of bound elements was fixed and had to match the number of members in the type on the right. We used ellipses for template parameter pack expansions and fold expressions, which had nothing to do with structured bindings. C++26's P1061 brings the two together: `auto [first, ...rest]` can collect the remaining elements into a parameter pack, so Shah's statement holds from C++26 onward. This only works inside a template, though. For details, see "Structured Binding Packs and Pack Indexing" in Volume IV.
 :::
 
 ## An Experiment: Do range-based for and Hand-written Loops Compile Identically

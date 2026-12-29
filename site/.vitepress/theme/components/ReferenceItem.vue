@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useData } from 'vitepress'
 
+const { lang } = useData()
 const props = withDefaults(defineProps<{
   id: number | string
   author?: string
@@ -56,7 +58,8 @@ const quoteList = computed(() => {
         <svg class="ref-quotes-arrow" :class="{ 'ref-quotes-arrow-open': expanded }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polyline points="6 9 12 15 18 9" />
         </svg>
-        <span>{{ expanded ? '收起引文' : `展开引文 (${quoteList.length} 条)` }}</span>
+        <span v-if="lang.startsWith('en')">{{ expanded ? 'Hide excerpts' : `Show excerpts (${quoteList.length})` }}</span>
+        <span v-else>{{ expanded ? '收起引文' : `展开引文 (${quoteList.length} 条)` }}</span>
       </button>
       <div v-if="expanded" class="ref-quotes-body">
         <p v-for="(q, i) in quoteList" :key="i" class="ref-quote-line">{{ q }}</p>
