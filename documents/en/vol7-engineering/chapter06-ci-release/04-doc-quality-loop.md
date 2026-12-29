@@ -22,7 +22,7 @@ related:
   - "Static analysis"
 translation:
   source: documents/vol7-engineering/chapter06-ci-release/04-doc-quality-loop.md
-  source_hash: 3e37254e0098e7ae6bb7cce71d96cebf2a5c19473f431e3d94e8f5b050b993e6
+  source_hash: 5a7c6dfdef487795872da6cf32c6665169a841fc4adb9df730a4f4e175f7c251
   translated_at: '2026-12-03T16:21:31+00:00'
   engine: deepseek-flash
   token_count: 8704
@@ -83,7 +83,7 @@ The tools and objects of the three layers, side by side in one look:
 
 ### markdownlint: the typesetting layer
 
-The first job in lint.yml is called markdown-lint; the whole YAML got pasted in article 1, so we won't repaste it here, only recognize what it checks. The tool is markdownlint-cli2's official action, the config points to `.markdownlint.json` at the repo root, and the globs pull in every markdown file under documents, with index.md excluded. What it checks are the conventions of markdown writing itself: whether heading levels skip, whether list indentation lines up, whether code fences pair up, whether trailing spaces drag at the end of lines. Problems like these may not affect how the article reads, but the diff and the rendering will go wrong.
+The first job in lint.yml is called markdown-lint; the whole YAML got pasted in article 1, so we won't repaste it here, only recognize what it checks. The tool is markdownlint-cli2's official action, the config points to `documents/.markdownlint.json`, and the globs pull in every markdown file under documents, with index.md excluded. What it checks are the conventions of markdown writing itself: whether heading levels skip, whether list indentation lines up, whether code fences pair up, whether trailing spaces drag at the end of lines. Problems like these may not affect how the article reads, but the diff and the rendering will go wrong.
 
 Let's paste the config whole, 29 lines, verbatim against the file at the repo root:
 
@@ -127,10 +127,10 @@ MD012 limits consecutive blank lines to at most 3. MD004 sets the list-marker st
 
 Typesetting stands as a layer of its own for the same reason as [Formatting and automation][format] in chapter 5 — we already recognized it there: don't make the reviewer spend eyesight on right-and-wrong a machine can judge. Which list marker to use, one blank line more or less — going back and forth writing review comments for that isn't worth it; put it in the config, the machine sweeps it flat in one pass, and human attention goes to the content itself.
 
-Let's also recognize the tools themselves; the repo has two from the same source: pre-commit runs markdownlint-cli locally, and CI's lint.yml runs the markdownlint-cli2 action. They are two different command-line tools with the same rule numbering, reading the same `.markdownlint.json`; one pass at local commit, another pass in CI, and the readings are consistent.
+Let's also recognize the tools themselves; the repo has two from the same source: pre-commit runs markdownlint-cli locally, and CI's lint.yml runs the markdownlint-cli2 action. They are two different command-line tools with the same rule numbering, reading the same `documents/.markdownlint.json`; one pass at local commit, another pass in CI, and the readings are consistent.
 
 ::: tip Only check one file
-If a whole-repo scan feels slow, put a single file's path right after the markdownlint command and it checks only the files on that path, still reading `.markdownlint.json` from the repo root. We change one article and check one article, much faster.
+If a whole-repo scan feels slow, put a single file's path after `markdownlint --config documents/.markdownlint.json` and it checks only the files on that path, still reading `documents/.markdownlint.json`. We change one article and check one article, much faster.
 :::
 
 ### frontmatter validation: the metadata layer
@@ -290,7 +290,7 @@ Let's walk the journey again from the checks' viewpoint. The PR opens, the three
 
 The loop's gatekeeping position is before the merge, and that's the biggest difference from chapter 5's local chain. Checks hang on the PR, the cross is in front of the reviewer, anyone who opens the page sees it. After content merges into main these checks don't run again; the release line takes over. So we say: for a draft to get on the site it has to get through the checks inside the circle, and the site never shows something that failed them. GitHub's repo settings can also make "checks must pass" a hard condition for merging; that layer belongs to the settings page, not the workflow file, so this article's scope stops at what the files show.
 
-The commands CI runs all run locally, and that's the part of the loop that saves time. markdownlint uses the same `.markdownlint.json`, validate_frontmatter.py and check_quality.py are both repo scripts, and one command locally brings them up. Run through them locally before contributing; it costs a few minutes, and in exchange for one CI round trip you hang one fewer cross and keep the PR page clean.
+The commands CI runs all run locally, and that's the part of the loop that saves time. markdownlint uses the same `documents/.markdownlint.json`, validate_frontmatter.py and check_quality.py are both repo scripts, and one command locally brings them up. Run through them locally before contributing; it costs a few minutes, and in exchange for one CI round trip you hang one fewer cross and keep the PR page clean.
 
 ::: tip The local self-check commands
 Run the pre-contribution self-check the way CI does: `python scripts/check_quality.py documents/`, plus `python scripts/validate_frontmatter.py`. CI uses Python 3.11 with pyyaml, locally we use the repo's own `.venv`, consistent readings. The markdownlint pass is already in the repo's pre-commit config; after `pnpm hooks:install`, it runs automatically at commit. check_quality.py isn't on the pre-commit list, so before contributing you have to remember to run it yourself.
@@ -298,7 +298,7 @@ Run the pre-contribution self-check the way CI does: `python scripts/check_quali
 
 ### The local loop's family photo
 
-The local loop isn't only markdownlint. The repo root's `.pre-commit-config.yaml` lines up the automatic checks before commit; let's pull out the two sections related to docs. The markdownlint section, lines 4 to 11 of the original file:
+The local loop isn't only markdownlint. `.github/.pre-commit-config.yaml` lines up the automatic checks before commit; let's pull out the two sections related to docs. The markdownlint section, lines 4 to 11 of the original file:
 
 ```yaml
   # Markdown linting
@@ -306,7 +306,7 @@ The local loop isn't only markdownlint. The repo root's `.pre-commit-config.yaml
     rev: v0.38.0
     hooks:
       - id: markdownlint
-        args: ['--config', '.markdownlint.json']
+        args: ['--config', 'documents/.markdownlint.json']
         files: '^documents/.*\.md$'
         exclude: '^documents/.*\bindex\.md$'
 ```
@@ -365,18 +365,18 @@ One thing to practice: build a minimal quality loop in your own project, markdow
 
 ## On reproducible output
 
-Let's state the factual basis clearly. The YAML pasted into the body comes from `.github/workflows/content-quality.yml`, 33 lines, verbatim. `.markdownlint.json` comes from the repo root, 29 lines, also verbatim, with line counts taken from the original files. The checker list, whether each reports error or warning, external-link checks not running by default, warnings also counting as failure — these come from the original scripts/check_quality.py, 603 lines, scanned 2026-12-01. The single-source-of-truth statement for tags comes from scripts/tags.py's module comment, and the pre-commit list comes from `.pre-commit-config.yaml` at the repo root.
+Let's state the factual basis clearly. The YAML pasted into the body comes from `.github/workflows/content-quality.yml`, 33 lines, verbatim. `documents/.markdownlint.json`, 29 lines, also verbatim, with line counts taken from the original files. The checker list, whether each reports error or warning, external-link checks not running by default, warnings also counting as failure — these come from the original scripts/check_quality.py, 603 lines, scanned 2026-12-01. The single-source-of-truth statement for tags comes from scripts/tags.py's module comment, and the pre-commit list comes from `.github/.pre-commit-config.yaml`.
 
 The run layer isn't measured: we can't reach GitHub's runners; content-quality's actual run on a real PR, the markdownlint action's output style, the external-link check's duration — none of it have we run, so the body doesn't take run results as fact. The specific behavior of markdownlint's rules comes from the official docs; we didn't flip each rule on and off locally to compare. The release chain's details belong to [Version Management and Releases][release]; this article only points back.
 
-One word on the tools' scope: markdownlint and markdownlint-cli2 are two tools, and the body only asserts that they read the same `.markdownlint.json` and share rule numbering; each version's behavior wasn't measured. Behavioral assertions about check_quality.py are as of the 2026-12-01 source, and after the script updates, the new source governs.
+One word on the tools' scope: markdownlint and markdownlint-cli2 are two tools, and the body only asserts that they read the same `documents/.markdownlint.json` and share rule numbering; each version's behavior wasn't measured. Behavioral assertions about check_quality.py are as of the 2026-12-01 source, and after the script updates, the new source governs.
 
 ## References
 
 - [GitHub Actions official docs][actions-docs], the main entrance for trigger events and workflow structure.
 - [Workflow syntax reference][actions-syntax], the entries for on and paths filtering.
 - [markdownlint][markdownlint-docs], the umbrella repo for the rule set; each rule has a number and a description.
-- [markdownlint rule list][markdownlint-rules], where each MD number in `.markdownlint.json` comes from.
+- [markdownlint rule list][markdownlint-rules], where each MD number in `documents/.markdownlint.json` comes from.
 - [markdownlint-cli2-action][mlc2-action], the official action lint.yml references.
 - [markdownlint-cli2][mlc2], the other command-line tool CI uses, its rule numbering and config format in the same lineage as markdownlint.
 - [Contribution guide][cookbook], the community section's two-layer check quick reference, written from the contributor's viewpoint.

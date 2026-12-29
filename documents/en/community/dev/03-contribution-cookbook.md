@@ -10,7 +10,7 @@ tags:
   - 工程实践
 translation:
   source: documents/community/dev/03-contribution-cookbook.md
-  source_hash: 15276dbbccbc02767e4512545567b06e21e06e72ba67133316eaf2c06ac7d01e
+  source_hash: c637df0e60ec63d2ee79bc825689bf36cd717280edb4600d0895b6d1ea3f91e0
   translated_at: '2026-12-29T06:36:31+00:00'
   engine: anthropic
   token_count: 2747
@@ -18,7 +18,7 @@ translation:
 
 # Contribution Cookbook
 
-`CONTRIBUTING.md` is a fully stocked encyclopedia of contributing, but fully stocked also means long — a newcomer opening it for the first time often finishes reading without knowing which step to do first. This handbook is its fast lane, covering only the three things most likely to go wrong:
+`.github/CONTRIBUTING.md` is a fully stocked encyclopedia of contributing, but fully stocked also means long — a newcomer opening it for the first time often finishes reading without knowing which step to do first. This handbook is its fast lane, covering only the three things most likely to go wrong:
 
 - The local gates aren't fully installed: everything stays green after your edits, and only the push to CI turns red.
 - The branch wasn't tidied up: the PR drags in a pile of unrelated commits, making both review and rollback painful.
@@ -68,7 +68,7 @@ The repo has two layers of checks: **local pre-commit** (runs before each commit
 
 | Check | Caught by local pre-commit | CI backstop | Run locally in advance |
 |---|---|---|---|
-| markdownlint | Yes | Lint | `pre-commit run --files documents/<path>.md` |
+| markdownlint | Yes | Lint | `pre-commit run --config .github/.pre-commit-config.yaml --files documents/<path>.md` |
 | clang-format (C/C++) | Yes | — | Same as above |
 | Frontmatter validation | Yes | Lint | Already covered by pre-commit (run manually with `.venv/bin/python scripts/validate_frontmatter.py`) |
 | Links, tags, code references, images | No | Content Quality | `.venv/bin/python scripts/check_quality.py documents/` (for links only, use `pnpm check:links`) |
@@ -192,7 +192,7 @@ One high-frequency trap: a heading ending in curly braces (`{...}`) gets parsed 
 
 ## 6. Reference Resources
 
-- `CONTRIBUTING.md` — the complete contributing guide; this handbook is its fast lane.
+- `.github/CONTRIBUTING.md` — the complete contributing guide; this handbook is its fast lane.
 - [Website Iteration Cadence](01-iteration-cadence.md) — the project's maintenance and release rhythm.
 - `.agents/style/writing-style.md` — the writing persona and code style; consult it when writing prose.
 - `scripts/tags.py` — the tag whitelist, the single source of truth.

@@ -1,5 +1,5 @@
 # Build Examples Workflow
-# cppos and cpptui have dedicated Linux build workflows.
+# cppos, cpptui and TinyML have dedicated build workflows.
 name: Build Examples
 
 on:
@@ -9,6 +9,7 @@ on:
       - 'code/**'
       - '!code/volumn_codes/vol8-labs/cpptui/**'
       - '!code/volumn_codes/vol8-labs/cppos/**'
+      - '!code/volumn_codes/vol8-labs/ai/tiny_ml/**'
       - 'scripts/build_examples.py'
       - '.github/workflows/build-examples.yml'
       - 'third_party/libestdx'
@@ -18,6 +19,7 @@ on:
       - 'code/**'
       - '!code/volumn_codes/vol8-labs/cpptui/**'
       - '!code/volumn_codes/vol8-labs/cppos/**'
+      - '!code/volumn_codes/vol8-labs/ai/tiny_ml/**'
       - 'scripts/build_examples.py'
       - '.github/workflows/build-examples.yml'
       - 'third_party/libestdx'
@@ -55,7 +57,11 @@ jobs:
           python3 scripts/build_examples.py --host
 
   build-host-msvc:
-    name: Host Examples (MSVC)
+    name: Host Examples (MSVC) ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     runs-on: windows-latest
     env:
       # sccache 本地磁盘缓存(跨 run 持久化靠下方 actions/cache)。
@@ -95,9 +101,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ github.workspace }}\.sccache
-          key: sccache-msvc-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sccache-msvc-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            sccache-msvc-
+            sccache-msvc-${{ matrix.shard }}-
 
       - name: Start sccache
         id: sccache-start
@@ -111,14 +117,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}\.cpm-cache
-          key: cpm-source-${{ github.run_id }}
+          key: cpm-source-${{ github.job }}-${{ matrix.shard }}-${{ github.run_id }}
           restore-keys: |
-            cpm-source-
+            cpm-source-${{ github.job }}-${{ matrix.shard }}-
 
       # Windows 用户免 WSL 直接构建的验收线:平台性工程(POSIX socket/epoll 等)
       # 由脚本内 MSVC_SKIP_PROJECTS 显式跳过并注明原因
       - name: Build host examples (MSVC)
-        run: python scripts/build_examples.py --host --msvc --cache-launcher "$env:SCCACHE_EXE"
+        run: python scripts/build_examples.py --host --shard ${{ matrix.shard }} ${{ strategy.job-total }} --msvc --cache-launcher "$env:SCCACHE_EXE"
 
       # 零请求必须报错,避免 launcher 未接入却全绿;停止服务后再归档。
       - name: Verify sccache usage and stop server
@@ -149,7 +155,11 @@ jobs:
   # 与 Ubuntu GCC 线的差异主要在链接层(如 libstdc++exp 需显式链),
   # 提前在 CI 暴露,避免"Linux 绿、Windows GCC 红"的隐性回归。
   build-host-mingw:
-    name: Host Examples (mingw GCC)
+    name: Host Examples (mingw GCC) ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     runs-on: windows-latest
     env:
       # 缓存目录显式钉到 Windows 风格路径:actions/cache 在 Node 侧跑只认 Windows
@@ -184,21 +194,21 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}\.ccache
-          key: ccache-mingw-${{ github.run_id }}
+          key: ccache-mingw-${{ matrix.shard }}-${{ github.run_id }}
           restore-keys: |
-            ccache-mingw-
+            ccache-mingw-${{ matrix.shard }}-
 
       - name: Cache CPM sources
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}\.cpm-cache
-          key: cpm-source-${{ github.run_id }}
+          key: cpm-source-${{ github.job }}-${{ matrix.shard }}-${{ github.run_id }}
           restore-keys: |
-            cpm-source-
+            cpm-source-${{ github.job }}-${{ matrix.shard }}-
 
       - name: Build host examples (mingw GCC)
         shell: msys2 {0}
-        run: python scripts/build_examples.py --host
+        run: python scripts/build_examples.py --host --shard ${{ matrix.shard }} ${{ strategy.job-total }}
 
       # 仅诊断输出(命中率眼见为实),失败不标红
       - name: Show ccache stats

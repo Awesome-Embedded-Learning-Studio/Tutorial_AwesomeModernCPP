@@ -10,7 +10,7 @@ tags:
 
 # 贡献速查手册
 
-`CONTRIBUTING.md` 是一本很全的贡献百科,但全就意味着长,新人第一次打开往往读完不知道先做哪一步。这本手册是它的快速通道,只讲三件最容易翻车的事:
+`.github/CONTRIBUTING.md` 是一本很全的贡献百科,但全就意味着长,新人第一次打开往往读完不知道先做哪一步。这本手册是它的快速通道,只讲三件最容易翻车的事:
 
 - 本地门禁没装全,改完一路绿,推上去 CI 才红。
 - 分支没整理,PR 里夹了一堆无关 commit,review 和回退都费劲。
@@ -60,7 +60,7 @@ git push -u origin feat/your-feature
 
 | 检查项 | 本地 pre-commit 拦 | CI 兜底 | 本机想提前跑 |
 |---|---|---|---|
-| markdownlint | 是 | Lint | `pre-commit run --files documents/<路径>.md` |
+| markdownlint | 是 | Lint | `pre-commit run --config .github/.pre-commit-config.yaml --files documents/<路径>.md` |
 | clang-format(C/C++) | 是 | — | 同上 |
 | frontmatter 校验 | 是 | Lint | pre-commit 已覆盖(手动跑 `.venv/bin/python scripts/validate_frontmatter.py`) |
 | 链接、tag、代码引用、图片 | 否 | Content Quality | `.venv/bin/python scripts/check_quality.py documents/`(只查链接用 `pnpm check:links`) |
@@ -184,7 +184,7 @@ CI 主要由这几个 workflow 组成,对应不同的检查:
 
 ## 六、参考资源
 
-- `CONTRIBUTING.md` — 完整贡献指南,本手册是它的快速通道。
+- `.github/CONTRIBUTING.md` — 完整贡献指南,本手册是它的快速通道。
 - [网站迭代节奏](01-iteration-cadence.md) — 项目维护和发版节奏。
 - `.agents/style/writing-style.md` — 写作人格与代码风格,写正文内容时参考。
 - `scripts/tags.py` — tag 白名单,唯一数据源。

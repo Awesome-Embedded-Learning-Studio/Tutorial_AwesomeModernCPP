@@ -86,7 +86,7 @@ jobs:
       - name: Run markdownlint
         uses: DavidAnson/markdownlint-cli2-action@v17
         with:
-          config: '.markdownlint.json'
+          config: 'documents/.markdownlint.json'
           globs: |
             documents/**/*.md
             !documents/**/index.md
@@ -127,7 +127,7 @@ job 各自带 `name`，显示名在 YAML 里都写着，一个叫 Markdown Lint�
 
 job 底下是 `steps`，一步接一步执行。步骤有两种形态，lint.yml 里正好都齐，咱们各看一处：`uses` 引用现成的 action，`run` 直接在机器的 shell 里执行命令。
 
-markdown-lint 这个 job 咱们跟着走一遍，两步。头一步 `uses: actions/checkout@v4`，把仓库代码检出来，workflow 开跑时机器是空的，代码得自己拉。第二步 `uses: DavidAnson/markdownlint-cli2-action@v17`，跑 markdownlint，`with:` 后面是递给 action 的参数：config 指到仓库根的 `.markdownlint.json`，globs 写要检查的文件范围。globs 的值带着一个竖线，竖线在 YAML 里表示多行文本，缩进的几行原样拼成一个值，documents 下的 markdown 都算，index.md 排除在外。
+markdown-lint 这个 job 咱们跟着走一遍，两步。头一步 `uses: actions/checkout@v4`，把仓库代码检出来，workflow 开跑时机器是空的，代码得自己拉。第二步 `uses: DavidAnson/markdownlint-cli2-action@v17`，跑 markdownlint，`with:` 后面是递给 action 的参数：config 指到`documents/.markdownlint.json`，globs 写要检查的文件范围。globs 的值带着一个竖线，竖线在 YAML 里表示多行文本，缩进的几行原样拼成一个值，documents 下的 markdown 都算，index.md 排除在外。
 
 validate-frontmatter 这个 job 咱们数一下，四步：checkout 检出代码，`actions/setup-python@v5` 装好 Python 3.11，`run:` 里两行 shell，装 pyyaml，再跑 `python scripts/validate_frontmatter.py`。这个脚本就是仓库自带的 frontmatter 校验，往本仓库投稿时的 PR 检查跑的就是它，原样搬上了云端。
 

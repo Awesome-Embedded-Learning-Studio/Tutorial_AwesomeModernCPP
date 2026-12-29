@@ -88,7 +88,7 @@
         自己也解出来了?
         <a
           class="weekly-text-link"
-          href="https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/CONTRIBUTING.md"
+          href="https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/.github/CONTRIBUTING.md"
           target="_blank"
           rel="noreferrer"
         >一人一个文件夹投稿题解 ↗</a>

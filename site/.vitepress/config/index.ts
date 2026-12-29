@@ -89,7 +89,7 @@ export default withDrawio(defineConfig({
   },
 
   srcDir: '../documents',
-  srcExclude: todoDraftGlobs,
+  srcExclude: [...todoDraftGlobs, 'meta/**'],
   transformPageData(pageData) {
     applyWeeklyPageData(pageData, PROJECT_ROOT)
     applyTagsPageData(pageData)

@@ -1,12 +1,13 @@
 import { execFile } from 'child_process'
 import {
-  cpSync, mkdirSync, rmSync, writeFileSync,
+  appendFileSync, cpSync, mkdirSync, rmSync, writeFileSync,
   readdirSync, readFileSync, existsSync,
   symlinkSync, statSync,
 } from 'fs'
 import { join, resolve, relative, basename, dirname, extname } from 'path'
 import { createRequire } from 'module'
 import { hashBuildInputs, hashVolumeInputs } from './build-cache'
+import { planBuild, selectTasks } from './build-plan'
 import { mirroredAssets } from '../site/.vitepress/config/mirror-assets'
 import { isTodoDraft } from '../site/.vitepress/config/todo-drafts'
 const require = createRequire(import.meta.url)
@@ -332,7 +333,7 @@ function prepareVolume(vol: Volume, lang: 'zh' | 'en', manifest: Manifest, build
   const id = lang === 'en' ? `${vol.name}-en` : vol.name
   const cacheKey = `${buildInputsHash}-${hashVolumeInputs(PROJECT_ROOT, vol.srcDir, lang)}`
   const prev = manifest[id]
-  const cached = !FORCE_REBUILD && prev && prev.hash === cacheKey && existsSync(join(CACHE_DIR, 'output', id))
+  const cached = !FORCE_REBUILD && prev?.hash === cacheKey && existsSync(join(CACHE_DIR, 'output', id, 'hashmap.json'))
   return { id, vol, lang, cacheKey, cached }
 }
 
@@ -739,25 +740,7 @@ async function mergeSearchIndexes(sources: string[], finalDist: string) {
 
 // ── Main ────────────────────────────────────────────────────
 
-async function main() {
-  logStep('Split Build — VitePress per-volume build')
-  log(`  Project:     ${PROJECT_ROOT}`)
-  log(`  Concurrency: ${CONCURRENCY}`)
-  log(`  Force:       ${FORCE_REBUILD}`)
-  log(`  Memory:      ${memMB()}`)
-  const start = Date.now()
-
-  // ── Prepare ─────────────────────────────────────────────
-  ensureClean(BUILD_TMP)
-  ensureClean(DIST_FINAL)
-  mkdirSync(join(BUILD_TMP, 'output'), { recursive: true })
-
-  const manifest = readManifest()
-  const buildInputsHash = hashBuildInputs(PROJECT_ROOT)
-
-  // ── Step 1: Build root ──────────────────────────────────
-  logStep('Step 1/4: Building root site (index, tags)')
-
+async function buildRoot() {
   const rootSrcDir = join(BUILD_TMP, 'root-src')
   mkdirSync(rootSrcDir, { recursive: true })
   for (const f of ['index.md', 'tags.md', 'bookmarks.md']) {
@@ -786,13 +769,12 @@ async function main() {
 
   const rootT0 = Date.now()
   await execFileAsync(process.execPath, [VITEPRESS_BIN, 'build', '.'], { cwd: rootTmpSite })
-  const rootOutput = join(BUILD_TMP, 'output', 'root')
-  if (existsSync(rootOutput)) cpSync(rootOutput, DIST_FINAL, { recursive: true })
   log(`  Root: ${((Date.now() - rootT0) / 1000).toFixed(1)}s`)
+}
 
-  // ── Step 2: Build volumes in parallel ────────────────────
-  logStep('Step 2/4: Building volumes (parallel)')
-
+function collectTasks(): BuildTask[] {
+  const manifest = readManifest()
+  const buildInputsHash = hashBuildInputs(PROJECT_ROOT)
   // Collect build tasks
   const tasks: BuildTask[] = []
   for (const vol of VOLUMES) {
@@ -806,18 +788,63 @@ async function main() {
     }
   }
 
-  const cachedCount = tasks.filter(t => t.cached).length
-  const buildCount = tasks.length - cachedCount
-  log(`  Tasks: ${tasks.length} total, ${cachedCount} cached, ${buildCount} to build`)
-  log(`  Concurrency: ${CONCURRENCY}\n`)
+  return tasks
+}
 
+async function main() {
+  const start = Date.now()
+  const [mode, ids] = process.argv.slice(2)
+  if (mode === '--plan') {
+    const matrix = JSON.stringify({ include: planBuild(collectTasks()) })
+    console.log(matrix)
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${matrix}\n`)
+    return
+  }
+  const output = join(BUILD_TMP, 'output')
+  const rootOutput = join(output, 'root')
+  if (mode !== '--assemble') {
+    ensureClean(BUILD_TMP)
+    mkdirSync(output, { recursive: true })
+  }
+  if (mode === '--part') {
+    if (ids === 'root') return buildRoot()
+    const selected = selectTasks(collectTasks(), ids)
+    await runParallel(selected, async task => {
+      await buildVolume({ ...task, cached: false })
+      writeFileSync(join(output, `${task.id}.key`), task.cacheKey)
+    }, CONCURRENCY)
+    return
+  }
+
+  ensureClean(DIST_FINAL)
+  const tasks = collectTasks()
+  const volumeOutputs = new Map<string, string>()
+  if (mode === '--assemble') {
+    const parts: { ids: string }[] = JSON.parse(process.env.BUILD_MATRIX!).include
+    for (const part of parts) {
+      if (part.ids === 'root') continue
+      for (const task of selectTasks(tasks, part.ids)) {
+        const key = readFileSync(join(output, `${task.id}.key`), 'utf8')
+        if (volumeOutputs.has(task.id) || key !== task.cacheKey) throw new Error(`Invalid part: ${task.id}`)
+        volumeOutputs.set(task.id, join(output, task.id))
+        task.cached = false
+      }
+    }
+  } else {
+    await buildRoot()
+  }
+  if (!existsSync(join(rootOutput, 'index.html'))) throw new Error('Missing root site')
+  cpSync(rootOutput, DIST_FINAL, { recursive: true })
+
+  // Recheck the cache here: an entry may have been evicted since planning.
+  const remaining = tasks.filter(t => !volumeOutputs.has(t.id))
+  const cachedCount = remaining.filter(t => t.cached).length
+  const buildCount = tasks.length - cachedCount
+  log(`  Tasks: ${tasks.length} total, ${cachedCount} cached, ${volumeOutputs.size} downloaded, ${remaining.length - cachedCount} to build`)
   const searchSources = [rootOutput]
   const newManifest: Manifest = {}
-  const volumeOutputs = new Map<string, string>()
-
-  await runParallel(tasks, async (task) => {
-    const volOutput = await buildVolume(task)
-    volumeOutputs.set(task.id, volOutput)
+  await runParallel(remaining, async task => {
+    volumeOutputs.set(task.id, await buildVolume(task))
   }, CONCURRENCY)
 
   // Merge only after every VitePress process has exited. Besides keeping the
@@ -825,7 +852,7 @@ async function main() {
   // with active volume builds on the same filesystem.
   for (const task of tasks) {
     const volOutput = volumeOutputs.get(task.id)
-    if (!volOutput) throw new Error(`${task.id}: build output missing`)
+    if (!volOutput || !existsSync(join(volOutput, 'hashmap.json'))) throw new Error(`${task.id}: build output missing`)
     if (!task.cached) await saveVolumeToCache(task.id, volOutput)
     searchSources.push(volOutput)
     cpSync(volOutput, DIST_FINAL, { recursive: true })

@@ -3,7 +3,7 @@ title: "Project Development"
 description: "Project maintenance cadence, development logs, release governance, and site evolution records under community collaboration"
 translation:
   source: documents/community/dev/index.md
-  source_hash: 3f7b352c40de256b8f445fc7ce4ac6a62e74b4380de2e4c4eae0844865aa673b
+  source_hash: 28ccb8250e73c1022f4b1c0f28d5746e7f512bd431132d325b8f5e325c7205d6
   translated_at: '2026-09-26T16:58:36+00:00'
   engine: anthropic
   token_count: 500
@@ -17,7 +17,7 @@ This section does not replace the project TODOs, changelogs, or contribution gui
 
 - The [project TODOs](/todo/) cover annual goals, volume plans, and work checklists. The TODO pages are currently in Chinese.
 - `changelogs/` records the changes of already released versions.
-- `CONTRIBUTING.md` records submission, review, and quality rules.
+- `.github/CONTRIBUTING.md` records submission, review, and quality rules.
 - `community/dev/` records how maintainers drive the site and its content forward.
 
 ## Version History

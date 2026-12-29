@@ -22,7 +22,7 @@ related:
   - "Formatting and automation"
 translation:
   source: documents/vol7-engineering/chapter06-ci-release/01-github-actions-basics.md
-  source_hash: 418f891c69de1d09108d0197025cafe6ae5df28ee63e37669911c2a70e2c5abd
+  source_hash: f5b7f79ab5faa72234e69e8548b255878ac943085bc600e9ff5f6bd3ee8b4590
   translated_at: 2026-12-03T16:21:22+00:00
   engine: deepseek-flash
   token_count: 8347
@@ -92,7 +92,7 @@ jobs:
       - name: Run markdownlint
         uses: DavidAnson/markdownlint-cli2-action@v17
         with:
-          config: '.markdownlint.json'
+          config: 'documents/.markdownlint.json'
           globs: |
             documents/**/*.md
             !documents/**/index.md
@@ -133,7 +133,7 @@ Each job carries a `name`, the display name written in the YAML: one is Markdown
 
 Under the job is `steps`, executed one after another. Steps come in two shapes, and lint.yml happens to have both, so let's look at one of each: `uses` references a ready-made action, `run` executes a command directly in the machine's shell.
 
-Let's walk the markdown-lint job, two steps. The first step `uses: actions/checkout@v4` checks out the repo code — the machine is empty when the workflow starts, so the code has to be fetched. The second step `uses: DavidAnson/markdownlint-cli2-action@v17` runs markdownlint, and the parameters handed to the action come after `with:`: config points at `.markdownlint.json` in the repo root, globs writes the range of files to check. The value of globs carries a pipe, and in YAML a pipe means multi-line text: the indented lines are joined as-is into one value, so markdown files anywhere under documents count, and index.md is excluded.
+Let's walk the markdown-lint job, two steps. The first step `uses: actions/checkout@v4` checks out the repo code — the machine is empty when the workflow starts, so the code has to be fetched. The second step `uses: DavidAnson/markdownlint-cli2-action@v17` runs markdownlint, and the parameters handed to the action come after `with:`: config points at `documents/.markdownlint.json`, globs writes the range of files to check. The value of globs carries a pipe, and in YAML a pipe means multi-line text: the indented lines are joined as-is into one value, so markdown files anywhere under documents count, and index.md is excluded.
 
 Let's count the validate-frontmatter job: four steps. checkout fetches the code, `actions/setup-python@v5` installs Python 3.11, the two shell lines under `run:` install pyyaml and then run `python scripts/validate_frontmatter.py`. That script is the repo's own frontmatter validation, the very check that runs on PRs when you contribute to this repo, moved to the cloud as-is.
 

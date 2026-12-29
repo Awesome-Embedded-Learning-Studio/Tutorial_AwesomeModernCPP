@@ -18,7 +18,7 @@
     "test:weekly": "tsx --test site/.vitepress/theme/utils/weekly.test.ts site/.vitepress/theme/utils/cpp-check.test.ts",
     "test:community": "node --import tsx --test site/.vitepress/config/article-contributors.test.ts site/.vitepress/config/community-manifest.test.ts",
     "test:theme": "node --import tsx --test site/.vitepress/theme/theme-runtime.test.ts",
-    "test:build-cache": "node --import tsx --test scripts/build-cache.test.ts",
+    "test:build-cache": "node --import tsx --test scripts/test/build-cache.test.ts",
     "preview": "vitepress preview site",
     "hooks:install": "scripts/setup_precommit.sh",
     "coverage": "node scripts/run_python.mjs scripts/coverage.py",

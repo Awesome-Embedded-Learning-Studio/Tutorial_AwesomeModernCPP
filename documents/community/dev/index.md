@@ -11,7 +11,7 @@ description: "社区协作下的项目维护节奏、开发日志、发布治理
 
 - [项目待办](/todo/)记录年度目标、分卷规划与专题清单。
 - `changelogs/` 记录已经发布的版本变化。
-- `CONTRIBUTING.md` 记录投稿、审阅和质量规则。
+- `.github/CONTRIBUTING.md` 记录投稿、审阅和质量规则。
 - `community/dev/` 记录维护者如何推进网站和内容迭代。
 
 ## 版本记录

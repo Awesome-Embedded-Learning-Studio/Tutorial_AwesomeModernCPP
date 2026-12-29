@@ -15,7 +15,7 @@
 
 ## 提交前自动化
 
-本仓库使用 [pre-commit](https://pre-commit.com/) 管理提交前检查，配置位于 `.pre-commit-config.yaml`。安装后，每次 `git commit` 前会自动执行：
+本仓库使用 [pre-commit](https://pre-commit.com/) 管理提交前检查，配置位于 `.github/.pre-commit-config.yaml`。安装后，每次 `git commit` 前会自动执行：
 
 - Markdown lint、frontmatter 校验、大文件和基础空白检查
 - 对已暂存的 C/C++ 源文件和头文件运行 `clang-format -i`
@@ -46,7 +46,7 @@ hook 依赖以下环境：
 
 pre-commit 会在运行检查前临时隔离未暂存改动，避免把未准备提交的内容混入本次提交。确实需要临时跳过 hook 时，可以使用 `git commit --no-verify`，但不建议在 PR 提交中长期绕过。
 
-日常验证请使用 `pre-commit run` 检查已暂存文件。`pre-commit run --all-files` 会对全仓文件运行自动修复型 hook，包括对所有 C/C++ 文件执行 `clang-format -i`。
+日常验证请使用 `pre-commit run --config .github/.pre-commit-config.yaml` 检查已暂存文件。`pre-commit run --config .github/.pre-commit-config.yaml --all-files` 会对全仓文件运行自动修复型 hook，包括对所有 C/C++ 文件执行 `clang-format -i`。
 
 ### Frontmatter 元数据
 
@@ -81,7 +81,7 @@ documents/vol2-modern-features/     # 卷二目录
 
 ### 写作风格
 
-写作人格、语气要点、文章骨架与代码风格见 [`.agents/style/writing-style.md`](.agents/style/writing-style.md)(公开风格卡;建议！当然如果您是投稿随意！毕竟这个文章是您的！但是通用教程还请保持文风的一致性！)。
+写作人格、语气要点、文章骨架与代码风格见 [`.agents/style/writing-style.md`](../.agents/style/writing-style.md)(公开风格卡;建议！当然如果您是投稿随意！毕竟这个文章是您的！但是通用教程还请保持文风的一致性！)。
 
 ## 自定义 Vue 组件
 
@@ -211,7 +211,7 @@ void process_data(std::span<const uint32_t> data) {
 
 如果你只是想先投稿一篇文章、笔记、源码阅读或工程经验，可以走更轻量的社区来稿路径。
 
-[投稿指南](documents/community/submit/index.md)提供草稿表单和 PR 入口。[社区首页](documents/community/index.md)展示最近发布的文章，[作者](documents/community/authors/index.md)和[栏目](documents/community/topics/index.md)各有独立入口。文章列表自动生成，无需再手写目录。
+[投稿指南](../documents/community/submit/index.md)提供草稿表单和 PR 入口。[社区首页](../documents/community/index.md)展示最近发布的文章，[作者](../documents/community/authors/index.md)和[栏目](../documents/community/topics/index.md)各有独立入口。文章列表自动生成，无需再手写目录。
 
 社区文章独立展示 Git 提交来源，取最早可追溯的提交身份；提交来源不自动作为原作者署名。需要单独展示作者时，维护者将署名写入 frontmatter 的 `contributors`（角色为 `author`），正文无需重复。未填写作者时只显示提交来源，不使用默认维护者署名。栏目由 `community_category` 指定，可选 `learning-notes`、`engineering`、`source-reading`、`qa`；初刊和已审阅状态由所在目录决定。
 
@@ -291,7 +291,7 @@ QA 不替代正文，只负责解答常见分叉问题和高频误区。
 
 新增文章前请检查 frontmatter、索引、内部链接、代码块和翻译状态。本地质量命令和 CI workflow 应保持可对应：
 
-项目日常维护和网站迭代节奏见 [项目开发 / 网站迭代节奏](documents/community/dev/01-iteration-cadence.md)。
+项目日常维护和网站迭代节奏见 [项目开发 / 网站迭代节奏](../documents/community/dev/01-iteration-cadence.md)。
 
 - Markdown link check
 - Frontmatter validation
@@ -320,7 +320,7 @@ QA 不替代正文，只负责解答常见分叉问题和高频误区。
 
 ## 非代码贡献
 
-我们同样重视非代码形式的贡献！以下贡献方式均会被记录在 [CONTRIBUTORS.md](./CONTRIBUTORS.md) 中：
+我们同样重视非代码形式的贡献！以下贡献方式均会被记录在 [CONTRIBUTORS.md](../documents/meta/CONTRIBUTORS.md) 中：
 
 | 贡献类型 | 说明                 | 如何参与                          |
 | -------- | -------------------- | --------------------------------- |
@@ -339,14 +339,14 @@ QA 不替代正文，只负责解答常见分叉问题和高频误区。
 
 所有贡献者会被记录在：
 
-- [CONTRIBUTORS.md](./CONTRIBUTORS.md) — 完整贡献者列表
+- [CONTRIBUTORS.md](../documents/meta/CONTRIBUTORS.md) — 完整贡献者列表
 - [文档站贡献者页面](https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/team/) — 在线展示
 
 ## 使用 AI / Agent 辅助(可选)
 
-用不用 AI 都欢迎贡献。如果你或你的 AI agent 想辅助开发、写教程或验证技术概念,把 agent 指向仓库根的 [`AGENTS.md`](AGENTS.md) —— 它是跨工具(Claude Code / Cursor / Copilot 等)的通用入口,包含项目结构、构建校验命令,以及一条核心纪律:**断言 C++ 行为前先编译实测或查 cppreference,并标注标准版本**。
+用不用 AI 都欢迎贡献。如果你或你的 AI agent 想辅助开发、写教程或验证技术概念,把 agent 指向仓库根的 [`AGENTS.md`](../AGENTS.md) —— 它是跨工具(Claude Code / Cursor / Copilot 等)的通用入口,包含项目结构、构建校验命令,以及一条核心纪律:**断言 C++ 行为前先编译实测或查 cppreference,并标注标准版本**。
 
-- 写作人格与风格:[`.agents/style/writing-style.md`](.agents/style/writing-style.md)
+- 写作人格与风格:[`.agents/style/writing-style.md`](../.agents/style/writing-style.md)
 - 文章审查(事实核查 / 编译验证)是 `.agents/skills/` 下的 `article-factcheck-audit` 和 `article-rigor-audit` 两个技能,验证断言、讲解概念、起新文章、提交前自检的技能也在那里
 - 这些资产本身就是我们开发流程的一部分,公开供参考与复用。
 

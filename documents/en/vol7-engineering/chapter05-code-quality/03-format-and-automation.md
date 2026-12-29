@@ -22,7 +22,7 @@ related:
   - "Modern CMake project structure: how to lay out directories, how to split CMakeLists"
 translation:
   source: documents/vol7-engineering/chapter05-code-quality/03-format-and-automation.md
-  source_hash: 324a55419554df1dfd214f853a632c41816f45e4e84c73cca798c7aee886262e
+  source_hash: a6561b8af054a165b9140cfa1fd1762f9d8f51838a624639df3584aabd556a3d
   translated_at: 2026-12-03T16:19:44Z
   engine: deepseek-flash
   token_count: 8270
@@ -36,7 +36,7 @@ current_status:
 
 In the last article, [Sanitizer][prev], we mapped out how chapter 5 splits the work: static analysis looks for problems at the level of how the code is written, and Sanitizer looks for memory errors and undefined behavior that only show up at runtime. Both articles are about whether the code is correct, and there's a more basic layer neither of them touched: what the code looks like. Two people write the same logic, one indents with two spaces and one with four, one puts a space after commas and one doesn't, and half the lines in the diff have nothing to do with logic — they're pure layout differences.
 
-We don't want to hand this layout layer over to feel and mood anymore. The examples are under `code/examples/vol7/format/`, `messy.cpp` is a piece of unformatted code, and there's a `.clang-format` at the repo root that's actually in use. The tool lays the formatting out according to the config, turns "not formatted" into a non-zero exit code, and then lets git gate things before the commit. That's the chain this article walks.
+We don't want to hand this layout layer over to feel and mood anymore. The examples are under `code/examples/vol7/format/`, `messy.cpp` is a piece of unformatted code, and there's a `code/.clang-format` that's actually in use. The tool lays the formatting out according to the config, turns "not formatted" into a non-zero exit code, and then lets git gate things before the commit. That's the chain this article walks.
 
 By the end you'll be able to lay code out with the repo's `.clang-format`, run the check with `--dry-run --Werror`, and put a local hook in place that gates commits for you; the `.clang-tidy` link makes the check set travel with the repo. CI is chapter 6 and we haven't gotten there yet — the local setup in front of you works today.
 
@@ -84,7 +84,7 @@ return 0;
 
 Reading it line by line, the logic makes sense: an `Inventory` class handles restocking and the total, and `main` takes in two items and prints the total. The problems are all in the layout: `class Inventory{` has the brace glued to the class name, `add`'s function body is all crammed onto one line, `public:` sits flush against the left margin with no indent, and the include order looks random. The comment on the first line explains what the file is, and it's the one part that is neatly laid out.
 
-The same directory also has `messy.formatted.cpp`, the same code after formatting. The difference between the two files is the whole job the formatter does. The `.clang-format` at the repo root isn't decoration either — this tutorial repo's own C++ code is laid out by it, and we'll read it as a sample later.
+The same directory also has `messy.formatted.cpp`, the same code after formatting. The difference between the two files is the whole job the formatter does. The `code/.clang-format` isn't decoration either — this tutorial repo's own C++ code is laid out by it, and we'll read it as a sample later.
 
 ## clang-format: config in, layout out
 
@@ -92,7 +92,7 @@ The tool that does the work is clang-format, from the same LLVM family as clang-
 
 The example's README records three ways to run it: print straight to standard output, write back in place with `-i`, and check without changing anything with `--dry-run --Werror`. In this section we use the first; writing back in place with `-i` is recorded in the README, and the check-without-changing run is saved for the next section.
 
-We feed `messy.cpp` to the tool as-is, and `--style=file` makes it read the `.clang-format` in the current directory:
+We feed `messy.cpp` to the tool as-is, and `--style=file` makes it look for `.clang-format` from the source directory upwards:
 
 ```terminal
 $ clang-format --style=file messy.cpp
@@ -127,7 +127,7 @@ There's also a blank line inserted before `private:`, and we'll note that too. N
 
 From this output we can see the tool moves spaces, newlines, and the order of lines; it doesn't touch identifiers, literals, or the words inside comments. Its territory is layout, semantics belongs to clang-tidy, and the two tools keep a clean split.
 
-These changes aren't whatever the tool felt like; each one can be traced back to the config. Here's the head of the repo-root `.clang-format`:
+These changes aren't whatever the tool felt like; each one can be traced back to the config. Here's the head of the `code/.clang-format`:
 
 ```yaml
 ---
@@ -261,7 +261,7 @@ Checks alone is enough for our demo because the first article already covered th
 
 The first article's section on check sets said the chosen check combination should be fixed into the project config and not left to drift with people's memory. The landing spot is here: we write the narrow demo set into `.clang-tidy` (carrying only the one `bugprone-dangling-handle` check; the first article fixed the `bugprone-*` plus `clang-analyzer-*` combination, and a project configures it that way), and it goes into version control with the repo. A new colleague clones it, installs the tools, runs it, and gets exactly the project's set, without having to ask an old member what the check set is. The argument about scope gets settled once, when the config is merged; after that the tool enforces it for the whole project.
 
-Let's put the two config files side by side. `.clang-format` governs layout, `.clang-tidy` governs the check set; both belong at the repo root, both go into version control, and they do the same kind of thing: the tool reads a file and doesn't ask a person. After this article, using formatting and static analysis no longer depends on anyone's memory.
+Let's put the two config files side by side. `.clang-format` governs layout, `.clang-tidy` governs the check set; both can live in the source tree, both go into version control, and they do the same kind of thing: the tool reads a file and doesn't ask a person. After this article, using formatting and static analysis no longer depends on anyone's memory.
 
 Fixing configs into files is something we've seen more than once in volume seven. Compile arguments are fixed in compile_commands.json, which the first article just used; build profiles are fixed in [CMakePresets.json][presets]; and fixing the tools' own behavior is what this article's two config files do.
 
@@ -356,7 +356,7 @@ Once these three are in place, new files are in the same layout from the moment 
 
 ## On reproducible output
 
-The commands and output pasted here come from one measured run: WSL2, clang-format 23.1.3 (LLVM), the repo-root `.clang-format` as config, 2026-11-30. The hook section used the local git; the tidy section's demo directory is `/tmp/fmtdemo`, and the hook's demo repo is also a separate one in `/tmp` — neither is the example directory. We're recording the environment as it was; when you run it, the paths are yours.
+The commands and output pasted here come from one measured run: WSL2, clang-format 23.1.3 (LLVM), the `code/.clang-format` as config, 2026-11-30. The hook section used the local git; the tidy section's demo directory is `/tmp/fmtdemo`, and the hook's demo repo is also a separate one in `/tmp` — neither is the example directory. We're recording the environment as it was; when you run it, the paths are yours.
 
 The formatting output follows two things: the tool version and the config file. Upgrade the tool or change config items and the output may shift; if yours differs from the body here and there, that's not a mistake on your part. Check it the way the previous two articles did, against structure: includes sorted alphabetically, class bodies on new lines with indent, braces attached at line ends — these are written in the config, and as long as the version doesn't change them, they don't change.
 
@@ -374,7 +374,7 @@ The examples are under `code/examples/vol7/format/`; let's go over the four file
 
 - `messy.cpp`: the unformatted original, pasted in full in the body; the dry-run error excerpt (the body pasted three, there are more in total) comes from it.
 - `messy.formatted.cpp`: the archive of the same code after formatting, character for character identical to the output pasted in the body.
-- `dot-clang-format.example`: an archived copy of the repo-root `.clang-format`; file names starting with a dot don't show on the web page, so it's stored under a changed name here.
+- `dot-clang-format.example`: an archived copy of the `code/.clang-format`; file names starting with a dot don't show on the web page, so it's stored under a changed name here.
 - `README.md`: one line each for the three ways to run — format, write back in place, check only — and it also says where `--style=file` looks for the config.
 
 If you want to walk through it yourself, go into the example directory and run the commands from the README, comparing the output against `messy.formatted.cpp`. There's also a small change to try: set `IndentWidth` in `.clang-format` to 2 and rerun; the indent follows, and the correspondence between config items and output is even clearer.

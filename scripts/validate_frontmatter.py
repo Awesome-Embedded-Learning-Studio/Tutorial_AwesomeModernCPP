@@ -233,6 +233,7 @@ class FrontmatterValidator:
             if f.name not in skip_names
             and not any(part in skip_dir_parts for part in f.parts)
             and not f.is_relative_to(planning_dir)
+            and not f.is_relative_to(self.tutorial_dir / 'meta')
         ]
 
         print(f"Validating {len(md_files)} markdown files...")

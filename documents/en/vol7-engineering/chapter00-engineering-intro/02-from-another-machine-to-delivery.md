@@ -21,7 +21,7 @@ related:
   - "What is CMake — the two-stage pipeline of a build system generator"
 translation:
   source: documents/vol7-engineering/chapter00-engineering-intro/02-from-another-machine-to-delivery.md
-  source_hash: 4ca778486529b5b57ce38347d948517ec4e2c05cc9232a68e97c3afd7b3f844c
+  source_hash: ba0da2cece2b83e628bc581fedf58724e4ec6630c69fb4d99cc489ce6778ffce
   translated_at: '2026-12-18T08:40:00+00:00'
   engine: deepseek-flash
   token_count: 6304
@@ -124,7 +124,7 @@ Copy that to your computer and `/tmp/intro.Zldbpz` doesn't exist, so it won't ru
 The program can be built now; let's add one more person. The other person is editing these files too, and new trouble arrives one after another. The first is formatting. The `05-more-people/` example adds a `test_greet.cpp`, a 14-line check program that calls `greet` once and sees whether the result is right. I did one thing with it: ran clang-format over it in three different styles, one following this repository's `.clang-format` file, one the Google style, one the GNU style, and saved the three results as `f_file.cpp`, `f_google.cpp`, and `f_gnu.cpp`:
 
 ```terminal
-$ clang-format --style=file:/home/charliechen/Tutorial_AwesomeModernCPP/.clang-format test_greet.cpp > f_file.cpp
+$ clang-format --style=file:/home/charliechen/Tutorial_AwesomeModernCPP/code/.clang-format test_greet.cpp > f_file.cpp
 $ clang-format --style=Google test_greet.cpp > f_google.cpp
 $ clang-format --style=GNU test_greet.cpp > f_gnu.cpp
 ```

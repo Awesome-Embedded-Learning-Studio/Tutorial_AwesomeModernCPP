@@ -1,6 +1,6 @@
 # Tutorial_AwesomeModernCPP
 
-[English](README.en.md) | 中文
+[English](documents/meta/README.en.md) | 中文
 
 > 一个正在持续建设，尝试面向工程实践的现代 C++ 教程！我们希望 C/C++ 可以从语法律条中解放出来，从基础的语言特性逐步走向工程实践。尝试涵盖包括但是不限于C++基础的和现代的语法，标准库应用和分析、并发编程、性能分析到C++的工程化、领域应用与开源项目研读。
 > 
@@ -150,7 +150,7 @@ cmake -S code/examples/chapter05/06_array_vs_stdarray -B build && cmake --build 
 
 甚至哪怕是提出内容建议随手吐个槽！都是对我们的工作极大的帮助！
 
-> 如果您有想法！欢迎向 [社区文章](https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/community/) 投稿。当然，请先阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)~
+> 如果您有想法！欢迎向 [社区文章](https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/community/) 投稿。当然，请先阅读 [CONTRIBUTING.md](.github/CONTRIBUTING.md)~
 
 如有问题，欢迎在 [GitHub Issues](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/issues) 中提交。
 
@@ -158,9 +158,9 @@ cmake -S code/examples/chapter05/06_array_vs_stdarray -B build && cmake --build 
 
 我们认为，不管您是提出问题，还是帮忙贡献的朋友，都值得我们深鞠躬！这里感谢所有为本项目做出贡献的人！
 
-感谢这些朋友！👉 [CONTRIBUTORS.md](./CONTRIBUTORS.md)。
+感谢这些朋友！👉 [CONTRIBUTORS.md](documents/meta/CONTRIBUTORS.md)。
 
-> 贡献方式详见 [CONTRIBUTING.md](./CONTRIBUTING.md)，不限于代码，包括界面设计、插画、问题反馈、内容建议~，都可以的！
+> 贡献方式详见 [CONTRIBUTING.md](.github/CONTRIBUTING.md)，不限于代码，包括界面设计、插画、问题反馈、内容建议~，都可以的！
 
 ## 致谢
 

@@ -149,7 +149,7 @@ function walkMd(dir: string, skipTopEn: boolean, out: string[]) {
     if (e.isDirectory()) {
       if (SKIP_DIR_NAMES.includes(e.name)) continue
       // zh 扫描跳过 en 子树(en 有自己的扫描)
-      if (skipTopEn && e.name === 'en') continue
+      if (skipTopEn && (e.name === 'en' || e.name === 'meta')) continue
       walkMd(full, skipTopEn, out)
     } else if (e.name.endsWith('.md') && !SKIP_FILE_NAMES.has(e.name)) {
       out.push(full)

@@ -3,7 +3,7 @@ title: Contributors
 description: "Thanks to everyone who has contributed to this project"
 translation:
   source: documents/team/index.md
-  source_hash: 57d89b3d00a98c68c950ab0e225239a7e20812f383d05bfde21e45051d3545fe
+  source_hash: bd27f8cd7fa8755fce77dd231e0b9380fc869ad9ea2508c240f23733ef9a9ef1
   translated_at: '2026-10-14T00:00:00+00:00'
   engine: anthropic
   token_count: 2600
@@ -269,6 +269,15 @@ The valuable feedback from these folks deserves recording just as much — it's 
     <p class="card-desc">Reported the misleading recompilation condition in the C tutorial 08B opaque pointer section, noting that it should key on buffer.h staying unchanged and name which files skip recompilation (#348), which led to fixes</p>
   </div>
 </a>
+<a href="https://github.com/bieye250" target="_blank" rel="noopener noreferrer" class="contributor-card">
+  <img src="https://github.com/bieye250.png?size=96" alt="bieye250" class="card-avatar" />
+  <div class="card-body">
+    <span class="card-name">bieye250 <span class="card-badge issue">Issue</span></span>
+    <p class="card-role">Bug Reports · Content Errata</p>
+    <p class="card-types">🐛 💡</p>
+    <p class="card-desc">Reported stray asterisks in two places and a typo in the Chinese edition of A First Look at const (#375)</p>
+  </div>
+</a>
 </div>
 
 ## How to Become a Contributor
@@ -287,4 +296,4 @@ Reach us through any of these channels:
 - [GitHub Issues](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/issues)
 - Email: <725610365@qq.com>
 
-See the [Contributing Guide](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/CONTRIBUTING.md) for details.
+See the [Contributing Guide](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/.github/CONTRIBUTING.md) for details.

@@ -1,0 +1,121 @@
+name: Build site
+on:
+  workflow_call:
+    inputs:
+      pages:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  NODE_OPTIONS: --max-old-space-size=6144
+  BUILD_CONCURRENCY: '2'
+  CACHE_PREFIX: vitepress-build-v3-Linux-
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      attempt: ${{ github.run_attempt }}
+      cache: ${{ steps.cache.outputs.cache-matched-key }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: ./.github/actions/site-setup
+      - run: |
+          python -m venv .venv
+          pnpm check:links
+          pnpm test:build-cache
+          pnpm build:asm
+          tar -cf assets.tar site/.vitepress/theme/vendor/asm-playground documents/public/asm-engine documents/public/payloads
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-assets-${{ github.run_attempt }}
+          path: assets.tar
+          retention-days: 1
+          if-no-files-found: error
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: site/.vitepress/.build-cache
+          key: ${{ env.CACHE_PREFIX }}${{ github.sha }}
+          restore-keys: ${{ env.CACHE_PREFIX }}
+      - id: plan
+        run: node --import tsx scripts/build.ts --plan
+
+  part:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/site-setup
+        with:
+          assets: site-assets-${{ needs.plan.outputs.attempt }}
+      - name: Build selected volumes
+        env:
+          IDS: ${{ matrix.ids }}
+          PART: ${{ matrix.name }}
+        run: |
+          node --import tsx scripts/build.ts --part "$IDS"
+          tar -C site/.vitepress/.build-tmp/output -cf "$GITHUB_WORKSPACE/$PART.tar" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-part-${{ needs.plan.outputs.attempt }}-${{ matrix.name }}
+          path: ${{ matrix.name }}.tar
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+
+  assemble:
+    needs: [plan, part]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/site-setup
+        with:
+          assets: site-assets-${{ needs.plan.outputs.attempt }}
+      - if: needs.plan.outputs.cache != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: site/.vitepress/.build-cache
+          key: ${{ needs.plan.outputs.cache }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: site-part-${{ needs.plan.outputs.attempt }}-*
+          merge-multiple: true
+          path: parts
+      - name: Assemble and merge search indexes
+        env:
+          BUILD_MATRIX: ${{ needs.plan.outputs.matrix }}
+        run: |
+          out=site/.vitepress/.build-tmp/output
+          mkdir -p "$out"
+          for part in parts/*.tar; do tar -xf "$part" -C "$out"; done
+          node --import tsx scripts/build.ts --assemble
+      - if: needs.plan.outputs.cache != format('{0}{1}', env.CACHE_PREFIX, github.sha)
+        uses: actions/cache/save@v4
+        with:
+          path: site/.vitepress/.build-cache
+          key: ${{ env.CACHE_PREFIX }}${{ github.sha }}
+      - if: inputs.pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/.vitepress/dist
