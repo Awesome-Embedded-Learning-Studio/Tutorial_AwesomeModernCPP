@@ -1,8 +1,15 @@
 #include "wire.h"
 #include <chrono>
 
+// 阻止内联:GCC/Clang 用 __attribute__,MSVC 用 __declspec
+#if defined(_MSC_VER)
+#    define NOINLINE __declspec(noinline)
+#else
+#    define NOINLINE __attribute__((noinline))
+#endif
+
 // 不内联的消费者，让 Packet 真的「传」过去
-__attribute__((noinline)) long long consume(const Packet& p) {
+NOINLINE long long consume(const Packet& p) {
     return p.payload[0] + p.payload[2];
 }
 

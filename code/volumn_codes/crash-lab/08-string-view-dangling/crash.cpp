@@ -13,6 +13,13 @@
 #include <string>
 #include <string_view>
 
+// 阻止内联:GCC/Clang 用 __attribute__,MSVC 用 __declspec
+#if defined(_MSC_VER)
+#    define NOINLINE __declspec(noinline)
+#else
+#    define NOINLINE __attribute__((noinline))
+#endif
+
 static void print_view(const char* tag, std::string_view sv) {
     std::printf("%s sv.data() = %p, sv.size() = %zu, sv = [", tag,
                 static_cast<const void*>(sv.data()), sv.size());
@@ -24,7 +31,7 @@ static void print_view(const char* tag, std::string_view sv) {
 }
 
 // 一段和本案无关的函数,用来在栈上占一块地方
-__attribute__((noinline)) static long noise() {
+NOINLINE static long noise() {
     char buf[512];
     std::memset(buf, '#', sizeof buf);
     long sum = 0;
@@ -48,11 +55,11 @@ static void run_long() {
 }
 
 // 临时 string 造在 helper 的栈帧里,helper 一返回,它的栈帧就让给了后面的调用
-__attribute__((noinline)) static std::string_view make_view() {
+NOINLINE static std::string_view make_view() {
     return std::string_view{std::string("hi")};
 }
 
-__attribute__((noinline)) static long another_call() {
+NOINLINE static long another_call() {
     char buf[512];
     std::memset(buf, '.', sizeof buf);
     long sum = 0;

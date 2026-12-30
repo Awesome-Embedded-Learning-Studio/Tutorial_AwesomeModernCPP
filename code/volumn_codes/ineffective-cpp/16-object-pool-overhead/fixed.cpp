@@ -15,7 +15,7 @@ int main() {
     std::vector<std::thread> ts;
     auto t0 = std::chrono::steady_clock::now();
     for (int t = 0; t < T; ++t) {
-        ts.emplace_back([t] {
+        ts.emplace_back([t, N] {
             for (int i = 0; i < N; ++i) {
                 Task* p = new Task();
                 consume(p, t);

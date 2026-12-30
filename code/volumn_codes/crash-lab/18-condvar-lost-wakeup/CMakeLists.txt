@@ -9,7 +9,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # --- 复现代码 ---
-# /Z7 保留调试信息并避免 sccache 编译时共享 PDB。find_package(Threads REQUIRED)
+# /Z7 保留调试信息并避免 sccache 编译时共享 PDB。
+find_package(Threads REQUIRED)
 link_libraries(Threads::Threads)
 
 add_executable(crash crash.cpp)

@@ -10,8 +10,15 @@
 #include <string>
 #include <string_view>
 
+// 阻止内联:GCC/Clang 用 __attribute__,MSVC 用 __declspec
+#if defined(_MSC_VER)
+#    define NOINLINE __declspec(noinline)
+#else
+#    define NOINLINE __attribute__((noinline))
+#endif
+
 // 和 crash.cpp 里同款的噪声函数,在栈上占一块地方
-__attribute__((noinline)) static long noise() {
+NOINLINE static long noise() {
     char buf[512];
     std::memset(buf, '#', sizeof buf);
     long sum = 0;

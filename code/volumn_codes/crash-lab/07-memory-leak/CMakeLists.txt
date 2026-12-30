@@ -9,7 +9,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # --- 复现代码 ---
-# /Z7 保留调试信息并避免 sccache 编译时共享 PDB。add_executable(crash crash.cpp)
+# /Z7 保留调试信息并避免 sccache 编译时共享 PDB。
+add_executable(crash crash.cpp)
 target_compile_options(crash PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4 /Od /Z7>
                                      $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -g -O0>)
 
