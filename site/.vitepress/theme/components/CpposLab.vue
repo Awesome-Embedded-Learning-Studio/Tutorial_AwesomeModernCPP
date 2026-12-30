@@ -33,6 +33,12 @@ const shell = ref<InstanceType<typeof LabShell>>()
 const phase = computed(() => shell.value?.phase ?? 'idle')
 const ready = computed(() => !!shell.value?.presets.length && !['loading', 'booting'].includes(phase.value))
 const interactive = computed(() => ['ch12-shell', 'ch13-isolation'].includes(shell.value?.selectedId ?? ''))
+// cppos 只在行尾编辑，Delete 没有可删的字符。把 ESC [ 3 ~ 发给它会把 [3~ 写进命令。
+function onKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Delete' || !(event.target instanceof Element) || !event.target.matches('.term')) return
+  event.preventDefault()
+  event.stopPropagation()
+}
 // LabShell 0.2 has no locale prop. Its toolbar is static, but the terminal
 // element is replaced on each boot. Leave the serial output itself untouched.
 watch([shell, phase], () => {
@@ -70,7 +76,8 @@ defineExpose({ run, ready })
 </script>
 
 <template>
-  <section id="在浏览器里试试-cppos" ref="panel" class="machine" :aria-label="t('在浏览器里试试 cppos', 'Try cppos in your browser')">
+  <section id="在浏览器里试试-cppos" ref="panel" class="machine" :aria-label="t('在浏览器里试试 cppos', 'Try cppos in your browser')"
+    @keydown.capture="onKeydown">
     <div class="top"><span><i :class="phase" />cppos / RV64</span><span>128 MiB · {{ t('串口终端', 'Serial console') }}</span></div>
     <ClientOnly>
       <LabShell :key="en ? 'en' : 'zh'" ref="shell" :manifest="manifest" :create-worker="createWorker" :create-client="createClient"
