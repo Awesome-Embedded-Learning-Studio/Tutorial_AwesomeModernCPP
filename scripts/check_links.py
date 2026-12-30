@@ -48,6 +48,8 @@ class LinkChecker:
         for md_file in self.tutorial_dir.rglob('*.md'):
             # Store relative path from tutorial_dir
             rel_path = md_file.relative_to(self.tutorial_dir)
+            if rel_path.parts[0] == 'meta':  # Repository links, not VitePress routes.
+                continue
             self.all_files[str(rel_path)] = md_file
 
     def extract_links(self, content: str, filepath: Path) -> List[Tuple[int, str, str]]:

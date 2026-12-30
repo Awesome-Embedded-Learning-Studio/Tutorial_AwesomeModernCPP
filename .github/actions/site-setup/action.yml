@@ -1,0 +1,25 @@
+name: Prepare VitePress workspace
+description: Install locked dependencies and restore generated assets for build workers
+inputs:
+  assets:
+    description: Shared asset artifact from the planner
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: pnpm
+    - shell: bash
+      run: |
+        pnpm install --frozen-lockfile
+        pnpm build:theme
+    - if: inputs.assets != ''
+      uses: actions/download-artifact@v4
+      with:
+        name: ${{ inputs.assets }}
+    - if: inputs.assets != ''
+      shell: bash
+      run: tar -xf assets.tar

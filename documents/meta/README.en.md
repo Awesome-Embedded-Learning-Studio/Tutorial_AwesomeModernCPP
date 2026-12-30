@@ -1,6 +1,6 @@
 # Tutorial_AwesomeModernCPP
 
-[中文](README.md) | English
+[中文](../../README.md) | English
 
 > A modern C++ tutorial that is still under construction, built for engineering practice. We want C/C++ to be freed from the letter of the law, and to move step by step from basic language features into engineering practice. Coverage tries to include, but is not limited to, basic and modern C++ syntax, standard library usage and analysis, concurrency, performance analysis, C++ engineering, domain applications, and open-source project study.
 >
@@ -9,7 +9,7 @@
 > Okay, no more daydreaming. Click the image below and start your journey!
 <p align="center">
   <a href="https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/en/">
-    <img src="documents/images/screenshots/01-home.png" alt="Docs site home preview · click to open" width="860">
+    <img src="../images/screenshots/01-home.png" alt="Docs site home preview · click to open" width="860">
   </a>
 </p>
 
@@ -22,7 +22,7 @@
 
 <p align="center">
   <a href="https://qm.qq.com/q/cD89HxtmUg">
-    <img src="documents/public/qq-group.svg" alt="QQ Group QR code · group ID 1107100989 · scan to join" width="170">
+    <img src="../public/qq-group.svg" alt="QQ Group QR code · group ID 1107100989 · scan to join" width="170">
   </a>
   <br>
   <a href="https://qm.qq.com/q/cD89HxtmUg">
@@ -138,9 +138,9 @@ Wondering where to start?
 
 This project is ready for AI coding agents out of the box, and you're welcome to use an agent for learning or contributing:
 
-- 🤖 [AGENTS.md](./AGENTS.md) — vendor-neutral entry point (Claude Code / Cursor / Copilot / Codex / … all read it)
-- 📚 [Learn C++ with an agent](./.github/learning-with-agents.md) + [common C++ misconceptions FAQ](./.github/faq.md)
-- ✍️ Writing style card [.agents/style/writing-style.md](./.agents/style/writing-style.md), reusable skills under [`.agents/skills/`](./.agents/skills/)
+- 🤖 [AGENTS.md](../../AGENTS.md) — vendor-neutral entry point (Claude Code / Cursor / Copilot / Codex / … all read it)
+- 📚 [Learn C++ with an agent](../../.github/learning-with-agents.md) + [common C++ misconceptions FAQ](../../.github/faq.md)
+- ✍️ Writing style card [.agents/style/writing-style.md](../../.agents/style/writing-style.md), reusable skills under [`.agents/skills/`](../../.agents/skills/)
 
 ## Contributing
 
@@ -148,7 +148,7 @@ We! Warmly! Welcome! All friends! Fixing docs! Improving examples! Adding chapte
 
 Even a casual content suggestion or a quick gripe is a huge help to our work.
 
-> If you have an idea, submit it to [Community Articles](https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/en/community/). Of course, please read [CONTRIBUTING.md](./CONTRIBUTING.md) first~
+> If you have an idea, submit it to [Community Articles](https://awesome-embedded-learning-studio.github.io/Tutorial_AwesomeModernCPP/en/community/). Of course, please read [CONTRIBUTING.md](../../.github/CONTRIBUTING.md) first~
 
 Questions? Open an issue on [GitHub Issues](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/issues).
 
@@ -156,9 +156,9 @@ Questions? Open an issue on [GitHub Issues](https://github.com/Awesome-Embedded-
 
 Whether you reported a problem or helped build something, you deserve a deep bow from us. Thanks to everyone who has contributed to this project!
 
-Thanks to these friends! 👉 [CONTRIBUTORS.md](./CONTRIBUTORS.md).
+Thanks to these friends! 👉 [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
-> See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to contribute~. It is not limited to code: UI design, illustrations, issue reports and content suggestions all count!
+> See [CONTRIBUTING.md](../../.github/CONTRIBUTING.md) for how to contribute~. It is not limited to code: UI design, illustrations, issue reports and content suggestions all count!
 
 ## Acknowledgements
 
@@ -173,7 +173,7 @@ Respect to the pioneers!
 
 ## License & Contact
 
-- **License**: [MIT License](./LICENSE). You know the drill: change it, fork it, deploy and redistribute it freely. Let knowledge travel further~
+- **License**: [MIT License](../../LICENSE). You know the drill: change it, fork it, deploy and redistribute it freely. Let knowledge travel further~
 - **Issues**: [Open an issue](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/issues). Any question, or any significant problem in the code, just file it. We respond as soon as we see it.
 - **Email**: Bomb this inbox with anything: <725610365@qq.com>. We reply as soon as we see it.
 - **QQ Group**: TAMCPP chat group (ID `1107100989`), [click to join](https://qm.qq.com/q/cD89HxtmUg)

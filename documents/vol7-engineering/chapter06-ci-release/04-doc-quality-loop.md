@@ -77,7 +77,7 @@ current_status:
 
 ### markdownlint：排版这一层
 
-lint.yml 的第一个 job 叫 markdown-lint，整份 YAML 第 1 篇贴过，咱们这里不重贴，只认它的检查对象。工具是 markdownlint-cli2 的官方 action，配置指到仓库根的 `.markdownlint.json`，globs 把 documents 下的 markdown 全收进来，index.md 排除在外。它查的是 markdown 写法本身的规范：标题层级跳没跳，列表缩进齐不齐，代码围栏配没配对，行尾有没有拖多余的空格。这类问题文章读着未必受影响，diff 与渲染会出乱子。
+lint.yml 的第一个 job 叫 markdown-lint，整份 YAML 第 1 篇贴过，咱们这里不重贴，只认它的检查对象。工具是 markdownlint-cli2 的官方 action，配置指到`documents/.markdownlint.json`，globs 把 documents 下的 markdown 全收进来，index.md 排除在外。它查的是 markdown 写法本身的规范：标题层级跳没跳，列表缩进齐不齐，代码围栏配没配对，行尾有没有拖多余的空格。这类问题文章读着未必受影响，diff 与渲染会出乱子。
 
 配置咱们整份贴出来，29 行，跟仓库根的文件逐字一致：
 
@@ -121,10 +121,10 @@ MD012 限连续空行，最多允许 3 个。MD004 定列表符号的风格，�
 
 排版单独立一层，理由跟第 5 章[《格式化与自动化》][format]那篇同源，咱们在那一篇就认过：机器能判的对错，别让评审的人花眼力。列表符号用哪个、空行多一个少一个，为这个来回写评审意见不值当，定进配置，机器一遍扫平，人的注意力留给内容本身。
 
-工具本身咱们也认一下，仓库里有同源的两个：pre-commit 本地跑的是 markdownlint-cli，CI 的 lint.yml 跑的是 markdownlint-cli2 的 action。两个是不同的命令行工具，规则编号同一套，读的是同一份 `.markdownlint.json`，本地提交时过一遍，CI 再过一遍，口径是一致的。
+工具本身咱们也认一下，仓库里有同源的两个：pre-commit 本地跑的是 markdownlint-cli，CI 的 lint.yml 跑的是 markdownlint-cli2 的 action。两个是不同的命令行工具，规则编号同一套，读的是同一份 `documents/.markdownlint.json`，本地提交时过一遍，CI 再过一遍，口径是一致的。
 
 ::: tip 只查一个文件
-整仓扫描嫌慢的话，您在 markdownlint 命令后面直接跟单个文件的路径，它就只查路径上的文件，配置还是读仓库根的 `.markdownlint.json`。咱们改一篇查一篇，节奏快很多。
+整仓扫描嫌慢的话，您在 `markdownlint --config documents/.markdownlint.json` 后面跟单个文件的路径，它就只查路径上的文件，配置还是读`documents/.markdownlint.json`。咱们改一篇查一篇，节奏快很多。
 :::
 
 ### frontmatter 校验：元数据这一层
@@ -284,7 +284,7 @@ paths 在这一环的作用值得单独念一句：纯文档的投稿，四条�
 
 环的把关位置在合入之前，这是它跟第 5 章本地链路最大的分别。检查挂在 PR 上，叉摆在评审的人眼前，谁打开页面都看得见。内容合进 main 之后，这些检查不再跑，改走发布线。所以咱们说，一份稿子想上站点，得在圈里把检查过完，站点上不会出现没过检查的东西。GitHub 的仓库设置里还能把“检查必须通过”设成合入的硬条件，那一层归设置页管，不在 workflow 文件里，本篇的口径停在文件能看到的部分。
 
-CI 跑的命令，本地全能跑，这是环上省时间的一段。markdownlint 用同一份 `.markdownlint.json`，validate_frontmatter.py 与 check_quality.py 都是仓库脚本，咱们在本地一条命令就能调起来。投稿之前在本地过一遍，花不了几分钟，换一轮 CI 往返的时间，叉少挂一次，PR 页面也干净。
+CI 跑的命令，本地全能跑，这是环上省时间的一段。markdownlint 用同一份 `documents/.markdownlint.json`，validate_frontmatter.py 与 check_quality.py 都是仓库脚本，咱们在本地一条命令就能调起来。投稿之前在本地过一遍，花不了几分钟，换一轮 CI 往返的时间，叉少挂一次，PR 页面也干净。
 
 ::: tip 本地的自查命令
 投稿前的自查照 CI 的口径跑：`python scripts/check_quality.py documents/`，外加 `python scripts/validate_frontmatter.py`。CI 用 Python 3.11 加 pyyaml，本地用仓库自带的 `.venv`，两边口径一致。markdownlint 那一道，仓库的 pre-commit 配置已经带上，`pnpm hooks:install` 装好之后，提交时自动跑。check_quality.py 不在 pre-commit 的名单里，投稿前要您自己记得跑。
@@ -292,7 +292,7 @@ CI 跑的命令，本地全能跑，这是环上省时间的一段。markdownlin
 
 ### 本地圈的全家福
 
-本地圈不只有 markdownlint。仓库根的 `.pre-commit-config.yaml` 把提交前的自动检查排成一队，咱们把跟文档相关的两段摘出来。markdownlint 那一段，原文件第 4 到 11 行：
+本地圈不只有 markdownlint。`.github/.pre-commit-config.yaml` 把提交前的自动检查排成一队，咱们把跟文档相关的两段摘出来。markdownlint 那一段，原文件第 4 到 11 行：
 
 ```yaml
   # Markdown linting
@@ -300,7 +300,7 @@ CI 跑的命令，本地全能跑，这是环上省时间的一段。markdownlin
     rev: v0.38.0
     hooks:
       - id: markdownlint
-        args: ['--config', '.markdownlint.json']
+        args: ['--config', 'documents/.markdownlint.json']
         files: '^documents/.*\.md$'
         exclude: '^documents/.*\bindex\.md$'
 ```
@@ -359,18 +359,18 @@ pass_filenames 写成 false，参数不收单个文件，每次整仓过一遍�
 
 ## 关于输出可复现
 
-事实口径咱们交代清楚。贴进正文的 YAML 来自 `.github/workflows/content-quality.yml`，33 行，逐字一致。`.markdownlint.json` 来自仓库根，29 行，也逐字一致，行数都从原文件数出。检查器名单、各自报 error 还是 warning、外链检查默认不跑、warning 也算失败，这几件事出自 scripts/check_quality.py 原文件，603 行，2026-12-01 扫描。tags 单一数据源的说法出自 scripts/tags.py 的模块注释，pre-commit 的名单出自仓库根的 `.pre-commit-config.yaml`。
+事实口径咱们交代清楚。贴进正文的 YAML 来自 `.github/workflows/content-quality.yml`，33 行，逐字一致。`documents/.markdownlint.json`，29 行，也逐字一致，行数都从原文件数出。检查器名单、各自报 error 还是 warning、外链检查默认不跑、warning 也算失败，这几件事出自 scripts/check_quality.py 原文件，603 行，2026-12-01 扫描。tags 单一数据源的说法出自 scripts/tags.py 的模块注释，pre-commit 的名单出自`.github/.pre-commit-config.yaml`。
 
 运行层没有实测：咱们连不上 GitHub 的 runner，content-quality 在真实 PR 上的运行过程、markdownlint action 的输出样式、外链检查的耗时，咱们都没有跑过，正文不以运行结果为事实。markdownlint 各条规则的具体行为出自官方文档，本地没有逐条开关做对照实验。发布链的细节归《版本管理与发布》[release]，本篇只回指。
 
-工具的口径咱们也交代一句：markdownlint 与 markdownlint-cli2 是两个工具，正文只断言它们读同一份 `.markdownlint.json`、规则编号同一套，各自版本的行为没有实测。check_quality.py 的行为断言以 2026-12-01 的源码为准，脚本更新之后，以新源码为准。
+工具的口径咱们也交代一句：markdownlint 与 markdownlint-cli2 是两个工具，正文只断言它们读同一份 `documents/.markdownlint.json`、规则编号同一套，各自版本的行为没有实测。check_quality.py 的行为断言以 2026-12-01 的源码为准，脚本更新之后，以新源码为准。
 
 ## 参考资料
 
 - [GitHub Actions 官方文档][actions-docs]，触发事件与 workflow 结构的总入口。
 - [Workflow 语法参考][actions-syntax]，on 与 paths 过滤的条目。
 - [markdownlint][markdownlint-docs]，规则集的总仓库，每条规则有编号与说明。
-- [markdownlint 规则列表][markdownlint-rules]，`.markdownlint.json` 里每个 MD 编号的出处。
+- [markdownlint 规则列表][markdownlint-rules]，`documents/.markdownlint.json` 里每个 MD 编号的出处。
 - [markdownlint-cli2-action][mlc2-action]，lint.yml 引用的官方 action。
 - [markdownlint-cli2][mlc2]，CI 用的另一个命令行工具，规则编号与配置格式跟 markdownlint 一脉相承。
 - [投稿指南][cookbook]，社区板块的两层检查速查表，投稿者视角写的。

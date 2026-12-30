@@ -36,7 +36,7 @@ onMounted(() => { void reload() })
 
 <template>
   <div class="weekly-index">
-    <div class="weekly-masthead"><span class="weekly-masthead__brand">每周一些题<span> / WEEKLY C++</span></span><a class="weekly-text-link" href="https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">孩子们我也想来出题！ ↗</a></div>
+    <div class="weekly-masthead"><span class="weekly-masthead__brand">每周一些题<span> / WEEKLY C++</span></span><a class="weekly-text-link" href="https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/.github/CONTRIBUTING.md" target="_blank" rel="noreferrer">孩子们我也想来出题！ ↗</a></div>
     <header class="weekly-index__intro">
       <p class="weekly-eyebrow">一周一包题，一点点积累。</p>
       <h1>给代码一点<span>练习的时间。</span></h1>

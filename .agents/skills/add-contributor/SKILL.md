@@ -17,7 +17,7 @@ description: 把一位新的贡献者登记进仓库的三份名单。用户说�
 
 三处同步更新,缺一不可:
 
-- `CONTRIBUTORS.md`
+- `documents/meta/CONTRIBUTORS.md`
 - `documents/team/index.md`
 - `documents/en/team/index.md`
 

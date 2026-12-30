@@ -56,4 +56,4 @@ pnpm build                                          # 完整构建(manifest 校�
 
 ## PR 规范
 
-分支、squash、CI 排错您看 `CONTRIBUTING.md` 与 `documents/community/dev/03-contribution-cookbook.md`,此处咱们不重复。PR 标题按仓库惯例写清改了什么(如 `feat(weekly-problems): Week 2 · xxx 三题`)。
+分支、squash、CI 排错您看 `.github/CONTRIBUTING.md` 与 `documents/community/dev/03-contribution-cookbook.md`,此处咱们不重复。PR 标题按仓库惯例写清改了什么(如 `feat(weekly-problems): Week 2 · xxx 三题`)。

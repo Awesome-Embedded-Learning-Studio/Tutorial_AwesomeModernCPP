@@ -37,6 +37,14 @@ CONFIGURE_TIMEOUT_S = 300
 BUILD_TIMEOUT_S = 300
 CTEST_TIMEOUT_S = 180
 
+# 独立工作流负责的实验：相对 vol8-labs 的目录及需要跳过它的构建模式。
+ALL_TARGETS = {'host', 'stm32', 'all'}
+DEDICATED_LABS = {
+    'cpptui': ALL_TARGETS,
+    'ai/tiny_ml': ALL_TARGETS,
+    'cppos': {'host'},  # 保留 --all 对 RV64 工程的发现行为。
+}
+
 
 @dataclass
 class BuildResult:
@@ -119,11 +127,10 @@ def discover_projects(code_root: Path, target: str) -> list[Path]:
         target: 'host', 'stm32', or 'all'
     """
     projects = []
-    cppos_root = code_root / 'volumn_codes' / 'vol8-labs' / 'cppos'
+    labs = code_root / 'volumn_codes' / 'vol8-labs'
+    excluded = {labs / lab for lab, targets in DEDICATED_LABS.items() if target in targets}
     for cmake_file in sorted(code_root.rglob('CMakeLists.txt')):
-        # cppos 构建 RV64 内核，依赖 Clang/LLD、裸机头文件和 QEMU。
-        # 混合 PR 仍会触发 Host 任务；交叉编译由 build-cppos.yml 单独负责。
-        if target == 'host' and cmake_file.is_relative_to(cppos_root):
+        if any(parent in excluded for parent in cmake_file.parents):
             continue
 
         # Skip build directories(_build_ci 是本脚本的构建目录,FetchContent 的
@@ -140,10 +147,6 @@ def discover_projects(code_root: Path, target: str) -> list[Path]:
             continue
 
         project_dir = cmake_file.parent
-
-        # CppTUI 由 build-cpptui.yml 在 Linux 逐站构建和测试。
-        if project_dir.is_relative_to(code_root / 'volumn_codes/vol8-labs/cpptui'):
-            continue
 
         # Skip projects that are subdirectories of other CMake projects
         if has_parent_cmake(project_dir, code_root):
@@ -396,6 +399,8 @@ def main():
                        help='Build STM32 cross-compile projects only')
     group.add_argument('--all', action='store_true',
                        help='Build all projects')
+    parser.add_argument('--shard', type=int, nargs=2, metavar=('INDEX', 'COUNT'),
+                        help='Build one 1-based shard after platform filtering')
     parser.add_argument('--discover', action='store_true',
                         help='Only list discovered projects, do not build')
     parser.add_argument('--msvc', action='store_true',
@@ -441,6 +446,15 @@ def main():
             for p, reason in skipped:
                 print(f"  [SKIP] {p.relative_to(code_root).as_posix()} - {reason}", flush=True)
             print(flush=True)
+
+    if args.shard:
+        index, count = args.shard
+        if not 1 <= index <= count:
+            parser.error('expected 1 <= INDEX <= COUNT')
+        # Interleave sorted paths so adjacent expensive examples run on different runners.
+        projects = projects[index - 1::count]
+        if not projects:
+            parser.error('empty project shard')
 
     if not projects:
         print(f"No {target} projects found under {code_root}")

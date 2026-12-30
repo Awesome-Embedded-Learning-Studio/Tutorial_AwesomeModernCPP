@@ -36,6 +36,12 @@ contributors:
     note:
       zh: "提出内容审查报告，推动引用与 constexpr 章节修订"
       en: "Filed the review report behind the reference and constexpr revisions"
+  - github: bieye250
+    roles: [idea]
+    issue: 375
+    note:
+      zh: "指出两处多余的星号，并建议将“拜托”改为“摆脱”"
+      en: "Reported stray asterisks in two places and a typo in the Chinese text"
 ---
 # 哟哟哟！这不 const 吗？几天不见这么不可变了
 

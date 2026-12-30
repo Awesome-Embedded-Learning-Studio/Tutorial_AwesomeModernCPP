@@ -20,55 +20,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # lastUpdated: true 需要完整 git 历史
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Create Python virtual environment
-        run: python -m venv .venv
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Restore build cache
-        uses: actions/cache@v4
-        with:
-          path: site/.vitepress/.build-cache
-          # 按提交归档,逐卷指纹决定复用;与 build-check.yml 使用相同规则。
-          key: vitepress-build-v2-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            vitepress-build-v2-${{ runner.os }}-
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Build
-        run: pnpm build
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144   # 分卷并行构建仍需较大堆,防 OOM
-          BUILD_CONCURRENCY: 8
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site/.vitepress/dist
+    uses: ./.github/workflows/build-site.yml
+    with:
+      pages: true
 
   deploy:
     needs: build
@@ -77,6 +31,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/configure-pages@v5
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

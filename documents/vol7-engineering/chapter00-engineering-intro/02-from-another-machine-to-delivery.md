@@ -118,7 +118,7 @@ $ g++ -I$PWD/include main.cpp greet.cpp -o hello_abs && ./hello_abs && rm -f hel
 程序编得出来了，咱们再多请一个人。另一个人也在改这几个文件，新麻烦一个接一个来。头一个是格式。配套示例的 `05-more-people/` 里多了一个 `test_greet.cpp`，一个 14 行的检查程序，它调用一次 `greet`，看结果对不对。笔者拿它做了一件事，用 clang-format 把它分别按三种格式排一遍，一种按本仓库的 `.clang-format` 文件，一种按 Google 的风格，一种按 GNU 的风格，排出来的三份分别存成 `f_file.cpp`、`f_google.cpp` 和 `f_gnu.cpp`：
 
 ```terminal
-$ clang-format --style=file:/home/charliechen/Tutorial_AwesomeModernCPP/.clang-format test_greet.cpp > f_file.cpp
+$ clang-format --style=file:/home/charliechen/Tutorial_AwesomeModernCPP/code/.clang-format test_greet.cpp > f_file.cpp
 $ clang-format --style=Google test_greet.cpp > f_google.cpp
 $ clang-format --style=GNU test_greet.cpp > f_gnu.cpp
 ```

@@ -21,7 +21,7 @@ related:
   - "Reading it in: reading config with yaml-cpp"
 translation:
   source: documents/vol7-engineering/practical01-bootstrap-with-config-file/01-what-belongs-in-config.md
-  source_hash: 314a4218671319c33e8497880dee2386dc685db138477f747c22d2f0517d1fed
+  source_hash: 4092572959c94daa18b8bd408a701610cc1c53d9ef5e59468579b1d04ede0e9c
   translated_at: '2026-12-18T08:40:00+00:00'
   engine: deepseek-flash
   token_count: 5899
@@ -95,24 +95,24 @@ The repository itself has a ready example of what changing a value without rebui
   "type": "module",
   "packageManager": "pnpm@11.18.0",
   "scripts": {
-    "dev": "tsx scripts/build_asm_playground.ts && vitepress dev site",
+    "dev": "pnpm build:theme && tsx scripts/build_asm_playground.ts && vitepress dev site",
     "check:links": "node scripts/run_python.mjs scripts/check_links.py",
+    "build:theme": "tsx scripts/build_theme_tokens.ts",
     "build:asm": "tsx scripts/build_asm_playground.ts",
-    "build": "pnpm check:links && pnpm build:asm && tsx scripts/build.ts",
-    "build:single": "pnpm check:links && vitepress build site",
+    "build": "pnpm check:links && pnpm build:theme && pnpm build:asm && tsx scripts/build.ts",
+    "build:single": "pnpm check:links && pnpm build:theme && vitepress build site",
     "pdf": "tsx scripts/pdf/cli.ts",
     "pdf:list": "tsx scripts/pdf/cli.ts --list",
     "test:pdf": "tsx --test scripts/pdf/test/*.test.ts",
     "test:judge": "tsx --test site/.vitepress/theme/utils/judge.test.ts site/.vitepress/theme/utils/quiz-data.test.ts",
     "test:weekly": "tsx --test site/.vitepress/theme/utils/weekly.test.ts site/.vitepress/theme/utils/cpp-check.test.ts",
     "test:community": "node --import tsx --test site/.vitepress/config/article-contributors.test.ts site/.vitepress/config/community-manifest.test.ts",
-    "test:build-cache": "node --import tsx --test scripts/build-cache.test.ts",
-    "preview": "vitepress preview site",
+    "test:theme": "node --import tsx --test site/.vitepress/theme/theme-runtime.test.ts",
 ```
 
 `"private": true` and `"version": "0.10.0"` are two values. Go through the commands in the `scripts` section one by one and none of them mentions either. Change the version number or change the value of `private`, and not one character of the commands has to move.
 
-Take a look at the full file to check. In 57 lines, `version` and `private` each appear once, both in the first 5 lines, and neither the dependency versions nor the scripts below refer to them.
+Take a look at the full file to check. `version` and `private` each appear once, both in the first 5 lines, and neither the dependency versions nor the scripts below refer to them.
 
 It holds values, and pnpm rereads it every time it runs, so it is a configuration file for the site project. The file is written in JSON and has nothing to do with C++, but the principle we're explaining is the same one: keep values outside the code and changing a value no longer means producing the program all over again.
 
@@ -126,7 +126,7 @@ A configuration file answers only "what value", never "how". The criterion stops
 
 There are several formats; we'll look at the two common ones, pasting a real snippet from the repository for each.
 
-For YAML, we'll take the first 11 lines of `.pre-commit-config.yaml`:
+For YAML, we'll take the first 11 lines of `.github/.pre-commit-config.yaml`:
 
 ```yaml
 # Install with: pnpm hooks:install
@@ -137,7 +137,7 @@ repos:
     rev: v0.38.0
     hooks:
       - id: markdownlint
-        args: ['--config', '.markdownlint.json']
+        args: ['--config', 'documents/.markdownlint.json']
         files: '^documents/.*\.md$'
         exclude: '^documents/.*\bindex\.md$'
 ```
@@ -148,7 +148,7 @@ Follow the spaces down. The entry is indented two spaces more than `repos`; `rev
 
 A hash starts a comment, running from the hash to the end of the line. Line 1 tells maintainers how to install the hooks; line 4 explains what the entry below does. We readers rely on those two lines to make sense of it, and machines skip them.
 
-For JSON, we'll take the first 8 lines of `.markdownlint.json`:
+For JSON, we'll take the first 8 lines of `documents/.markdownlint.json`:
 
 ```json
 {
@@ -163,7 +163,7 @@ For JSON, we'll take the first 8 lines of `.markdownlint.json`:
 
 JSON's hierarchy doesn't come from indentation but from braces and brackets. The value of `MD024` is a small object wrapped in braces, with `siblings_only` inside. Those leading spaces are for humans: delete them all and the file stays valid with the hierarchy unchanged.
 
-It's easy for machines to read, but it can't carry comments; the JSON spec has no such thing as a comment. Go through all 29 lines of `.markdownlint.json` from top to bottom and there's not one comment. What each rule number governs is written nowhere in the file, so readers have to look up markdownlint's rule documentation separately.
+It's easy for machines to read, but it can't carry comments; the JSON spec has no such thing as a comment. Go through all 29 lines of `documents/.markdownlint.json` from top to bottom and there's not one comment. What each rule number governs is written nowhere in the file, so readers have to look up markdownlint's rule documentation separately.
 
 Let's settle the terms. In both snippets above, the name left of the colon is the key and the one on the right is the value; YAML and JSON both say it that way. Hierarchy means another key and value nested inside a key's value.
 
@@ -171,8 +171,8 @@ Environment variables and command-line arguments are also sources of configurati
 
 | Format | How hierarchy is shown | Can carry comments | Example in the repository |
 | ---- | -------------- | -------------- | ------------------------------------ |
-| YAML | Indentation | Yes, hash to end of line | `.pre-commit-config.yaml` |
-| JSON | Braces and brackets | No | `.markdownlint.json`, `package.json` |
+| YAML | Indentation | Yes, hash to end of line | `.github/.pre-commit-config.yaml` |
+| JSON | Braces and brackets | No | `documents/.markdownlint.json`, `package.json` |
 
 There's more than one format; which to use depends on who edits and who reads. Configuration files are mostly edited by people, so YAML, which allows comments and doesn't make anyone memorize punctuation, is often chosen — and it's what we'll read next.
 

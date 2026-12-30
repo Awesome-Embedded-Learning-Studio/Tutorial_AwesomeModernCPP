@@ -20,7 +20,7 @@ code/volumn_codes/        各卷可编译示例(无根 CMakeLists,逐目录构�
 
 - **Python 一律用 `.venv/bin/python`**(根目录 `.venv`,Python 3.14 + PyYAML)。**严禁裸 `python` / `python3`** —— 系统 python 缺 PyYAML,会让 `validate_frontmatter.py` 把全仓文件误报成 error。
 - **金科玉律 · 信息校验**:凡断言 C++ 行为,**先编译实测或查 cppreference 并标标准版本**。C++ 语义随版本 / 实现变化,**禁止凭记忆断言**。验证代码只写 `/tmp/`,**不要在项目目录跑 cmake / make / build**(会污染仓库)。
-- **构建 / 校验**:`pnpm install` → `pnpm dev`(热更新预览)/ `pnpm build`(分卷并行);`markdownlint documents/**/*.md`;`.venv/bin/python scripts/validate_frontmatter.py`。
+- **构建 / 校验**:`pnpm install` → `pnpm dev`(热更新预览)/ `pnpm build`(分卷并行);`markdownlint --config documents/.markdownlint.json documents/**/*.md`;`.venv/bin/python scripts/validate_frontmatter.py`。
 - **谨慎区**:`compilation/` 卷已完成,改动需特别谨慎;`vol1-fundamentals/` 正在重写,注意与已有内容衔接。
 
 ## 写作纪律
@@ -36,7 +36,7 @@ code/volumn_codes/        各卷可编译示例(无根 CMakeLists,逐目录构�
 
 | 场景 | 去哪 |
 |---|---|
-| 贡献文章 / 代码示例 | [CONTRIBUTING.md](CONTRIBUTING.md) —— 流程一条龙 |
+| 贡献文章 / 代码示例 | [CONTRIBUTING.md](.github/CONTRIBUTING.md) —— 流程一条龙 |
 | 出题 / 投题解(每周一些题) | [code/volumn_codes/weekly-problems/AGENTS.md](code/volumn_codes/weekly-problems/AGENTS.md) —— 落题规程 + 模板包;人读详解见 [站点手册](documents/community/weekly-guide/) |
 | 写作人格 / 语气 / 文章骨架 / 代码风格 | [.agents/style/writing-style.md](.agents/style/writing-style.md)(公开卡,维护者本地另有一套更完整的写作与审稿体系,不入库) |
 | 英文翻译 | [.agents/style/translation-style.md](.agents/style/translation-style.md) |

@@ -4,7 +4,22 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { hashBuildInputs, hashVolumeInputs } from './build-cache'
+import { hashBuildInputs, hashVolumeInputs } from '../build-cache'
+import { planBuild, selectTasks } from '../build-plan'
+
+test('site matrix covers each uncached volume exactly once and always builds root', () => {
+  const tasks = Array.from({ length: 41 }, (_, i) => ({ id: `vol${i}`, cached: i % 3 === 0 }))
+  const [root, ...parts] = planBuild(tasks)
+  assert.deepEqual(root, { name: 'root', ids: 'root' })
+  assert.equal(parts.length, 8)
+  assert.equal(new Set(parts.map(p => p.name)).size, parts.length)
+  const scheduled = parts.flatMap(p => selectTasks(tasks, p.ids).map(t => t.id))
+  assert.deepEqual(scheduled.sort(), tasks.filter(t => !t.cached).map(t => t.id).sort())
+  assert.deepEqual(planBuild(tasks.filter(t => t.cached)), [root])
+  assert.equal(planBuild(tasks.slice(0, 2)).length, 2)
+  assert.throws(() => selectTasks(tasks, 'vol1,vol1'))
+  assert.throws(() => selectTasks(tasks, 'unknown'))
+})
 
 const volumes = ['vol1-fundamentals', 'vol2-modern-features', 'compilation', 'community', 'weekly-problems']
 

@@ -1,0 +1,76 @@
+name: Build TinyML
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'code/volumn_codes/vol8-labs/ai/tiny_ml/**'
+      - '.github/workflows/build-tinyml.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'code/volumn_codes/vol8-labs/ai/tiny_ml/**'
+      - '.github/workflows/build-tinyml.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tinyml-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: TinyML (${{ matrix.compiler }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { compiler: gcc, os: ubuntu-24.04, shell: bash }
+          - { compiler: msvc, os: windows-latest, shell: bash }
+          - { compiler: mingw, os: windows-latest, shell: 'msys2 {0}' }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: matrix.compiler == 'msvc'
+        uses: ilammy/msvc-dev-cmd@v1
+      - if: matrix.compiler == 'mingw'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+      - uses: actions/cache@v4
+        with:
+          path: tinyml-deps/catch2.git
+          key: tinyml-${{ matrix.compiler }}-${{ hashFiles('code/volumn_codes/vol8-labs/ai/tiny_ml/stage*/CMakeLists.txt') }}
+      - name: Build and test each stage
+        run: |
+          set -euo pipefail
+          case '${{ matrix.compiler }}' in
+            gcc) export CXX=g++-14 ;;
+            msvc) export CXX=cl ;;
+            mingw) export CXX=g++ ;;
+          esac
+          deps="$(pwd -W 2>/dev/null || pwd)/tinyml-deps"
+          # Use a local mirror so each CMake project still selects its own tag.
+          url=https://github.com/catchorg/Catch2.git
+          if [[ ! -d "$deps/catch2.git" ]]; then
+            git clone --bare "$url" "$deps/catch2.git"
+          fi
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$deps/catch2.git.insteadOf" GIT_CONFIG_VALUE_0="$url"
+          for stage in code/volumn_codes/vol8-labs/ai/tiny_ml/stage[0-9]*; do
+            echo "::group::${stage##*/}"
+            out="tinyml-build/${stage##*/}"
+            cmake -G Ninja -S "$stage" -B "$out"
+            cmake --build "$out" --parallel 4
+            ctest --test-dir "$out" --output-on-failure --no-tests=error
+            echo '::endgroup::'
+          done

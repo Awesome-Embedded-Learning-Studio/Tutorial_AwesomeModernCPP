@@ -4,7 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-# 和 .pre-commit-config.yaml 里的 hook 走同一个入口找 .venv 里的 python。
+# 和 .github/.pre-commit-config.yaml 里的 hook 走同一个入口找 .venv 里的 python。
 # run_python.mjs 在 Windows 上找 .venv/Scripts/python.exe，其他系统找 .venv/bin/python，
 # 两边共用一份查找逻辑，路径以后变了也不会出现"脚本查一个、hook 用另一个"。
 venv_python() {
@@ -82,7 +82,7 @@ if [ -n "$current_hooks_path" ]; then
     git -C "$PROJECT_ROOT" config --unset core.hooksPath
 fi
 
-pre-commit install --config "$PROJECT_ROOT/.pre-commit-config.yaml"
+pre-commit install --config .github/.pre-commit-config.yaml
 
 echo ""
 echo -e "${GREEN}Installed pre-commit hooks.${NC}"
@@ -108,15 +108,15 @@ echo -e "${GREEN}PyYAML detected:${NC} frontmatter 校验完整可用"
 
 echo ""
 echo "What runs before each commit:"
-echo "  - markdownlint/frontmatter/basic file checks from .pre-commit-config.yaml"
+echo "  - markdownlint/frontmatter/basic file checks from .github/.pre-commit-config.yaml"
 echo "  - clang-format on staged C/C++ source and header files"
 echo "  - scripts/coverage.py --update，用 .venv 里的 python 跑，更新 README.md 的翻译覆盖率"
 echo ""
 echo "Run manually (和提交时是同一套 hook，会就地改写文件):"
-echo "  pre-commit run                      # 只查已暂存文件"
-echo "  pre-commit run --files <文件...>     # 查指定文件"
+echo "  pre-commit run --config .github/.pre-commit-config.yaml                      # 只查已暂存文件"
+echo "  pre-commit run --config .github/.pre-commit-config.yaml --files <文件...>     # 查指定文件"
 echo ""
-echo -e "${YELLOW}注意: 'pre-commit run --all-files' 会对全仓 C/C++ 跑 clang-format -i，\n而 clang-format hook 用的是本机版本(language: system)，版本不同就会重排大量文件，别拿它当日常检查。${NC}"
+echo -e "${YELLOW}注意: 'pre-commit run --config .github/.pre-commit-config.yaml --all-files' 会对全仓 C/C++ 跑 clang-format -i，\n而 clang-format hook 用的是本机版本(language: system)，版本不同就会重排大量文件，别拿它当日常检查。${NC}"
 echo ""
 echo "Bypass only when necessary:"
 echo "  git commit --no-verify -m 'message'"

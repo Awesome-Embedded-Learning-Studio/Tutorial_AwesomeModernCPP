@@ -264,6 +264,15 @@ description: "感谢所有为本项目做出贡献的人"
     <p class="card-desc">反馈 C 语言教程 08B 中 opaque pointer 段落的表述问题，指出重新编译的条件应写为 buffer.h 不变并点明哪些文件不用重编（#348），促成修正</p>
   </div>
 </a>
+<a href="https://github.com/bieye250" target="_blank" rel="noopener noreferrer" class="contributor-card">
+  <img src="https://github.com/bieye250.png?size=96" alt="bieye250" class="card-avatar" />
+  <div class="card-body">
+    <span class="card-name">bieye250 <span class="card-badge issue">Issue</span></span>
+    <p class="card-role">内容勘误</p>
+    <p class="card-types">🐛 💡</p>
+    <p class="card-desc">指出《const 初探》中两处多余的星号，并建议将“拜托”改为“摆脱”（#375）</p>
+  </div>
+</a>
 </div>
 
 ## 如何成为贡献者
@@ -282,4 +291,4 @@ description: "感谢所有为本项目做出贡献的人"
 - [GitHub Issues](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/issues)
 - 邮箱：<725610365@qq.com>
 
-详见 [贡献指南](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/CONTRIBUTING.md)。
+详见 [贡献指南](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/blob/main/.github/CONTRIBUTING.md)。

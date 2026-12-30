@@ -180,3 +180,9 @@
 **贡献类型**：🐛 💡
 **贡献渠道**：GitHub
 **贡献说明**：反馈 C 语言教程 08B 中 opaque pointer 段落的表述问题，指出重新编译的条件应写为 buffer.h 不变并点明哪些文件不用重编（#348），促成修正
+
+### [bieye250](https://github.com/bieye250)
+
+**贡献类型**：🐛 💡
+**贡献渠道**：GitHub
+**贡献说明**：指出《const 初探》中两处多余的星号，并建议将“拜托”改为“摆脱”（[#375](https://github.com/Awesome-Embedded-Learning-Studio/Tutorial_AwesomeModernCPP/issues/375)）
