@@ -89,7 +89,7 @@ features:
     linkText: Start Reading
 
   - title: "Volume 10 · Course & Talk Notes"
-    details: "Study notes and derivative write-ups of talks from CppCon and other tech conferences, plus open-source courses."
+    details: "Study notes and derivative write-ups of talks from CppCon and other tech conferences, plus open-source courses, and home to the Ineffective C++ and Revisiting Classic C series."
     icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>'
     link: /en/vol10-open-lecture-notes/
     linkText: Start Reading
@@ -138,8 +138,8 @@ features:
 
 translation:
   source: documents/index.md
-  source_hash: 2e771e87ba6955c455ffb88648e2de8737e494b7d5714a7101314774bdbb61c4
-  translated_at: '2026-09-26T09:57:00+00:00'
-  engine: anthropic
+  source_hash: 4fe6eb32a466c69f969e2ff7151c0806141c556c063f7fe97e6e1802003976ab
+  translated_at: '2026-12-30T07:42:32+00:00'
+  engine: glm-5.4
   token_count: 700
 ---

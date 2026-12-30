@@ -18,11 +18,15 @@ prerequisites:
 related:
   - 'Use-After-Free: The Pointer Outlives the Memory'
 cpp_standard: [11, 17]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 translation:
   source: documents/crash-lab/a-memory-safety/01-null-deref.md
-  source_hash: cdc694429bc131b283a3a3973c9e8312280f55975c8215c77db7145071d28726
-  translated_at: '2026-11-23T01:11:40+00:00'
-  engine: glm-5.3-fence-fix
+  source_hash: d69f6582079665308822bb3327a7b3964b6b53c8e436012bb0e6b8390ecaa4d6
+  translated_at: '2026-12-30T08:44:36+00:00'
+  engine: glm-5.4
   token_count: 4795
 ---
 

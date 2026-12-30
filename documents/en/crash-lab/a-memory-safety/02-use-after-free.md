@@ -17,13 +17,17 @@ tags:
 prerequisites:
   - "Pointer Basics"
 related:
-  - "Heap Buffer Overflow"
+  - "Heap Buffer Overflow: One Extra Write Is Okay, Two Extra Writes Are Fatal"
 cpp_standard: [11, 14]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 translation:
   source: documents/crash-lab/a-memory-safety/02-use-after-free.md
-  source_hash: 63d0fb894498831f6c3abb8b5910b46bfc7746b6172006e6aa749327d65626f6
-  translated_at: '2026-11-23T01:11:40+00:00'
-  engine: glm-5.3-fence-fix
+  source_hash: 2279d8f6e9d441352bb6df7e0b240da9c28ecd6b8998e90d51ad51b19c5fcdc9
+  translated_at: '2026-12-30T08:44:36+00:00'
+  engine: glm-5.4
   token_count: 5687
 ---
 

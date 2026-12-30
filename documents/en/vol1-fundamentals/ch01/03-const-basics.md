@@ -20,11 +20,34 @@ tags:
 - 入门
 - 基础
 title: A First Look at const
+contributors:
+  - github: Charliechen114514
+    roles: [author, maintain]
+    note:
+      zh: "文章撰写与长期维护"
+      en: "Article writing and ongoing maintenance"
+  - github: xiaoshuaijie
+    roles: [revision]
+    note:
+      zh: "补充练习参考答案与修订正文 (PR #171)"
+      en: "Contributed exercise solutions and article revisions (PR #171)"
+  - github: owollz4
+    roles: [idea]
+    issue: 326
+    note:
+      zh: "提出内容审查报告，推动引用与 constexpr 章节修订"
+      en: "Filed the review report behind the reference and constexpr revisions"
+  - github: bieye250
+    roles: [idea]
+    issue: 375
+    note:
+      zh: "指出两处多余的星号，并建议将“拜托”改为“摆脱”"
+      en: "Reported stray asterisks in two places and a typo in the Chinese text"
 translation:
   source: documents/vol1-fundamentals/ch01/03-const-basics.md
-  source_hash: 6dbd7cafa3ae749ef3db42810e44bb8e5952fd1df310161f1fc08cb23a85a003
-  translated_at: '2026-12-26T11:26:55+00:00'
-  engine: glm-5.3-refresh
+  source_hash: d3fae7fa9d3fca90e79c54545c028442f505e9b37dc8ca211d45f7066bef8859
+  translated_at: '2026-12-30T07:42:32+00:00'
+  engine: glm-5.4
   token_count: 13182
 ---
 # Long Time No See, `const` — Look How Immutable You've Become

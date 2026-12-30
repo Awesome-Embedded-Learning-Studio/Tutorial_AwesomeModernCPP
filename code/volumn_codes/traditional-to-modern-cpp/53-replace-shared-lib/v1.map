@@ -1,0 +1,1 @@
+CALC_1 { global: fill; extra; local: *; };

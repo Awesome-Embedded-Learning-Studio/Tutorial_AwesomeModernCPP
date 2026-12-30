@@ -1,6 +1,7 @@
 ---
 title: "CPU 眼里的 C/C++"
 description: "从一行代码钻到指令、栈帧与页表——把 C++ 的每层抽象放回 CPU 的视角里看一遍"
+sidebar_order: 2
 ---
 
 # CPU 眼里的 C/C++

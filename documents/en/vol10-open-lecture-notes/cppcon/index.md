@@ -1,11 +1,12 @@
 ---
 title: "CppCon Talk Notes"
 description: "A collection of reading notes on CppCon conference talks"
+sidebar_order: 1
 translation:
   source: documents/vol10-open-lecture-notes/cppcon/index.md
-  source_hash: b87bcc71da1a61a78dd0198d2de5b0663b0544d53e045ee5c20639a996efbc33
-  translated_at: '2026-09-26T14:52:01+00:00'
-  engine: anthropic
+  source_hash: 14365d81587c549bdca4616a2c0bac19b6e6bfbf2c926ce75583d0c59f79b601
+  translated_at: '2026-12-30T07:42:32+00:00'
+  engine: glm-5.4
   token_count: 100
 ---
 # CppCon Talk Notes
