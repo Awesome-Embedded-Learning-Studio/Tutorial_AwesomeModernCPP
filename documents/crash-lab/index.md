@@ -18,12 +18,50 @@ tags:
 
 PS：写自这几天加班到半夜处理狗屎崩溃的 CharlieChen114514
 
-## 已经开张的门类
+## 按门类找案子
 
-先开门营业的是[内存安全](/crash-lab/a-memory-safety/),眼下挂着三桩案子:
+咱们把 22 案分在六个门类里，编号按门类的先后接着往下排，跟配套代码目录一致，您顺着 01 读到 22 就是推荐的顺序。第 01–03 案已发布，您可以对照 Linux 和 Windows 两边的记录看。第 04–22 案已通过内审，等作者验声，Windows 侧的实测还没补齐。
 
-- [01 · 空指针解引用:崩得最明白的一案](/crash-lab/a-memory-safety/01-null-deref)
-- [02 · 释放之后,指针还活着](/crash-lab/a-memory-safety/02-use-after-free)
-- [03 · 堆缓冲区溢出:多写一个没事,多写两个必死](/crash-lab/a-memory-safety/03-heap-buffer-overflow)
+### [内存安全](a-memory-safety/index.md)
 
-每个案子在仓库 `code/volumn_codes/crash-lab/` 下都备了能亲手编译运行的代码,一份故意写崩的 `crash.cpp`,一份修好的 `fixed.cpp`,克隆下来 `cmake -B build && cmake --build build` 就能跑。别的门类——算术溢出、迭代器失效、数据竞争这一批——案卷还在陆续搬,搬来一批,亮一批。
+- [01 · 空指针解引用](a-memory-safety/01-null-deref.md)
+- [02 · 释放之后，指针还活着](a-memory-safety/02-use-after-free.md)
+- [03 · 写出了堆缓冲区的边界](a-memory-safety/03-heap-buffer-overflow.md)
+- [04 · 同一块内存释放了两次](a-memory-safety/04-double-free.md)
+- [05 · 用 `unique_ptr<T>` 管 `new T[n]`](a-memory-safety/05-unique-ptr-owns-array.md)
+- [06 · `main` 里开了个 40 MB 的局部数组](a-memory-safety/06-huge-stack-array.md)
+- [07 · 程序正常退出，100 个对象没人释放](a-memory-safety/07-memory-leak.md)
+
+### [对象生存期](b-object-lifetime/index.md)
+
+- [08 · `string_view` 接了临时 `string`](b-object-lifetime/08-string-view-dangling.md)
+- [09 · `memset` 把虚表指针抹成了 0](b-object-lifetime/09-memset-wipes-vptr.md)
+- [10 · 全局对象的初始化顺序](b-object-lifetime/10-static-init-order.md)
+- [11 · 全局对象的析构顺序](b-object-lifetime/11-static-destroy-order.md)
+- [12 · `longjmp` 跳过了 `lock_guard` 的析构](b-object-lifetime/12-longjmp-skips-lock-guard.md)
+
+### [标准库](c-standard-library/index.md)
+
+- [13 · 范围 `for` 循环里调用 `push_back`](c-standard-library/13-push-back-in-range-for.md)
+- [14 · `std::thread` 忘了 `join`](c-standard-library/14-thread-forgot-join.md)
+- [15 · `sort` 的比较器写成了 `<=`](c-standard-library/15-sort-comparator-lte.md)
+- [16 · 线程函数里抛了异常](c-standard-library/16-exception-in-thread.md)
+
+### [并发与等待](d-concurrency-and-waiting/index.md)
+
+- [17 · `shared_ptr` 一边赋值一边拷贝](d-concurrency-and-waiting/17-shared-ptr-data-race.md)
+- [18 · 条件变量丢了唤醒](d-concurrency-and-waiting/18-condvar-lost-wakeup.md)
+
+### [算术](e-arithmetic/index.md)
+
+- [19 · 整数除法的几种结局](e-arithmetic/19-integer-division.md)
+- [20 · 移位数写成了类型宽度](e-arithmetic/20-shift-overflow.md)
+- [21 · 有符号整数溢出](e-arithmetic/21-signed-overflow.md)
+
+### [优化之后](f-after-optimization/index.md)
+
+- [22 · 换了优化等级，结果就变了：严格别名](f-after-optimization/22-strict-aliasing.md)
+
+## 怎么跑配套代码
+
+您在仓库的 `code/volumn_codes/crash-lab/` 下找到同编号的目录，进入目录后执行 `cmake -B build && cmake --build build`，再按正文里的命令运行。除了出错的版本和修好的版本，有些案子还带了变体实验，让您能改一个条件，看看结果跟着变了没有。

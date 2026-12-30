@@ -1,6 +1,7 @@
 ---
 title: "CppCon 演讲笔记"
 description: "CppCon 大会演讲阅读笔记合集"
+sidebar_order: 1
 ---
 
 # CppCon 演讲笔记

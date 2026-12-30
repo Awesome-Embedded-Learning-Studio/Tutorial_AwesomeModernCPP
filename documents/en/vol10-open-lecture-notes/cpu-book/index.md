@@ -1,11 +1,12 @@
 ---
 title: "C/C++ in the CPU's Eyes"
 description: "From a single line of code down to instructions, stack frames, and page tables: every layer of C++ abstraction, looked at once more from the CPU's point of view"
+sidebar_order: 2
 translation:
   source: documents/vol10-open-lecture-notes/cpu-book/index.md
-  source_hash: d09ef29b7baad3bbbf558c1f21b285194a0bf0c2d4235a415c35943b2b6fe872
-  translated_at: '2026-11-22T16:49:49Z'
-  engine: glm-5.3-refresh
+  source_hash: 2c9bfa7544d91ece139b44676032cf50aa8b75589b5dd4c1ecb048f760ac9b79
+  translated_at: '2026-12-30T07:42:32+00:00'
+  engine: glm-5.4
   token_count: 1530
 ---
 

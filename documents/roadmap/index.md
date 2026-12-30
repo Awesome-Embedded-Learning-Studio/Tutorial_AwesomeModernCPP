@@ -149,6 +149,8 @@ description: "按背景选起点、十卷总览与逐卷详解，学习节奏、
 - [卷十课程笔记](/vol10-open-lecture-notes/)：会议演讲的笔记与二次创作，深化用。
 - [每周一些题](/weekly-problems/)：在线做题栏目，一周一包题，欢迎投稿出题。
 - [崩溃实验室](/crash-lab/)：故意崩给您看的调试实录，每个案子都有出错的代码、修好的版本与排查的过程。
+- [Ineffective C++](/vol10-open-lecture-notes/ineffective-cpp/)：程序能跑，时间却花在了哪里？您可以用同一组输入对比改动前后的实现。
+- [重读经典 C](/vol10-open-lecture-notes/traditional-to-modern-cpp/)：您要是写过 C，可以从熟悉的数组、指针和回调入手，对照现代 C++ 的处理方式。
 - [附录 · 术语表](/appendix/)：中英文技术术语的对照，拿不准一个词的标准译名时来查。
 
 ## 内容成熟度

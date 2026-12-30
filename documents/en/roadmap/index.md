@@ -3,9 +3,9 @@ title: "Learning Roadmap"
 description: "Pick a starting point by background, see the ten volumes at a glance, then read them one by one, with pacing advice, companion resources, and content maturity along the way. This page answers how to learn, where to start, and what each volume teaches"
 translation:
   source: documents/roadmap/index.md
-  source_hash: ecffbedc5c1dec6aa885db744c303a2600b74d1574ea755f6db27b02da71f9e3
-  translated_at: '2026-12-04T12:19:27+00:00'
-  engine: manual
+  source_hash: cff2b5f51e20c4114c1a834899cb25b6060e32056b8f0ac8535a2ae9c42bdcdb
+  translated_at: '2026-12-30T07:42:32+00:00'
+  engine: glm-5.4
   token_count: 6067
 ---
 
@@ -155,6 +155,8 @@ Practice works the same way: finish a block, then pick the matching project from
 - [Vol.10 talk notes](/vol10-open-lecture-notes/): conference talk notes and secondary creations, for going deeper.
 - [Weekly Problems](/weekly-problems/): the online problem column, a pack a week, with problem contributions welcome.
 - [Crash Lab](/crash-lab/): debugging case files that crash on purpose, each shipping the faulty code, the fixed version, and the diagnosis trail.
+- [Ineffective C++](/vol10-open-lecture-notes/ineffective-cpp/): implementations that run but waste time, measured before and after on the same inputs.
+- [Revisiting Classic C](/vol10-open-lecture-notes/traditional-to-modern-cpp/): the arrays, pointers, and callbacks you already know from C, set against the modern C++ way of handling each.
 - [Appendix · Glossary](/appendix/): a Chinese–English glossary of technical terms, for when the standard translation of a term won't come to mind.
 
 ## Content Maturity

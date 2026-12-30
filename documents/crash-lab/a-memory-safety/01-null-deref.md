@@ -18,6 +18,10 @@ prerequisites:
 related:
   - "悬垂指针:释放之后,指针还活着"
 cpp_standard: [11, 17]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 任何事业都有 Bootstrap，好消息是我们这里也有 —— 空指针解引用
@@ -64,7 +68,7 @@ find_value returned: (nil)
 exit code: 139
 ```
 
-139 = 128 + 11,11 号信号就是 SIGSEGV(段错误)。同一份代码在 Windows / MSVC 上,结局相同、说法不同:`exit code: -1073741819(0xC0000005 = STATUS_ACCESS_VIOLATION)`。平台不同,信号名不同,但都是同一件事:**CPU 去访问地址 0,被拦下来了。**低地址显然不是任何意义上的合法对象，你的MMU：嘻嘻，老弟你在访问什么，滚回去！然后进程被干掉了。
+139 = 128 + 11,11 号信号就是 SIGSEGV(段错误)。同一份代码在 Windows / MSVC 上,结局相同、说法不同:`exit code: -1073741819(0xC0000005 = STATUS_ACCESS_VIOLATION)`。平台不同,信号名不同,但都是同一件事:**CPU 去访问地址 0,被拦下来了**。低地址显然不是任何意义上的合法对象，你的MMU：嘻嘻，老弟你在访问什么，滚回去！然后进程被干掉了。
 
 ## 为什么它崩得这么老实
 

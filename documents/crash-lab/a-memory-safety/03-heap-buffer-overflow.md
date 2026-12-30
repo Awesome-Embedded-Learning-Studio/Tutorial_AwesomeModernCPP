@@ -18,6 +18,10 @@ prerequisites:
 related:
   - "悬垂指针:释放之后,指针还活着"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 ---
 
 # 数组:我说了只装五个!——堆缓冲区溢出

@@ -18,11 +18,15 @@ prerequisites:
 related:
   - "Dangling Pointers: The Pointer Still Lives After Release"
 cpp_standard: [11]
+current_status:
+  title: 正在进行打磨
+  detail: 现在是LLM写好的初级稿件，引入是为了初步公开 + 希望收集反馈
+  variant: polishing
 translation:
   source: documents/crash-lab/a-memory-safety/03-heap-buffer-overflow.md
-  source_hash: 50a5fd6604c85a3e52ef58eceeb525e3afc798e39ca994b31ab348f7db9c59a4
-  translated_at: '2026-11-22T14:05:44+00:00'
-  engine: qwen3:14b
+  source_hash: a07d8f17c2e63b46e98843b895713e8c5fedb5448b3e3c001542baa80fe7b72e
+  translated_at: '2026-12-30T08:44:36+00:00'
+  engine: glm-5.4
   token_count: 8957
 ---
 # Arrays: I Said Only Five! — Heap Buffer Overflow
