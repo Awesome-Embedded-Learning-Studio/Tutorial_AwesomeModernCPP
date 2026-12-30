@@ -18,6 +18,9 @@ add_executable(fixed fixed.cpp)
 target_compile_options(fixed PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4 /Od /Z7>
                                      $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -g -O0>)
 
-add_executable(probe probe.cpp)
-target_compile_options(probe PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4 /Od /Z7>
-                                     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -g -O0>)
+# probe.cpp 用变长数组(VLA),这是 GCC 和 clang 的扩展,MSVC 不支持
+if(NOT MSVC)
+    add_executable(probe probe.cpp)
+    target_compile_options(probe PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4 /Od /Z7>
+                                          $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -g -O0>)
+endif()
