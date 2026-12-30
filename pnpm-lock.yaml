@@ -13,11 +13,11 @@ importers:
         version: 7.2.0
     devDependencies:
       '@aels/loupe-ui':
-        specifier: 0.2.0
-        version: 0.2.0(vue@3.5.34(typescript@5.9.3))
+        specifier: 0.2.1
+        version: 0.2.1(vue@3.5.34(typescript@5.9.3))
       '@aels/wasm-runtime-host':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.2.1
+        version: 0.2.1
       '@codemirror/autocomplete':
         specifier: ^6.20.3
         version: 6.20.3
@@ -96,13 +96,13 @@ importers:
 
 packages:
 
-  '@aels/loupe-ui@0.2.0':
-    resolution: {integrity: sha512-559EJMS2mB/KVnNf4vS5uLYYoxDvBjj90M7xY5FrGvrQVonFOg39o5XoB5fOMBN0FZaoNL2yFj1TFRJTzSsbGw==}
+  '@aels/loupe-ui@0.2.1':
+    resolution: {integrity: sha512-Hp968bLjJj4jH5huJVxQ2O1G50l0IEqpTko+QgWeZzmKAiX3ovhqSTJLiDnAbXCU8TnvYoLb0PJw3z3uGLiTuQ==}
     peerDependencies:
       vue: ^3.5.0
 
-  '@aels/wasm-runtime-host@0.2.0':
-    resolution: {integrity: sha512-EznbZ1hXAc9JZMDM4HUa609NpXELhFm4pdmStGEIXSotwk+8TWeJNwMXvPdrMYaygzxxk8NQYRZj7+qBjoqb9w==}
+  '@aels/wasm-runtime-host@0.2.1':
+    resolution: {integrity: sha512-WwtWA0MtXylVQEQRxXUks6zNoGfdkfPNQVuItwyO7IOySzGwAMoTHz7tebYT8dp7WCgGI0ZvyeEtgqRs4LS98w==}
 
   '@algolia/abtesting@1.18.1':
     resolution: {integrity: sha512-aehCadlWOGvrT91KUIZpC0MbB8KBW9yUuvTJFd2xesR7le/IsT4nJUnjCCZ4ZqZCeTcPHPV5mo//fZ5oxcSVYw==}
@@ -1950,12 +1950,12 @@ packages:
 
 snapshots:
 
-  '@aels/loupe-ui@0.2.0(vue@3.5.34(typescript@5.9.3))':
+  '@aels/loupe-ui@0.2.1(vue@3.5.34(typescript@5.9.3))':
     dependencies:
-      '@aels/wasm-runtime-host': 0.2.0
+      '@aels/wasm-runtime-host': 0.2.1
       vue: 3.5.34(typescript@5.9.3)
 
-  '@aels/wasm-runtime-host@0.2.0': {}
+  '@aels/wasm-runtime-host@0.2.1': {}
 
   '@algolia/abtesting@1.18.1':
     dependencies:
