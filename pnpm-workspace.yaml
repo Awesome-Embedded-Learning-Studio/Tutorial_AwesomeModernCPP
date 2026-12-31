@@ -5,5 +5,5 @@ allowBuilds:
   puppeteer: true
 
 minimumReleaseAgeExclude:
-  - '@aels/loupe-ui@0.2.1'
-  - '@aels/wasm-runtime-host@0.2.1'
+  - '@aels/loupe-ui@0.2.2'
+  - '@aels/wasm-runtime-host@0.2.2'
