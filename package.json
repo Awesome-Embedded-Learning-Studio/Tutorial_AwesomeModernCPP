@@ -25,8 +25,8 @@
     "coverage:update": "node scripts/run_python.mjs scripts/coverage.py --update"
   },
   "devDependencies": {
-    "@aels/loupe-ui": "0.2.1",
-    "@aels/wasm-runtime-host": "0.2.1",
+    "@aels/loupe-ui": "0.2.2",
+    "@aels/wasm-runtime-host": "0.2.2",
     "@codemirror/autocomplete": "^6.20.3",
     "@codemirror/commands": "^6.11.0",
     "@codemirror/lang-cpp": "^6.0.3",
